@@ -383,8 +383,9 @@ class P2pUnion {
       final saved = await _transaction(order.createdTransactionId);
       if (saved == null) continue;
       if (saved.type == TransactionType.transfer) {
-        // It already has the bank money: it can only be the same one if it is
-        // the same account, and no other movement of the bank is in it
+        // It already has the bank money: the message is only added to it, so no
+        // other can be in it. The account that was read for the message is just
+        // a guess from the name of the bank, it can be another one.
         final bankId = details.isSale
             ? saved.receivingAccountID
             : saved.accountID;
@@ -392,7 +393,6 @@ class P2pUnion {
             ? saved.valueInDestiny ?? saved.value
             : saved.value;
         if (accounts[bankId]?.currencyId != details.fiat ||
-            proposal.accountId != null && proposal.accountId != bankId ||
             !_isSameAmount(bankLeg.abs(), proposal.amount) ||
             ofBank.contains(saved.id)) {
           continue;

@@ -235,6 +235,32 @@ void main() {
     },
   );
 
+  test('offers the message read for another account of the bank', () async {
+    await addAccount('BDV Nomina', currency: 'VES');
+    final capture = catchUpCapture();
+    await captureP2pOrder(capture, 'O1', at: orderTime);
+    // Where the user knows that the money arrived
+    await db.customStatement(
+      "UPDATE pendingImports SET receivingAccountId = 'BDV Nomina', "
+      'valueInDestiny = 5000',
+    );
+    await confirmAll();
+    final transfer = (await savedTransactions()).single;
+    await captureBankIncome(capture, '100000000001', at: bankTime);
+    final row = (await bankRows()).single;
+    expect(row.accountId, bank);
+
+    final candidate = (await union.candidatesFor(row)).single;
+    final batch = BatchReview.instance;
+    expect((await batch.plan([row.id])).skipped, {SkipReason.p2p: 1});
+    await unite(candidate);
+
+    final after = (await savedTransactions()).single;
+    expect(after.receivingAccountID, transfer.receivingAccountID);
+    expect(await balanceOf('BDV Nomina'), 5000);
+    expect(await balanceOf(bank), 0);
+  });
+
   test('turns a sale that was saved as an expense into the transfer', () async {
     // As the older versions proposed the sales
     final order = await addCaptured(
