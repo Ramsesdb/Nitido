@@ -10,6 +10,7 @@ import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
@@ -124,9 +125,10 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
         : null;
   }
 
+  /// Null too if the Hidden Mode is not showing it now: it is not filled in.
   Future<Account?> _findAccount(String id) async =>
       (await AccountService.instance.getAccounts().first)
-          .where((a) => a.id == id)
+          .where((a) => a.id == id && !HiddenModeService.instance.isHidden(a))
           .firstOrNull;
 
   Future<void> _resolveAccount(String accountId) async {

@@ -4,7 +4,9 @@ import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
 import 'package:nitido/app/transactions/auto_import/proposal_review.page.dart';
 import 'package:nitido/app/transactions/auto_import/widgets/pending_import_tile.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
@@ -13,6 +15,7 @@ import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/dedupe/fingerprint_registry.dart';
 
 import '../../support/app_database.dart';
+import '../../support/hidden_mode.dart';
 import '../support/catch_up.dart';
 import '../support/review_app.dart';
 
@@ -281,6 +284,30 @@ void main() {
     expect(cleared, isTrue);
     final income = saved.singleWhere((t) => t.type == TransactionType.income);
     expect(income.categoryID, 'C03');
+  });
+
+  testWidgets('does not fill in an account that is hidden', (tester) async {
+    final item = await onDb(tester, () async {
+      await HiddenModeService.instance.init(); // Off: nothing is hidden
+      await addAccount('Binance', iniValue: 100);
+      // The only one in bolivars: the capture takes it for the destination
+      await addAccount('Secret', currency: 'VES', type: AccountType.saving);
+      await enableHiddenMode();
+      await captureP2pOrder(
+        catchUpCapture(),
+        'O1',
+        at: DateTime.now().subtract(const Duration(minutes: 30)),
+      );
+      return (await proposals()).single;
+    });
+    addTearDown(() => HiddenModeService.instance.disableHiddenMode('123456'));
+
+    await openPages(tester, [ProposalReviewPage(pendingImport: item)]);
+    final shown = (shows('Secret'), shows('Seleccionar cuenta destino'));
+    await closeApp(tester);
+
+    expect(item.receivingAccountId, 'Secret');
+    expect(shown, (false, true));
   });
 
   testWidgets('leaves as it was what had already been reviewed', (
