@@ -131,11 +131,12 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
   ((DateTime?, DateTime?), DateTime) _getPeriod() =>
       (widget.dateRangeService.getDates(), DateTime.now().justDay());
 
+  /// The accounts that can be shown. Also the closed ones, which had money in
+  /// the past: without them, moving it to another account and closing the old
+  /// one would look like a gain in the history.
   Stream<List<Account>> _visibleAccountsStream() {
     return Rx.combineLatest2<List<Account>, List<String>, List<Account>>(
-      AccountService.instance.getAccounts(
-        predicate: (acc, curr) => acc.closingDate.isNull(),
-      ),
+      AccountService.instance.getAccounts(),
       HiddenModeService.instance.visibleAccountIdsStream,
       (accounts, visibleIds) {
         final visibleSet = visibleIds.toSet();
@@ -145,24 +146,34 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
       },
     ).distinct(
       // Every transaction makes the accounts emit again
-      (a, b) => const ListEquality<(String, DateTime, String, double)>().equals(
-        [
-          for (final account in a)
-            (account.id, account.date, account.currencyId, account.iniValue),
-        ],
-        [
-          for (final account in b)
-            (account.id, account.date, account.currencyId, account.iniValue),
-        ],
-      ),
+      (a, b) =>
+          const ListEquality<(String, DateTime, DateTime?, String, double)>()
+              .equals(_relevantData(a), _relevantData(b)),
     );
   }
+
+  /// What the figures use of each account
+  static List<(String, DateTime, DateTime?, String, double)> _relevantData(
+    List<Account> accounts,
+  ) => [
+    for (final account in accounts)
+      (
+        account.id,
+        account.date,
+        account.closingDate,
+        account.currencyId,
+        account.iniValue,
+      ),
+  ];
 
   Stream<({Map<String, double> balance, ExchangeRateTable rates})>
   _getBalance() => Rx.combineLatest2(
     _visibleAccountsStream().switchMap(
       (accounts) => AccountService.instance.getNativeBalances(
-        accountIds: accounts.map((account) => account.id),
+        accountIds: [
+          for (final account in accounts)
+            if (!account.isClosed) account.id,
+        ],
       ),
     ),
     ExchangeRateService.instance.watchRates(),

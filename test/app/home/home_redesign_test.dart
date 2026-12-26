@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -21,6 +22,7 @@ import 'package:nitido/app/home/widgets/horizontal_scrollable_account_list.dart'
 import 'package:nitido/app/home/widgets/income_or_expense_card.dart';
 import 'package:nitido/app/layout/page_context.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
@@ -46,6 +48,12 @@ String _chosenPeriod(WidgetTester tester) {
 
 BalanceHistoryChart _chart(WidgetTester tester) =>
     tester.widget(find.byType(BalanceHistoryChart));
+
+/// Closes the account, or reopens it without a [date]
+Future<void> _setClosingDate(String id, DateTime? date) =>
+    (db.update(db.accounts)..where((a) => a.id.equals(id))).write(
+      AccountsCompanion(closingDate: Value(date)),
+    );
 
 /// Saves a dashboard with only the accounts, without the view mode, like the
 /// ones of the previous versions
@@ -148,6 +156,69 @@ void main() {
     expect(total, contains(r'$110'));
     expect(pill.value, closeTo(-40, 1e-6));
     expect(pill.percentage, closeTo(-40 / 150, 1e-6));
+  });
+
+  Widget balanceWithChart() => wrapWithApp(
+    TotalBalanceSummaryWidget(
+      dateRangeService: const DatePeriodState(),
+      rateSource: 'bcv',
+      onRateSourceChanged: (_) {},
+      showChart: true,
+    ),
+  );
+
+  testWidgets('closing an emptied account does not look like a gain', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await addAccount('old', iniValue: 1000);
+      await addAccount('main', iniValue: 500);
+    });
+    await tester.pumpWidget(balanceWithChart());
+    await settle(tester);
+
+    // With the home still there, all the money is moved and the account closed
+    await tester.runAsync(() async {
+      await addTransaction(
+        'move',
+        1000,
+        account: 'old',
+        to: 'main',
+        date: DateTime.now(),
+      );
+      await _setClosingDate('old', DateTime.now());
+    });
+    await settle(tester);
+    final values = _chart(tester).values;
+    final pill = tester.widget<TrendingValue>(find.byType(TrendingValue));
+    final total = textOf(tester, find.byType(ConvertedAmountText).first);
+    await unmount(tester);
+
+    expect(values, everyElement(closeTo(1500, 1e-6)));
+    expect(pill.value, closeTo(0, 1e-6));
+    expect(total, contains(r'$1,500'));
+  });
+
+  testWidgets('a reopened account counts again', (tester) async {
+    await tester.runAsync(() async {
+      // With money, like after changing an old transaction of it
+      await addAccount('closed', iniValue: 400);
+      await _setClosingDate('closed', DateTime(2021));
+      await addAccount('main', iniValue: 100);
+    });
+    await tester.pumpWidget(balanceWithChart());
+    await settle(tester);
+    final closed = _chart(tester).values.last;
+
+    await tester.runAsync(() => _setClosingDate('closed', null));
+    await settle(tester);
+    final values = _chart(tester).values;
+    final total = textOf(tester, find.byType(ConvertedAmountText).first);
+    await unmount(tester);
+
+    expect(closed, closeTo(100, 1e-6));
+    expect(values, everyElement(closeTo(500, 1e-6)));
+    expect(total, contains(r'$500'));
   });
 
   testWidgets('there is no percentage without money before', (tester) async {

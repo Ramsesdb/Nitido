@@ -43,8 +43,8 @@ Stream<List<double>> watchBalanceEvolution({
 );
 
 /// Money of [accounts] on each of the [dates] by currency, without converting
-/// anything. An account does not count after it is closed, so the balance of
-/// now is the one of the open accounts. See [watchBalanceEvolution].
+/// anything. An account does not count after it is closed, and now only the open
+/// ones do. See [watchBalanceEvolution].
 Stream<List<Map<String, double>>> watchNativeBalanceEvolution({
   required List<Account> accounts,
   required List<DateTime?> dates,
@@ -81,7 +81,11 @@ Stream<List<Map<String, double>>> watchNativeBalanceEvolution({
 
       final balance = <String, double>{};
       for (final account in accounts) {
-        if (account.closingDate?.isBefore(until) ?? false) continue;
+        // Its time can be later today, and it is closed anyway
+        final isClosed = date == null
+            ? account.isClosed
+            : account.closingDate?.isBefore(date) ?? false;
+        if (isClosed) continue;
         balance.addAmount(account.currencyId, money[account.id] ?? 0);
       }
 

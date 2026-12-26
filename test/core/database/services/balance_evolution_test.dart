@@ -135,6 +135,29 @@ void main() {
     ]);
   });
 
+  test('now only counts the open accounts', () async {
+    await addAccount('closed', iniValue: 400);
+    // Its time is chosen by hand, and can be later today
+    await (db.update(db.accounts)..where((a) => a.id.equals('closed'))).write(
+      AccountsCompanion(
+        closingDate: Value(DateTime.now().add(const Duration(hours: 1))),
+      ),
+    );
+    final accounts = (await AccountService.instance.getAccounts().first)
+        .where((account) => account.id == 'closed')
+        .toList();
+
+    final evolution = await watchNativeBalanceEvolution(
+      accounts: accounts,
+      dates: [DateTime.now(), null],
+    ).first;
+
+    expect(evolution, [
+      {'USD': 400.0},
+      <String, double>{},
+    ]);
+  });
+
   test(
     'the changes are sorted by moment, not by the text of the date',
     () async {
