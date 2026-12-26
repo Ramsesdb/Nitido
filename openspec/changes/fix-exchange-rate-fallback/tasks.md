@@ -336,9 +336,9 @@ END), 0) AS sumInDestinyInPrefCurrency
 - Update the "Balance by currency" section (`getCurrenciesWithMoney`) to group unconverted accounts under their native currency
 
 **Acceptance criteria:**
-- VES account with no rate displays "Bs 358,683" (not "$358,683")
-- VES account with rate displays "$9,684" (converted)
-- USD account (when preferred is USD) displays "$747"
+- VES account with no rate displays "Bs 250,000" (not "$250,000")
+- VES account with rate displays "$6,750" (converted)
+- USD account (when preferred is USD) displays "$600"
 - "Balance by currency" shows VES group in bolivars, USD group in dollars
 - No account displays a raw foreign amount with the preferred currency symbol
 
@@ -417,9 +417,9 @@ END), 0) AS sumInDestinyInPrefCurrency
 - Ensure VES rate is MISSING from the rate table
 - Ensure EUR rate exists (or only have USD + VES)
 - Verify:
-  - USD account shows "$747" (identity rate)
-  - VES account shows "Bs 380,768" (native currency, NOT "$380,768")
-  - Total balance shows only the convertible portion (e.g., "$747"), not inflated
+  - USD account shows "$600" (identity rate)
+  - VES account shows "Bs 270,000" (native currency, NOT "$270,000")
+  - Total balance shows only the convertible portion (e.g., "$600"), not inflated
   - "Balance by currency" groups correctly
 
 **Scenarios covered:** S1.1, S1.6, S4.1, S4.3, S5.2, S5.5

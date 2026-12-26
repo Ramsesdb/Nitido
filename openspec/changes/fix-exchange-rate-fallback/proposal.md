@@ -13,7 +13,7 @@ The Nitido Finance app uses `COALESCE(excRate.exchangeRate, 1)` in 6 SQL locatio
 
 This produces three catastrophic display errors:
 
-1. **"Saldo por cuentas"** shows inflated per-account balances (e.g., 358,683 Bs displayed as $358,683).
+1. **"Saldo por cuentas"** shows inflated per-account balances (e.g., 250,000 Bs displayed as $250,000).
 2. **"Saldo final"** sums VES and USD amounts as if they were the same unit, producing a total like 1.1M "USD".
 3. **Fund evolution chart** is completely distorted because historical data points almost never have stored exchange rates (the rate provider only supports today's date).
 
@@ -97,14 +97,14 @@ In callers of `CurrencyDisplayer` where converted amounts may be null:
 ```dart
 // Before (wrong):
 CurrencyDisplayer(amountToConvert: accountWithMoney.money)
-// Shows "$358,683" for a VES account with no rate
+// Shows "$250,000" for a VES account with no rate
 
 // After (correct):
 CurrencyDisplayer(
   amountToConvert: accountWithMoney.moneyInPreferred ?? accountWithMoney.moneyInNative,
   currency: accountWithMoney.moneyInPreferred != null ? null : account.currency,
 )
-// Shows "Bs 358,683" when no rate exists, "$9,684" when rate exists
+// Shows "Bs 250,000" when no rate exists, "$6,750" when rate exists
 ```
 
 **Affected widgets:**
@@ -120,13 +120,13 @@ CurrencyDisplayer(
 **Display format:**
 
 ```
-$747 + Bs 380,768
+$600 + Bs 270,000
 ```
 
 or, if all accounts are convertible:
 
 ```
-$748,415
+$7,890
 ```
 
 **Implementation approach:**

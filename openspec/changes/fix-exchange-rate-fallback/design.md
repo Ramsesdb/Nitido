@@ -494,13 +494,13 @@ CurrencyDisplayer(
 ),
 ```
 
-**Result:** A VES account with no rate shows "Bs 358,683" instead of "$358,683".
+**Result:** A VES account with no rate shows "Bs 250,000" instead of "$250,000".
 
 **"Balance by currency" section (`getCurrenciesWithMoney`):** This section currently groups by `account.currency.code` but shows amounts in preferred currency. After the fix:
 - Converted accounts contribute their `moneyConverted` to the preferred currency group
 - Unconverted accounts contribute their `moneyNative` to their native currency group
 
-This naturally separates the display: `USD: $747` and `VES: Bs 380,768`.
+This naturally separates the display: `USD: $600` and `VES: Bs 270,000`.
 
 ### 4.2 `fund_evolution_info.dart` -- Chart Data (Tier 3)
 
@@ -584,11 +584,11 @@ No modifications are needed to this widget. The callers control what is passed.
 ### ADR-3: Compound Display Over Separate Charts (Tier 4, Deferred)
 
 **Context:** When some accounts cannot be converted, the total balance could be shown as:
-1. Only the converted portion (e.g., "$747")
-2. A compound amount ("$747 + Bs 380,768")
+1. Only the converted portion (e.g., "$600")
+2. A compound amount ("$600 + Bs 270,000")
 3. Separate chart lines per currency
 
-**Decision (for Tier 4):** Compound display ("$747 + Bs 380,768") for balance headers. For the chart, exclude unconvertible accounts with a warning badge.
+**Decision (for Tier 4):** Compound display ("$600 + Bs 270,000") for balance headers. For the chart, exclude unconvertible accounts with a warning badge.
 
 **Rationale:**
 - Showing only the converted portion (option 1) is what Tier 1-3 already does. It is the safe default.
@@ -610,7 +610,7 @@ No modifications are needed to this widget. The callers control what is passed.
 **Rationale:**
 - **Tiers 1-2 fix the catastrophic bug:** VES amounts will no longer appear as USD. This alone resolves the three reported symptoms (inflated per-account balance, inflated total, distorted chart).
 - **Tier 3 improves the display:** Unconvertible accounts show in native currency instead of disappearing.
-- **Tier 4 is a UX enhancement, not a bug fix.** The user sees "$747" instead of "$747 + Bs 380,768" -- suboptimal but not incorrect, since the total IS $747 in convertible terms.
+- **Tier 4 is a UX enhancement, not a bug fix.** The user sees "$600" instead of "$600 + Bs 270,000" -- suboptimal but not incorrect, since the total IS $600 in convertible terms.
 - Tier 4 changes the return type of `getAccountsMoney()`, which ripples into `getAccountMoney()`, `AllAccountBalancePage`, `FundEvolutionLineChart`, `DashboardPage`, and potentially more. The blast radius is 10+ files.
 - Shipping Tiers 1-3 first provides immediate relief and a stable base for Tier 4 iteration.
 
@@ -652,13 +652,13 @@ sequenceDiagram
     UI->>AS: getAccountMoney(account: vesAccount, convertToPreferredCurrency: false)
     AS->>DB: SELECT COALESCE(SUM(iniValue), 0) AS balance (no conversion)
     DB-->>AS: balance = 500.0
-    AS-->>UI: Stream<double> = 500.0 + 358183.0 = 358683.0
+    AS-->>UI: Stream<double> = 500.0 + 249500.0 = 250000.0
 
-    Note over UI: isConverted check:<br/>account.currencyId='VES' != preferredCurrency='USD'<br/>moneyConverted=135.00, moneyNative=358683.0<br/>135 != 0 → isConverted=true (partial conversion via exchangeRateApplied)
+    Note over UI: isConverted check:<br/>account.currencyId='VES' != preferredCurrency='USD'<br/>moneyConverted=135.00, moneyNative=250000.0<br/>135 != 0 → isConverted=true (partial conversion via exchangeRateApplied)
 
     UI->>UI: CurrencyDisplayer(amountToConvert: 135.00, currency: null)<br/>Displays: "$135.00"
 
-    Note over UI: If NO transactions had exchangeRateApplied:<br/>moneyConverted=0.0, moneyNative=358683.0<br/>isConverted=false<br/>CurrencyDisplayer(amount: 358683.0, currency: VES)<br/>Displays: "Bs 358,683"
+    Note over UI: If NO transactions had exchangeRateApplied:<br/>moneyConverted=0.0, moneyNative=250000.0<br/>isConverted=false<br/>CurrencyDisplayer(amount: 250000.0, currency: VES)<br/>Displays: "Bs 250,000"
 ```
 
 ### 6.2 Loading "Saldo por cuentas" -- USD Account (Identity Case)

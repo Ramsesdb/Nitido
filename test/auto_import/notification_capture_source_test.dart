@@ -8,8 +8,8 @@ import 'support/fake_listener.dart';
 import 'support/pipeline.dart';
 
 const _payment =
-    'Recibiste una transferencia BDV de JUAN PEREZ PRUEBA por Bs.277.000,00 '
-    'bajo el número de operación 059135723999';
+    'Recibiste una transferencia BDV de JUAN PEREZ PRUEBA por Bs.12.000,00 '
+    'bajo el número de operación 100000999001';
 const _sms =
     'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 '
     'Ref: 000000000003 en fecha: 14-01-25 hora: 16:40';
@@ -41,7 +41,7 @@ void main() {
 
     final rows = await p.rows();
     expect(rows.map((r) => (r.amount, r.channel)), {
-      (277000.0, CaptureChannel.notification.dbValue),
+      (12000.0, CaptureChannel.notification.dbValue),
       (900.0, CaptureChannel.sms.dbValue),
     });
     expect(listener.queue, isEmpty);

@@ -118,7 +118,7 @@ void main() {
     () async {
       const ocrText =
           'PagomovilBDV recibido\n'
-          'Recibiste un PagomovilBDV por Bs.100,00 del 0412-7171711 Ref: 184891460184 en fecha 16-04-26 hora: 10:17.';
+          'Recibiste un PagomovilBDV por Bs.100,00 del 0412-1234567 Ref: 100000000011 en fecha 16-04-26 hora: 10:17.';
 
       final result = await extractor.extractFromOcrText(
         ocrText,
@@ -131,10 +131,10 @@ void main() {
 
       final proposal = result.proposal!;
       expect(proposal.amount, 100.00);
-      expect(proposal.bankRef, '184891460184');
+      expect(proposal.bankRef, '100000000011');
       expect(proposal.date, DateTime(2026, 4, 16, 10, 17));
       expect(proposal.type, TransactionType.income);
-      expect(proposal.counterpartyName, '0412-7171711');
+      expect(proposal.counterpartyName, '0412-1234567');
       expect(proposal.channel, CaptureChannel.receiptImage);
     },
   );
@@ -212,7 +212,7 @@ void main() {
               'date': '2026-04-17T10:24:00Z',
               'type': 'E',
               'counterpartyName': 'Farmatodo',
-              'bankRef': '005717108313',
+              'bankRef': '000000000012',
               'bankName': 'BDV',
               'confidence': 0.88,
             });
@@ -234,7 +234,7 @@ void main() {
   test('3.9 malformed AI response falls back to regex parser', () async {
     const ocrText =
         'PagomovilBDV recibido\n'
-        'Recibiste un PagomovilBDV por Bs.100,00 del 0412-7171711 Ref: 184891460184 en fecha 16-04-26 hora: 10:17.';
+        'Recibiste un PagomovilBDV por Bs.100,00 del 0412-1234567 Ref: 100000000011 en fecha 16-04-26 hora: 10:17.';
 
     var aiCalls = 0;
     final extractorWithAi = ReceiptExtractorService(
@@ -259,7 +259,7 @@ void main() {
     // Retry logic: malformed JSON triggers a second attempt before falling
     // back to the deterministic regex parser.
     expect(aiCalls, 2);
-    expect(result.proposal!.bankRef, '184891460184');
+    expect(result.proposal!.bankRef, '100000000011');
   });
 
   test(
@@ -267,7 +267,7 @@ void main() {
     () async {
       const ocrText =
           'PagomovilBDV recibido\n'
-          'Recibiste un PagomovilBDV por Bs.100,00 del 0412-7171711 Ref: 184891460184 en fecha 16-04-26 hora: 10:17.';
+          'Recibiste un PagomovilBDV por Bs.100,00 del 0412-1234567 Ref: 100000000011 en fecha 16-04-26 hora: 10:17.';
 
       // Wire the real Nexus service with a client that never returns, so the
       // `.timeout(requestTimeout)` inside `completeMultimodal` fires naturally
@@ -299,7 +299,7 @@ void main() {
       );
       expect(result.isSuccess, isTrue);
       expect(result.proposal!.confidence, 0.7);
-      expect(result.proposal!.bankRef, '184891460184');
+      expect(result.proposal!.bankRef, '100000000011');
     },
   );
 
@@ -436,7 +436,7 @@ void main() {
   test('3.15 Garbage AI response falls through to regex fallback', () async {
     const ocrText =
         'PagomovilBDV recibido\n'
-        'Recibiste un PagomovilBDV por Bs.100,00 del 0412-7171711 Ref: 184891460184 en fecha 16-04-26 hora: 10:17.';
+        'Recibiste un PagomovilBDV por Bs.100,00 del 0412-1234567 Ref: 100000000011 en fecha 16-04-26 hora: 10:17.';
 
     final extractorWithAi = ReceiptExtractorService(
       ocrService: _FakeOcrService(ocrText),
@@ -458,7 +458,7 @@ void main() {
 
     // Falls through to the BDV regex profile and succeeds on the SMS-ish OCR.
     expect(result.isSuccess, isTrue);
-    expect(result.proposal!.bankRef, '184891460184');
+    expect(result.proposal!.bankRef, '100000000011');
   });
 
   test(
@@ -476,12 +476,12 @@ void main() {
               temperature = 0.1,
             }) async {
               return jsonEncode({
-                'amount': 2400.00,
+                'amount': 1500.00,
                 'currencyCode': 'Bs',
                 'date': '2026-04-17',
                 'type': 'PagomóvilBDV Personas',
-                'counterpartyName': '04126638500',
-                'bankRef': '005717108313O',
+                'counterpartyName': '04120000001',
+                'bankRef': '000000000012O',
                 'bankName': 'BANCO DE VENEZUELA',
                 'confidence': 0.9,
               });
@@ -500,7 +500,7 @@ void main() {
         reason: 'Unknown type should default to expense, not fall back.',
       );
       expect(result.proposal!.type, TransactionType.expense);
-      expect(result.proposal!.amount, 2400.00);
+      expect(result.proposal!.amount, 1500.00);
     },
   );
 
@@ -537,7 +537,7 @@ void main() {
   });
 
   test(
-    '3.18 Full real-log Nexus payload extracts amount/currency/ref/counterparty',
+    '3.18 Full Nexus payload extracts amount/currency/ref/counterparty',
     () async {
       final profile = _CountingProfile(result: null);
       final extractorWithAi = ReceiptExtractorService(
@@ -550,15 +550,15 @@ void main() {
               required imageBase64,
               temperature = 0.1,
             }) async {
-              // Exact captured string from the production log (2026-04-17).
-              return '{"amount":2400.00,"currencyCode":"Bs","date":"2026-04-17",'
-                  '"type":"PagomóvilBDV Personas","counterpartyName":"04126638500",'
-                  '"bankRef":"005717108313O","bankName":"BANCO DE VENEZUELA",'
+              // The shape of an answer of the model, with invented data.
+              return '{"amount":1500.00,"currencyCode":"Bs","date":"2026-04-17",'
+                  '"type":"PagomóvilBDV Personas","counterpartyName":"04120000001",'
+                  '"bankRef":"000000000012O","bankName":"BANCO DE VENEZUELA",'
                   '"confidence":0.9}';
             },
       );
 
-      final image = File('${tempRoot.path}/ai_real_log.jpg')
+      final image = File('${tempRoot.path}/ai_payload.jpg')
         ..writeAsBytesSync(List.filled(128, 16));
 
       final result = await extractorWithAi.extractFromImage(image);
@@ -567,12 +567,12 @@ void main() {
       expect(
         profile.calls,
         0,
-        reason: 'Real-log payload must parse without regex fallback.',
+        reason: 'The payload must parse without regex fallback.',
       );
-      expect(result.proposal!.amount, 2400.00);
+      expect(result.proposal!.amount, 1500.00);
       expect(result.proposal!.currencyId, 'VES');
-      expect(result.proposal!.bankRef, '005717108313O');
-      expect(result.proposal!.counterpartyName, '04126638500');
+      expect(result.proposal!.bankRef, '000000000012O');
+      expect(result.proposal!.counterpartyName, '04120000001');
       expect(result.proposal!.type, TransactionType.expense);
       expect(result.proposal!.confidence, closeTo(0.9, 1e-9));
     },

@@ -326,11 +326,11 @@ The data model feeding display widgets MUST carry:
 
 ```
 Given the user's preferred currency is USD
-  And a VES account "Banesco" has balance 358,683 Bs
+  And a VES account "Banesco" has balance 250,000 Bs
   And no VES exchange rate exists in the rate table
 When the system renders the balance for "Banesco" in the accounts list
-Then it MUST display "Bs 358,683" (or equivalent locale-formatted VES amount)
-  And it MUST NOT display "$358,683"
+Then it MUST display "Bs 250,000" (or equivalent locale-formatted VES amount)
+  And it MUST NOT display "$250,000"
   And it MUST use the VES currency symbol
 ```
 
@@ -338,10 +338,10 @@ Then it MUST display "Bs 358,683" (or equivalent locale-formatted VES amount)
 
 ```
 Given the user's preferred currency is USD
-  And a VES account "Banesco" has balance 358,683 Bs
+  And a VES account "Banesco" has balance 250,000 Bs
   And a VES exchange rate of 0.027 exists
 When the system renders the balance for "Banesco" in the accounts list
-Then it MUST display "$9,684" (or equivalent locale-formatted USD amount)
+Then it MUST display "$6,750" (or equivalent locale-formatted USD amount)
   And it MUST use the USD currency symbol
 ```
 
@@ -349,9 +349,9 @@ Then it MUST display "$9,684" (or equivalent locale-formatted USD amount)
 
 ```
 Given the user's preferred currency is USD
-  And a USD account "Chase" has balance $747
+  And a USD account "Chase" has balance $600
 When the system renders the balance for "Chase" in the accounts list
-Then it MUST display "$747"
+Then it MUST display "$600"
   And this case MUST always succeed (identity rate = 1.0, never NULL)
 ```
 
@@ -399,10 +399,10 @@ Then it MUST handle the NULL gracefully
 
 Totals (Saldo final, chart header, balance summaries) MUST NOT mix converted and unconverted amounts into a single number.
 
-When all accounts are fully convertible, the system MUST display the total in the preferred currency as a single amount (e.g., "$748,415").
+When all accounts are fully convertible, the system MUST display the total in the preferred currency as a single amount (e.g., "$7,890").
 
 When some accounts are unconvertible, the system MUST use one of the following approaches:
-- **Option A (compound format):** Display convertible total plus unconverted amounts separately (e.g., "$747 + Bs 380,768")
+- **Option A (compound format):** Display convertible total plus unconverted amounts separately (e.g., "$600 + Bs 270,000")
 - **Option B (convertible-only with disclaimer):** Display only the convertible portion with a visual indicator that the total is incomplete
 
 The system MUST NOT silently drop unconvertible amounts from the total without any indication.
@@ -438,14 +438,14 @@ Then the total MUST be 500 + (50000 * 0.027) = $1,850
 
 ```
 Given the user's preferred currency is USD
-  And account "Chase" (USD) has balance $747
-  And account "Banesco" (VES) has balance 380,768 Bs
+  And account "Chase" (USD) has balance $600
+  And account "Banesco" (VES) has balance 270,000 Bs
   And NO VES exchange rate exists
 When the system displays the total balance
-Then it MUST NOT display "$381,515" (raw sum of $747 + 380,768)
+Then it MUST NOT display "$270,600" (raw sum of $600 + 270,000)
   And it MUST display either:
-    - Compound: "$747 + Bs 380,768"
-    - Or partial: "$747" with an indicator that VES balances are excluded
+    - Compound: "$600 + Bs 270,000"
+    - Or partial: "$600" with an indicator that VES balances are excluded
 ```
 
 #### S5.3: No accounts convertible (all foreign, no rates)
@@ -456,7 +456,7 @@ Given the user's preferred currency is USD
   And NO exchange rates exist for either VES or EUR
 When the system displays the total balance
 Then it MUST NOT display "$0"
-  And it MUST display the unconverted amounts (e.g., "Bs 380,768 + EUR 1,200")
+  And it MUST display the unconverted amounts (e.g., "Bs 270,000 + EUR 1,200")
   Or it MAY display "$0" with a clear indicator that balances could not be converted
 ```
 
@@ -476,11 +476,11 @@ Then the total MUST be the simple sum of all account balances
 ```
 Given the user's preferred currency is USD
   And VES accounts have total balance 500,000 Bs with no rate available
-  And USD accounts have total balance $747
+  And USD accounts have total balance $600
 When the system renders "Balance by currency"
 Then the VES group MUST show "Bs 500,000" (native currency)
   And the VES group MUST NOT show "$500,000"
-  And the USD group MUST show "$747"
+  And the USD group MUST show "$600"
 ```
 
 ---

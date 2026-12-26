@@ -15,8 +15,8 @@ import 'support/fake_listener.dart';
 import 'support/pipeline.dart' show banescoPackage, bdvPackage, withFakeAi;
 
 const _payment =
-    'Recibiste una transferencia BDV de JUAN PEREZ PRUEBA por Bs.277.000,00 '
-    'bajo el número de operación 059135723999';
+    'Recibiste una transferencia BDV de JUAN PEREZ PRUEBA por Bs.12.000,00 '
+    'bajo el número de operación 100000999001';
 
 void main() {
   useAppDatabase();
@@ -76,17 +76,17 @@ void main() {
     await orchestrator.readNotifications();
     expect(controller.state.value.listener, ListenerState.disconnected);
     expect(listener.reconnections, 1);
-    expect(await amounts(), [277000]);
+    expect(await amounts(), [12000]);
 
     listener
       ..isConnected = true
-      ..add(_payment.replaceAll('277.000', '5').replaceAll('999', '111'));
+      ..add(_payment.replaceAll('12.000', '5').replaceAll('999', '111'));
     await listener.notifyApp();
     await pumpEventQueue(times: 200);
     await controller.refresh();
     await orchestrator.readNotifications();
     expect(controller.state.value.listener, ListenerState.connected);
-    expect(await amounts(), [277000, 5]);
+    expect(await amounts(), [12000, 5]);
     expect(orchestrator.sources, hasLength(1));
   });
 

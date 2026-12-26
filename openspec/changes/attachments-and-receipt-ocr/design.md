@@ -252,12 +252,12 @@ abstract class NexusAiService {
 
 ```json
 {
-  "amount": 5910.00,
+  "amount": 1250.00,
   "currencyCode": "VES",
-  "date": "2026-04-17T10:24:00Z",
+  "date": "2026-01-15T10:00:00Z",
   "type": "E",
   "counterpartyName": "Farmatodo C.A.",
-  "bankRef": "005717108313",
+  "bankRef": "000000000012",
   "bankName": "BDV",
   "confidence": 0.88
 }
