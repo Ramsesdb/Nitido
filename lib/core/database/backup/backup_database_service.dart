@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -7,10 +7,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
+import 'package:nitido/core/database/services/shared/key_value_service.dart'
+    show onGlobalAppStateRefresh;
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:path/path.dart' as path;
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 class BackupDatabaseService {
   AppDB db = AppDB.instance;
@@ -138,19 +142,21 @@ class BackupDatabaseService {
     }
 
     if (result != null) {
-      File selectedFile = File(result.files.single.path!);
+      final selectedPath = result.files.single.path!;
 
-      // Delete the previous database
-      String dbPath = await db.databasePath;
-
-      final currentDBContent = await File(dbPath).readAsBytes();
-
-      // Load the new database
-      await File(
-        dbPath,
-      ).writeAsBytes(await selectedFile.readAsBytes(), mode: FileMode.write);
+      // Keep a copy of the current database, in case we have to go back to it
+      final dbPath = await db.databasePath;
+      final previousDB = sqlite.sqlite3.openInMemory();
+      // Outside the try: if this fails, there is nothing valid to go back to
+      await _withDatabaseFile(dbPath, (current) => _copy(current, previousDB));
 
       try {
+        await _withDatabaseFile(
+          selectedPath,
+          (selected) =>
+              _withDatabaseFile(dbPath, (current) => _copy(selected, current)),
+        );
+
         final dbVersion = int.parse(
           (await AppDataService.instance
               .getAppDataItem(AppDataKey.dbVersion)
@@ -161,21 +167,62 @@ class BackupDatabaseService {
           await db.migrateDB(dbVersion, db.schemaVersion);
         }
 
+        await _reloadCachedState();
         db.markTablesUpdated(db.allTables);
       } catch (e) {
         // Reset the DB as it was
-        await File(dbPath).writeAsBytes(currentDBContent, mode: FileMode.write);
+        await _withDatabaseFile(
+          dbPath,
+          (current) => _copy(previousDB, current),
+        );
+        await _reloadCachedState();
         db.markTablesUpdated(db.allTables);
 
         Logger.printDebug('Error\n: $e');
 
         throw Exception('The database is invalid or could not be readed');
+      } finally {
+        previousDB.dispose();
       }
+
+      onGlobalAppStateRefresh?.call();
 
       return true;
     }
 
     return false;
+  }
+
+  /// Replaces the content of [to] with the content of [from].
+  ///
+  /// This goes through SQLite instead of overwriting the file: the app keeps
+  /// the database open, and with the file replaced under it, it would keep
+  /// reading (and writing back) pages of the old one.
+  Future<void> _copy(sqlite.Database from, sqlite.Database to) =>
+      from.backup(to, nPage: -1).drain<void>();
+
+  Future<void> _withDatabaseFile(
+    String filePath,
+    Future<void> Function(sqlite.Database database) action,
+  ) async {
+    final database = sqlite.sqlite3.open(
+      filePath,
+      mode: sqlite.OpenMode.readWrite,
+    );
+
+    try {
+      database.execute('PRAGMA busy_timeout = 5000;');
+      await action(database);
+    } finally {
+      database.dispose();
+    }
+  }
+
+  /// Reloads the in-memory settings and app data, which otherwise would still
+  /// belong to the replaced database.
+  Future<void> _reloadCachedState() async {
+    await UserSettingService.instance.initializeGlobalStateMap();
+    await AppDataService.instance.initializeGlobalStateMap();
   }
 
   Future<File?> readFile() async {

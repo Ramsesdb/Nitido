@@ -35,6 +35,9 @@ abstract class KeyValueService<
   Future<void> initializeGlobalStateMap() async {
     final savedSettings = await db.select(table).get();
 
+    // Drop the keys that are not in the DB anymore (e.g. after a restore)
+    globalStateMap.clear();
+
     for (final savedSetting in savedSettings.map(rowToKeyPairInstance)) {
       globalStateMap[savedSetting.key] = savedSetting.value;
     }
