@@ -1486,10 +1486,6 @@
     "REMINDERS": {
       "channel": "Reminders",
       "channel_descr": "Payments that are due and movements left to review",
-      "due_today": {
-        "one": "{{n}} payment is due today",
-        "other": "{{n}} payments are due today"
-      },
       "to_review": {
         "one": "{{n}} movement to review",
         "other": "{{n}} movements to review"
@@ -1502,7 +1498,11 @@
       "time": "Reminder time",
       "privacy": "Reminders never show names or amounts. Your phone may delay them a few minutes.",
       "blocked": "Notifications are turned off",
-      "blocked_descr": "Tap to allow them in the system settings"
+      "blocked_descr": "Tap to allow them in the system settings",
+      "due_on": {
+        "one": "{{n}} payment is due on {{date}}",
+        "other": "{{n}} payments are due on {{date}}"
+      }
     }
   },
   "STATEMENT_IMPORT": {

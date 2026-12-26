@@ -63,6 +63,15 @@ void main() {
     }
   }
 
+  /// The text of the reminder of the payments of a day of March or April.
+  String dueOn(int days, [int count = 1]) {
+    final day = at(days);
+    final month = day.month == 3 ? 'March' : 'April';
+    return count == 1
+        ? '1 payment is due on $month ${day.day}'
+        : '$count payments are due on $month ${day.day}';
+  }
+
   /// The day, text and destination of each scheduled payment reminder.
   Map<DateTime, (String, String)> payments() => {
     for (final MapEntry(key: id, value: reminder) in plugin.scheduled.entries)
@@ -121,11 +130,11 @@ void main() {
     await service.sync();
 
     expect(payments(), {
-      at(2): ('2 payments are due today', due),
-      at(5): ('1 payment is due today', due),
-      at(6): ('1 payment is due today', due),
+      at(2): (dueOn(2, 2), due),
+      at(5): (dueOn(5), due),
+      at(6): (dueOn(6), due),
       // The rent of the next month, a month later
-      at(33): ('1 payment is due today', recurring),
+      at(33): (dueOn(33), recurring),
     });
     for (final MapEntry(key: id, value: reminder) in plugin.scheduled.entries) {
       expect(id, RemindersService.paymentsId(reminder.date));
@@ -155,9 +164,9 @@ void main() {
 
     await service.sync();
     expect(payments(), {
-      at(2): ('2 payments are due today', due),
-      at(3): ('1 payment is due today', due),
-      at(33): ('1 payment is due today', recurring),
+      at(2): (dueOn(2, 2), due),
+      at(3): (dueOn(3), due),
+      at(33): (dueOn(33), recurring),
     });
 
     // Also while it is unlocked, as the notifications are seen later
@@ -165,7 +174,7 @@ void main() {
     addTearDown(() => HiddenModeService.instance.disableHiddenMode('123456'));
     await HiddenModeService.instance.unlock('123456');
     await service.sync();
-    expect(payments(), {at(2): ('1 payment is due today', due)});
+    expect(payments(), {at(2): (dueOn(2), due)});
   });
 
   test('every date of a recurring payment, until it ends', () async {
@@ -189,10 +198,10 @@ void main() {
     await service.sync();
 
     expect(payments(), {
-      at(0): ('1 payment is due today', recurring),
-      at(1): ('2 payments are due today', recurring),
-      at(8): ('1 payment is due today', recurring),
-      at(15): ('1 payment is due today', recurring),
+      at(0): (dueOn(0), recurring),
+      at(1): (dueOn(1, 2), recurring),
+      at(8): (dueOn(8), recurring),
+      at(15): (dueOn(15), recurring),
     });
   });
 
@@ -212,7 +221,7 @@ void main() {
 
     await service.sync();
 
-    expect(payments(), {at(0): ('1 payment is due today', due)});
+    expect(payments(), {at(0): (dueOn(0), due)});
   });
 
   test('the one of today stays until there is nothing left to pay', () async {

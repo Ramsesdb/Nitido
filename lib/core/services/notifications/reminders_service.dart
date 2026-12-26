@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:intl/intl.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
@@ -161,7 +162,11 @@ class RemindersService with WidgetsBindingObserver {
       kept.add(paymentsId(day));
       await _schedule(
         paymentsId(day),
-        t.settings.reminders.due_today(n: due.count),
+        // With the date, as Android may show it later than that
+        t.settings.reminders.due_on(
+          n: due.count,
+          date: DateFormat.MMMMd().format(day),
+        ),
         date: _atTime(day),
         now: now,
         payload: due.areRecurring

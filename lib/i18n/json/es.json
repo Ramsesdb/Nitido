@@ -1488,10 +1488,6 @@
     "REMINDERS": {
       "channel": "Recordatorios",
       "channel_descr": "Pagos que vencen y movimientos por revisar",
-      "due_today": {
-        "one": "{{n}} pago vence hoy",
-        "other": "{{n}} pagos vencen hoy"
-      },
       "to_review": {
         "one": "{{n}} movimiento por revisar",
         "other": "{{n}} movimientos por revisar"
@@ -1504,7 +1500,11 @@
       "time": "Hora del aviso",
       "privacy": "Los avisos no dicen nombres ni importes. El teléfono puede retrasarlos unos minutos.",
       "blocked": "Las notificaciones están desactivadas",
-      "blocked_descr": "Toca para permitirlas en los ajustes del sistema"
+      "blocked_descr": "Toca para permitirlas en los ajustes del sistema",
+      "due_on": {
+        "one": "{{n}} pago vence el {{date}}",
+        "other": "{{n}} pagos vencen el {{date}}"
+      }
     }
   },
   "STATEMENT_IMPORT": {
