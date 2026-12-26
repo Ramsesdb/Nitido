@@ -6,7 +6,10 @@ import 'package:nitido/core/services/auto_import/ai_paste/ai_block.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_catalog.dart';
 import 'package:nitido/core/services/auto_import/dedupe/dedupe_checker.dart';
 
-/// What pasting a block did.
+/// A row that an AI wrote, with the reference that tells it apart.
+typedef AiRefRow = ({String ref, Object? row});
+
+/// What adding the rows that an AI wrote did.
 class AiPasteResult {
   AiPasteResult({
     required this.found,
@@ -16,7 +19,7 @@ class AiPasteResult {
     required this.rejected,
   });
 
-  /// Rows of the block.
+  /// Rows that there were.
   final int found;
 
   /// Ids of the new proposals.
@@ -31,8 +34,8 @@ class AiPasteResult {
   final List<AiRejectedRow> rejected;
 }
 
-/// Puts in the inbox the movements that an AI wrote. Nothing is a transaction
-/// until the user confirms it.
+/// Puts in the inbox the movements that an AI wrote, pasted or brought by the
+/// mailbox. Nothing is a transaction until the user confirms it.
 class AiPasteImport {
   AiPasteImport._();
   static final AiPasteImport instance = AiPasteImport._();
@@ -41,6 +44,21 @@ class AiPasteImport {
   /// its rows are added, or none.
   Future<AiPasteResult> import(String text, {DateTime? now}) async {
     final block = AiBlock.parse(text);
+
+    return addRows([
+      // The same block pasted again has the same references
+      for (final (i, row) in block.rows.indexed)
+        (ref: 'ai:${block.fingerprint}:$i', row: row),
+    ], now: now);
+  }
+
+  /// Adds all the [rows], or none. The ones whose reference is already in the
+  /// app are not added again.
+  Future<AiPasteResult> addRows(
+    List<AiRefRow> rows, {
+    String sender = kAiPasteSender,
+    DateTime? now,
+  }) async {
     final catalog = await AiCatalog.load();
     final at = now ?? DateTime.now();
 
@@ -50,10 +68,8 @@ class AiPasteImport {
       final rejected = <AiRejectedRow>[];
       var alreadyThere = 0;
 
-      for (final (i, row) in block.rows.indexed) {
-        // The same block pasted again has the same references
-        final ref = 'ai:${block.fingerprint}:$i';
-        final read = catalog.read(row, ref: ref, now: at);
+      for (final (:ref, :row) in rows) {
+        final read = catalog.read(row, ref: ref, now: at, sender: sender);
         if (await DedupeChecker.instance.hasAiRow(ref)) {
           alreadyThere++;
           if (read case AiValidRow(:final proposal)) repeated.add(proposal);
@@ -76,7 +92,7 @@ class AiPasteImport {
       }
 
       return AiPasteResult(
-        found: block.rows.length,
+        found: rows.length,
         added: added,
         alreadyThere: alreadyThere,
         repeated: repeated,

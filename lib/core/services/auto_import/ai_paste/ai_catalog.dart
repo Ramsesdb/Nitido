@@ -17,6 +17,9 @@ import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
 /// The sender of the proposals that were pasted.
 const kAiPasteSender = 'clipboard';
 
+/// The sender of the ones that came from the mailbox of Claude.
+const kAiMailboxSender = 'claude';
+
 /// Why a row can not be added to the inbox.
 enum AiRowError { type, amount, currency, date, futureDate, closedAccount }
 
@@ -29,9 +32,18 @@ class AiValidRow extends AiRow {
 }
 
 class AiRejectedRow extends AiRow {
-  AiRejectedRow(this.error, {this.concept, this.amount, this.currency});
+  AiRejectedRow(
+    this.error, {
+    required this.ref,
+    this.concept,
+    this.amount,
+    this.currency,
+  });
 
   final AiRowError error;
+
+  /// The reference that it was read with.
+  final String ref;
   final String? concept;
   final double? amount;
   final String? currency;
@@ -79,14 +91,20 @@ class AiCatalog {
 
   /// Reads a row of a block. An account or a category that is not clear is left
   /// empty: the user chooses it, and nothing is made up.
-  AiRow read(Object? row, {required String ref, required DateTime now}) {
-    if (row is! Map) return AiRejectedRow(AiRowError.type);
+  AiRow read(
+    Object? row, {
+    required String ref,
+    required DateTime now,
+    String sender = kAiPasteSender,
+  }) {
+    if (row is! Map) return AiRejectedRow(AiRowError.type, ref: ref);
 
     final concept = _textOf(row['concepto'], maxLength: 200);
     final amount = _amountOf(row['importe']);
     final currency = _textOf(row['moneda'])?.toUpperCase();
     AiRejectedRow reject(AiRowError error) => AiRejectedRow(
       error,
+      ref: ref,
       concept: concept,
       amount: amount,
       currency: currency,
@@ -164,7 +182,7 @@ class AiCatalog {
         bankRef: ref,
         rawText: AiBlock.textOf(row),
         channel: CaptureChannel.ai,
-        sender: kAiPasteSender,
+        sender: sender,
         confidence: 0.8,
         proposedCategoryId: category?.id,
         receivingAccountId: destination?.id,

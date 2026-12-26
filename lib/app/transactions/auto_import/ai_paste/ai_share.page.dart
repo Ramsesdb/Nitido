@@ -148,11 +148,8 @@ class _AiSharePageState extends State<AiSharePage> {
     [?category.parentCategory?.name, category.name].join(' > '),
   );
 
-  /// A category that is left out takes its subcategories with it: their names
-  /// say the one of their parent.
   bool _isExcluded(Category category) =>
-      _excludedCategories.contains(category.id) ||
-      _excludedCategories.contains(category.parentCategory?.id);
+      AiChoices.isCategoryExcluded(_excludedCategories, category);
 
   (DateTime, DateTime) get _range {
     final now = DateTime.now();

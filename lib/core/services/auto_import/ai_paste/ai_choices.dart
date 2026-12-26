@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
+import 'package:nitido/core/models/category/category.dart';
 
 /// What the user chose to tell the AI. It is only of this device.
 class AiChoices {
@@ -17,6 +18,12 @@ class AiChoices {
 
   /// The names that the AI knows the accounts by, by account id.
   final Map<String, String> nicknames;
+
+  /// A category that is left out takes its subcategories with it: their names
+  /// say the one of their parent.
+  static bool isCategoryExcluded(Set<String> excluded, Category category) =>
+      excluded.contains(category.id) ||
+      excluded.contains(category.parentCategory?.id);
 
   static Future<AiChoices> load() async {
     final db = AppDB.instance;
