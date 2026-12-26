@@ -668,13 +668,13 @@
     "ai_error_timeout": "The AI provider took too long to answer. Try again.",
     "ai_error_network": "No connection. Check your internet and try again.",
     "ai_error_http": "The AI provider returned an error (HTTP {{status}}).",
-    "chat_saved": "Saved.",
+    "chat_saved": "What you approved is saved.",
     "chat_save_failed": "Something could not be saved. Check your latest transactions before trying again.",
     "chat_card_no_rate": "No rate: not in the total",
     "chat_tool_field_said_amount": "You said",
     "chat_tool_field_notes": "Notes",
     "voice_review_converted": "You said {{said}}, and the account is in {{currency}}: {{amount}} will be saved.",
-    "voice_review_no_rate": "You said {{said}}, and there is no rate to convert it to {{currency}}. Add the rate, or choose another account.",
+    "voice_review_no_rate": "You said {{said}}, and there is no rate to convert it to {{currency}}. Add the rate, or choose an account in the currency you said.",
     "budget_prediction_pace": "At your current pace, you will use {{percent}}% of the budget.",
     "budget_prediction_history": "If you keep spending as in the previous periods, you will use {{percent}}% of the budget.",
     "wizard_key_privacy": "Your API key is stored encrypted on your device, and it is only sent to the provider you choose.",
@@ -684,7 +684,9 @@
     "wizard_feature_categorization": "Automatic categorization",
     "wizard_feature_categorization_hint": "Suggests the category of what you import",
     "wizard_feature_chat": "Finance chat",
-    "wizard_feature_chat_hint": "Answers questions about your accounts and expenses"
+    "wizard_feature_chat_hint": "Answers questions about your accounts and expenses",
+    "chat_tool_field_status": "Status",
+    "chat_tool_pending": "Pending: it will not change your balance until you confirm it."
   },
   "TRANSFER": {
     "display": "Transfer",

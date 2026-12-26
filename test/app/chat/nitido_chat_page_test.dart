@@ -8,6 +8,7 @@ import 'package:nitido/app/chat/nitido_chat.page.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 import '../../support/ai_gateway.dart';
@@ -156,6 +157,112 @@ void main() {
       expect(find.textContaining(t.nitido_ai.chat_saved), findsOneWidget);
     },
   );
+
+  const query = (id: 'q', name: 'list_transactions', args: <String, dynamic>{});
+  final savedButNoAnswer = {
+    'the answer is empty': [
+      sseToolCalls([query]),
+      sseText(''),
+    ],
+    'it gives up': List.filled(3, sseToolCalls([query])),
+  };
+  for (final MapEntry(key: end, value: replies) in savedButNoAnswer.entries) {
+    testChat(
+      'if $end after saving it does not ask to repeat it',
+      [
+        sseToolCalls([taxi]),
+        ...replies,
+      ],
+      (tester) async {
+        await addCashInBs(tester);
+        await say(tester, 'add 10 dollars of taxi');
+        await approve(tester);
+        await settle(tester, 40);
+
+        expect(await saved(tester), hasLength(1));
+        expect(find.textContaining(t.nitido_ai.chat_saved), findsOneWidget);
+        expect(
+          find.textContaining(t.nitido_ai.chat_error_generic),
+          findsNothing,
+        );
+        expect(
+          find.textContaining(t.nitido_ai.chat_error_loop_cap),
+          findsNothing,
+        );
+      },
+    );
+  }
+
+  testChat(
+    'remembers what was saved when a later one is rejected, but not in the '
+    'next question',
+    [
+      sseToolCalls([taxi]),
+      sseToolCalls([(id: 'c2', name: taxi.name, args: taxi.args)]),
+    ],
+    (tester) async {
+      await addCashInBs(tester);
+      await say(tester, 'add 10 dollars of taxi, twice');
+      await approve(tester);
+      await tester.tap(find.text(t.nitido_ai.chat_tool_cta_cancel));
+      await settle(tester, 40);
+
+      final unavailable = find.textContaining(
+        t.nitido_ai.voice_flow_gateway_unavailable,
+      );
+      expect(await saved(tester), hasLength(1));
+      expect(find.textContaining(t.nitido_ai.chat_saved), findsOneWidget);
+      expect(unavailable, findsNothing);
+
+      await say(tester, 'hello');
+      expect(find.textContaining(t.nitido_ai.chat_saved), findsOneWidget);
+      expect(unavailable, findsOneWidget);
+    },
+  );
+
+  for (final (days, isPending) in [(0, false), (3, true)]) {
+    testChat(
+      'the sheet ${isPending ? 'says' : 'does not say'} that it is pending in '
+      '$days days',
+      [
+        sseToolCalls([
+          (
+            id: 'c1',
+            name: taxi.name,
+            args: {
+              ...taxi.args,
+              'date': DateTime.now()
+                  .add(Duration(days: days))
+                  .toIso8601String()
+                  .replaceFirst(RegExp('T.*'), 'T23:59:59'),
+            },
+          ),
+        ]),
+        sseText('Ok'),
+      ],
+      (tester) async {
+        await addCashInBs(tester);
+        await say(tester, 'add 10 dollars of taxi');
+        expect(
+          find.text(t.nitido_ai.chat_tool_pending),
+          isPending ? findsOneWidget : findsNothing,
+        );
+        await approve(tester);
+
+        final status = isPending
+            ? TransactionStatus.pending
+            : TransactionStatus.reconciled;
+        expect((await saved(tester)).single.status, status);
+        expect(
+          requests.last.body,
+          contains(
+            r'\"status\":\"'
+            '${status.name}',
+          ),
+        );
+      },
+    );
+  }
 
   testChat('an error says its reason', [], (tester) async {
     await say(tester, 'hello');

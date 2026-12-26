@@ -55,6 +55,8 @@ Mutating tool calls in chat (`create_transaction`, `create_transfer`) MUST rende
 
 When the tool loop terminates due to `maxToolLoops`, the chat MUST render a user-visible fallback ("No pude completar la consulta") instead of silently stalling.
 
+When a request ends without an answer (loop cap, empty text or an error) after the user approved a transaction that was saved, the chat MUST say that it is saved instead, so that the user does not repeat it.
+
 #### Scenario: Runaway loop
 
 - GIVEN the loop hits cap 3

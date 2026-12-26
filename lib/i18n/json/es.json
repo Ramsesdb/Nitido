@@ -670,13 +670,13 @@
     "ai_error_timeout": "El proveedor de IA tardó demasiado en responder. Inténtalo de nuevo.",
     "ai_error_network": "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
     "ai_error_http": "El proveedor de IA devolvió un error (HTTP {{status}}).",
-    "chat_saved": "Guardado.",
+    "chat_saved": "Lo que aprobaste ya está guardado.",
     "chat_save_failed": "Algo no se pudo guardar. Revisa tus últimas transacciones antes de intentarlo de nuevo.",
     "chat_card_no_rate": "Sin tasa: no está en el total",
     "chat_tool_field_said_amount": "Dijiste",
     "chat_tool_field_notes": "Notas",
     "voice_review_converted": "Dijiste {{said}} y la cuenta es en {{currency}}: se guardarán {{amount}}.",
-    "voice_review_no_rate": "Dijiste {{said}} y no hay tasa para convertirlo a {{currency}}. Agrega la tasa o elige otra cuenta.",
+    "voice_review_no_rate": "Dijiste {{said}} y no hay tasa para convertirlo a {{currency}}. Agrega la tasa o elige una cuenta en la moneda que dijiste.",
     "budget_prediction_pace": "A tu ritmo actual, usarás el {{percent}}% del presupuesto.",
     "budget_prediction_history": "Si sigues gastando como en los periodos anteriores, usarás el {{percent}}% del presupuesto.",
     "wizard_key_privacy": "Tu API key se guarda cifrada en tu dispositivo, y solo se envía al proveedor que elijas.",
@@ -686,7 +686,9 @@
     "wizard_feature_categorization": "Categorización automática",
     "wizard_feature_categorization_hint": "Sugiere la categoría de lo que importas",
     "wizard_feature_chat": "Chat de finanzas",
-    "wizard_feature_chat_hint": "Responde preguntas sobre tus cuentas y gastos"
+    "wizard_feature_chat_hint": "Responde preguntas sobre tus cuentas y gastos",
+    "chat_tool_field_status": "Estado",
+    "chat_tool_pending": "Pendiente: no cambiará tu saldo hasta que la confirmes."
   },
   "TRANSFER": {
     "display": "Transferencia",

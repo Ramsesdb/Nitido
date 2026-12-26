@@ -22,6 +22,7 @@ import 'package:nitido/app/common/widgets/user_avatar_display.dart';
 import 'package:nitido/app/transactions/voice_input/voice_record_overlay.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
 import 'package:nitido/core/services/ai/agents/agent_run_result.dart';
@@ -49,6 +50,11 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
 
   bool _isSending = false;
   bool _isUsingTools = false;
+
+  /// What happened with the transactions approved during the current request,
+  /// which can ask for approval several times
+  bool _hasSaved = false;
+  bool _hasFailedToSave = false;
 
   @override
   void dispose() {
@@ -95,6 +101,8 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
 
   Future<void> _sendToAgent({required String userText}) async {
     _controller.clear();
+    _hasSaved = false;
+    _hasFailedToSave = false;
 
     setState(() {
       _isSending = true;
@@ -119,8 +127,9 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
       );
 
       await _handleAgentResult(result);
-    } catch (_) {
-      _showError(null);
+    } catch (e) {
+      debugPrint('[nitido_CHAT] request failed: $e');
+      _showNoAnswer();
     } finally {
       if (mounted) {
         setState(() {
@@ -167,17 +176,17 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
         // a previous loop iteration, and (b) cover the edge case where the
         // model returned no content.
         final hasCard = await _maybeAppendCardFromMessages(result.messages);
-        if (!hasCard && _messages.last.text.isEmpty) {
-          if (result.finalText?.isNotEmpty == true) {
+        if (!hasCard && _messages.last.text.trim().isEmpty) {
+          if (result.finalText?.trim().isNotEmpty == true) {
             _replaceLastAssistant(result.finalText!);
           } else {
-            _showError(null);
+            _showNoAnswer();
           }
         }
       case AgentRunStatus.needsApproval:
         await _handleApprovals(result);
       case AgentRunStatus.loopCapReached:
-        _replaceLastAssistant(t.chat_error_loop_cap, isError: true);
+        _showNoAnswer(message: t.chat_error_loop_cap);
       case AgentRunStatus.proposal:
         _replaceLastAssistant(
           result.finalText?.isNotEmpty == true
@@ -192,7 +201,7 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
           '[nitido_CHAT] agent run returned error code='
           '${result.error ?? 'unknown'}',
         );
-        _showError(result.error);
+        _showNoAnswer(code: result.error);
     }
   }
 
@@ -326,9 +335,6 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
 
     final messages = List<Map<String, dynamic>>.from(result.messages);
 
-    var hasSaved = false;
-    var hasFailed = false;
-
     for (final pending in result.pendingApprovals) {
       if (!mounted) return;
       final approved = await showToolApprovalSheet(
@@ -342,7 +348,7 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
           pending.toolName,
           pending.draft,
         );
-        saved is AiToolResultOk ? hasSaved = true : hasFailed = true;
+        saved is AiToolResultOk ? _hasSaved = true : _hasFailedToSave = true;
         content = saved.toModelJson();
       } else {
         content = jsonEncode({'error': 'user_rejected'});
@@ -368,31 +374,12 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
         _messages.add(const _ChatMessage(role: 'assistant', text: ''));
       });
     }
-    AgentRunResult? resumed;
-    try {
-      resumed = await _agent.resume(
+    await _handleAgentResult(
+      await _agent.resume(
         messages: messages,
         onTextChunk: _appendChunkToLastAssistant,
-      );
-    } catch (e) {
-      debugPrint('[nitido_CHAT] resume failed: $e');
-    }
-
-    if (resumed != null && resumed.status != AgentRunStatus.error) {
-      return _handleAgentResult(resumed);
-    }
-
-    // The answer failed, not what the user approved. An error here would make
-    // them repeat it.
-    if (!mounted) return;
-    final t = Translations.of(context).nitido_ai;
-    if (hasFailed) {
-      _addAssistant(t.chat_save_failed, isError: true);
-    } else if (hasSaved) {
-      _addAssistant(t.chat_saved);
-    } else {
-      _showError(resumed?.error);
-    }
+      ),
+    );
   }
 
   void _replaceLastAssistant(String text, {bool isError = false}) {
@@ -411,7 +398,7 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
   /// some text has already arrived.
   void _addAssistant(String text, {bool isError = false}) {
     if (!mounted) return;
-    if (_messages.isNotEmpty && _messages.last.text.isEmpty) {
+    if (_messages.isNotEmpty && _messages.last.text.trim().isEmpty) {
       return _replaceLastAssistant(text, isError: isError);
     }
     setState(() {
@@ -422,12 +409,20 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
     _scrollToBottom();
   }
 
-  void _showError(String? code) {
+  /// Every end of a request without a useful answer. If the user has already
+  /// approved something, what failed is the answer: an error would make them
+  /// repeat it.
+  void _showNoAnswer({String? code, String? message}) {
     if (!mounted) return;
-    _addAssistant(
-      aiErrorMessage(Translations.of(context).nitido_ai, code),
-      isError: true,
-    );
+    final t = Translations.of(context).nitido_ai;
+
+    if (_hasFailedToSave) {
+      _addAssistant(t.chat_save_failed, isError: true);
+    } else if (_hasSaved) {
+      _addAssistant(t.chat_saved);
+    } else {
+      _addAssistant(message ?? aiErrorMessage(t, code), isError: true);
+    }
   }
 
   void _scrollToBottom() {
@@ -698,6 +693,8 @@ class _ToolApprovalSheet extends StatelessWidget {
         t.chat_tool_field_date,
         DateFormat.yMMMd().add_Hm().format(transaction.date),
       ),
+      if (transaction.status == TransactionStatus.pending)
+        _Summary(t.chat_tool_field_status, t.chat_tool_pending),
       if (transaction.title case final title?)
         _Summary(t.chat_tool_field_description, title),
       if (transaction.notes case final notes?)
