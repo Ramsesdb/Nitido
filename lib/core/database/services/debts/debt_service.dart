@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/debt/debt.dart';
 import 'package:nitido/core/models/debt/debt_direction.enum.dart';
@@ -39,6 +40,9 @@ class DebtService {
   ///
   /// Each transaction is converted with the rate of its day: what was paid stays
   /// paid, no matter how much the exchange rate changes later.
+  ///
+  /// The ones of the accounts hidden by the Hidden Mode are not counted, as in
+  /// the list of transactions of the debt.
   Stream<({double income, double expense})> _getMovements(Debt debt) {
     final transactions = db.transactions;
     final accounts = db.accounts;
@@ -59,19 +63,23 @@ class DebtService {
                   ])),
         );
 
-    return Rx.combineLatest2(
+    return Rx.combineLatest3(
       query.watch(),
       ExchangeRateService.instance.watchRates(),
-      (rows, rates) {
+      HiddenModeService.instance.isLockedStream,
+      (rows, rates, _) {
         var income = 0.0;
         var expense = 0.0;
 
         for (final row in rows) {
+          final account = row.readTable(accounts);
+          if (HiddenModeService.instance.isHidden(account)) continue;
+
           final transaction = row.readTable(transactions);
           final value = _convertToDebtCurrency(
             debt,
             transaction,
-            row.readTable(accounts).currencyId,
+            account.currencyId,
             rates,
           );
 

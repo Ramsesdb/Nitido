@@ -29,6 +29,7 @@ import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
+import 'package:rxdart/rxdart.dart';
 
 import 'support/app_database.dart';
 
@@ -177,6 +178,45 @@ void main() {
       expect(await ids(), ['own']);
       await service.unlock(pin);
       expect(await ids(), unorderedEquals(['own', 'hidden', 'transfer']));
+    });
+
+    test('the amounts of a debt leave out the hidden accounts', () async {
+      await db
+          .into(db.debts)
+          .insert(
+            DebtInDB(
+              id: 'debt',
+              name: 'debt',
+              type: DebtDirection.lent,
+              iconId: 'wallet',
+              currencyId: 'USD',
+              initialAmount: 1240.5,
+              startDate: DateTime(2020),
+            ),
+          );
+      await addTransaction('paid', 200, account: 'Wallet', debtId: 'debt');
+      await addTransaction('saved', 1040.5, account: 'Savings', debtId: 'debt');
+      await addTransaction('lent', -100, account: 'Savings', debtId: 'debt');
+      final debt = (await DebtService.instance.getDebtById('debt').first)!;
+
+      final amounts = <(double, double)>[];
+      final sub = Rx.combineLatest2(
+        DebtService.instance.getDebtRemainingAmount(debt),
+        DebtService.instance.getDebtTotalAmount(debt),
+        (remaining, total) => (remaining, total),
+      ).listen(amounts.add);
+      await tick();
+      expect(amounts.last, (1040.5, 1240.5));
+
+      // Without opening the debt again
+      await service.unlock(pin);
+      await tick();
+      expect(amounts.last, (100.0, 1340.5));
+
+      service.lock();
+      await tick();
+      expect(amounts.last, (1040.5, 1240.5));
+      await sub.cancel();
     });
   });
 
