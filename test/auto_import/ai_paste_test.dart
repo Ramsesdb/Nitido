@@ -460,6 +460,42 @@ void main() {
       expect(await statuses(result), ['duplicate']);
     });
 
+    test('confirmed from the bank first, it is not saved twice', () async {
+      final result = await paste([payment()]);
+      await captureBankPayment(
+        catchUpCapture(),
+        '200000000002',
+        at: morning,
+        amount: 42,
+      );
+      final captured = (await proposals()).singleWhere(
+        (p) => p.channel == 'notification',
+      );
+      // Marked, but the user can confirm it from its page
+      await confirmAs(captured, account: 'Banco de Venezuela');
+
+      final plan = await batch.plan(result.added);
+
+      expect(plan.skipped, {SkipReason.possibleDuplicate: 1});
+    });
+
+    test('confirmed as pasted first, the bank one is not saved twice', () async {
+      final captured = await addCaptured(
+        amount: 42,
+        currency: 'VES',
+        account: 'Banco de Venezuela',
+        ref: '200000000002',
+        date: morning,
+      );
+      final result = await paste([payment()]);
+      final pasted = await proposalById(result.added.single);
+      await confirmAs(pasted, account: 'Banco de Venezuela');
+
+      final plan = await batch.plan([captured.id]);
+
+      expect(plan.skipped, {SkipReason.possibleDuplicate: 1});
+    });
+
     test('confirmed in the meantime, it is not saved twice', () async {
       final result = await paste([payment()]);
       await addTransaction(
