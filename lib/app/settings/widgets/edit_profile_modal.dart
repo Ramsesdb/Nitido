@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/services/attachments/attachment_model.dart';
@@ -329,10 +328,9 @@ class _Header extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: Text(
           title,
-          style: GoogleFonts.nunito(
-            textStyle: Theme.of(context).textTheme.titleLarge,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.2,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -476,10 +474,9 @@ class _NameField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final length = controller.text.characters.length;
-    final nunito = GoogleFonts.nunito(
+    final nameStyle = Theme.of(context).textTheme.titleLarge!.copyWith(
       fontSize: 22,
       fontWeight: FontWeight.w600,
-      letterSpacing: -0.2,
       color: Theme.of(context).colorScheme.onSurface,
     );
 
@@ -496,7 +493,7 @@ class _NameField extends StatelessWidget {
                 maxLength: _kNameMaxLength,
                 textAlign: TextAlign.center,
                 cursorColor: accent,
-                style: nunito,
+                style: nameStyle,
                 validator: (v) => fieldValidator(v, isRequired: true),
                 autovalidateMode: AutovalidateMode.onUserInteraction,
                 textInputAction: TextInputAction.done,
@@ -579,12 +576,11 @@ class _PickerHeading extends StatelessWidget {
       children: [
         Text(
           label,
-          style: GoogleFonts.nunito(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.12 * 12,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
             color: secondary,
-          ).copyWith(letterSpacing: 1.4),
+          ),
         ),
         Text(
           aside,
@@ -997,35 +993,13 @@ class _Footer extends StatelessWidget {
             TextButton(
               key: const ValueKey('edit-profile-cancel'),
               onPressed: onCancel,
-              style: TextButton.styleFrom(
-                foregroundColor: cs.onSurfaceVariant,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 12,
-                ),
-                shape: const StadiumBorder(),
-              ),
+              style: TextButton.styleFrom(foregroundColor: cs.onSurfaceVariant),
               child: Text(cancelLabel),
             ),
             FilledButton.icon(
               onPressed: onSave,
               icon: const Icon(Icons.check, size: 18),
               label: Text(saveLabel),
-              style: FilledButton.styleFrom(
-                backgroundColor: cs.primary,
-                foregroundColor: cs.onPrimary,
-                disabledBackgroundColor: cs.surfaceContainerHigh,
-                disabledForegroundColor: cs.onSurfaceVariant,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 14,
-                ),
-                shape: const StadiumBorder(),
-                textStyle: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
             ),
           ],
         ),
