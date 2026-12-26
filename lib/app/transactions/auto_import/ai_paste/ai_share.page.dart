@@ -6,6 +6,7 @@ import 'package:nitido/core/database/services/user-setting/hidden_mode_service.d
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
 import 'package:nitido/core/services/auto_import/ai_mailbox/mailbox_catalog.dart';
 import 'package:nitido/core/services/auto_import/ai_mailbox/mailbox_client.dart';
@@ -373,6 +374,8 @@ class _AiSharePageState extends State<AiSharePage> {
         !_isSharing &&
         !_accounts.any(_isNameTaken);
 
+    final preview = SelectableText(_preview ?? '', style: textTheme.bodySmall);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -444,10 +447,13 @@ class _AiSharePageState extends State<AiSharePage> {
                   margin: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.all(12),
-                    child: SelectableText(
-                      _preview ?? '',
-                      style: textTheme.bodySmall,
-                    ),
+                    // The summary has the balances
+                    child: widget.isSummary
+                        ? BlurBasedOnPrivateMode(
+                            fontSize: textTheme.bodySmall!.fontSize,
+                            child: preview,
+                          )
+                        : preview,
                   ),
                 ),
               ],

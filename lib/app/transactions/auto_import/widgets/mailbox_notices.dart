@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/settings/pages/ai/claude_mailbox.page.dart';
 import 'package:nitido/app/transactions/auto_import/ai_paste/ai_paste_result.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
 import 'package:nitido/core/services/auto_import/ai_mailbox/mailbox_client.dart';
@@ -51,9 +52,16 @@ class MailboxNotices extends StatelessWidget {
     }
   }
 
+  /// The inbox is below: a notice can not take all the screen.
+  Widget _line(String text) => Text(
+    text,
+    maxLines: isInInbox ? 2 : null,
+    overflow: isInInbox ? TextOverflow.ellipsis : null,
+  );
+
   Widget _notice(
     BuildContext context, {
-    required List<String> lines,
+    required List<Widget> lines,
     required String action,
     required VoidCallback onPressed,
   }) => Card(
@@ -63,13 +71,7 @@ class MailboxNotices extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // The inbox is below: a notice can not take all the screen
-          for (final line in lines)
-            Text(
-              line,
-              maxLines: isInInbox ? 2 : null,
-              overflow: isInInbox ? TextOverflow.ellipsis : null,
-            ),
+          ...lines,
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(onPressed: onPressed, child: Text(action)),
@@ -98,8 +100,10 @@ class MailboxNotices extends StatelessWidget {
             _notice(
               context,
               lines: [
-                t.collect_failed(
-                  reason: mailboxProblemText(translations, problem),
+                _line(
+                  t.collect_failed(
+                    reason: mailboxProblemText(translations, problem),
+                  ),
                 ),
               ],
               action: t.review,
@@ -109,11 +113,14 @@ class MailboxNotices extends StatelessWidget {
             _notice(
               context,
               lines: [
-                t.rejected(n: state.rejected.length),
+                _line(t.rejected(n: state.rejected.length)),
+                // They have amounts
                 for (final rejected
                     in isInInbox ? state.rejected.take(3) : state.rejected)
-                  aiRejectedLine(translations, rejected.row),
-                if (isInInbox && state.rejected.length > 3) '…',
+                  BlurBasedOnPrivateMode(
+                    child: _line(aiRejectedLine(translations, rejected.row)),
+                  ),
+                if (isInInbox && state.rejected.length > 3) _line('…'),
               ],
               action: t.discard_rejected,
               onPressed: () =>
@@ -122,7 +129,7 @@ class MailboxNotices extends StatelessWidget {
           if (state.newExpired > 0)
             _notice(
               context,
-              lines: [t.expired(n: state.newExpired)],
+              lines: [_line(t.expired(n: state.newExpired))],
               action: t.understood,
               onPressed: () => _run(context, mailbox.dismissExpired),
             ),

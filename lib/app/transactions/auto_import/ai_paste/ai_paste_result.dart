@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_block.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_catalog.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_paste_import.dart';
@@ -82,7 +83,8 @@ class _AiPasteIntroState extends State<AiPasteIntro> {
         if (result.rejected.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(texts.rejected(n: result.rejected.length)),
-          for (final row in result.rejected) Text(aiRejectedLine(t, row)),
+          for (final row in result.rejected)
+            BlurBasedOnPrivateMode(child: Text(aiRejectedLine(t, row))),
         ],
       ],
     );
