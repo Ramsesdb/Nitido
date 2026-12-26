@@ -290,11 +290,11 @@ class _CategoryPickerState extends State<CategoryPicker>
       child: Wrap(
         runAlignment: WrapAlignment.center,
         runSpacing: 20, // Vertical space
-        spacing: 16, // Horizontal space
+        spacing: 10, // Horizontal space
         children: snapshot.data!.map((category) {
           return CategoryButtonSelector(
             label: category.name,
-            maxTextSize: 48 * 1.25,
+            maxTextSize: 76,
             iconWidget: IconDisplayer.fromCategory(
               context,
               category: category,

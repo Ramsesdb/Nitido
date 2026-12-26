@@ -198,7 +198,13 @@ class _CategoryMultiSelectorModalState extends State<CategoryMultiSelectorModal>
                 title: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(category.name),
+                    Flexible(
+                      child: Text(
+                        category.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                     if (subcategories.isNotEmpty) ...[
                       const SizedBox(width: 6),
                       AnimatedRotation(

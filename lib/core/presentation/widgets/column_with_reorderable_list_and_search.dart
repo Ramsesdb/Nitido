@@ -4,15 +4,59 @@ import 'package:flutter/material.dart';
 import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/presentation/responsive/app_breakpoints.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 class ReorderableListTileStyling extends StatelessWidget {
-  const ReorderableListTileStyling({super.key, required this.child});
+  const ReorderableListTileStyling({
+    super.key,
+    required this.child,
+    this.card = false,
+  });
 
   final ListTile child;
 
+  /// Looks like the cards of the app instead of a filled tile.
+  final bool card;
+
+  Widget _buildCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final decoration = cardSurfaceDecoration(context);
+    final radius = decoration.borderRadius! as BorderRadius;
+
+    return DecoratedBox(
+      // Opaque, so the dragged one does not show the ones below
+      decoration: decoration.copyWith(
+        color: Color.alphaBlend(
+          decoration.color!,
+          theme.scaffoldBackgroundColor,
+        ),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: ListTileTheme.merge(
+          titleTextStyle: theme.textTheme.bodyLarge?.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: colors.onSurface,
+          ),
+          subtitleTextStyle: theme.textTheme.bodyMedium?.copyWith(
+            fontSize: 13,
+            color: colors.onSurfaceVariant,
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (card) return _buildCard(context);
+
     return Material(
       child: ListTileTheme(
         tileColor: Theme.of(context).colorScheme.surfaceContainer,

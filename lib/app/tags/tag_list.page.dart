@@ -84,6 +84,7 @@ class _TagListPageState extends State<TagListPage> {
             final tag = tags.elementAt(index);
 
             return ReorderableListTileStyling(
+              card: true,
               child: ListTile(
                 onTap: () => RouteUtils.pushRoute(TagFormPage(tag: tag)),
                 trailing: tags.length > 1

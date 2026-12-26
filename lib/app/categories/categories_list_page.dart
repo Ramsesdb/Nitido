@@ -104,6 +104,7 @@ class _CategoriesListPageState extends State<CategoriesListPage> {
                 final category = categories.elementAt(index);
 
                 return ReorderableListTileStyling(
+                  card: true,
                   child: ListTile(
                     onTap: () => RouteUtils.pushRoute(
                       CategoryFormPage(categoryUUID: category.id),

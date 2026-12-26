@@ -16,19 +16,25 @@ class CategoryButtonSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A single word gets smaller instead of being broken in two lines
+    final isOneWord = !label.trim().contains(' ');
+    final text = Text(
+      label,
+      maxLines: isOneWord ? 1 : 2,
+      textAlign: TextAlign.center,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.labelSmall,
+    );
+
     return Column(
       children: [
         iconWidget,
         const SizedBox(height: 4),
         SizedBox(
           width: maxTextSize,
-          child: Text(
-            label,
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
+          child: isOneWord
+              ? FittedBox(fit: BoxFit.scaleDown, child: text)
+              : text,
         ),
       ],
     );

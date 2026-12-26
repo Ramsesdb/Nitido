@@ -11,6 +11,7 @@ import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
 import 'package:nitido/core/models/supported-icon/supported_icon.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
+import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/core/presentation/widgets/color_picker/color_picker.dart';
 import 'package:nitido/core/presentation/widgets/icon_selector_modal.dart';
 import 'package:nitido/core/presentation/widgets/persistent_footer_button.dart';
@@ -267,147 +268,153 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
                     ),
                   ),
                 ),
-                if (widget.categoryUUID != null) ...[
+                if (widget.categoryUUID != null)
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: CardWithHeader(
+                      title: t.categories.subcategories,
+                      bodyPadding: const EdgeInsets.only(bottom: 6),
+                      body: Column(
+                        children: [
+                          StreamBuilder(
+                            stream: CategoryService.instance.getChildCategories(
+                              parentId: widget.categoryUUID!,
+                            ),
+                            builder: (context, snapshot) {
+                              if (!snapshot.hasData) {
+                                return const LinearProgressIndicator();
+                              }
+
+                              final childCategories = snapshot.data!;
+
+                              return Column(
+                                children: List.generate(childCategories.length, (
+                                  index,
+                                ) {
+                                  final subcategory = childCategories[index];
+
+                                  return ListTile(
+                                    leading: subcategory.icon.display(
+                                      color: ColorHex.get(_color),
+                                    ),
+                                    trailing: PopupMenuButton(
+                                      offset: const Offset(0, 48),
+                                      itemBuilder: (context) {
+                                        return <PopupMenuEntry<String>>[
+                                          PopupMenuItem(
+                                            value: 'to_category',
+                                            child: ListTile(
+                                              contentPadding: EdgeInsets.zero,
+                                              leading: const Icon(Icons.login),
+                                              minLeadingWidth: 26,
+                                              title: Text(
+                                                t.categories.make_parent,
+                                              ),
+                                            ),
+                                          ),
+                                          const PopupMenuDivider(),
+                                          PopupMenuItem(
+                                            value: 'merge',
+                                            child: ListTile(
+                                              contentPadding: EdgeInsets.zero,
+                                              leading: const Icon(
+                                                Icons.merge_type_rounded,
+                                              ),
+                                              minLeadingWidth: 26,
+                                              title: Text(t.categories.merge),
+                                            ),
+                                          ),
+                                          const PopupMenuDivider(),
+                                          PopupMenuItem(
+                                            value: 'edit',
+                                            child: ListTile(
+                                              contentPadding: EdgeInsets.zero,
+                                              leading: const Icon(Icons.edit),
+                                              minLeadingWidth: 26,
+                                              title: Text(t.ui_actions.edit),
+                                            ),
+                                          ),
+                                          const PopupMenuDivider(),
+                                          PopupMenuItem(
+                                            value: 'delete',
+                                            child: ListTile(
+                                              contentPadding: EdgeInsets.zero,
+                                              leading: const Icon(Icons.delete),
+                                              minLeadingWidth: 26,
+                                              title: Text(t.ui_actions.delete),
+                                            ),
+                                          ),
+                                        ];
+                                      },
+                                      onSelected: (String value) {
+                                        if (value == 'delete') {
+                                          CategoryFormFunctions.deleteCategory(
+                                            context,
+                                            subcategory.id,
+                                          );
+                                        } else if (value == 'to_category') {
+                                          CategoryFormFunctions.makeMainCategory(
+                                            context,
+                                            subcategory,
+                                          );
+                                        } else if (value == 'edit') {
+                                          CategoryFormFunctions.openSubcategoryForm(
+                                            context,
+                                            color: _color,
+                                            subcategory: subcategory,
+                                            onSubmit: (name, icon) {
+                                              CategoryService.instance
+                                                  .updateCategory(
+                                                    CategoryInDB(
+                                                      id: subcategory.id,
+                                                      displayOrder: 10,
+                                                      name: name,
+                                                      iconId: icon.id,
+                                                      parentCategoryID:
+                                                          widget.categoryUUID!,
+                                                    ),
+                                                  );
+                                            },
+                                          );
+                                        } else if (value == 'merge') {
+                                          CategoryFormFunctions.mergeCategory(
+                                            context,
+                                            subcategory,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    title: Text(subcategory.name),
+                                  );
+                                }),
+                              );
+                            },
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.add),
+                            onTap: () {
+                              CategoryFormFunctions.openSubcategoryForm(
+                                context,
+                                color: _color,
+                                onSubmit: (name, icon) {
+                                  CategoryService.instance.insertCategory(
+                                    CategoryInDB(
+                                      id: generateUUID(),
+                                      displayOrder: 10,
+                                      name: name,
+                                      iconId: icon.id,
+                                      parentCategoryID: categoryToEdit!.id,
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                            title: Text(t.categories.subcategories_add),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Text(t.categories.subcategories),
                   ),
-                  StreamBuilder(
-                    stream: CategoryService.instance.getChildCategories(
-                      parentId: widget.categoryUUID!,
-                    ),
-                    builder: (context, snapshot) {
-                      if (!snapshot.hasData) {
-                        return const LinearProgressIndicator();
-                      }
-
-                      final childCategories = snapshot.data!;
-
-                      return Column(
-                        children: List.generate(childCategories.length, (
-                          index,
-                        ) {
-                          final subcategory = childCategories[index];
-
-                          return ListTile(
-                            leading: subcategory.icon.display(
-                              color: ColorHex.get(_color),
-                            ),
-                            trailing: PopupMenuButton(
-                              offset: const Offset(0, 48),
-                              itemBuilder: (context) {
-                                return <PopupMenuEntry<String>>[
-                                  PopupMenuItem(
-                                    value: 'to_category',
-                                    child: ListTile(
-                                      contentPadding: EdgeInsets.zero,
-                                      leading: const Icon(Icons.login),
-                                      minLeadingWidth: 26,
-                                      title: Text(t.categories.make_parent),
-                                    ),
-                                  ),
-                                  const PopupMenuDivider(),
-                                  PopupMenuItem(
-                                    value: 'merge',
-                                    child: ListTile(
-                                      contentPadding: EdgeInsets.zero,
-                                      leading: const Icon(
-                                        Icons.merge_type_rounded,
-                                      ),
-                                      minLeadingWidth: 26,
-                                      title: Text(t.categories.merge),
-                                    ),
-                                  ),
-                                  const PopupMenuDivider(),
-                                  PopupMenuItem(
-                                    value: 'edit',
-                                    child: ListTile(
-                                      contentPadding: EdgeInsets.zero,
-                                      leading: const Icon(Icons.edit),
-                                      minLeadingWidth: 26,
-                                      title: Text(t.ui_actions.edit),
-                                    ),
-                                  ),
-                                  const PopupMenuDivider(),
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    child: ListTile(
-                                      contentPadding: EdgeInsets.zero,
-                                      leading: const Icon(Icons.delete),
-                                      minLeadingWidth: 26,
-                                      title: Text(t.ui_actions.delete),
-                                    ),
-                                  ),
-                                ];
-                              },
-                              onSelected: (String value) {
-                                if (value == 'delete') {
-                                  CategoryFormFunctions.deleteCategory(
-                                    context,
-                                    subcategory.id,
-                                  );
-                                } else if (value == 'to_category') {
-                                  CategoryFormFunctions.makeMainCategory(
-                                    context,
-                                    subcategory,
-                                  );
-                                } else if (value == 'edit') {
-                                  CategoryFormFunctions.openSubcategoryForm(
-                                    context,
-                                    color: _color,
-                                    subcategory: subcategory,
-                                    onSubmit: (name, icon) {
-                                      CategoryService.instance.updateCategory(
-                                        CategoryInDB(
-                                          id: subcategory.id,
-                                          displayOrder: 10,
-                                          name: name,
-                                          iconId: icon.id,
-                                          parentCategoryID:
-                                              widget.categoryUUID!,
-                                        ),
-                                      );
-                                    },
-                                  );
-                                } else if (value == 'merge') {
-                                  CategoryFormFunctions.mergeCategory(
-                                    context,
-                                    subcategory,
-                                  );
-                                }
-                              },
-                            ),
-                            title: Text(subcategory.name),
-                          );
-                        }),
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.add),
-                    onTap: () {
-                      CategoryFormFunctions.openSubcategoryForm(
-                        context,
-                        color: _color,
-                        onSubmit: (name, icon) {
-                          CategoryService.instance.insertCategory(
-                            CategoryInDB(
-                              id: generateUUID(),
-                              displayOrder: 10,
-                              name: name,
-                              iconId: icon.id,
-                              parentCategoryID: categoryToEdit!.id,
-                            ),
-                          );
-                        },
-                      );
-                    },
-                    title: Text(t.categories.subcategories_add),
-                  ),
-                ],
               ],
             ),
           );
