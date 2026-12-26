@@ -16,3 +16,14 @@
 # `listen()` call becomes a no-op with no error emitted.
 -keep class com.csdcorp.speech_to_text.** { *; }
 -dontwarn com.csdcorp.speech_to_text.**
+
+# flutter_local_notifications saves the scheduled notifications with Gson, and
+# brings no rules of its own. Without them, a release build can fail to schedule
+# or cancel once there is a saved one.
+-keepattributes Signature,*Annotation*
+-keep class com.dexterous.flutterlocalnotifications.** { *; }
+-keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
+-keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
+-keepclassmembers,allowobfuscation class * {
+  @com.google.gson.annotations.SerializedName <fields>;
+}

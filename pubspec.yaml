@@ -84,6 +84,7 @@ dependencies:
   skeletonizer: ^2.1.2
   shared_preferences: ^2.5.4
   flutter_local_notifications: ^18.0.1
+  timezone: ^0.10.1
   flutter_secure_storage: ^9.2.4
   crypto: ^3.0.6
   cryptography: ^2.7.0

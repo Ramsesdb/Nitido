@@ -44,6 +44,7 @@ void main() {
       'android.permission.CAMERA',
       'android.permission.INTERNET',
       'android.permission.POST_NOTIFICATIONS',
+      'android.permission.RECEIVE_BOOT_COMPLETED',
       'android.permission.RECORD_AUDIO',
       'android.permission.USE_BIOMETRIC',
       'android.permission.USE_FINGERPRINT',
@@ -77,8 +78,39 @@ void main() {
     );
     expect(services.single, contains('BIND_NOTIFICATION_LISTENER_SERVICE'));
     expect(services.single, contains('android:exported="false"'));
-    expect(manifest, isNot(contains('<receiver')));
     expect(manifest, isNot(contains('android:process')));
+  });
+
+  test('the only receivers are the ones of the reminders, for the system', () {
+    final receivers = RegExp(
+      r'<receiver\b[^>]*/>|<receiver\b.*?</receiver>',
+      dotAll: true,
+    ).allMatches(manifest).map((m) => m[0]!).toList();
+    const plugin = 'com.dexterous.flutterlocalnotifications';
+
+    expect(receivers, hasLength(2));
+    expect(
+      receivers.map(
+        (r) => RegExp(r'<receiver\s+android:name="([^"]+)"').firstMatch(r)![1],
+      ),
+      [
+        '$plugin.ScheduledNotificationReceiver',
+        '$plugin.ScheduledNotificationBootReceiver',
+      ],
+    );
+    expect(receivers, everyElement(contains('android:exported="false"')));
+    // The first one only gets the alarms of the app
+    expect(receivers.first, isNot(contains('<intent-filter')));
+    expect(
+      RegExp(
+        r'<action\s+android:name="([^"]+)"',
+      ).allMatches(receivers.last).map((m) => m[1]),
+      [
+        'android.intent.action.BOOT_COMPLETED',
+        'android.intent.action.MY_PACKAGE_REPLACED',
+        'android.intent.action.QUICKBOOT_POWERON',
+      ],
+    );
   });
 
   test('the native code does not send the texts to other apps', () {
