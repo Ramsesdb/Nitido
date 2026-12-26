@@ -12,6 +12,7 @@ class NoResults extends StatelessWidget {
     this.padding,
     this.noSearchResultsVariation = false,
     this.showIllustration = true,
+    this.icon,
     this.title,
     this.bottom,
   });
@@ -24,6 +25,9 @@ class NoResults extends StatelessWidget {
   final bool noSearchResultsVariation;
   final bool showIllustration;
 
+  /// Small picture for the variation without illustration, that fits in a card.
+  final IconData? icon;
+
   final Widget? bottom;
 
   @override
@@ -35,11 +39,15 @@ class NoResults extends StatelessWidget {
           child: Padding(
             padding:
                 padding ??
-                EdgeInsets.only(
-                  top: MediaQuery.sizeOf(context).height * 0.4 > 400 ? 100 : 45,
-                  right: 40,
-                  left: 40,
-                ),
+                (showIllustration
+                    ? EdgeInsets.only(
+                        top: MediaQuery.sizeOf(context).height * 0.4 > 400
+                            ? 100
+                            : 45,
+                        right: 40,
+                        left: 40,
+                      )
+                    : const EdgeInsets.all(24)),
             child: Column(
               children: [
                 if (showIllustration)
@@ -74,6 +82,15 @@ class NoResults extends StatelessWidget {
 
                 if (showIllustration) const SizedBox(height: 30),
 
+                if (!showIllustration && icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 36,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+
                 if (title != null) ...[
                   Text(
                     title!,
@@ -89,7 +106,7 @@ class NoResults extends StatelessWidget {
                 ),
 
                 if (bottom != null) ...[const SizedBox(height: 16), bottom!],
-                const SizedBox(height: 42),
+                if (showIllustration) const SizedBox(height: 42),
               ],
             ),
           ),
