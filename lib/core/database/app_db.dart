@@ -61,6 +61,10 @@ class AppDB extends _$AppDB {
   final bool logStatements;
   final bool _isTestInstance;
 
+  /// Goes up when all the data is replaced, by a backup or by deleting it: what
+  /// was working with the old data must not write in the new one.
+  int dataGeneration = 0;
+
   /// Get the path to the DB, that is `xxxx/xxxx/.../filename.db`
   Future<String> get databasePath async =>
       join((await getApplicationDocumentsDirectory()).path, dbName);

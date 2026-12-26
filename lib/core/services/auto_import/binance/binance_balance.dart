@@ -35,6 +35,7 @@ class BinanceBalance {
   ///
   /// Returns whether there is an account that now has the real balance.
   Future<bool> sync(BinanceApiClient client, {bool force = false}) async {
+    final generation = db.dataGeneration;
     final account = await _findAccount();
     if (account == null) return false;
 
@@ -53,14 +54,20 @@ class BinanceBalance {
     final readAt = DateTime.now();
     final realBalance = await _readRealBalance(client);
 
-    await db.transaction(() async {
+    final isSaved = await db.transaction(() async {
+      // The account was checked before all the data was replaced
+      if (generation != db.dataGeneration) return false;
+
       final difference = realBalance - await _shownBalance(account.id);
       if (difference.abs() >= 0.01) {
         await _addToInitialValue(account.id, difference);
       }
 
       await _state.setBalanceDate(account.id, readAt);
+      return true;
     });
+    if (!isSaved) return false;
+
     for (final key in oldKeys.toList()) {
       await prefs.remove(key);
     }

@@ -251,6 +251,7 @@ class BinanceApiCaptureSource implements CaptureSource {
 
   Future<void> _readEndpoint(_Endpoint endpoint) async {
     final now = DateTime.now();
+    final generation = _state.db.dataGeneration;
     var cursor = await _state.getCursor(endpoint.sender);
 
     // The clock of the phone was ahead
@@ -281,7 +282,7 @@ class BinanceApiCaptureSource implements CaptureSource {
       if (isComplete) {
         final next = missingSince ?? until;
         if (cursor == null || next.isAfter(cursor)) {
-          await _state.setCursor(endpoint.sender, next);
+          await _state.setCursor(endpoint.sender, next, generation: generation);
         }
       }
       isComplete = isComplete && missingSince == null;

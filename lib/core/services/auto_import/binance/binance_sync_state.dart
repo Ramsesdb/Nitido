@@ -71,8 +71,13 @@ class BinanceSyncState {
     return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
   }
 
-  Future<void> setCursor(String endpoint, DateTime cursor) =>
-      _set('cursors', endpoint, cursor);
+  /// With the [generation] of the data that was read to get the [cursor], it is
+  /// not saved if the data was replaced meanwhile.
+  Future<void> setCursor(String endpoint, DateTime cursor, {int? generation}) =>
+      db.transaction(() async {
+        if (generation != null && generation != db.dataGeneration) return;
+        await _set('cursors', endpoint, cursor);
+      });
 
   /// When the balance of the account was read for the last time, or null if the
   /// balance is up to the user.

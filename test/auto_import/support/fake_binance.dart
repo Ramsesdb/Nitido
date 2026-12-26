@@ -38,6 +38,9 @@ class FakeBinance {
   /// The requests wait until it completes.
   Completer<void>? gate;
 
+  /// Runs before answering each request.
+  Future<void> Function(Uri url)? onRequest;
+
   final requests = <Uri>[];
 
   Iterable<Uri> requestsTo(String path) =>
@@ -81,6 +84,7 @@ class FakeBinance {
 
   Future<http.Response> _answer(http.Request request) async {
     requests.add(request.url);
+    await onRequest?.call(request.url);
     await gate?.future;
 
     final path = request.url.path;

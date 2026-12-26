@@ -195,6 +195,7 @@ Future<bool> _deleteOutsideDatabase() async {
 
 Future<void> _resetDatabase() async {
   final db = AppDB.instance;
+  db.dataGeneration++;
 
   // Asking SQLite also covers the tables that only the old versions used
   final tables = await db

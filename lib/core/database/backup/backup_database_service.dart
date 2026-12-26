@@ -472,6 +472,7 @@ class BackupDatabaseService {
     };
 
     try {
+      db.dataGeneration++;
       await _replaceDatabase(dbPath, selectedPath);
 
       await AppDataService.instance.initializeGlobalStateMap();
