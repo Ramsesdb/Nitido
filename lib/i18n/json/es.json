@@ -516,7 +516,11 @@
         "ai_failed": "No se pudo procesar con IA, se usó extracción local",
         "image_corrupt": "La imagen parece estar dañada",
         "no_amount": "No se pudo detectar un monto",
-        "ambiguous_currency": "Moneda ambigua, revísala antes de continuar"
+        "ambiguous_currency": "Moneda ambigua, revísala antes de continuar",
+        "date_missing": "No se pudo leer la fecha. Revísala.",
+        "no_account": "No tienes una cuenta en {{currency}}. Elige otra y revisa el monto.",
+        "amount_converted": "El monto se convirtió de {{from}} a {{to}} con la tasa del día. Revísalo.",
+        "amount_without_rate": "El monto está en {{from}}, pero la cuenta usa {{to}} y no hay tasa para convertirlo. Corrígelo."
       },
       "field": {
         "amount": "Monto",
@@ -739,7 +743,8 @@
       "strong-confirm-hint": "Escribe CONFIRMAR para continuar",
       "strong-confirm-mismatch": "El texto no coincide. Se canceló el cambio.",
       "accept": "Aceptar",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "new-visible-rows": "{{n}} movimientos empezarán a contar para el balance."
     },
     "DELETE": {
       "warning-header": "¿Eliminar cuenta?",
@@ -1289,7 +1294,7 @@
   "STATEMENT_IMPORT": {
     "title": "Importar estado de cuenta",
     "subtitle": "Procesaremos los movimientos con IA",
-    "ai-badge": "IA privada · tu infraestructura",
+    "ai-badge": "La imagen se envía al servidor de Nexus (api.ramsesdb.tech) para leerla",
     "capture": {
       "cta-camera": "Tomar foto",
       "cta-file": "Subir PDF o imagen",
@@ -1335,7 +1340,13 @@
       "tag-exists": "Ya existe",
       "tag-fee": "Comisión",
       "tag-prefresh": "Pre-Fresh",
-      "image-failed": "Imagen {{index}}: no se extrajeron movimientos"
+      "image-failed": "Imagen {{index}}: no se extrajeron movimientos",
+      "incomplete": "No se pudo leer el documento completo. Pueden faltar movimientos.",
+      "existing-skipped": "{{n}} movimientos parecen estar ya en la app y quedaron sin marcar.",
+      "unknown-dates": "{{n}} movimientos no tienen una fecha legible y quedaron sin marcar. Toca la fecha para corregirla.",
+      "repeated-hidden": "Se ocultaron {{n}} movimientos repetidos entre imágenes.",
+      "tag-unknown-date": "Fecha dudosa",
+      "tag-maybe-exists": "Puede que ya exista"
     },
     "modes": {
       "missing": "Faltantes",
@@ -1356,7 +1367,13 @@
       "undo-hint": "Si algo se importa mal puedes deshacer desde el historial de la cuenta en los próximos 7 días.",
       "back": "Volver",
       "import-cta": "Importar",
-      "error": "No se pudo guardar. Reintenta."
+      "error": "No se pudo guardar. Reintenta.",
+      "existing-warning": "{{n}} de estos movimientos parecen estar ya en la app. Si los importas, quedarán duplicados.",
+      "before-opening-title": "Movimientos anteriores a la cuenta",
+      "before-opening-body": "{{n}} movimientos son anteriores a la apertura de la cuenta ({{date}}). ¿El saldo actual ({{balance}}) ya los incluye?",
+      "before-opening-new-balance": "Si no los incluye, el saldo pasará a ser {{balance}}.",
+      "before-opening-yes": "Sí, ya los incluye",
+      "before-opening-no": "No, cambiar el saldo"
     },
     "success": {
       "title": "{{n}} movimientos importados",
@@ -1377,7 +1394,9 @@
       "auto-adjust-title": "Ajustar fecha de seguimiento",
       "auto-adjust-body": "Estos movimientos son anteriores a tu fecha de seguimiento. ¿Mover el inicio de tracking a {{date}}?"
     },
-    "entry-point": "Importar estado de cuenta"
+    "entry-point": "Importar estado de cuenta",
+    "ai-unavailable": "Para leer estados de cuenta necesitas activar la IA y configurar una clave de Nexus. No se ha enviado nada.",
+    "ai-settings-cta": "Abrir ajustes de IA"
   },
   "MORE": {
     "title": "Más",

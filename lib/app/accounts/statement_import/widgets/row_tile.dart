@@ -11,12 +11,14 @@ class RowTile extends StatelessWidget {
     required this.result,
     required this.selected,
     required this.onToggle,
+    this.onEditDate,
     this.currency,
   });
 
   final MatchingResult result;
   final bool selected;
   final VoidCallback onToggle;
+  final VoidCallback? onEditDate;
   final CurrencyInDB? currency;
 
   @override
@@ -89,7 +91,7 @@ class RowTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  _TagsRow(result: result),
+                  _TagsRow(result: result, onEditDate: onEditDate),
                 ],
               ),
             ),
@@ -134,26 +136,36 @@ class RowTile extends StatelessWidget {
 }
 
 class _TagsRow extends StatelessWidget {
-  const _TagsRow({required this.result});
+  const _TagsRow({required this.result, required this.onEditDate});
 
   final MatchingResult result;
+  final VoidCallback? onEditDate;
 
   @override
   Widget build(BuildContext context) {
     final t = Translations.of(context);
     final cs = Theme.of(context).colorScheme;
     final row = result.row;
-    final dateLabel = DateFormat('dd/MM HH:mm').format(row.date);
+    final isThisYear = row.date.year == DateTime.now().year;
+    final dateLabel = row.isDateUnknown
+        ? t.statement_import.review.tag_unknown_date
+        : DateFormat(
+            isThisYear ? 'dd/MM HH:mm' : 'dd/MM/yyyy HH:mm',
+          ).format(row.date);
 
     return Wrap(
       spacing: 6,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        _MiniTag(
-          label: dateLabel,
-          fg: cs.onSurfaceVariant,
-          bg: cs.surfaceContainerHighest.withValues(alpha: 0.5),
+        InkWell(
+          onTap: onEditDate,
+          child: _MiniTag(
+            label: dateLabel,
+            icon: onEditDate == null ? null : Icons.edit_calendar_outlined,
+            fg: row.isDateUnknown ? cs.error : cs.onSurfaceVariant,
+            bg: cs.surfaceContainerHighest.withValues(alpha: 0.5),
+          ),
         ),
         if (row.kind == 'fee')
           _MiniTag(
@@ -163,7 +175,9 @@ class _TagsRow extends StatelessWidget {
           ),
         if (result.existsInApp)
           _MiniTag(
-            label: t.statement_import.review.tag_exists,
+            label: result.isOnOtherDay
+                ? t.statement_import.review.tag_maybe_exists
+                : t.statement_import.review.tag_exists,
             fg: cs.primary,
             bg: cs.primary.withValues(alpha: 0.12),
           ),
@@ -179,9 +193,15 @@ class _TagsRow extends StatelessWidget {
 }
 
 class _MiniTag extends StatelessWidget {
-  const _MiniTag({required this.label, required this.fg, required this.bg});
+  const _MiniTag({
+    required this.label,
+    required this.fg,
+    required this.bg,
+    this.icon,
+  });
 
   final String label;
+  final IconData? icon;
   final Color fg;
   final Color bg;
 
@@ -193,13 +213,22 @@ class _MiniTag extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: fg,
-          fontWeight: FontWeight.w700,
-          fontSize: 10,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w700,
+              fontSize: 10,
+            ),
+          ),
+          if (icon != null) ...[
+            const SizedBox(width: 3),
+            Icon(icon, size: 12, color: fg),
+          ],
+        ],
       ),
     );
   }

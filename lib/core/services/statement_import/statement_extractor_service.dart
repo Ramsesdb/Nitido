@@ -1,9 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show DateUtils, debugPrint;
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/services/ai/ai_credentials_store.dart';
+import 'package:nitido/core/services/ai/ai_provider_type.dart';
 import 'package:nitido/core/services/ai/nexus_ai_service.dart';
 import 'package:nitido/core/services/statement_import/models/extracted_row.dart';
+import 'package:nitido/core/utils/printed_values.dart';
 import 'package:nitido/core/utils/uuid.dart';
 
 typedef StatementMultimodalCompleteFn =
@@ -29,19 +34,29 @@ const String _systemPrompt =
     '      "description": string,\n'
     '      "confidence": number\n'
     '    }\n'
-    '  ]\n'
+    '  ],\n'
+    '  "more": boolean\n'
     '}\n'
     'Reglas:\n'
     '- kind="fee" si descripción contiene "comisión", "cobro comisión", "cargo".\n'
     '- kind="income" si icono es ► (derecha) y/o color verde.\n'
     '- kind="expense" en otros casos con signo negativo.\n'
+    '- amount es un número JSON sin separador de miles: 1.234,56 es 1234.56.\n'
+    '- Los estados de cuenta usan día/mes/año. Si a una fecha le falta el año, usa la más reciente que no sea posterior al día de la captura.\n'
+    '- Usa null en date_hint si no puedes leer la fecha. No la inventes.\n'
+    '- Devuelve todos los movimientos en el orden en que aparecen, también los repetidos.\n'
+    '- "more" es true si quedan movimientos por devolver después del último.\n'
     '- Devuelve un array vacío si no detectas movimientos.';
 
-const String _userPromptInitial =
-    'Extrae los movimientos de este estado de cuenta.';
-
-const String _userPromptStrict =
+const String _strictPrompt =
     'Tu respuesta anterior no fue JSON válido. Devuelve SOLO el JSON con el schema indicado. Sin texto, sin markdown, sin explicaciones.';
+
+/// Long statements are asked in parts, so each answer fits in the tokens and in
+/// the time that the AI has for it
+const int _rowsPerAnswer = 15;
+const int _maxAnswers = 20;
+const int _maxTokens = 4096;
+const Duration _answerTimeout = Duration(seconds: 60);
 
 class StatementExtractorException implements Exception {
   const StatementExtractorException(this.message);
@@ -50,59 +65,142 @@ class StatementExtractorException implements Exception {
   String toString() => 'StatementExtractorException: $message';
 }
 
+/// The statement can not be read because the user has the AI off, or because
+/// the key of the only provider that can read images is missing.
+class StatementAiUnavailableException extends StatementExtractorException {
+  const StatementAiUnavailableException() : super('ai_unavailable');
+}
+
 class StatementExtractorService {
   StatementExtractorService({StatementMultimodalCompleteFn? multimodalComplete})
     : _multimodalComplete =
-          multimodalComplete ?? NexusAiService.instance.completeMultimodal;
+          multimodalComplete ?? NexusAiService.instance.completeMultimodal,
+      _needsKey = multimodalComplete == null;
 
   final StatementMultimodalCompleteFn _multimodalComplete;
+  final bool _needsKey;
 
+  static bool get _isAiEnabled =>
+      appStateSettings[SettingKey.nexusAiEnabled] == '1';
+
+  /// Whether the AI is on and has what it needs to read a statement
+  static Future<bool> isAvailable() async {
+    if (!_isAiEnabled) return false;
+
+    final credentials = await AiCredentialsStore.instance.loadCredentials(
+      AiProviderType.nexus,
+    );
+
+    return credentials != null && credentials.apiKey.isNotEmpty;
+  }
+
+  /// Sends the image to the AI and returns the movements that it has.
+  ///
+  /// [onIncomplete] is called when some movements may be missing, and nothing
+  /// else is sent once [isCancelled] returns true.
   Future<List<ExtractedRow>> extractFromImage({
     required String imageBase64,
     required DateTime pivotDate,
+    void Function()? onIncomplete,
+    bool Function()? isCancelled,
   }) async {
-    final firstRaw = await _multimodalComplete(
-      systemPrompt: _systemPrompt,
-      userPrompt: _userPromptInitial,
-      imageBase64: imageBase64,
-      temperature: 0.1,
-      maxTokens: 2048,
-    );
-
-    final firstParsed = _tryParse(firstRaw);
-    if (firstParsed != null) {
-      return _mapRows(firstParsed, pivotDate);
+    if (_needsKey ? !await isAvailable() : !_isAiEnabled) {
+      throw const StatementAiUnavailableException();
     }
 
-    debugPrint(
-      'StatementExtractor: first attempt failed to parse — retrying with strict prompt',
-    );
+    final rawRows = <dynamic>[];
+    var rowsPerAnswer = _rowsPerAnswer;
+    var isComplete = false;
 
-    final secondRaw = await _multimodalComplete(
-      systemPrompt: _systemPrompt,
-      userPrompt: _userPromptStrict,
-      imageBase64: imageBase64,
-      temperature: 0.1,
-      maxTokens: 2048,
-    );
+    for (var i = 0; i < _maxAnswers && !isComplete; i++) {
+      if (isCancelled?.call() ?? false) return const [];
 
-    final secondParsed = _tryParse(secondRaw);
-    if (secondParsed != null) {
-      return _mapRows(secondParsed, pivotDate);
+      final _Answer? answer;
+      try {
+        answer = await _ask(
+          imageBase64: imageBase64,
+          pivotDate: pivotDate,
+          previousRows: rawRows,
+          limit: rowsPerAnswer,
+        );
+      } on TimeoutException {
+        if (rowsPerAnswer == _rowsPerAnswer) {
+          // It could be too much text to write in time
+          rowsPerAnswer = _rowsPerAnswer ~/ 2;
+          continue;
+        }
+        if (rawRows.isEmpty) rethrow;
+        break;
+      }
+
+      if (answer == null) {
+        if (rawRows.isNotEmpty) break;
+
+        throw const StatementExtractorException(
+          'No se pudo interpretar la respuesta del modelo tras 2 intentos.',
+        );
+      }
+
+      // Instead of going on, it has started again
+      if (_isRepeated(rawRows, answer.rows)) break;
+
+      rawRows.addAll(answer.rows);
+      isComplete =
+          !answer.isCut &&
+          !(answer.hasMore ?? answer.rows.length == rowsPerAnswer);
+
+      if (answer.rows.isEmpty) break;
     }
 
-    throw const StatementExtractorException(
-      'No se pudo interpretar la respuesta del modelo tras 2 intentos.',
-    );
+    final rows = _mapRows(rawRows, pivotDate);
+    if (!isComplete || rows.length < rawRows.length) onIncomplete?.call();
+
+    return rows;
   }
 
-  List<dynamic>? _tryParse(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return null;
-    final obj = _extractJsonObject(raw);
-    if (obj == null) return null;
-    final txs = obj['transactions'];
-    if (txs is List) return txs;
+  Future<_Answer?> _ask({
+    required String imageBase64,
+    required DateTime pivotDate,
+    required List<dynamic> previousRows,
+    required int limit,
+  }) async {
+    final day = pivotDate.toIso8601String().substring(0, 10);
+    final prompt = [
+      'Extrae los movimientos de este estado de cuenta. '
+          'La captura es del día $day.',
+      if (previousRows.isEmpty)
+        'Devuelve como máximo los primeros $limit movimientos.'
+      else
+        'Ya devolviste los primeros ${previousRows.length} movimientos. '
+            'El último fue ${jsonEncode(previousRows.last)}. '
+            'Devuelve como máximo los $limit siguientes, sin repetir los anteriores.',
+    ].join('\n');
+
+    for (final userPrompt in [prompt, '$prompt\n$_strictPrompt']) {
+      final raw = await _multimodalComplete(
+        systemPrompt: _systemPrompt,
+        userPrompt: userPrompt,
+        imageBase64: imageBase64,
+        temperature: 0.1,
+        maxTokens: _maxTokens,
+      ).timeout(_answerTimeout);
+
+      final answer = raw == null ? null : _Answer.tryParse(raw);
+      if (answer != null) return answer;
+
+      debugPrint('StatementExtractor: the answer could not be read');
+    }
+
     return null;
+  }
+
+  static bool _isRepeated(List<dynamic> previous, List<dynamic> rows) {
+    // A single equal row can be another movement
+    final length = min(previous.length, rows.length);
+
+    return length > 1 &&
+        jsonEncode(previous.sublist(0, length)) ==
+            jsonEncode(rows.sublist(0, length));
   }
 
   List<ExtractedRow> _mapRows(List<dynamic> rawRows, DateTime pivotDate) {
@@ -114,7 +212,7 @@ class StatementExtractorService {
       final amountRaw = map['amount'];
       final amountNum = amountRaw is num
           ? amountRaw.toDouble()
-          : double.tryParse(amountRaw?.toString() ?? '');
+          : parsePrintedAmount(amountRaw?.toString() ?? '');
       if (amountNum == null) continue;
       final amount = amountNum.abs();
 
@@ -126,7 +224,8 @@ class StatementExtractorService {
 
       final dateHint = map['date_hint']?.toString();
       final timeHint = map['time_hint']?.toString();
-      final date = _resolveDate(dateHint, timeHint, pivotDate);
+      final day = _resolveDay(dateHint, pivotDate);
+      final date = _addTime(day ?? DateUtils.dateOnly(pivotDate), timeHint);
 
       final description = map['description']?.toString() ?? '';
 
@@ -143,35 +242,30 @@ class StatementExtractorService {
           date: date,
           description: description,
           confidence: confidence,
+          isDateUnknown: day == null,
         ),
       );
     }
     return result;
   }
 
-  DateTime _resolveDate(
-    String? dateHint,
-    String? timeHint,
-    DateTime pivotDate,
-  ) {
-    final pivotDay = DateTime(pivotDate.year, pivotDate.month, pivotDate.day);
-    DateTime baseDate;
-    if (dateHint == null || dateHint.isEmpty) {
-      baseDate = pivotDay;
-    } else {
-      final upper = dateHint.toUpperCase();
-      if (upper == 'HOY') {
-        baseDate = pivotDay;
-      } else if (upper == 'AYER') {
-        baseDate = pivotDay.subtract(const Duration(days: 1));
-      } else {
-        final parsed = DateTime.tryParse(dateHint);
-        baseDate = parsed != null
-            ? DateTime(parsed.year, parsed.month, parsed.day)
-            : pivotDay;
-      }
-    }
+  /// Returns null if the date can not be read, or if it is later than the
+  /// capture.
+  DateTime? _resolveDay(String? dateHint, DateTime pivotDate) {
+    final pivotDay = DateUtils.dateOnly(pivotDate);
+    final hint = dateHint?.trim().toUpperCase() ?? '';
 
+    if (hint == 'HOY') return pivotDay;
+    if (hint == 'AYER') return DateUtils.addDaysToDate(pivotDay, -1);
+
+    final date = parsePrintedDate(hint, writtenOn: pivotDay);
+
+    return date == null || DateUtils.dateOnly(date).isAfter(pivotDay)
+        ? null
+        : DateUtils.dateOnly(date);
+  }
+
+  DateTime _addTime(DateTime baseDate, String? timeHint) {
     if (timeHint == null || timeHint.trim().isEmpty) return baseDate;
 
     final match = RegExp(
@@ -191,27 +285,53 @@ class StatementExtractorService {
   }
 }
 
-Map<String, dynamic>? _extractJsonObject(String raw) {
-  var cleaned = raw.trim();
+class _Answer {
+  const _Answer(this.rows, {this.hasMore, this.isCut = false});
 
-  final fenced = RegExp(r'```(?:json)?\s*([\s\S]*?)\s*```', multiLine: true);
-  final fenceMatch = fenced.firstMatch(cleaned);
-  if (fenceMatch != null) {
-    cleaned = fenceMatch.group(1)!.trim();
+  final List<dynamic> rows;
+
+  /// Whether there are more movements after these ones, if the AI said it
+  final bool? hasMore;
+
+  /// Whether the answer ends abruptly, because it was too long
+  final bool isCut;
+
+  static _Answer? tryParse(String raw) {
+    // It can be surrounded by a markdown block or by an explanation
+    final start = raw.indexOf('{');
+    if (start < 0) return null;
+
+    final end = raw.lastIndexOf('}');
+    final answer = end < start
+        ? null
+        : _tryDecode(raw.substring(start, end + 1));
+
+    if (answer is Map) {
+      final rows = answer['transactions'];
+      final more = answer['more'];
+
+      return rows is List
+          ? _Answer(rows, hasMore: more is bool ? more : null)
+          : null;
+    }
+
+    final list = raw.indexOf('[', max(raw.indexOf('"transactions"'), 0));
+    if (list < 0 || !raw.contains('"transactions"')) return null;
+
+    // The rows are flat objects, so each one ends in the first brace
+    final rows = [
+      for (final match in RegExp(r'\{[^{}]*\}').allMatches(raw, list))
+        ?_tryDecode(match.group(0)!),
+    ];
+
+    return rows.isEmpty ? null : _Answer(rows, isCut: true);
   }
 
-  try {
-    final decoded = jsonDecode(cleaned);
-    if (decoded is Map<String, dynamic>) return decoded;
-  } catch (_) {}
-
-  final objMatch = RegExp(r'\{[\s\S]*\}').firstMatch(cleaned);
-  if (objMatch != null) {
+  static Object? _tryDecode(String text) {
     try {
-      final decoded = jsonDecode(objMatch.group(0)!);
-      if (decoded is Map<String, dynamic>) return decoded;
-    } catch (_) {}
+      return jsonDecode(text);
+    } on FormatException {
+      return null;
+    }
   }
-
-  return null;
 }

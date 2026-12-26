@@ -86,7 +86,7 @@ El procesamiento MUST iterar sobre las imágenes en serie, llamando a `extractFr
 
 ### Requirement: Dedupe in-session antes de revisión
 
-Antes de pasar las filas extraídas al `MatchingEngine`, el sistema MUST deduplicar filas dentro de la sesión por la tupla `(amount, currency, date±4h, counterpartyName)`. Si dos filas comparten amount, currency, counterparty y sus fechas difieren por menos de 4 horas, MUST conservar UNA sola (la de mayor confidence; en empate, la primera por orden de aparición). El dedupe in-session MUST ocurrir ANTES del dedupe contra DB del MatchingEngine, no después.
+Antes de pasar las filas extraídas al `MatchingEngine`, el sistema MUST deduplicar filas ENTRE imágenes de la sesión por la tupla `(amount con signo, currency, date±4h, counterpartyName)`. Las filas repetidas dentro de una misma imagen son movimientos distintos (p. ej. tres comisiones iguales) y MUST conservarse todas: de cada movimiento se queda el mayor número de veces que aparezca en una sola imagen. La revisión MUST decir cuántas filas se ocultaron. Si dos filas de imágenes distintas comparten amount, currency, counterparty y sus fechas difieren por menos de 4 horas, MUST conservar UNA sola (la de mayor confidence; en empate, la primera por orden de aparición). El dedupe in-session MUST ocurrir ANTES del dedupe contra DB del MatchingEngine, no después.
 
 #### Scenario: Dos screenshots del mismo movimiento se colapsan
 
@@ -95,6 +95,12 @@ Antes de pasar las filas extraídas al `MatchingEngine`, el sistema MUST dedupli
 - WHEN el pipeline dedupe in-session
 - THEN solo UNA fila llega al MatchingEngine
 - AND la fila conservada es la de mayor confidence
+
+#### Scenario: Comisiones iguales en la misma imagen NO se colapsan
+
+- GIVEN la imagen A contiene 3 filas `(0.5 Bs, "Comisión", 2026-05-04)`
+- WHEN el pipeline dedupe in-session
+- THEN las 3 filas se preservan
 
 #### Scenario: Mismo monto con counterparty distinto NO se colapsa
 

@@ -15,6 +15,8 @@ abstract class _$MatchingResultCWProxy {
 
   MatchingResult matchedTransactionId(String? matchedTransactionId);
 
+  MatchingResult isOnOtherDay(bool isOnOtherDay);
+
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `MatchingResult(...).copyWith.fieldName(value)`.
   ///
@@ -27,6 +29,7 @@ abstract class _$MatchingResultCWProxy {
     bool existsInApp,
     bool isPreFresh,
     String? matchedTransactionId,
+    bool isOnOtherDay,
   });
 }
 
@@ -52,6 +55,10 @@ class _$MatchingResultCWProxyImpl implements _$MatchingResultCWProxy {
       call(matchedTransactionId: matchedTransactionId);
 
   @override
+  MatchingResult isOnOtherDay(bool isOnOtherDay) =>
+      call(isOnOtherDay: isOnOtherDay);
+
+  @override
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `MatchingResult(...).copyWith.fieldName(value)`.
   ///
@@ -64,6 +71,7 @@ class _$MatchingResultCWProxyImpl implements _$MatchingResultCWProxy {
     Object? existsInApp = const $CopyWithPlaceholder(),
     Object? isPreFresh = const $CopyWithPlaceholder(),
     Object? matchedTransactionId = const $CopyWithPlaceholder(),
+    Object? isOnOtherDay = const $CopyWithPlaceholder(),
   }) {
     return MatchingResult(
       row: row == const $CopyWithPlaceholder() || row == null
@@ -84,6 +92,11 @@ class _$MatchingResultCWProxyImpl implements _$MatchingResultCWProxy {
           ? _value.matchedTransactionId
           // ignore: cast_nullable_to_non_nullable
           : matchedTransactionId as String?,
+      isOnOtherDay:
+          isOnOtherDay == const $CopyWithPlaceholder() || isOnOtherDay == null
+          ? _value.isOnOtherDay
+          // ignore: cast_nullable_to_non_nullable
+          : isOnOtherDay as bool,
     );
   }
 }
@@ -109,6 +122,7 @@ extension $MatchingResultCopyWith on MatchingResult {
       matchedTransactionId: matchedTransactionId == true
           ? null
           : this.matchedTransactionId,
+      isOnOtherDay: isOnOtherDay,
     );
   }
 }

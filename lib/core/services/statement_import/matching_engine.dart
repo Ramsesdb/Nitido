@@ -1,6 +1,7 @@
+import 'package:collection/collection.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
-import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/services/statement_import/models/extracted_row.dart';
 import 'package:nitido/core/services/statement_import/models/matching_result.dart';
@@ -18,79 +19,73 @@ class MatchingEngine {
   }) async {
     if (rows.isEmpty) return const [];
 
-    final sortedDates = rows.map((r) => r.date).toList()
-      ..sort((a, b) => a.compareTo(b));
-    final minDate = sortedDates.first.subtract(const Duration(days: 1));
-    final maxDate = sortedDates.last.add(const Duration(days: 1));
+    final days = rows.map((r) => _day(r.date)).sorted((a, b) => a - b);
 
     final existing = await _transactionService
         .getTransactions(
           filters: TransactionFilterSet(
             accountsIDs: [accountId],
-            minDate: minDate,
-            maxDate: maxDate,
-            includeReceivingAccountsInAccountFilters: false,
+            minDate: DateTime(1970, 1, days.first),
+            maxDate: DateTime(1970, 1, days.last + 3),
           ),
         )
         .first;
 
-    existing.sort((a, b) => a.date.compareTo(b.date));
+    final candidates =
+        existing
+            // The bank did move the money, so it still has to be registered
+            .where((tx) => tx.status != TransactionStatus.voided)
+            .toList()
+          ..sort((a, b) => a.date.compareTo(b.date));
 
-    final consumed = <String>{};
-    final results = <MatchingResult>[];
+    final matches = <String, ({String transactionId, bool isOnOtherDay})>{};
 
-    for (final row in rows) {
-      MoneyTransaction? best;
-      double bestScore = 0;
+    // Banks can register a purchase the next day, but a transaction of the same
+    // day always goes first, whatever the order of the rows is
+    for (final distance in [0, 1]) {
+      for (final row in rows) {
+        if (matches.containsKey(row.id)) continue;
 
-      for (final tx in existing) {
-        if (consumed.contains(tx.id)) continue;
-
-        double score = 0;
-
-        if (tx.date.year == row.date.year &&
-            tx.date.month == row.date.month &&
-            tx.date.day == row.date.day) {
-          score += 0.4;
-        }
-
-        if ((tx.value.abs() - row.amount).abs() < 0.005) {
-          score += 0.4;
-        }
-
-        final isIncomeRow = row.kind == 'income';
-        final isExpenseRow = row.kind == 'expense' || row.kind == 'fee';
-        if ((isIncomeRow && tx.type == TransactionType.income) ||
-            (isExpenseRow && tx.type == TransactionType.expense)) {
-          score += 0.2;
-        }
-
-        if (score >= 0.8 && score > bestScore) {
-          bestScore = score;
-          best = tx;
-        }
-      }
-
-      final isPreFresh =
-          trackedSince != null && row.date.isBefore(trackedSince);
-
-      if (best != null) {
-        consumed.add(best.id);
-        results.add(
-          MatchingResult(
-            row: row,
-            existsInApp: true,
-            isPreFresh: isPreFresh,
-            matchedTransactionId: best.id,
-          ),
+        final amount = row.kind == 'income' ? row.amount : -row.amount;
+        final match = candidates.firstWhereOrNull(
+          (tx) =>
+              (_day(tx.date) - _day(row.date)).abs() == distance &&
+              (_amountIn(accountId, tx) - amount).abs() < 0.005,
         );
-      } else {
-        results.add(
-          MatchingResult(row: row, existsInApp: false, isPreFresh: isPreFresh),
-        );
+
+        if (match != null) {
+          candidates.remove(match);
+          matches[row.id] = (
+            transactionId: match.id,
+            isOnOtherDay: distance > 0,
+          );
+        }
       }
     }
 
-    return results;
+    return [
+      for (final row in rows)
+        MatchingResult(
+          row: row,
+          existsInApp: matches.containsKey(row.id),
+          isPreFresh: trackedSince != null && row.date.isBefore(trackedSince),
+          matchedTransactionId: matches[row.id]?.transactionId,
+          isOnOtherDay: matches[row.id]?.isOnOtherDay ?? false,
+        ),
+    ];
+  }
+
+  /// Number of days since 1970, without time zones or daylight saving time
+  static int _day(DateTime date) =>
+      DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
+
+  /// What a transaction adds to the balance of the account
+  static double _amountIn(String accountId, MoneyTransaction tx) {
+    if (!tx.type.isTransfer) return tx.value;
+
+    return tx.receivingAccount?.id == accountId
+        ? (tx.valueInDestiny ?? tx.value).abs()
+        : -tx.value.abs();
   }
 }

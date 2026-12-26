@@ -514,7 +514,11 @@
         "ai_failed": "AI processing failed, local extraction was used",
         "image_corrupt": "The image appears to be corrupted",
         "no_amount": "Could not detect an amount",
-        "ambiguous_currency": "Ambiguous currency, please review it before continuing"
+        "ambiguous_currency": "Ambiguous currency, please review it before continuing",
+        "date_missing": "The date could not be read. Please check it.",
+        "no_account": "You do not have an account in {{currency}}. Choose another one and check the amount.",
+        "amount_converted": "The amount was converted from {{from}} to {{to}} with the rate of the day. Please check it.",
+        "amount_without_rate": "The amount is in {{from}}, but the account uses {{to}} and there is no rate to convert it. Please correct it."
       },
       "field": {
         "amount": "Amount",
@@ -737,7 +741,8 @@
       "strong-confirm-hint": "Type CONFIRM to proceed",
       "strong-confirm-mismatch": "Text does not match. Change canceled.",
       "accept": "Accept",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "new-visible-rows": "{{n}} transactions will start to count for the balance."
     },
     "DELETE": {
       "warning-header": "Delete account?",
@@ -1287,7 +1292,7 @@
   "STATEMENT_IMPORT": {
     "title": "Import account statement",
     "subtitle": "We will process the movements with AI",
-    "ai-badge": "Private AI · your infrastructure",
+    "ai-badge": "The image is sent to the Nexus server (api.ramsesdb.tech) to read it",
     "capture": {
       "cta-camera": "Take a photo",
       "cta-file": "Upload PDF or image",
@@ -1333,7 +1338,13 @@
       "tag-exists": "Already exists",
       "tag-fee": "Fee",
       "tag-prefresh": "Pre-Fresh",
-      "image-failed": "Image {{index}}: no movements extracted"
+      "image-failed": "Image {{index}}: no movements extracted",
+      "incomplete": "The whole document could not be read. Some movements may be missing.",
+      "existing-skipped": "{{n}} movements seem to be in the app already and were left unchecked.",
+      "unknown-dates": "{{n}} movements do not have a readable date and were left unchecked. Tap the date to correct it.",
+      "repeated-hidden": "{{n}} movements repeated between images were hidden.",
+      "tag-unknown-date": "Unclear date",
+      "tag-maybe-exists": "May already exist"
     },
     "modes": {
       "missing": "Missing",
@@ -1354,7 +1365,13 @@
       "undo-hint": "If something is imported incorrectly you can undo from the account history in the next 7 days.",
       "back": "Back",
       "import-cta": "Import",
-      "error": "Could not save. Try again."
+      "error": "Could not save. Try again.",
+      "existing-warning": "{{n}} of these movements seem to be in the app already. If you import them, they will be duplicated.",
+      "before-opening-title": "Movements before the account",
+      "before-opening-body": "{{n}} movements are from before the account was opened ({{date}}). Does the current balance ({{balance}}) already include them?",
+      "before-opening-new-balance": "If it does not, the balance will become {{balance}}.",
+      "before-opening-yes": "Yes, it includes them",
+      "before-opening-no": "No, change the balance"
     },
     "success": {
       "title": "{{n}} movements imported",
@@ -1375,7 +1392,9 @@
       "auto-adjust-title": "Adjust tracking date",
       "auto-adjust-body": "These movements are older than your tracking date. Move the tracking start to {{date}}?"
     },
-    "entry-point": "Import account statement"
+    "entry-point": "Import account statement",
+    "ai-unavailable": "To read statements you need to turn on the AI and set up a Nexus key. Nothing has been sent.",
+    "ai-settings-cta": "Open AI settings"
   },
   "MORE": {
     "title": "More",

@@ -13,11 +13,15 @@ class RetroactivePreviewDialog extends StatelessWidget {
     required this.currentBalance,
     required this.simulatedBalance,
     required this.currency,
+    this.newVisibleRows,
   });
 
   final double currentBalance;
   final double simulatedBalance;
   final CurrencyInDB currency;
+
+  /// How many transactions that did not count for the balance will do it
+  final int? newVisibleRows;
 
   String _fmt(double v) =>
       '${v.toStringAsFixed(currency.decimalPlaces)} ${currency.symbol}';
@@ -27,10 +31,14 @@ class RetroactivePreviewDialog extends StatelessWidget {
     return AlertDialog(
       title: Text(t.account.retroactive.preview_title),
       content: Text(
-        t.account.retroactive.preview_message(
-          current: _fmt(currentBalance),
-          simulated: _fmt(simulatedBalance),
-        ),
+        [
+          t.account.retroactive.preview_message(
+            current: _fmt(currentBalance),
+            simulated: _fmt(simulatedBalance),
+          ),
+          if (newVisibleRows case final n?)
+            t.account.retroactive.new_visible_rows(n: n),
+        ].join('\n\n'),
       ),
       actions: [
         TextButton(
@@ -58,11 +66,15 @@ class RetroactiveStrongConfirmDialog extends StatefulWidget {
     required this.currentBalance,
     required this.simulatedBalance,
     required this.currency,
+    this.newVisibleRows,
   });
 
   final double currentBalance;
   final double simulatedBalance;
   final CurrencyInDB currency;
+
+  /// How many transactions that did not count for the balance will do it
+  final int? newVisibleRows;
 
   @override
   State<RetroactiveStrongConfirmDialog> createState() =>
@@ -111,10 +123,14 @@ class _RetroactiveStrongConfirmDialogState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            t.account.retroactive.preview_message(
-              current: _fmt(widget.currentBalance),
-              simulated: _fmt(widget.simulatedBalance),
-            ),
+            [
+              t.account.retroactive.preview_message(
+                current: _fmt(widget.currentBalance),
+                simulated: _fmt(widget.simulatedBalance),
+              ),
+              if (widget.newVisibleRows case final n?)
+                t.account.retroactive.new_visible_rows(n: n),
+            ].join('\n\n'),
           ),
           const SizedBox(height: 16),
           Text(

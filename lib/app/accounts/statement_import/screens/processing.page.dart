@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:nitido/app/accounts/statement_import/statement_import_flow.dart';
+import 'package:nitido/app/accounts/statement_import/widgets/ai_unavailable_card.dart';
 import 'package:nitido/app/accounts/statement_import/widgets/si_header.dart';
 import 'package:nitido/core/services/statement_import/dedupe_in_session.dart';
 import 'package:nitido/core/services/statement_import/image_pivot.dart';
@@ -74,21 +75,25 @@ class _ProcessingPageState extends State<ProcessingPage>
   Future<void> _runExtract() async {
     final flow = StatementImportFlow.of(context);
     final images = flow.images;
-    final accumulated = <ExtractedRow>[];
+    final accumulated = <List<ExtractedRow>>[];
     final failed = <int>[];
+    var isIncomplete = false;
 
     for (var i = 0; i < images.length; i++) {
       if (_cancelled || !mounted) return;
       _currentImageIndex.value = i;
       final ImagePivot img = images[i];
       try {
-        final rows = await StatementExtractorService()
-            .extractFromImage(
-              imageBase64: img.base64,
-              pivotDate: img.resolvedPivot,
-            )
-            .timeout(const Duration(seconds: 30));
-        accumulated.addAll(rows);
+        final rows = await StatementExtractorService().extractFromImage(
+          imageBase64: img.base64,
+          pivotDate: img.resolvedPivot,
+          onIncomplete: () => isIncomplete = true,
+          isCancelled: () => _cancelled || !mounted,
+        );
+        accumulated.add(rows);
+      } on StatementAiUnavailableException catch (e) {
+        if (mounted && !_cancelled) setState(() => _error = e);
+        return;
       } catch (e, st) {
         debugPrint('ProcessingPage.extract image $i failed: $e\n$st');
         failed.add(i);
@@ -110,18 +115,22 @@ class _ProcessingPageState extends State<ProcessingPage>
 
     flow.onFailedImageIndices(failed);
 
-    final deduped = dedupeInSession(accumulated);
+    final deduped = mergeImageRows(accumulated);
     setState(() {
       _foundCount = deduped.rows.length;
       _done = true;
     });
+    flow.onRowsExtracted(
+      deduped.rows,
+      repeatedRows: deduped.collisions,
+      isIncomplete: isIncomplete,
+    );
     await _onRowsReady(deduped.rows);
   }
 
   Future<void> _onRowsReady(List<ExtractedRow> rows) async {
     if (!mounted) return;
     final flow = StatementImportFlow.of(context);
-    flow.onRowsExtracted(rows);
 
     try {
       final results = await MatchingEngine().matchRows(
@@ -185,18 +194,14 @@ class _ProcessingPageState extends State<ProcessingPage>
             child: _allFailed
                 ? _AllFailedBody(onRetry: _retry, onCancel: _cancel)
                 : _error != null
-                    ? _ErrorBody(
-                        error: _error!,
-                        onRetry: _retry,
-                        onBack: _cancel,
-                      )
-                    : _ProcessingBody(
-                        scanCtrl: _scanCtrl,
-                        foundCount: _foundCount,
-                        done: _done,
-                        currentImageIndex: _currentImageIndex,
-                        totalImages: _totalImages,
-                      ),
+                ? _ErrorBody(error: _error!, onRetry: _retry, onBack: _cancel)
+                : _ProcessingBody(
+                    scanCtrl: _scanCtrl,
+                    foundCount: _foundCount,
+                    done: _done,
+                    currentImageIndex: _currentImageIndex,
+                    totalImages: _totalImages,
+                  ),
           ),
           if (_error == null && !_allFailed)
             Padding(
@@ -272,17 +277,15 @@ class _ProcessingBody extends StatelessWidget {
                             current: idx + 1,
                             total: totalImages,
                           ),
-                          style: Theme.of(ctx)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: cs.onSurfaceVariant),
+                          style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
                         ),
                       )
                     else
                       Text(
                         done
-                            ? t.statement_import.processing
-                                .found(n: foundCount)
+                            ? t.statement_import.processing.found(n: foundCount)
                             : t.statement_import.processing.analyzing,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: cs.onSurfaceVariant,
@@ -473,6 +476,10 @@ class _ErrorBody extends StatelessWidget {
               context,
             ).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
           ),
+          if (error is StatementAiUnavailableException) ...[
+            const SizedBox(height: 16),
+            const AiUnavailableCard(),
+          ],
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: onRetry,

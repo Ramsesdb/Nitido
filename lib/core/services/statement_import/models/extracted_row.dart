@@ -11,6 +11,10 @@ class ExtractedRow {
   final String description;
   final double? confidence;
 
+  /// Whether the date could not be read, so [date] is just the day of the
+  /// capture
+  final bool isDateUnknown;
+
   const ExtractedRow({
     required this.id,
     required this.amount,
@@ -18,5 +22,6 @@ class ExtractedRow {
     required this.date,
     required this.description,
     this.confidence,
+    this.isDateUnknown = false,
   });
 }

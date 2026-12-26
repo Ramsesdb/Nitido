@@ -18,8 +18,11 @@ class ReviewPage extends StatefulWidget {
 }
 
 class _ReviewPageState extends State<ReviewPage> {
-  Set<String> _activeModes = <String>{};
-  final Set<String> _deselectedRowIds = <String>{};
+  // They are in the flow because this page is destroyed when leaving it
+  Set<String> get _activeModes => StatementImportFlow.of(context).activeModes;
+  Set<String> get _deselectedRowIds =>
+      StatementImportFlow.of(context).deselectedRowIds;
+
   final Set<int> _dismissedFailedChips = <int>{};
 
   List<MatchingResult> get _results {
@@ -106,7 +109,31 @@ class _ReviewPageState extends State<ReviewPage> {
   }
 
   void _onModesChanged(Set<String> next) {
-    setState(() => _activeModes = next);
+    setState(() => StatementImportFlow.of(context).activeModes = next);
+  }
+
+  Future<void> _editDate(MatchingResult result) async {
+    final flow = StatementImportFlow.of(context);
+    final previous = result.row.date;
+    final now = DateTime.now();
+    final firstDate = DateTime(2000);
+    final day = await showDatePicker(
+      context: context,
+      firstDate: firstDate,
+      lastDate: now,
+      initialDate: previous.isAfter(now)
+          ? now
+          : previous.isBefore(firstDate)
+          ? firstDate
+          : previous,
+    );
+    if (day == null || !mounted) return;
+
+    await flow.updateRowDate(
+      result.row.id,
+      DateTime(day.year, day.month, day.day, previous.hour, previous.minute),
+    );
+    if (mounted) setState(() {});
   }
 
   void _continue() {
@@ -129,6 +156,20 @@ class _ReviewPageState extends State<ReviewPage> {
 
     final filteredCount = _selectedVisibleResults.length;
     final total = results.length;
+
+    final skippedExisting = results
+        .where((r) => r.existsInApp && _deselectedRowIds.contains(r.row.id))
+        .length;
+    final unknownDates = results.where((r) => r.row.isDateUnknown).length;
+    final notices = [
+      if (flow.isIncomplete) t.statement_import.review.incomplete,
+      if (skippedExisting > 0)
+        t.statement_import.review.existing_skipped(n: skippedExisting),
+      if (unknownDates > 0)
+        t.statement_import.review.unknown_dates(n: unknownDates),
+      if (flow.repeatedRows > 0)
+        t.statement_import.review.repeated_hidden(n: flow.repeatedRows),
+    ];
 
     final trackedSince = account.trackedSince;
     final showWarning =
@@ -188,6 +229,13 @@ class _ReviewPageState extends State<ReviewPage> {
                         filtered: filteredCount,
                         total: total,
                       ),
+                      for (final notice in notices) ...[
+                        const SizedBox(height: 10),
+                        InlineInfoCard(
+                          mode: InlineInfoCardMode.warn,
+                          text: notice,
+                        ),
+                      ],
                       if (showWarning) ...[
                         const SizedBox(height: 10),
                         InlineInfoCard(
@@ -231,6 +279,7 @@ class _ReviewPageState extends State<ReviewPage> {
                                 result: r,
                                 selected: selected && visible,
                                 onToggle: () => _toggleRow(r.row.id),
+                                onEditDate: () => _editDate(r),
                                 currency: account.currency,
                               ),
                             ),

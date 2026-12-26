@@ -4,14 +4,16 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:nitido/app/accounts/statement_import/statement_import_flow.dart';
+import 'package:nitido/app/accounts/statement_import/widgets/ai_unavailable_card.dart';
 import 'package:nitido/app/accounts/statement_import/widgets/missing_pivot_sheet.dart';
 import 'package:nitido/core/constants/feature_flags.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/services/statement_import/image_pivot.dart';
 import 'package:nitido/core/services/statement_import/pdf_to_image_service.dart';
+import 'package:nitido/core/services/statement_import/statement_extractor_service.dart';
+import 'package:nitido/core/utils/image_compression.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 const int kMaxImagesPerSession = 10;
@@ -26,6 +28,18 @@ class CapturePage extends StatefulWidget {
 class _CapturePageState extends State<CapturePage> {
   bool _busy = false;
   final List<ImagePivot> _images = [];
+  bool _isAiAvailable = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAi();
+  }
+
+  Future<void> _checkAi() async {
+    final isAvailable = await StatementExtractorService.isAvailable();
+    if (mounted) setState(() => _isAiAvailable = isAvailable);
+  }
 
   bool get _multiEnabled => kEnableMultiImageImport;
   bool get _capReached => _images.length >= kMaxImagesPerSession;
@@ -75,8 +89,7 @@ class _CapturePageState extends State<CapturePage> {
           _showCapReached();
           break;
         }
-        final bytes =
-            file.bytes ?? await File(file.path!).readAsBytes();
+        final bytes = file.bytes ?? await File(file.path!).readAsBytes();
         final ext = (file.extension ?? '').toLowerCase();
         if (ext == 'pdf') {
           await _handlePdf(bytes);
@@ -104,14 +117,23 @@ class _CapturePageState extends State<CapturePage> {
       return;
     }
     final exifDate = await readExifDateFromBytes(bytes);
-    final resized = _resizeIfNeeded(bytes);
-    final base64 = base64Encode(resized);
+    final compressed = await compressImage(bytes);
+    if (compressed == null) {
+      throw const FormatException('Unsupported image');
+    }
+
+    final base64 = base64Encode(compressed);
     final pivot = ImagePivot(
       base64: base64,
       exifDate: exifDate,
       resolvedPivot: exifDate ?? DateTime.now(),
     );
-    setState(() => _images.add(pivot));
+    if (!mounted) return;
+    setState(() {
+      // Another one could be waiting for its date, and it is not displayed
+      if (!_multiEnabled) _images.clear();
+      _images.add(pivot);
+    });
   }
 
   Future<void> _handlePdf(Uint8List bytes) async {
@@ -157,44 +179,16 @@ class _CapturePageState extends State<CapturePage> {
       if (!mounted) return;
       _showCapReached();
     }
-    final pageImages = await service.rasterizeAllPages(
-      bytes,
-      maxPages: cap,
-    );
+    final pageImages = await service.rasterizeAllPages(bytes, maxPages: cap);
     for (final raster in pageImages) {
       if (_capReached) break;
       await _ingestImageBytes(raster);
     }
   }
 
-  Uint8List _resizeIfNeeded(Uint8List bytes) {
-    try {
-      final decoded = img.decodeImage(bytes);
-      if (decoded == null) return bytes;
-
-      final maxDim = decoded.width > decoded.height
-          ? decoded.width
-          : decoded.height;
-      if (maxDim <= 1600) return bytes;
-
-      final resized = img.copyResize(
-        decoded,
-        width: decoded.width >= decoded.height ? 1600 : null,
-        height: decoded.height > decoded.width ? 1600 : null,
-        interpolation: img.Interpolation.cubic,
-      );
-      return Uint8List.fromList(img.encodeJpg(resized, quality: 82));
-    } catch (e) {
-      debugPrint('CapturePage.resize failed: $e');
-      return bytes;
-    }
-  }
-
   void _showReadError() {
     final t = Translations.of(context);
-    NitidoSnackbar.error(
-      SnackbarParams(t.statement_import.capture.error_read),
-    );
+    NitidoSnackbar.error(SnackbarParams(t.statement_import.capture.error_read));
   }
 
   void _showCapReached() {
@@ -252,6 +246,10 @@ class _CapturePageState extends State<CapturePage> {
               const SizedBox(height: 12),
               _PrivacyBadge(),
               const SizedBox(height: 20),
+              if (!_isAiAvailable) ...[
+                AiUnavailableCard(onSettingsClosed: _checkAi),
+                const SizedBox(height: 12),
+              ],
               FilledButton.icon(
                 onPressed: _busy || _capReached ? null : _onTakePhoto,
                 style: FilledButton.styleFrom(
@@ -287,10 +285,7 @@ class _CapturePageState extends State<CapturePage> {
                 const SizedBox(height: 16),
                 _MultiCounter(count: _images.length),
                 const SizedBox(height: 10),
-                _ImageStrip(
-                  images: _images,
-                  onRemove: _removeImage,
-                ),
+                _ImageStrip(images: _images, onRemove: _removeImage),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _busy ? null : _continueIfReady,
@@ -298,9 +293,7 @@ class _CapturePageState extends State<CapturePage> {
                     minimumSize: const Size.fromHeight(52),
                   ),
                   child: Text(
-                    t.statement_import.capture.continue_cta(
-                      n: _images.length,
-                    ),
+                    t.statement_import.capture.continue_cta(n: _images.length),
                   ),
                 ),
               ],
@@ -457,11 +450,13 @@ class _PrivacyBadge extends StatelessWidget {
       children: [
         Icon(Icons.shield_outlined, size: 14, color: cs.onSurfaceVariant),
         const SizedBox(width: 6),
-        Text(
-          t.statement_import.ai_badge,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: cs.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
+        Flexible(
+          child: Text(
+            t.statement_import.ai_badge,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: cs.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],

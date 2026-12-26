@@ -19,6 +19,8 @@ abstract class _$ExtractedRowCWProxy {
 
   ExtractedRow confidence(double? confidence);
 
+  ExtractedRow isDateUnknown(bool isDateUnknown);
+
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `ExtractedRow(...).copyWith.fieldName(value)`.
   ///
@@ -33,6 +35,7 @@ abstract class _$ExtractedRowCWProxy {
     DateTime date,
     String description,
     double? confidence,
+    bool isDateUnknown,
   });
 }
 
@@ -63,6 +66,10 @@ class _$ExtractedRowCWProxyImpl implements _$ExtractedRowCWProxy {
   ExtractedRow confidence(double? confidence) => call(confidence: confidence);
 
   @override
+  ExtractedRow isDateUnknown(bool isDateUnknown) =>
+      call(isDateUnknown: isDateUnknown);
+
+  @override
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `ExtractedRow(...).copyWith.fieldName(value)`.
   ///
@@ -77,6 +84,7 @@ class _$ExtractedRowCWProxyImpl implements _$ExtractedRowCWProxy {
     Object? date = const $CopyWithPlaceholder(),
     Object? description = const $CopyWithPlaceholder(),
     Object? confidence = const $CopyWithPlaceholder(),
+    Object? isDateUnknown = const $CopyWithPlaceholder(),
   }) {
     return ExtractedRow(
       id: id == const $CopyWithPlaceholder() || id == null
@@ -104,6 +112,11 @@ class _$ExtractedRowCWProxyImpl implements _$ExtractedRowCWProxy {
           ? _value.confidence
           // ignore: cast_nullable_to_non_nullable
           : confidence as double?,
+      isDateUnknown:
+          isDateUnknown == const $CopyWithPlaceholder() || isDateUnknown == null
+          ? _value.isDateUnknown
+          // ignore: cast_nullable_to_non_nullable
+          : isDateUnknown as bool,
     );
   }
 }
@@ -129,6 +142,7 @@ extension $ExtractedRowCopyWith on ExtractedRow {
       date: date,
       description: description,
       confidence: confidence == true ? null : this.confidence,
+      isDateUnknown: isDateUnknown,
     );
   }
 }

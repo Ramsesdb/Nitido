@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/core/database/app_db.dart';
@@ -108,7 +106,7 @@ class _BannerState extends State<_Banner> {
     final tt = Theme.of(context).textTheme;
     final count = _txCount;
     final relative = _relative(widget.batch.createdAt);
-    final modes = _decodeModes(widget.batch.mode);
+    final modes = StatementBatchesService.instance.decodeModes(widget.batch);
     final modeTag = modes.contains('informative')
         ? ' · ${t.statement_import.modes.informative}'
         : '';
@@ -159,15 +157,5 @@ class _BannerState extends State<_Banner> {
         ],
       ),
     );
-  }
-
-  List<String> _decodeModes(String raw) {
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is List) {
-        return decoded.whereType<String>().toList();
-      }
-    } catch (_) {}
-    return const <String>[];
   }
 }

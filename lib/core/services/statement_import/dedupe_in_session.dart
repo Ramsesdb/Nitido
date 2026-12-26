@@ -9,38 +9,46 @@ class DedupeResult {
 
 const int _bucketMs = 4 * 3600 * 1000;
 
-String _buildKey(ExtractedRow r, {String currency = ''}) {
+String _buildKey(ExtractedRow r) {
+  final sign = r.kind == 'income' ? '+' : '-';
   final amount = r.amount.abs().toStringAsFixed(2);
-  final cur = currency.toUpperCase();
   final bucket = r.date.millisecondsSinceEpoch ~/ _bucketMs;
   final counterparty = r.description.toLowerCase().trim();
-  return '$amount|$cur|$bucket|$counterparty';
+  return '$sign$amount|$bucket|$counterparty';
 }
 
-DedupeResult dedupeInSession(
-  List<ExtractedRow> rows, {
-  String currency = '',
-}) {
-  final map = <String, ExtractedRow>{};
-  final order = <String>[];
+/// Joins the rows of several captures of the same statement, which can overlap.
+///
+/// A bank can charge the same twice in a day, so the rows repeated within an
+/// image are different movements. Only the ones that another image has too are
+/// removed: each movement is kept as many times as in the image that has it the
+/// most, with the rows of higher confidence.
+DedupeResult mergeImageRows(List<List<ExtractedRow>> images) {
+  final rows = <ExtractedRow>[];
+  final positions = <String, List<int>>{};
   int collisions = 0;
-  for (final r in rows) {
-    final key = _buildKey(r, currency: currency);
-    final existing = map[key];
-    if (existing == null) {
-      map[key] = r;
-      order.add(key);
-    } else {
+
+  for (final image in images) {
+    final timesInImage = <String, int>{};
+
+    for (final row in image) {
+      final key = _buildKey(row);
+      final time = timesInImage.update(key, (n) => n + 1, ifAbsent: () => 0);
+      final known = positions.putIfAbsent(key, () => []);
+
+      if (time >= known.length) {
+        known.add(rows.length);
+        rows.add(row);
+        continue;
+      }
+
       collisions++;
-      final existingConf = existing.confidence ?? 0;
-      final candidateConf = r.confidence ?? 0;
-      if (candidateConf > existingConf) {
-        map[key] = r;
+      final position = known[time];
+      if ((row.confidence ?? 0) > (rows[position].confidence ?? 0)) {
+        rows[position] = row;
       }
     }
   }
-  return DedupeResult(
-    rows: [for (final k in order) map[k]!],
-    collisions: collisions,
-  );
+
+  return DedupeResult(rows: rows, collisions: collisions);
 }

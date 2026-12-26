@@ -7,6 +7,7 @@ import 'package:nitido/app/accounts/statement_import/screens/success.page.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/services/statement_import/image_pivot.dart';
+import 'package:nitido/core/services/statement_import/matching_engine.dart';
 import 'package:nitido/core/services/statement_import/models/extracted_row.dart';
 import 'package:nitido/core/services/statement_import/models/matching_result.dart';
 
@@ -35,6 +36,16 @@ class StatementImportFlowState extends State<StatementImportFlow> {
   List<MatchingResult>? matchingResults;
   List<MatchingResult>? approvedResults;
   Set<String> activeModes = <String>{};
+
+  /// Rows that will not be imported, even if they are visible
+  Set<String> deselectedRowIds = <String>{};
+
+  /// Rows removed because another image has them too
+  int repeatedRows = 0;
+
+  /// Whether some movements of the images could not be read
+  bool isIncomplete = false;
+
   String? batchId;
   int? committedCount;
 
@@ -59,11 +70,7 @@ class StatementImportFlowState extends State<StatementImportFlow> {
   void goToProcessing({required List<ImagePivot> images}) {
     setState(() {
       this.images = List<ImagePivot>.unmodifiable(images);
-      failedImageIndices = const [];
-      extractedRows = null;
-      matchingResults = null;
-      approvedResults = null;
-      activeModes = <String>{};
+      _clearResults();
       batchId = null;
       committedCount = null;
     });
@@ -73,17 +80,32 @@ class StatementImportFlowState extends State<StatementImportFlow> {
   void backToCapture() {
     setState(() {
       images = const [];
-      failedImageIndices = const [];
-      extractedRows = null;
-      matchingResults = null;
-      approvedResults = null;
-      activeModes = <String>{};
+      _clearResults();
     });
     _goTo(0);
   }
 
-  void onRowsExtracted(List<ExtractedRow> rows) {
-    setState(() => extractedRows = rows);
+  void _clearResults() {
+    failedImageIndices = const [];
+    extractedRows = null;
+    matchingResults = null;
+    approvedResults = null;
+    activeModes = <String>{};
+    deselectedRowIds = <String>{};
+    repeatedRows = 0;
+    isIncomplete = false;
+  }
+
+  void onRowsExtracted(
+    List<ExtractedRow> rows, {
+    int repeatedRows = 0,
+    bool isIncomplete = false,
+  }) {
+    setState(() {
+      extractedRows = rows;
+      this.repeatedRows = repeatedRows;
+      this.isIncomplete = isIncomplete;
+    });
   }
 
   void onFailedImageIndices(List<int> indices) {
@@ -91,7 +113,49 @@ class StatementImportFlowState extends State<StatementImportFlow> {
   }
 
   void onMatchingComplete(List<MatchingResult> results) {
-    setState(() => matchingResults = results);
+    setState(() {
+      matchingResults = results;
+      activeModes = <String>{};
+      // The user has to decide about them: the first ones would be duplicated,
+      // and the others would be saved with a wrong date
+      deselectedRowIds = {
+        for (final r in results)
+          if (r.existsInApp || r.row.isDateUnknown) r.row.id,
+      };
+    });
+  }
+
+  /// Changes the date of a row, and looks for its transaction again
+  Future<void> updateRowDate(String rowId, DateTime date) async {
+    final previous = matchingResults ?? const <MatchingResult>[];
+    final results = await MatchingEngine().matchRows(
+      accountId: account.id,
+      rows: [
+        for (final r in previous)
+          r.row.id == rowId
+              ? r.row.copyWith(date: date, isDateUnknown: false)
+              : r.row,
+      ],
+      trackedSince: account.trackedSince,
+    );
+    if (!mounted) return;
+
+    final existing = {
+      for (final r in previous)
+        if (r.existsInApp) r.row.id,
+    };
+
+    setState(() {
+      matchingResults = results;
+      for (final r in results) {
+        final id = r.row.id;
+        if (id != rowId && r.existsInApp == existing.contains(id)) continue;
+
+        r.existsInApp || r.row.isDateUnknown
+            ? deselectedRowIds.add(id)
+            : deselectedRowIds.remove(id);
+      }
+    });
   }
 
   void goToReview() {
@@ -129,7 +193,18 @@ class StatementImportFlowState extends State<StatementImportFlow> {
         .first;
     if (!mounted) return;
     if (updated != null) {
-      setState(() => _refreshedAccount = updated);
+      final trackedSince = updated.trackedSince;
+      setState(() {
+        _refreshedAccount = updated;
+        matchingResults = matchingResults
+            ?.map(
+              (r) => r.copyWith(
+                isPreFresh:
+                    trackedSince != null && r.row.date.isBefore(trackedSince),
+              ),
+            )
+            .toList();
+      });
     }
   }
 

@@ -1,5 +1,5 @@
-import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:nitido/app/accounts/statement_import/statement_import_flow.dart';
 import 'package:nitido/app/accounts/statement_import/widgets/si_header.dart';
 import 'package:nitido/core/constants/fallback_categories.dart';
@@ -7,13 +7,16 @@ import 'package:nitido/core/constants/feature_flags.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
+import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
+import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/retroactive_preview_dialog.dart';
+import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/services/statement_import/models/matching_result.dart';
 import 'package:nitido/core/services/statement_import/statement_batches_service.dart';
 import 'package:nitido/core/utils/uuid.dart';
@@ -39,6 +42,10 @@ bool shouldEscalatePreFreshDialog({
       (currentBalance.abs() == 0 && simulatedBalance < 0);
 }
 
+typedef _AccountDates = ({DateTime? openingDate, DateTime? trackedSince});
+
+enum _PreFreshAnswer { adjust, keep, abort }
+
 class ConfirmPage extends StatefulWidget {
   const ConfirmPage({super.key});
 
@@ -60,54 +67,171 @@ class _ConfirmPageState extends State<ConfirmPage> {
     return resolveFallbackCategory(type, categories);
   }
 
-  /// Detects pre-fresh rows in the approved set and (when the feature flag is
-  /// on) offers the user to push `account.trackedSince` back so they remain
-  /// visible in the account view after commit.
+  static double _netOf(Iterable<MatchingResult> rows) {
+    final now = DateTime.now();
+
+    return rows
+        .where((r) => !r.row.date.isAfter(now))
+        .map((r) => r.row.kind == 'income' ? r.row.amount : -r.row.amount)
+        .fold(0, (a, b) => a + b);
+  }
+
+  /// Asks the user everything that is needed to know the dates that the account
+  /// should have after the import. The ones that are null do not change.
   ///
-  /// Return semantics — "should the commit continue?":
-  /// - `true` when there are no pre-fresh rows.
-  /// - `true` when `account.trackedSince` is null (no tracking configured).
-  /// - `true` when the user accepts the dialog (mutation applied).
-  /// - `true` when the user dismisses the standard preview dialog without
-  ///   accepting (no mutation; pre-fresh rows persist as historical).
-  /// - `false` only when the strong-confirm dialog was shown AND actively
-  ///   rejected by the user — that's an explicit abort.
-  Future<bool> _handlePreFresh(
+  /// Returns null if the user does not want to go on.
+  Future<_AccountDates?> _askForAccountDates(
     Account account,
     List<MatchingResult> approved,
   ) async {
-    if (account.trackedSince == null) return true;
-
-    final preFresh = approved.where((r) => r.isPreFresh).toList();
-    if (preFresh.isEmpty) return true;
-
-    final proposed = preFresh
+    final first = approved
         .map((r) => r.row.date)
         .reduce((a, b) => a.isBefore(b) ? a : b);
-    final proposedTruncated = DateTime(
-      proposed.year,
-      proposed.month,
-      proposed.day,
+    DateTime? openingDate;
+
+    if (first.isBefore(account.date)) {
+      // No transactions can exist before the opening date of an account
+      final isIncluded = await _askIfBalanceIncludes(account, approved);
+      if (isIncluded == null) return null;
+
+      openingDate = DateUtils.dateOnly(first);
+
+      if (isIncluded) {
+        // The opening balance was the one of that day, so it is from then on
+        // when the transactions have to count
+        final trackedSince = account.trackedSince;
+
+        return (
+          openingDate: openingDate,
+          trackedSince:
+              trackedSince == null || trackedSince.isBefore(account.date)
+              ? account.date
+              : null,
+        );
+      }
+    }
+
+    final trackedSince = account.trackedSince;
+    if (!kEnablePreFreshAutoAdjust ||
+        trackedSince == null ||
+        !first.isBefore(trackedSince)) {
+      return (openingDate: openingDate, trackedSince: null);
+    }
+
+    final answer = await _askToTrackFrom(
+      DateUtils.dateOnly(first),
+      account: account,
+      trackedSince: trackedSince,
+      approved: approved,
     );
 
+    return switch (answer) {
+      _PreFreshAnswer.abort => null,
+      _PreFreshAnswer.keep => (openingDate: openingDate, trackedSince: null),
+      _PreFreshAnswer.adjust => (
+        openingDate: openingDate,
+        trackedSince: DateUtils.dateOnly(first),
+      ),
+    };
+  }
+
+  /// Whether the balance of the account already includes the movements that are
+  /// previous to its opening. Null if the user cancels.
+  Future<bool?> _askIfBalanceIncludes(
+    Account account,
+    List<MatchingResult> approved,
+  ) async {
+    final balance = await AccountService.instance
+        .getAccountMoney(account: account)
+        .first;
+    if (!mounted) return null;
+
+    final t = Translations.of(context).statement_import.confirm;
+    final trackedSince = account.trackedSince;
+    final older = approved.where((r) => r.row.date.isBefore(account.date));
+    final allOfThemCount =
+        trackedSince == null ||
+        approved.every((r) => !r.row.date.isBefore(trackedSince));
+
+    String format(double value) =>
+        '${value.toStringAsFixed(account.currency.decimalPlaces)} '
+        '${account.currency.symbol}';
+
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t.before_opening_title),
+        content: Text(
+          [
+            t.before_opening_body(
+              n: older.length,
+              date: DateFormat('dd/MM/yyyy').format(account.date),
+              balance: format(balance),
+            ),
+            if (allOfThemCount)
+              t.before_opening_new_balance(
+                balance: format(balance + _netOf(approved)),
+              ),
+          ].join('\n\n'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(Translations.of(ctx).ui_actions.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(t.before_opening_no),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(t.before_opening_yes),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Offers to move back the date from which the account is tracked, so the
+  /// older movements count for its balance too.
+  Future<_PreFreshAnswer> _askToTrackFrom(
+    DateTime proposed, {
+    required Account account,
+    required DateTime trackedSince,
+    required List<MatchingResult> approved,
+  }) async {
     final accountService = AccountService.instance;
     final currentBalance = await accountService
         .getAccountMoney(account: account)
         .first;
-    final simulatedBalance = await accountService
-        .getAccountsMoneyPreview(
-          accountId: account.id,
-          simulatedTrackedSince: proposedTruncated,
-          convertToPreferredCurrency: false,
+    final simulatedBalance =
+        _netOf(approved) +
+        await accountService
+            .getAccountsMoneyPreview(
+              accountId: account.id,
+              simulatedTrackedSince: proposed,
+              convertToPreferredCurrency: false,
+            )
+            .first;
+    final existing = await TransactionService.instance
+        .getTransactions(
+          filters: TransactionFilterSet(
+            accountsIDs: [account.id],
+            minDate: proposed,
+            maxDate: trackedSince,
+          ),
         )
         .first;
+    final newVisibleRows =
+        existing.length +
+        approved.where((r) => r.row.date.isBefore(trackedSince)).length;
 
-    final bool isStrong = shouldEscalatePreFreshDialog(
+    final isStrong = shouldEscalatePreFreshDialog(
       currentBalance: currentBalance,
       simulatedBalance: simulatedBalance,
     );
 
-    if (!mounted) return true;
+    if (!mounted) return _PreFreshAnswer.abort;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -117,29 +241,21 @@ class _ConfirmPageState extends State<ConfirmPage> {
               currentBalance: currentBalance,
               simulatedBalance: simulatedBalance,
               currency: account.currency,
+              newVisibleRows: newVisibleRows,
             )
           : RetroactivePreviewDialog(
               currentBalance: currentBalance,
               simulatedBalance: simulatedBalance,
               currency: account.currency,
+              newVisibleRows: newVisibleRows,
             ),
     );
 
-    if (confirmed == true) {
-      await accountService.updateAccount(
-        account.copyWith(trackedSince: drift.Value(proposedTruncated)),
-      );
-      if (!mounted) return true;
-      await StatementImportFlow.of(context).refreshAccount();
-      return true;
-    }
+    if (confirmed == true) return _PreFreshAnswer.adjust;
 
-    // Strong-confirm with explicit rejection → abort the commit.
-    if (isStrong) return false;
-
-    // Standard preview dismissed without accepting → proceed with commit;
-    // pre-fresh rows will persist but stay flagged as historical.
-    return true;
+    // Without the adjustment the older movements are only historical, but the
+    // rejection of a dangerous change stops everything
+    return isStrong ? _PreFreshAnswer.abort : _PreFreshAnswer.keep;
   }
 
   Future<void> _commit() async {
@@ -149,81 +265,76 @@ class _ConfirmPageState extends State<ConfirmPage> {
     final account = flow.account;
     if (approved.isEmpty) return;
 
-    if (kEnablePreFreshAutoAdjust) {
-      final shouldContinue = await _handlePreFresh(account, approved);
-      if (!shouldContinue) return;
-      if (!mounted) return;
-    }
-
-    // Re-read flow + account in case `_handlePreFresh` triggered a refresh.
-    final currentFlow = StatementImportFlow.of(context);
-    final currentAccount = currentFlow.account;
-
     setState(() => _committing = true);
 
-    // Pre-resolve fallback categories so every transaction satisfies
-    // the XOR constraint (categoryID vs receivingAccountID).
-    final incomeCat = await _resolveCategoryForKind('income');
-    final expenseCat = await _resolveCategoryForKind('expense');
+    try {
+      final dates = await _askForAccountDates(account, approved);
+      if (!mounted || dates == null) return;
 
-    if (incomeCat == null || expenseCat == null) {
-      if (mounted) {
-        setState(() => _committing = false);
-        NitidoSnackbar.error(
-          SnackbarParams(
-            Translations.of(context).statement_import.confirm.error,
-            message:
-                'No se encontró una categoría por defecto. '
-                'Crea al menos una categoría de ingreso y '
-                'una de gasto antes de importar.',
+      // Pre-resolve fallback categories so every transaction satisfies
+      // the XOR constraint (categoryID vs receivingAccountID).
+      final incomeCat = await _resolveCategoryForKind('income');
+      final expenseCat = await _resolveCategoryForKind('expense');
+
+      if (incomeCat == null || expenseCat == null) {
+        if (mounted) {
+          NitidoSnackbar.error(
+            SnackbarParams(
+              Translations.of(context).statement_import.confirm.error,
+              message:
+                  'No se encontró una categoría por defecto. '
+                  'Crea al menos una categoría de ingreso y '
+                  'una de gasto antes de importar.',
+            ),
+          );
+        }
+        return;
+      }
+
+      final now = DateTime.now();
+      final txs = <TransactionInDB>[];
+
+      for (final r in approved) {
+        final row = r.row;
+        final isIncome = row.kind == 'income';
+        final value = isIncome ? row.amount.abs() : -row.amount.abs();
+        final fallbackCategory = isIncome ? incomeCat : expenseCat;
+        txs.add(
+          TransactionInDB(
+            id: generateUUID(),
+            date: row.date,
+            value: value,
+            isHidden: false,
+            accountID: account.id,
+            type: isIncome ? TransactionType.income : TransactionType.expense,
+            status: TransactionStatus.reconciled,
+            notes: row.description.isEmpty ? null : row.description,
+            categoryID: fallbackCategory.id,
+            createdAt: now,
           ),
         );
       }
-      return;
-    }
 
-    final now = DateTime.now();
-    final txs = <TransactionInDB>[];
-
-    for (final r in approved) {
-      final row = r.row;
-      final isIncome = row.kind == 'income';
-      final value = isIncome ? row.amount.abs() : -row.amount.abs();
-      final fallbackCategory = isIncome ? incomeCat : expenseCat;
-      txs.add(
-        TransactionInDB(
-          id: generateUUID(),
-          date: row.date,
-          value: value,
-          isHidden: false,
-          accountID: currentAccount.id,
-          type: isIncome ? TransactionType.income : TransactionType.expense,
-          status: TransactionStatus.reconciled,
-          notes: row.description.isEmpty ? null : row.description,
-          categoryID: fallbackCategory.id,
-          createdAt: now,
-        ),
-      );
-    }
-
-    try {
       final batchId = await StatementBatchesService.instance.commit(
-        accountId: currentAccount.id,
+        accountId: account.id,
         transactionsToInsert: txs,
-        activeModes: currentFlow.activeModes.toList(),
+        activeModes: flow.activeModes.toList(),
+        newOpeningDate: dates.openingDate,
+        newTrackedSince: dates.trackedSince,
       );
       if (!mounted) return;
-      currentFlow.goToSuccess(batchId: batchId, count: txs.length);
+      flow.goToSuccess(batchId: batchId, count: txs.length);
     } catch (e, st) {
       debugPrint('ConfirmPage._commit failed: $e\n$st');
       if (!mounted) return;
-      setState(() => _committing = false);
       NitidoSnackbar.error(
         SnackbarParams(
           Translations.of(context).statement_import.confirm.error,
           message: '$e',
         ),
       );
+    } finally {
+      if (mounted) setState(() => _committing = false);
     }
   }
 
@@ -248,6 +359,7 @@ class _ConfirmPageState extends State<ConfirmPage> {
 
     final neto = incomeSum - expenseSum - feesSum;
     final isInformative = flow.activeModes.contains('informative');
+    final existing = approved.where((r) => r.existsInApp).length;
 
     return Scaffold(
       appBar: AppBar(
@@ -284,6 +396,15 @@ class _ConfirmPageState extends State<ConfirmPage> {
                     ),
                   ],
                 ),
+                if (existing > 0) ...[
+                  const SizedBox(height: 12),
+                  InlineInfoCard(
+                    mode: InlineInfoCardMode.warn,
+                    text: t.statement_import.confirm.existing_warning(
+                      n: existing,
+                    ),
+                  ),
+                ],
                 if (isInformative) ...[
                   const SizedBox(height: 12),
                   Align(

@@ -32,6 +32,8 @@ class PdfToImageService {
         width: page.width * scale,
         height: page.height * scale,
         format: PdfPageImageFormat.png,
+        // It is transparent by default, and most PDF do not paint the paper
+        backgroundColor: '#FFFFFF',
       );
       if (image == null) {
         throw StateError('pdfx render returned null for page $pageNumber');
@@ -63,6 +65,8 @@ class PdfToImageService {
             width: page.width * scale,
             height: page.height * scale,
             format: PdfPageImageFormat.png,
+            // It is transparent by default, and most PDF do not paint the paper
+            backgroundColor: '#FFFFFF',
           );
           if (image == null) {
             throw StateError('pdfx render returned null for page $i');

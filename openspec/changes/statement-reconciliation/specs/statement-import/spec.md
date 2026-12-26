@@ -40,17 +40,25 @@ El flujo MUST aceptar tres fuentes: cámara, galería, archivo PDF. Si el PDF ti
 
 ### Requirement: Extracción vía Nexus AI multimodal
 
-El Screen 2 MUST llamar `NexusAiService.completeMultimodal` con prompt que solicite JSON `{transactions: [...]}`. El parser MUST tolerar markdown/prosa alrededor del JSON. MUST permitir cancelar la operación. Timeout 30 s con reintento manual.
+El Screen 2 MUST llamar `NexusAiService.completeMultimodal` con prompt que solicite JSON `{transactions: [...]}`. El parser MUST tolerar markdown/prosa alrededor del JSON. MUST permitir cancelar la operación. Los estados largos MUST leerse por partes (15 movimientos por respuesta); si una parte falla se conservan las anteriores y la revisión MUST avisar de que pueden faltar movimientos. El tiempo máximo es por respuesta, no por imagen, con reintento manual.
+
+Con la IA apagada o sin clave MUST NOT enviarse nada, y la pantalla MUST explicarlo con un enlace a los ajustes de IA. La captura MUST decir a qué servidor se envía la imagen.
 
 #### Scenario: Extracción exitosa
 
-- GIVEN una imagen válida y `api.ramsesdb.tech` responde en <30 s
+- GIVEN una imagen válida y `api.ramsesdb.tech` responde a tiempo
 - WHEN se completa la llamada
 - THEN se obtiene un array con filas `{amount, kind, date, description, confidence?}` y el flujo avanza a Screen 3
 
+#### Scenario: Fecha ilegible o futura
+
+- GIVEN una fila cuya fecha no se puede leer, no existe o es futura
+- WHEN se muestra la revisión
+- THEN la fila aparece sin marcar, con la etiqueta "Fecha dudosa", y el usuario puede corregirla
+
 #### Scenario: Timeout
 
-- GIVEN Nexus AI no responde en 30 s
+- GIVEN Nexus AI no responde a tiempo ni siquiera con partes más cortas
 - WHEN vence el timeout
 - THEN se muestra error inline "No pudimos leer. Reintenta" con botón Reintentar
 
@@ -59,6 +67,8 @@ El Screen 2 MUST llamar `NexusAiService.completeMultimodal` con prompt que solic
 ### Requirement: Matching con transacciones existentes
 
 El MatchingEngine MUST consultar `transactions` de la cuenta en ventana `[minRowDate - 1 día, maxRowDate + 1 día]`. Score por fila = 0.4 (mismo día) + 0.4 (monto diff < 0.005) + 0.2 (signo coincide). Score ≥ 0.8 → `existsInApp = true` y la tx matcheada se marca consumida. Cada fila MUST calcular `isPreFresh = account.trackedSince != null AND row.date < account.trackedSince`.
+
+El monto se compara con su signo, y las transferencias recibidas en la cuenta también cuentan, por el monto que llegó. Tras buscar en el mismo día, las filas sin pareja MUST buscarse a ±1 día (los bancos registran algunas compras al día siguiente) y se etiquetan "Puede que ya exista". Las filas `existsInApp` MUST empezar sin marcar.
 
 #### Scenario: Match exacto
 
@@ -154,7 +164,7 @@ Screen 5 MUST mostrar animación check + contador grande + CTA "Ver en historial
 
 ### Requirement: Undo 7 días
 
-En la lista de transacciones de la cuenta, cada batch con `createdAt` dentro de los últimos 7 días MUST exponer acción "Deshacer importación". Al deshacer, MUST eliminar las `transactions` con IDs del batch y el batch row. Batches con `createdAt > 7 días` MUST limpiarse automáticamente al arrancar la app.
+En la lista de transacciones de la cuenta, cada batch con `createdAt` dentro de los últimos 7 días MUST exponer acción "Deshacer importación". Al deshacer, MUST eliminar las `transactions` con IDs del batch, sus adjuntos y el batch row, y restaurar las fechas de la cuenta que cambió la importación, salvo que se hayan cambiado después o que las necesite otra transacción. Batches con `createdAt > 7 días` MUST limpiarse automáticamente al arrancar la app.
 
 #### Scenario: Deshacer dentro de ventana
 

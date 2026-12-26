@@ -10,10 +10,15 @@ class MatchingResult {
   final bool isPreFresh;
   final String? matchedTransactionId;
 
+  /// Whether the transaction that it matches is of the previous or the next
+  /// day, so it could be another one
+  final bool isOnOtherDay;
+
   const MatchingResult({
     required this.row,
     required this.existsInApp,
     required this.isPreFresh,
     this.matchedTransactionId,
+    this.isOnOtherDay = false,
   });
 }
