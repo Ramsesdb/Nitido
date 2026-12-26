@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
 import 'package:nitido/app/settings/pages/ai/wizard/widgets/wizard_scaffold.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Step 1 of the AI setup wizard — welcome screen with a value pitch and
 /// the "Empezar" / "Después" CTA pair.
@@ -95,10 +96,7 @@ class S1WelcomeStep extends StatelessWidget {
           const SizedBox(height: V3Tokens.space24),
           // Small reassurance row mirroring s06_privacy's "datos en tu
           // dispositivo" framing — keeps the BYOK story honest.
-          _Reassurance(
-            text:
-                'Tu API key se guarda cifrada en tu dispositivo. Nunca la enviamos a nuestros servidores.',
-          ),
+          _Reassurance(text: t.nitido_ai.wizard_key_privacy),
         ],
       ),
     );
