@@ -25,9 +25,6 @@ void main() {
 
   for (final preferred in ['USD', 'VES']) {
     for (final currency in ['USD', 'USDT']) {
-      // From USDT to VES it is a rate of USDT, that needs the one of the dollar
-      if (preferred == 'VES' && currency == 'USDT') continue;
-
       testWidgets('saves the rate of $currency, preferring $preferred', (
         tester,
       ) async {

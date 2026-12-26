@@ -734,14 +734,16 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     final (ves, other) = top.code == 'VES' ? (top, bottom) : (bottom, top);
 
-    if (preferred.code == 'VES') return (currency: other, rate: rate);
+    // USDT is an alias of the dollar, and it is not a stored currency
+    final currency = other.code == 'USDT'
+        ? _availableCurrencies.firstWhere((c) => c.code == 'USD')
+        : other;
 
-    final isPreferred =
-        other.code == preferred.code ||
-        // USDT is an alias of the dollar
-        (other.code == 'USDT' && preferred.code == 'USD');
+    if (preferred.code == 'VES') return (currency: currency, rate: rate);
 
-    return isPreferred ? (currency: ves, rate: 1 / rate) : null;
+    return currency.code == preferred.code
+        ? (currency: ves, rate: 1 / rate)
+        : null;
   }
 
   /// Abre el diálogo de tasas pre-fillado con `_manualRate` (per spec
