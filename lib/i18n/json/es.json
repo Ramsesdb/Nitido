@@ -1867,7 +1867,7 @@
       "no_account": "Sin cuenta",
       "no_category": "Sin categoría",
       "no_rate": "En otra moneda, sin tasa para convertirla",
-      "no_destination": "Transferencia sin cuenta destino",
+      "no_destination": "Transferencia sin cuenta destino o sin monto recibido",
       "low_confidence": "Lectura dudosa",
       "other_currency": "En otra moneda que la de la cuenta",
       "before_opening": "Con fecha anterior a la apertura de la cuenta"

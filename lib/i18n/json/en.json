@@ -1865,7 +1865,7 @@
       "no_account": "No account",
       "no_category": "No category",
       "no_rate": "Another currency, with no rate to convert it",
-      "no_destination": "Transfer without a destination account",
+      "no_destination": "Transfer without destination account or amount received",
       "low_confidence": "Not read for sure",
       "other_currency": "In another currency than the account",
       "before_opening": "Dated before the account was opened"
