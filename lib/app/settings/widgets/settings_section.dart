@@ -3,6 +3,23 @@ import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 
+/// For pages made with [Card] widgets: they look like the cards of the app.
+ThemeData settingsCardsTheme(BuildContext context) {
+  final card = cardSurfaceDecoration(context);
+
+  return Theme.of(context).copyWith(
+    cardTheme: CardThemeData(
+      color: card.color,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: card.borderRadius!,
+        side: (card.border! as Border).top,
+      ),
+    ),
+  );
+}
+
 /// The scrollable body of a page of settings, with its cards.
 class SettingsPageBody extends StatelessWidget {
   const SettingsPageBody({super.key, required this.children});

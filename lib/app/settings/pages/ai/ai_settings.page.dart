@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
 import 'package:nitido/app/settings/pages/ai/wizard/ai_wizard.page.dart';
+import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/ai/ai_credentials.dart';
 import 'package:nitido/core/services/ai/ai_credentials_store.dart';
@@ -253,7 +254,12 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    data: settingsCardsTheme(context),
+    child: Builder(builder: _buildPage),
+  );
+
+  Widget _buildPage(BuildContext context) {
     final t = Translations.of(context);
     final activeCreds = _storedCreds[_activeProvider];
     final configuredOthers = _storedCreds.keys
@@ -659,10 +665,8 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
 
 /// Top-of-page entry banner that opens the [AiWizardPage].
 ///
-/// Visuals borrow the accent-tinted bullet pattern used by the privacy
-/// slide (s06) and the welcome step — accent leading icon, headline +
-/// subtitle, trailing chevron. Tap calls back into the parent so the
-/// settings page can refresh state when the wizard pops.
+/// Tap calls back into the parent so the settings page can refresh state when
+/// the wizard pops.
 class _WizardEntryBanner extends StatelessWidget {
   const _WizardEntryBanner({required this.onTap});
   final VoidCallback onTap;
@@ -670,20 +674,15 @@ class _WizardEntryBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final card = cardSurfaceDecoration(context);
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(V3Tokens.radiusMd),
+        borderRadius: card.borderRadius! as BorderRadius,
         child: Ink(
-          decoration: BoxDecoration(
-            color: V3Tokens.accent.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(V3Tokens.radiusMd),
-            border: Border.all(
-              color: V3Tokens.accent.withValues(alpha: 0.35),
-              width: 1,
-            ),
-          ),
+          decoration: card,
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
@@ -691,35 +690,33 @@ class _WizardEntryBanner extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: V3Tokens.accent.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(V3Tokens.radiusMd),
+                  color: scheme.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
+                child: Icon(
                   Icons.auto_awesome,
-                  color: V3Tokens.accent,
+                  color: scheme.primary,
                   size: 22,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'Setup guiado',
-                      style: V3Tokens.uiStyle(
-                        size: 15,
-                        weight: FontWeight.w700,
-                        color: scheme.onSurface,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Configurá tu IA paso a paso en menos de un minuto.',
-                      style: V3Tokens.uiStyle(
-                        size: 12,
-                        weight: FontWeight.w500,
+                      style: TextStyle(
+                        fontSize: 13,
                         color: scheme.onSurfaceVariant,
                         height: 1.35,
                       ),
@@ -727,10 +724,10 @@ class _WizardEntryBanner extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.arrow_forward_ios,
-                size: 14,
-                color: V3Tokens.accent,
+              Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: scheme.onSurfaceVariant,
               ),
             ],
           ),
