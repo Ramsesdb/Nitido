@@ -1983,5 +1983,87 @@
       "one": "{{n}} is in To review, as a possible duplicate.",
       "other": "{{n}} are in To review, as possible duplicates."
     }
+  },
+  "AI_MAILBOX": {
+    "title": "Connect with Claude",
+    "intro": "Claude can propose movements from its app, its website or Claude Code. They wait in “To review”, tagged “Added by AI”, until you confirm them. Claude cannot delete, edit or confirm anything.",
+    "intro_server": "It needs a mailbox in your Cloudflare account (the free plan is enough). Only the names that you choose to share and what Claude proposes go there, until the app collects it.",
+    "start": "Start",
+    "steps": {
+      "server": "1. Create the mailbox in Cloudflare",
+      "server_help": "In dash.cloudflare.com, in Workers & Pages > Create application, import your copy of the repository of the app from GitHub. Project name: nitido-buzon. Build command: npm ci. Deploy command: npx wrangler deploy. Root directory: connector. The full guide is in connector/README.md.",
+      "keys": "2. Save these keys in the mailbox",
+      "keys_help": "In the Worker, in Settings > Variables and Secrets, add two secrets of type Secret with these names and values, and tap Deploy.",
+      "address": "3. Write the address of the mailbox",
+      "address_help": "It is in Settings > Domains & Routes and ends in .workers.dev."
+    },
+    "address": "Address of the mailbox",
+    "test": "Test and connect",
+    "connected": "Connected",
+    "last_ai_use": "Claude last used it: {{date}}",
+    "no_ai_use": "Claude has not used it yet",
+    "last_collect": "Last collected: {{date}}",
+    "collect_now": "Collect now",
+    "collected": {
+      "one": "{{n}} new proposal in To review",
+      "other": "{{n}} new proposals in To review"
+    },
+    "nothing_new": "There are no new proposals",
+    "expired": {
+      "one": "{{n}} proposal expired in the mailbox before the app collected it.",
+      "other": "{{n}} proposals expired in the mailbox before the app collected them."
+    },
+    "understood": "Got it",
+    "rejected": {
+      "one": "{{n}} proposal from Claude cannot be added:",
+      "other": "{{n}} proposals from Claude cannot be added:"
+    },
+    "discard_rejected": "Discard them",
+    "sharing": {
+      "title": "What Claude sees",
+      "none": "Claude does not see your accounts or categories yet.",
+      "summary": "Shared accounts: {{accounts}}. Categories: {{categories}}.",
+      "choose": "Choose what to share",
+      "help": "Claude only sees the checked names and the currency of each account: never balances or transactions. New accounts and categories are not shared until you come back here.",
+      "savings_hidden": "While Hidden Mode is on, saving accounts are not shared.",
+      "share": "Share with Claude",
+      "shared": "Done. Claude can see this now.",
+      "not_sent": "Saved. It will be sent when the mailbox can be reached."
+    },
+    "claude": {
+      "title": "Connect Claude (only once)",
+      "help": "In claude.ai/customize/connectors, tap “Add custom connector”, name it Nitido and use this:",
+      "api_key_help": "Send it as Authorization: Bearer.",
+      "no_sign_in": "If “API key” is not there: choose “No sign-in” and add the request header authorization with this value.",
+      "notes": "The phone, the web and Claude Code use the same connector and key: one cannot be disconnected alone. The key cannot be edited: to change it, remove the connector and add it again. In Research mode turn the connector off: there Claude uses the tools without asking."
+    },
+    "keys_title": "Keys of the mailbox",
+    "show": "Show",
+    "hide": "Hide",
+    "copied": "Copied",
+    "disconnect": "Disconnect",
+    "disconnect_message": "What the mailbox has and the keys of this phone are deleted; new keys are made when you connect again. Also remove the connector in claude.ai. To remove the mailbox for good, delete the Worker in Cloudflare.",
+    "disconnect_offline": "The mailbox could not be emptied. If you disconnect anyway, what it has expires in 30 days; you can also delete the Worker in Cloudflare.",
+    "disconnect_anyway": "Disconnect anyway",
+    "delete_keys": "Delete the keys",
+    "delete_keys_message": "The keys of this phone are deleted, and they will be others when you start again. If you already put them in Cloudflare or Claude, you will have to change them there.",
+    "review": "Check",
+    "errors": {
+      "bad_address": "Write the address of the mailbox. It has to start with https://.",
+      "unreachable": "The mailbox could not be reached. Check the address and your connection.",
+      "server": "The mailbox had an error. Try again.",
+      "wrong_app_key": "The mailbox does not take the key of the app. Check CLAVE_APP in Cloudflare and tap Deploy.",
+      "wrong_ai_key": "The mailbox does not take the key of Claude. Check CLAVE_IA in Cloudflare and tap Deploy.",
+      "same_keys": "CLAVE_IA and CLAVE_APP have to be different.",
+      "daily_limit": "The mailbox reached its limit of today. Try tomorrow.",
+      "unexpected": "That address does not answer like the Nitido mailbox.",
+      "failed": "Something went wrong. Try again."
+    },
+    "collect_failed": "What Claude proposed could not be collected. {{reason}}",
+    "result_title": "Proposed by Claude",
+    "proposed": {
+      "one": "Claude proposed {{n}} movement.",
+      "other": "Claude proposed {{n}} movements."
+    }
   }
 }

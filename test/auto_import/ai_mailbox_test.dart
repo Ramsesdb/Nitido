@@ -318,6 +318,25 @@ void main() {
       expect(server.collected, isEmpty);
     });
 
+    test('a problem stays until another collect works', () async {
+      await connect();
+      server
+        ..expired = 2
+        ..propose([proposed()])
+        ..answer = (r) => r.url.path == '/app/propuestas'
+            ? FakeMailbox.error(500, 'error_interno')
+            : null;
+      await mailbox.collect();
+
+      await mailbox.dismissExpired();
+      final kept = mailbox.state.value.problem;
+      server.answer = null;
+      await mailbox.collect();
+
+      expect(kept, MailboxProblem.serverError);
+      expect(mailbox.state.value.problem, isNull);
+    });
+
     test('tells of what it brings only when nobody asked', () async {
       await connect();
       final told = <int>[];

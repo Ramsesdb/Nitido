@@ -6,6 +6,24 @@ import 'package:nitido/core/services/auto_import/review/imported_transaction.dar
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
+/// A row that could not be added, and why.
+String aiRejectedLine(Translations t, AiRejectedRow row) {
+  final texts = t.ai_paste;
+  final amount = row.amount == null
+      ? null
+      : '${formatImportAmount(row.amount!)} ${row.currency ?? ''}'.trim();
+  final reason = switch (row.error) {
+    AiRowError.type => texts.rejection.type,
+    AiRowError.amount => texts.rejection.amount,
+    AiRowError.currency => texts.rejection.currency,
+    AiRowError.date => texts.rejection.date,
+    AiRowError.futureDate => texts.rejection.future_date,
+    AiRowError.closedAccount => texts.rejection.closed_account,
+  };
+
+  return '• ${[row.concept ?? texts.unnamed, ?amount].join(' · ')}: $reason';
+}
+
 /// Tells what a pasted block brought: how many movements, how many were there
 /// already, and which ones could not be added and why.
 class AiPasteIntro extends StatefulWidget {
@@ -47,23 +65,6 @@ class _AiPasteIntroState extends State<AiPasteIntro> {
     final texts = t.ai_paste;
     final result = widget.result;
 
-    String reason(AiRowError error) => switch (error) {
-      AiRowError.type => texts.rejection.type,
-      AiRowError.amount => texts.rejection.amount,
-      AiRowError.currency => texts.rejection.currency,
-      AiRowError.date => texts.rejection.date,
-      AiRowError.futureDate => texts.rejection.future_date,
-      AiRowError.closedAccount => texts.rejection.closed_account,
-    };
-
-    String line(AiRejectedRow row) {
-      final amount = row.amount == null
-          ? null
-          : '${formatImportAmount(row.amount!)} ${row.currency ?? ''}'.trim();
-      return '• ${[row.concept ?? texts.unnamed, ?amount].join(' · ')}: '
-          '${reason(row.error)}';
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -81,7 +82,7 @@ class _AiPasteIntroState extends State<AiPasteIntro> {
         if (result.rejected.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(texts.rejected(n: result.rejected.length)),
-          for (final row in result.rejected) Text(line(row)),
+          for (final row in result.rejected) Text(aiRejectedLine(t, row)),
         ],
       ],
     );

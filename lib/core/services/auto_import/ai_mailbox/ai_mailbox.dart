@@ -57,19 +57,17 @@ class MailboxState {
     return expired > 0 ? expired : 0;
   }
 
+  /// The problem stays until another collect says otherwise.
   MailboxState _with({
     MailboxConfig? config,
     MailboxStatus? status,
-    MailboxProblem? problem,
     List<MailboxRejected>? rejected,
-    DateTime? collectedAt,
   }) => MailboxState(
     config: config ?? this.config,
     status: status ?? this.status,
-    // Each try tells its own
     problem: problem,
     rejected: rejected ?? this.rejected,
-    collectedAt: collectedAt ?? this.collectedAt,
+    collectedAt: collectedAt,
   );
 }
 
@@ -116,6 +114,8 @@ class AiMailbox with WidgetsBindingObserver {
     ) {
       if (isLocked) unawaited(_updateCatalog());
     });
+    // The screens know how it is set up without waiting for the network
+    await load();
     await collect();
   }
 
@@ -227,12 +227,13 @@ class AiMailbox with WidgetsBindingObserver {
           problem = MailboxProblem.failed;
         }
 
-        _state.value = _state.value._with(
+        final previous = _state.value;
+        _state.value = MailboxState(
           config: config,
-          status: status,
+          status: status ?? previous.status,
           problem: problem,
-          rejected: rejected,
-          collectedAt: problem == null ? DateTime.now() : null,
+          rejected: rejected ?? previous.rejected,
+          collectedAt: problem == null ? DateTime.now() : previous.collectedAt,
         );
 
         if (!isAsked && added.isNotEmpty) await _tellNew();

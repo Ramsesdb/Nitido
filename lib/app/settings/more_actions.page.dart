@@ -14,6 +14,7 @@ import 'package:nitido/app/goals/goals_page.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/about.page.dart';
 import 'package:nitido/app/settings/pages/ai/ai_settings.page.dart';
+import 'package:nitido/app/settings/pages/ai/claude_mailbox.page.dart';
 import 'package:nitido/app/settings/pages/appareance_settings.page.dart';
 import 'package:nitido/app/settings/pages/auto_import/auto_import_settings.page.dart';
 import 'package:nitido/app/settings/pages/backup/backup_settings.page.dart';
@@ -76,6 +77,12 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
         section: sections.configuration,
         icon: Icons.auto_awesome,
         onTap: () => RouteUtils.pushRoute(const AiSettingsPage()),
+      ),
+      _SearchItem(
+        label: t.ai_mailbox.title,
+        section: sections.configuration,
+        icon: Icons.hub_outlined,
+        onTap: () => RouteUtils.pushRoute(const ClaudeMailboxPage()),
       ),
       _SearchItem(
         label: t.settings.auto_import.menu_title,
@@ -593,6 +600,11 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
                   icon: Icons.auto_awesome,
                   title: t.more.ai.title,
                   onTap: () => RouteUtils.pushRoute(const AiSettingsPage()),
+                ),
+                _settingsTile(
+                  icon: Icons.hub_outlined,
+                  title: t.ai_mailbox.title,
+                  onTap: () => RouteUtils.pushRoute(const ClaudeMailboxPage()),
                 ),
                 _settingsTile(
                   icon: Icons.bolt_outlined,

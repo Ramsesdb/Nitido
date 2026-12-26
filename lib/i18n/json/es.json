@@ -1985,5 +1985,87 @@
       "one": "{{n}} queda en «Por revisar», como posible duplicado.",
       "other": "{{n}} quedan en «Por revisar», como posibles duplicados."
     }
+  },
+  "AI_MAILBOX": {
+    "title": "Conectar con Claude",
+    "intro": "Claude puede proponer movimientos desde su app, su web o Claude Code. Quedan en «Por revisar», con la etiqueta «Añadido por IA», hasta que tú los confirmes. Claude no puede borrar, editar ni confirmar nada.",
+    "intro_server": "Necesita un buzón en tu cuenta de Cloudflare (el plan gratis alcanza). Allí solo van los nombres que elijas compartir y lo que Claude propone, hasta que la app lo recoja.",
+    "start": "Empezar",
+    "steps": {
+      "server": "1. Crea el buzón en Cloudflare",
+      "server_help": "En dash.cloudflare.com, en Workers & Pages > Create application, importa desde GitHub tu copia del repositorio de la app. Nombre del proyecto: nitido-buzon. Build command: npm ci. Deploy command: npx wrangler deploy. Root directory: connector. La guía completa está en connector/README.md.",
+      "keys": "2. Guarda estas claves en el buzón",
+      "keys_help": "En el Worker, en Settings > Variables and Secrets, añade dos secretos de tipo Secret con estos nombres y valores, y toca Deploy.",
+      "address": "3. Escribe la dirección del buzón",
+      "address_help": "Está en Settings > Domains & Routes y termina en .workers.dev."
+    },
+    "address": "Dirección del buzón",
+    "test": "Probar y conectar",
+    "connected": "Conectado",
+    "last_ai_use": "Claude lo usó por última vez: {{date}}",
+    "no_ai_use": "Claude todavía no lo ha usado",
+    "last_collect": "Última recogida: {{date}}",
+    "collect_now": "Recoger ahora",
+    "collected": {
+      "one": "{{n}} propuesta nueva en «Por revisar»",
+      "other": "{{n}} propuestas nuevas en «Por revisar»"
+    },
+    "nothing_new": "No hay propuestas nuevas",
+    "expired": {
+      "one": "{{n}} propuesta caducó en el buzón sin que la app la recogiera.",
+      "other": "{{n}} propuestas caducaron en el buzón sin que la app las recogiera."
+    },
+    "understood": "Entendido",
+    "rejected": {
+      "one": "{{n}} propuesta de Claude no se puede añadir:",
+      "other": "{{n}} propuestas de Claude no se pueden añadir:"
+    },
+    "discard_rejected": "Descartarlas",
+    "sharing": {
+      "title": "Qué ve Claude",
+      "none": "Claude todavía no ve tus cuentas ni tus categorías.",
+      "summary": "Cuentas compartidas: {{accounts}}. Categorías: {{categories}}.",
+      "choose": "Elegir qué compartir",
+      "help": "Claude solo ve los nombres marcados y la moneda de cada cuenta: nunca saldos ni movimientos. Las cuentas y categorías nuevas no se comparten hasta que vuelvas aquí.",
+      "savings_hidden": "Con el Modo Oculto activado, las cuentas de ahorro no se comparten.",
+      "share": "Compartir con Claude",
+      "shared": "Listo. Claude ya ve esto.",
+      "not_sent": "Guardado. Se enviará cuando se pueda llegar al buzón."
+    },
+    "claude": {
+      "title": "Conecta Claude (una sola vez)",
+      "help": "En claude.ai/customize/connectors, toca «Add custom connector», ponle de nombre Nitido y usa esto:",
+      "api_key_help": "Envíala como Authorization: Bearer.",
+      "no_sign_in": "Si no aparece «API key»: elige «No sign-in» y añade el request header authorization con este valor.",
+      "notes": "El teléfono, la web y Claude Code usan el mismo conector y la misma clave: no se puede desconectar solo uno. La clave no se puede editar: para cambiarla hay que quitar el conector y añadirlo otra vez. En el modo Research desactiva el conector: ahí Claude usa las herramientas sin preguntar."
+    },
+    "keys_title": "Claves del buzón",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "copied": "Copiado",
+    "disconnect": "Desconectar",
+    "disconnect_message": "Se borra lo que haya en el buzón y las claves de este teléfono; al volver a conectar se crean claves nuevas. En claude.ai, quita también el conector. Para quitar el buzón del todo, borra el Worker en Cloudflare.",
+    "disconnect_offline": "No se pudo vaciar el buzón. Si desconectas igual, lo que haya en él caduca en 30 días; también puedes borrar el Worker en Cloudflare.",
+    "disconnect_anyway": "Desconectar igual",
+    "delete_keys": "Borrar las claves",
+    "delete_keys_message": "Se borran las claves de este teléfono y al empezar otra vez serán otras. Si ya las pusiste en Cloudflare o en Claude, habrá que cambiarlas allí.",
+    "review": "Revisar",
+    "errors": {
+      "bad_address": "Escribe la dirección del buzón. Tiene que empezar por https://.",
+      "unreachable": "No se pudo llegar al buzón. Revisa la dirección y tu conexión.",
+      "server": "El buzón tuvo un error. Vuelve a intentarlo.",
+      "wrong_app_key": "El buzón no acepta la clave de la app. Revisa CLAVE_APP en Cloudflare y toca Deploy.",
+      "wrong_ai_key": "El buzón no acepta la clave de Claude. Revisa CLAVE_IA en Cloudflare y toca Deploy.",
+      "same_keys": "CLAVE_IA y CLAVE_APP tienen que ser distintas.",
+      "daily_limit": "El buzón llegó a su límite de hoy. Prueba mañana.",
+      "unexpected": "Esa dirección no responde como el buzón de Nitido.",
+      "failed": "Algo falló. Vuelve a intentarlo."
+    },
+    "collect_failed": "No se pudo recoger lo de Claude. {{reason}}",
+    "result_title": "Propuestas de Claude",
+    "proposed": {
+      "one": "Claude propuso {{n}} movimiento.",
+      "other": "Claude propuso {{n}} movimientos."
+    }
   }
 }

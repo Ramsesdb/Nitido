@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:nitido/app/transactions/auto_import/widgets/mailbox_notices.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
+import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
+import 'package:nitido/core/services/auto_import/ai_mailbox/mailbox_catalog.dart';
+import 'package:nitido/core/services/auto_import/ai_mailbox/mailbox_client.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_catalog.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_choices.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_share.dart';
@@ -14,13 +18,17 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 
 enum _Period { thisMonth, lastMonth, last30Days, custom }
 
-/// What the user takes to their AI by the clipboard: the instructions to write
-/// the blocks of "Paste from AI", or a summary to ask about their accounts.
-/// Only what is checked here is in it, and it is shown before copying.
+/// What the user tells their AI: by the clipboard, the instructions to write the
+/// blocks of "Paste from AI" or a summary to ask about their accounts, or the
+/// names that the mailbox of Claude gives it. Only what is checked here is in it,
+/// and it is shown before.
 class AiSharePage extends StatefulWidget {
-  const AiSharePage({super.key, this.isSummary = false});
+  const AiSharePage({super.key, this.isSummary = false}) : isMailbox = false;
+
+  const AiSharePage.mailbox({super.key}) : isSummary = false, isMailbox = true;
 
   final bool isSummary;
+  final bool isMailbox;
 
   @override
   State<AiSharePage> createState() => _AiSharePageState();
@@ -46,6 +54,10 @@ class _AiSharePageState extends State<AiSharePage> {
 
   /// While the preview does not have the last change, it is not copied.
   var _isUpdating = true;
+  var _isSharing = false;
+
+  /// In the mailbox, saving accounts are not shared while the Hidden Mode is on.
+  var _isHiding = false;
 
   late final StreamSubscription<bool> _lockChanges;
 
@@ -76,9 +88,12 @@ class _AiSharePageState extends State<AiSharePage> {
   Future<void> _load() async {
     final catalog = await AiCatalog.load();
     final saved = await AiChoices.load();
+    final isHiding =
+        widget.isMailbox && await HiddenModeService.instance.isEnabled();
     if (!mounted) return;
 
     _saved = saved;
+    _isHiding = isHiding;
     if (_catalog == null) {
       _excludedAccounts.addAll(saved.excludedAccounts);
       _excludedCategories.addAll(saved.excludedCategories);
@@ -107,7 +122,9 @@ class _AiSharePageState extends State<AiSharePage> {
   /// The accounts that can be checked. The summary also has the ones closed
   /// since its period started: what moved in them counts.
   List<Account> get _accounts => [
-    ..._catalog!.accounts,
+    for (final account in _catalog!.accounts)
+      // While the app is locked, the server keeps what was sent
+      if (!_isHiding || account.type != AccountType.saving) account,
     if (widget.isSummary)
       for (final account in _catalog!.closedAccounts)
         if (!account.closingDate!.isBefore(_range.$1)) account,
@@ -189,7 +206,9 @@ class _AiSharePageState extends State<AiSharePage> {
     ];
 
     final String preview;
-    if (widget.isSummary) {
+    if (widget.isMailbox) {
+      preview = _mailboxPreview(t, catalog);
+    } else if (widget.isSummary) {
       final (from, to) = _range;
       preview = await aiSummary(
         t,
@@ -223,6 +242,40 @@ class _AiSharePageState extends State<AiSharePage> {
     }
   }
 
+  /// What the server is going to be told.
+  String _mailboxPreview(Translations t, AiCatalog catalog) {
+    final shared = mailboxCatalog(
+      accounts: [
+        for (final account in _accounts)
+          if (!_excludedAccounts.contains(account.id))
+            (
+              account: account,
+              // The name that is saved, as the server gets it
+              name: _isNameToKeep(account)
+                  ? _nameOf(account)
+                  : shareableName(account.name),
+            ),
+      ],
+      categories: [
+        for (final category in catalog.categories)
+          if (!_isExcluded(category)) category,
+      ],
+    );
+    final categories = shared['categorias'] as List<Map<String, Object>>;
+    List<String> namesOfType(String type) => [
+      for (final category in categories)
+        if (category['tipo'] == type || category['tipo'] == 'ambos')
+          [?category['padre'], category['nombre']].join(' > '),
+    ];
+    String list(List<String> names) => names.isEmpty ? '-' : names.join('; ');
+
+    return [
+      '${t.ai_paste.accounts}: ${list([for (final account in shared['cuentas'] as List<Map<String, Object>>) '${account['nombre']} (${account['moneda']})'])}',
+      '${t.ai_paste.prompt.expense_categories} ${list(namesOfType('gasto'))}',
+      '${t.ai_paste.prompt.income_categories} ${list(namesOfType('ingreso'))}',
+    ].join('\n');
+  }
+
   void _change(VoidCallback change) {
     setState(change);
     _updatePreview();
@@ -242,13 +295,11 @@ class _AiSharePageState extends State<AiSharePage> {
     _change(() => _period = period);
   }
 
-  Future<void> _copy() async {
-    final texts = Translations.of(context).ai_paste;
-    final messenger = ScaffoldMessenger.of(context);
+  Future<void> _saveChoices() {
     final accounts = _accounts;
     final shown = {for (final account in accounts) account.id};
 
-    await AiChoices(
+    return AiChoices(
       excludedAccounts: _excludedAccounts,
       excludedCategories: _excludedCategories,
       nicknames: {
@@ -259,32 +310,83 @@ class _AiSharePageState extends State<AiSharePage> {
           if (_isNameToKeep(account)) account.id: _nameOf(account),
       },
     ).save();
+  }
+
+  Future<void> _copy() async {
+    final texts = Translations.of(context).ai_paste;
+    final messenger = ScaffoldMessenger.of(context);
+
+    await _saveChoices();
     await copySensitive(_preview!);
 
     messenger.showSnackBar(SnackBar(content: Text(texts.copied)));
   }
 
+  Future<void> _share() async {
+    final t = Translations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final shown = {for (final account in _accounts) account.id};
+
+    setState(() => _isSharing = true);
+    var message = t.ai_mailbox.sharing.shared;
+    try {
+      await _saveChoices();
+      await AiMailbox.instance.share(
+        accounts: shown.difference(_excludedAccounts),
+        shown: shown,
+        categories: {
+          for (final category in _catalog!.categories)
+            if (!_isExcluded(category)) category.id,
+        },
+      );
+    } on MailboxException catch (e) {
+      // It is kept, and the next collect sends it
+      message = e.problem == MailboxProblem.unreachable
+          ? t.ai_mailbox.sharing.not_sent
+          : mailboxProblemText(t, e.problem);
+    }
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+    navigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = Translations.of(context).ai_paste;
+    final sharing = Translations.of(context).ai_mailbox.sharing;
     final textTheme = Theme.of(context).textTheme;
     final catalog = _catalog;
 
     final canCopy =
-        catalog != null && !_isUpdating && !_accounts.any(_isNameTaken);
+        catalog != null &&
+        !_isUpdating &&
+        !_isSharing &&
+        !_accounts.any(_isNameTaken);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isSummary ? texts.summary : texts.instructions),
+        title: Text(
+          widget.isMailbox
+              ? sharing.title
+              : widget.isSummary
+              ? texts.summary
+              : texts.instructions,
+        ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: FilledButton.icon(
-            onPressed: canCopy ? _copy : null,
-            icon: const Icon(Icons.copy),
-            label: Text(texts.copy),
-          ),
+          child: widget.isMailbox
+              ? FilledButton.icon(
+                  onPressed: canCopy ? _share : null,
+                  icon: const Icon(Icons.cloud_upload_outlined),
+                  label: Text(sharing.share),
+                )
+              : FilledButton.icon(
+                  onPressed: canCopy ? _copy : null,
+                  icon: const Icon(Icons.copy),
+                  label: Text(texts.copy),
+                ),
         ),
       ),
       body: catalog == null
@@ -293,10 +395,13 @@ class _AiSharePageState extends State<AiSharePage> {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
-                  widget.isSummary
+                  widget.isMailbox
+                      ? sharing.help
+                      : widget.isSummary
                       ? texts.summary_help
                       : texts.instructions_help,
                 ),
+                if (_isHiding) Text(sharing.savings_hidden),
                 if (widget.isSummary) ...[
                   const SizedBox(height: 12),
                   Wrap(
