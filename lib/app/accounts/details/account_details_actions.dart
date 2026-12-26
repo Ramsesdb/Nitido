@@ -124,6 +124,8 @@ abstract class AccountDetailsActions {
       contentParagraphs: [Text(t.account.reopen_descr)],
       confirmationText: t.ui_actions.confirm,
     ).then((isConfirmed) {
+      if (isConfirmed != true) return;
+
       AccountService.instance
           .updateAccount(account.copyWith(closingDate: const drift.Value(null)))
           .then((value) {

@@ -21,6 +21,7 @@ import 'package:nitido/core/models/supported-icon/supported_icon.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/presentation/widgets/color_picker/color_picker.dart';
+import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/widgets/currency_selector_modal.dart';
 import 'package:nitido/core/presentation/widgets/form_fields/date_form_field.dart';
 import 'package:nitido/core/presentation/widgets/form_fields/read_only_form_field.dart';
@@ -90,6 +91,8 @@ class _AccountFormPageState extends State<AccountFormPage> {
       );
       return;
     }
+
+    if (!await _confirmChangeToSaving()) return;
 
     if (_accountToEdit != null) {
       // Check if there are transactions before the opening date of the account:
@@ -227,6 +230,39 @@ class _AccountFormPageState extends State<AccountFormPage> {
     unawaited(RateRefreshService.instance.refreshIfNeeded());
 
     RouteUtils.popRoute();
+  }
+
+  /// Asks before turning an account with incomes or expenses into a savings
+  /// one, because it changes where the account is displayed.
+  Future<bool> _confirmChangeToSaving() async {
+    if (_accountToEdit == null ||
+        _accountToEdit.type == _type ||
+        _type != AccountType.saving) {
+      return true;
+    }
+
+    final count = await TransactionService.instance
+        .countTransactions(
+          filters: TransactionFilterSet(
+            transactionTypes: [TransactionType.expense, TransactionType.income],
+            accountsIDs: [_accountToEdit.id],
+          ),
+        )
+        .first;
+
+    if (count == 0) return true;
+    if (!mounted) return false;
+
+    final isConfirmed = await confirmDialog(
+      context,
+      dialogTitle: t.account.types.to_saving,
+      contentParagraphs: [Text(t.account.types.to_saving_descr)],
+      confirmationText: t.ui_actions.confirm,
+      showCancelButton: true,
+      icon: AccountType.saving.icon,
+    );
+
+    return isConfirmed == true && mounted;
   }
 
   @override
@@ -467,38 +503,13 @@ class _AccountFormPageState extends State<AccountFormPage> {
                         }
                       },
                     ),
-                  StreamBuilder(
-                    stream: _accountToEdit == null
-                        ? Stream.value(true)
-                        : TransactionService.instance
-                              .countTransactions(
-                                filters: TransactionFilterSet(
-                                  transactionTypes: [
-                                    TransactionType.expense,
-                                    TransactionType.income,
-                                  ],
-                                  accountsIDs: [_accountToEdit.id],
-                                ),
-                              )
-                              .map((count) => count == 0),
-                    builder: (context, snapshot) {
-                      if (!snapshot.hasData || snapshot.data! == false) {
-                        return Container();
-                      }
-
-                      return Column(
-                        children: [
-                          const SizedBox(height: 12),
-                          AccountTypeSelector(
-                            selectedType: _type,
-                            onSelected: (newType) {
-                              setState(() {
-                                _type = newType;
-                              });
-                            },
-                          ),
-                        ],
-                      );
+                  const SizedBox(height: 12),
+                  AccountTypeSelector(
+                    selectedType: _type,
+                    onSelected: (newType) {
+                      setState(() {
+                        _type = newType;
+                      });
                     },
                   ),
                   const SizedBox(height: 16),
