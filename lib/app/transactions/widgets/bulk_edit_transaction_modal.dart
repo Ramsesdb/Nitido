@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/categories/selectors/category_picker.dart';
 import 'package:nitido/app/transactions/form/dialogs/transaction_status_selector.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
@@ -27,6 +28,11 @@ class BulkEditTransactionModal extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Translations.of(context);
 
+    // A transfer can not have a category
+    final withCategory = transactionsToEdit
+        .where((transaction) => transaction.isIncomeOrExpense)
+        .toList();
+
     return ModalContainer(
       title: t.transaction.edit_multiple,
       subtitle: t.transaction.list.selected_long(n: transactionsToEdit.length),
@@ -49,11 +55,8 @@ class BulkEditTransactionModal extends StatelessWidget {
 
                     performUpdates(
                       context,
-                      futures: transactionsToEdit.map(
-                        (e) => TransactionService.instance.updateTransaction(
-                          e.copyWith(date: date),
-                        ),
-                      ),
+                      transactions: transactionsToEdit,
+                      changes: TransactionsCompanion(date: Value(date)),
                     );
                   }),
             ),
@@ -61,29 +64,30 @@ class BulkEditTransactionModal extends StatelessWidget {
             _buildSelectOption(
               text: t.transaction.list.bulk_edit.categories,
               iconData: Icons.category_rounded,
-              onTap: () {
-                showCategoryPickerModal(
-                  context,
-                  modal: CategoryPicker(
-                    selectedCategory: null,
-                    categoryType: CategoryType.values,
-                  ),
-                ).then((modalRes) {
-                  if (modalRes == null) {
-                    return;
-                  }
-                  if (!context.mounted) return;
+              onTap: withCategory.isEmpty
+                  ? null
+                  : () {
+                      showCategoryPickerModal(
+                        context,
+                        modal: CategoryPicker(
+                          selectedCategory: null,
+                          categoryType: CategoryType.values,
+                        ),
+                      ).then((modalRes) {
+                        if (modalRes == null) {
+                          return;
+                        }
+                        if (!context.mounted) return;
 
-                  performUpdates(
-                    context,
-                    futures: transactionsToEdit.map(
-                      (e) => TransactionService.instance.updateTransaction(
-                        e.copyWith(categoryID: Value(modalRes.id)),
-                      ),
-                    ),
-                  );
-                });
-              },
+                        performUpdates(
+                          context,
+                          transactions: withCategory,
+                          changes: TransactionsCompanion(
+                            categoryID: Value(modalRes.id),
+                          ),
+                        );
+                      });
+                    },
             ),
             const SizedBox(height: 8),
             _buildSelectOption(
@@ -100,10 +104,9 @@ class BulkEditTransactionModal extends StatelessWidget {
 
                   performUpdates(
                     context,
-                    futures: transactionsToEdit.map(
-                      (e) => TransactionService.instance.updateTransaction(
-                        e.copyWith(status: Value(modalRes.result)),
-                      ),
+                    transactions: transactionsToEdit,
+                    changes: TransactionsCompanion(
+                      status: Value(modalRes.result),
                     ),
                   );
                 });
@@ -132,28 +135,38 @@ class BulkEditTransactionModal extends StatelessWidget {
     );
   }
 
-  void performUpdates(
+  Future<void> performUpdates(
     BuildContext context, {
-    required Iterable<Future<int>> futures,
-  }) {
+    required List<MoneyTransaction> transactions,
+    required TransactionsCompanion changes,
+  }) async {
+    final t = Translations.of(context);
+
     RouteUtils.popRoute();
 
-    Future.wait(futures)
-        .then((value) {
-          NitidoSnackbar.success(
-            transactionsToEdit.length <= 1
-                ? SnackbarParams(t.transaction.edit_success)
-                : SnackbarParams(
-                    t.transaction.edit_multiple_success(
-                      x: transactionsToEdit.length,
-                    ),
-                  ),
-          );
+    try {
+      await TransactionService.instance.updateTransactions(
+        transactions.map((transaction) => transaction.id),
+        changes,
+      );
+    } catch (error) {
+      NitidoSnackbar.error(SnackbarParams.fromError(error));
+      return;
+    }
 
-          onSuccess();
-        })
-        .catchError((err) {
-          NitidoSnackbar.error(SnackbarParams.fromError(err));
-        });
+    final skipped = transactionsToEdit.length - transactions.length;
+
+    NitidoSnackbar.success(
+      SnackbarParams(
+        transactions.length <= 1
+            ? t.transaction.edit_success
+            : t.transaction.edit_multiple_success(x: transactions.length),
+        message: skipped == 0
+            ? null
+            : t.transaction.list.bulk_edit.transfers_skipped(n: skipped),
+      ),
+    );
+
+    onSuccess();
   }
 }

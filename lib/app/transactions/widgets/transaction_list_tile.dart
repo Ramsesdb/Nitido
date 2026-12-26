@@ -170,15 +170,16 @@ class TransactionListTile extends StatelessWidget {
                     overflow: TextOverflow.fade,
                   ),
                 ),
-                if ((transaction.status != null ||
-                        transaction.recurrentInfo.isRecurrent) &&
-                    periodicityInfo == null) ...[
+                if (transaction.status case final status?
+                    when periodicityInfo == null) ...[
+                  const SizedBox(width: 4),
+                  Icon(status.icon, color: status.color.darken(0.1), size: 12),
+                ],
+                if (transaction.recurrentInfo.isRecurrent) ...[
                   const SizedBox(width: 4),
                   Icon(
-                    transaction.status?.icon ?? Icons.repeat,
-                    color:
-                        transaction.status?.color.darken(0.1) ??
-                        Theme.of(context).colorScheme.primary,
+                    Icons.repeat,
+                    color: Theme.of(context).colorScheme.primary,
                     size: 12,
                   ),
                 ],

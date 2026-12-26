@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list_date_separator.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 class TransactionListComponent extends StatefulWidget {
   const TransactionListComponent({
@@ -15,6 +17,7 @@ class TransactionListComponent extends StatefulWidget {
     this.onLoading = const Column(children: [LinearProgressIndicator()]),
     required this.onEmptyList,
     this.isScrollable = false,
+    this.separateUpcoming = true,
     this.scrollController,
     this.tileBuilder,
     this.listPadding = const EdgeInsets.all(0),
@@ -37,6 +40,11 @@ class TransactionListComponent extends StatefulWidget {
 
   final bool isScrollable;
 
+  /// Whether a scrollable list starts at the current moment, with the
+  /// transactions of the future above it. Otherwise, all of them are in a
+  /// single list with the order of [orderBy].
+  final bool separateUpcoming;
+
   final TransactionListTile Function(MoneyTransaction transaction)? tileBuilder;
 
   final EdgeInsets? listPadding;
@@ -50,24 +58,68 @@ class TransactionListComponentState extends State<TransactionListComponent> {
   late ScrollController listScrollController;
   int currentPage = 1;
 
+  /// Number of transactions in the last result
+  int _loaded = 0;
+
+  int get _limit => widget.limit * currentPage;
+
+  Stream<List<MoneyTransaction>>? _stream;
+  Object? _streamKey;
+
+  /// The transactions to display. Asking for them again in each build would
+  /// read all the pages from the database another time.
+  Stream<List<MoneyTransaction>> get _transactions {
+    final key = (
+      widget.filters,
+      widget.orderBy,
+      _limit,
+      appStateSettings[SettingKey.preferredCurrency],
+      appStateSettings[SettingKey.preferredRateSource],
+    );
+
+    if (_stream == null || key != _streamKey) {
+      _streamKey = key;
+      _stream = TransactionService.instance.getTransactions(
+        filters: widget.filters,
+        limit: _limit,
+        orderBy: widget.orderBy,
+      );
+    }
+
+    return _stream!;
+  }
+
   @override
   void initState() {
     super.initState();
 
     listScrollController = widget.scrollController ?? ScrollController();
 
-    listScrollController.addListener(() {
-      if (listScrollController.offset >=
-              listScrollController.position.maxScrollExtent &&
-          !listScrollController.position.outOfRange) {
-        currentPage += 1;
-        setState(() {});
-      }
-    });
+    listScrollController.addListener(_loadNextPage);
+  }
+
+  @override
+  void didUpdateWidget(TransactionListComponent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.filters != widget.filters) currentPage = 1;
+  }
+
+  void _loadNextPage() {
+    // There are no more, or they are still loading
+    if (_loaded < _limit) return;
+
+    if (listScrollController.offset >=
+            listScrollController.position.maxScrollExtent &&
+        !listScrollController.position.outOfRange) {
+      setState(() => currentPage += 1);
+    }
   }
 
   @override
   void dispose() {
+    listScrollController.removeListener(_loadNextPage);
+
     if (widget.scrollController == null) {
       listScrollController.dispose();
     }
@@ -91,29 +143,28 @@ class TransactionListComponentState extends State<TransactionListComponent> {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder(
-      stream: TransactionService.instance.getTransactions(
-        filters: widget.filters,
-        limit: widget.limit * currentPage,
-        orderBy: widget.orderBy,
-      ),
+      stream: _transactions,
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return widget.onLoading;
         }
 
         final transactions = snapshot.data!;
+        _loaded = transactions.length;
 
         if (transactions.isEmpty) {
           return widget.onEmptyList;
         }
 
-        if (!widget.isScrollable) {
+        if (!widget.isScrollable || !widget.separateUpcoming) {
           return ListView.separated(
-            physics: const NeverScrollableScrollPhysics(),
+            physics: widget.isScrollable
+                ? null
+                : const NeverScrollableScrollPhysics(),
             itemCount: transactions.length + 1,
             controller: listScrollController,
             padding: widget.listPadding,
-            shrinkWrap: true,
+            shrinkWrap: !widget.isScrollable,
             itemBuilder: (context, index) {
               if (index == 0) {
                 if (!widget.showGroupDivider) return Container();
@@ -293,7 +344,7 @@ class _FutureTransactionsBanner extends StatelessWidget {
           arrowUpIcon,
           const Spacer(),
           Text(
-            '$count upcoming transactions',
+            Translations.of(context).transaction.list.upcoming(n: count),
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: Theme.of(context).colorScheme.primary,
             ),

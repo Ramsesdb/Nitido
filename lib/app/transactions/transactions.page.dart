@@ -1,5 +1,7 @@
 // ignore_for_file: unnecessary_string_interpolations, prefer_single_quotes
 
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -48,6 +50,11 @@ class TransactionsPageState extends State<TransactionsPage> {
 
   FocusNode searchFocusNode = FocusNode();
   final searchController = TextEditingController();
+
+  /// The text of the search that the page displays the results of. It is behind
+  /// the one in [searchController] while the user types.
+  String searchValue = '';
+  Timer? _searchTimer;
   final ScrollController listScrollController = ScrollController();
 
   List<MoneyTransaction> selectedTransactions = [];
@@ -77,6 +84,7 @@ class TransactionsPageState extends State<TransactionsPage> {
 
   @override
   void dispose() {
+    _searchTimer?.cancel();
     searchFocusNode.dispose();
     searchController.dispose();
     super.dispose();
@@ -163,7 +171,7 @@ class TransactionsPageState extends State<TransactionsPage> {
               expand: filters.hasFilter,
               duration: const Duration(milliseconds: 250),
               child: FilterRowIndicator(
-                filters: filters.copyWith(searchValue: searchController.text),
+                filters: filters.copyWith(searchValue: searchValue),
                 onChange: (newFilters) {
                   setState(() {
                     filters = newFilters;
@@ -189,8 +197,11 @@ class TransactionsPageState extends State<TransactionsPage> {
                       (v, a) => (visible: v, all: a),
                     ),
                 builder: (context, hiddenSnapshot) {
+                  // Do not display the hidden accounts until knowing which are
+                  if (!hiddenSnapshot.hasData) return const SizedBox.shrink();
+
                   final effectiveFilters = _applyHiddenAccountsFilter(
-                    filters.copyWith(searchValue: searchController.text),
+                    filters.copyWith(searchValue: searchValue),
                     hiddenSnapshot.data?.visible,
                     hiddenSnapshot.data?.all,
                   );
@@ -304,8 +315,13 @@ class TransactionsPageState extends State<TransactionsPage> {
                                           if (hasMissingRates) ...[
                                             const SizedBox(width: 6),
                                             Tooltip(
-                                              message:
-                                                  'Tasa no configurada para: ${missingCurrencies.join(', ')}',
+                                              message: t.currencies
+                                                  .missing_rate(
+                                                    currencies:
+                                                        missingCurrencies.join(
+                                                          ', ',
+                                                        ),
+                                                  ),
                                               child: Icon(
                                                 Icons.info_outline,
                                                 size: 16,
@@ -371,8 +387,11 @@ class TransactionsPageState extends State<TransactionsPage> {
   }
 
   void closeSearch() {
+    _searchTimer?.cancel();
+
     setState(() {
       searchController.text = "";
+      searchValue = "";
       searchFocusNode.unfocus();
     });
   }
@@ -398,7 +417,11 @@ class TransactionsPageState extends State<TransactionsPage> {
                   ),
                 ),
                 onChanged: (text) {
-                  setState(() {});
+                  _searchTimer?.cancel();
+                  _searchTimer = Timer(
+                    const Duration(milliseconds: 300),
+                    () => setState(() => searchValue = text),
+                  );
                 },
               )
             : Text(t.transaction.display(n: 10)),
@@ -475,9 +498,7 @@ class TransactionsPageState extends State<TransactionsPage> {
                   builder: (context) {
                     return BulkEditTransactionModal(
                       transactionsToEdit: selectedTransactions,
-                      onSuccess: () {
-                        selectedTransactions = [];
-                      },
+                      onSuccess: cleanSelectedTransactions,
                     );
                   },
                 );
@@ -542,6 +563,8 @@ class TransactionsPageState extends State<TransactionsPage> {
 
   /// Clear all the selected transactions (remove the selection)
   void cleanSelectedTransactions() {
+    if (!mounted) return;
+
     setState(() {
       selectedTransactions = [];
     });

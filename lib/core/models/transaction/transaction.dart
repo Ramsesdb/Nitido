@@ -172,15 +172,21 @@ class MoneyTransaction extends TransactionInDB {
   }
 
   /// Get the money that this transaction would generate for a given periodicity, without taken into account the start and end dates of a recurrency.
-  /// Returns the native value when preferred currency conversion is unavailable.
-  double getUnifiedMoneyForAPeriod({
-    required Periodicity periodicity,
-    bool convertToPreferredCurrency = true,
-  }) {
-    double baseValue = convertToPreferredCurrency
-        ? (currentValueInPreferredCurrency ?? value)
-        : value;
+  /// It is in the currency of the account.
+  double getUnifiedMoneyForAPeriod({required Periodicity periodicity}) =>
+      _unifyForAPeriod(value, periodicity);
 
+  /// Same as [getUnifiedMoneyForAPeriod], but how much it changes the balance of
+  /// the user, in the preferred currency. It is null without an exchange rate.
+  double? getUnifiedBalanceForAPeriod({required Periodicity periodicity}) {
+    if (isTransfer) return 0;
+
+    final balance = getCurrentBalanceInPreferredCurrency();
+
+    return balance == null ? null : _unifyForAPeriod(balance, periodicity);
+  }
+
+  double _unifyForAPeriod(double baseValue, Periodicity periodicity) {
     if (recurrentInfo.isNoRecurrent) {
       return baseValue;
     }

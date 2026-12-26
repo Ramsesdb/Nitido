@@ -70,6 +70,10 @@ class TransactionService {
 
   /// Create a transaction atomically with audit log
   Future<int> insertTransaction(TransactionInDB transaction) async {
+    if (transaction.receivingAccountID == transaction.accountID) {
+      throw ArgumentError('A transfer needs two different accounts');
+    }
+
     return db.transaction(() async {
       final toReturn = await db.into(db.transactions).insert(transaction);
 
@@ -96,6 +100,24 @@ class TransactionService {
 
       return toReturn ? 1 : 0;
     });
+  }
+
+  /// Changes the same fields of several transactions: all of them or, if
+  /// something fails, none.
+  Future<void> updateTransactions(
+    Iterable<String> ids,
+    TransactionsCompanion changes,
+  ) async {
+    final updated = await (db.update(
+      db.transactions,
+    )..where((t) => t.id.isIn(ids))).writeReturning(changes);
+
+    // To update the getAccountsData() function results
+    db.markTablesUpdated([db.accounts, db.transactions]);
+
+    for (final transaction in updated) {
+      unawaited(FirebaseSyncService.instance.pushTransaction(transaction));
+    }
   }
 
   /// Updates a recurrent transaction to its next payment iteration.
