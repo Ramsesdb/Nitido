@@ -10,10 +10,8 @@ void main() {
     });
 
     test('is not due before a week, and due after exactly a week', () {
-      bool isDue(Duration elapsed) => AutoBackupLogic.isDue(
-        lastBackup: now.subtract(elapsed),
-        now: now,
-      );
+      bool isDue(Duration elapsed) =>
+          AutoBackupLogic.isDue(lastBackup: now.subtract(elapsed), now: now);
 
       expect(isDue(const Duration(days: 6, hours: 23)), isFalse);
       expect(isDue(const Duration(days: 7)), isTrue);
@@ -83,22 +81,25 @@ void main() {
       }
     });
 
-    test('never deletes the one just saved, even with the clock moved back', () {
-      // The phone says it is 2025: its name sorts before all the others
-      const justSaved = 'nitido_autobackup_20250101_090000.zip';
+    test(
+      'never deletes the one just saved, even with the clock moved back',
+      () {
+        // The phone says it is 2025: its name sorts before all the others
+        const justSaved = 'nitido_autobackup_20250101_090000.zip';
 
-      expect(
-        AutoBackupLogic.backupsToDelete(
-          [...backups, justSaved],
-          3,
-          justSaved: justSaved,
-        ),
-        [
-          'nitido_autobackup_20261108_090000.zip',
-          'nitido_autobackup_20261101_090000.zip',
-        ],
-      );
-    });
+        expect(
+          AutoBackupLogic.backupsToDelete(
+            [...backups, justSaved],
+            3,
+            justSaved: justSaved,
+          ),
+          [
+            'nitido_autobackup_20261108_090000.zip',
+            'nitido_autobackup_20261101_090000.zip',
+          ],
+        );
+      },
+    );
 
     test('never deletes files that the app did not create', () {
       final names = [
@@ -135,12 +136,10 @@ void main() {
     bool needs({
       int currentCount = 100,
       int? countAtLastBackup = 0,
-      bool hasAccounts = true,
       DateTime? snoozedUntil,
     }) => AutoBackupLogic.needsReminder(
       currentCount: currentCount,
       countAtLastBackup: countAtLastBackup,
-      hasAccounts: hasAccounts,
       snoozedUntil: snoozedUntil,
       now: now,
     );
@@ -160,14 +159,16 @@ void main() {
       expect(needs(currentCount: 60, countAtLastBackup: null), isTrue);
     });
 
-    test('is not needed without accounts or transactions', () {
-      expect(needs(hasAccounts: false), isFalse);
+    test('is not needed without transactions', () {
       expect(needs(currentCount: 0, countAtLastBackup: 80), isFalse);
     });
 
     test('is not needed while it is snoozed', () {
       expect(needs(snoozedUntil: now.add(const Duration(days: 1))), isFalse);
-      expect(needs(snoozedUntil: now.subtract(const Duration(days: 1))), isTrue);
+      expect(
+        needs(snoozedUntil: now.subtract(const Duration(days: 1))),
+        isTrue,
+      );
     });
   });
 }

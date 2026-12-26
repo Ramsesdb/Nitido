@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show ValueNotifier, kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Notification of the movements to review.
 class LocalNotificationService {
@@ -122,6 +123,28 @@ class LocalNotificationService {
       body,
       const NotificationDetails(android: androidDetails),
       payload: 'pending_imports',
+    );
+  }
+
+  static const String backupChannelId = 'nitido_backup';
+  static const int backupFailedNotificationId = 8882;
+
+  /// Tells the user that an automatic backup could not be saved
+  Future<void> showBackupFailedNotification() async {
+    if (!_initialized) return;
+
+    // Android creates the channel the first time that it is used
+    final androidDetails = AndroidNotificationDetails(
+      backupChannelId,
+      t.backup.auto.channel,
+      autoCancel: true,
+    );
+
+    await plugin.show(
+      backupFailedNotificationId,
+      t.backup.auto.notification_title,
+      t.backup.auto.notification_body,
+      NotificationDetails(android: androidDetails),
     );
   }
 

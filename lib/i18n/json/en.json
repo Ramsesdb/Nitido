@@ -1279,6 +1279,40 @@
       "use_cloud": "Use the cloud",
       "not_now": "Not now",
       "restored_unknown_owner": "We do not know which account this backup is from. If you keep it, the cloud of {{email}} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device."
+    },
+    "AUTO": {
+      "title": "Automatic backups",
+      "enabled": "On",
+      "disabled": "Off",
+      "descr": "Nitido saves copies on its own in a folder of your phone and keeps the latest ones. It checks when you open or leave the app.",
+      "warning": "The copies are not encrypted and include the Hidden Mode accounts and the receipt photos. Whoever can open the folder, other apps too, can read them.",
+      "folder": "Folder",
+      "no_folder": "None",
+      "frequency": "How often",
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "keep": "Copies to keep",
+      "keep_descr": "The oldest ones are deleted",
+      "last": "Last copy",
+      "never": "None yet",
+      "back_up_now": "Back up now",
+      "done": "Copy saved",
+      "channel": "Backups",
+      "notification_title": "The automatic backup failed",
+      "notification_body": "Open Nitido to check the folder",
+      "deletion_notice": "Automatic backups will be turned off. The copies already in your folder are not deleted.",
+      "off_after_restore": "Automatic backups were turned off. You can turn them on again in Data > Automatic backups.",
+      "ERRORS": {
+        "folder_unavailable": "The folder no longer exists or Nitido can not use it anymore. Choose it again.",
+        "incomplete": "The copy was not saved completely. Check the free space of your phone.",
+        "failed": "The copy could not be saved. Try with another folder."
+      }
+    },
+    "REMINDER": {
+      "title": "Back up your data",
+      "descr": "You have {{x}} changes or more without a backup.",
+      "action": "Back up",
+      "later": "Later"
     }
   },
   "PROFILE": {

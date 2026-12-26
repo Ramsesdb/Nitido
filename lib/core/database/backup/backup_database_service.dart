@@ -8,9 +8,11 @@ import 'package:csv/csv.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/backup/auto_backup_service.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/shared/key_value_service.dart'
     show onGlobalAppStateRefresh;
+import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
@@ -76,6 +78,41 @@ class BackupDatabaseService {
 
         return File(zip).copy(path.join(exportPath, 'nitido-$date.zip'));
       });
+
+  /// Calls [action] with a zip of the current data, that is deleted afterwards.
+  Future<T> withBackupFile<T>(Future<T> Function(File zip) action) =>
+      _withTempFolder(
+        (folder) async => action(await exportDatabaseFile(folder)),
+      );
+
+  /// The number of transactions of a [zip] made by [exportDatabaseFile]. Throws
+  /// if it could not be restored.
+  Future<int> verifyBackup(File zip) => _withTempFolder((folder) async {
+    await _extractZip(zip.path, folder, databaseOnly: true);
+    final database = path.join(folder, _databaseInZip);
+    await _checkBackup(database);
+
+    return _withDatabaseFile(
+      database,
+      (copy) async =>
+          copy.select('SELECT COUNT(*) FROM transactions').single.values.single
+              as int,
+    );
+  });
+
+  /// Records that the user has a copy of the current data, for the reminder of
+  /// the dashboard.
+  Future<void> recordBackupDone() async {
+    final count = await TransactionService.instance.countTransactions().first;
+    final appData = AppDataService.instance;
+
+    await appData.setItem(
+      AppDataKey.lastExportDate,
+      DateTime.now().toIso8601String(),
+    );
+    await appData.setItem(AppDataKey.lastBackupTransactionCount, '$count');
+    await appData.setItem(AppDataKey.backupReminderSnoozedUntil, null);
+  }
 
   static Future<void> _createZip(
     String zip,
@@ -224,23 +261,38 @@ class BackupDatabaseService {
     if (result == null) return false;
 
     final selected = result.files.single.path!;
+    final autoBackup = AutoBackupService.instance;
 
-    await _withTempFolder((folder) async {
-      if (!await _isZip(selected)) return _restore(selected);
+    // No automatic copies while the data is being replaced
+    await autoBackup.withoutBackups(() async {
+      final wasEnabled = autoBackup.isEnabled;
 
+      await _withTempFolder((folder) async {
+        if (!await _isZip(selected)) return _restore(selected);
+
+        try {
+          await _extractZip(selected, folder);
+        } on FileSystemException {
+          rethrow; // There is no space left, for example
+        } catch (e) {
+          Logger.printDebug('Invalid zip: $e');
+          throw InvalidBackupException(t.backup.import.invalid_file);
+        }
+
+        await _restore(
+          path.join(folder, _databaseInZip),
+          attachmentsFolder: folder,
+        );
+      });
+
+      // The data is already restored: a failure here must not say otherwise
       try {
-        await _extractZip(selected, folder);
-      } on FileSystemException {
-        rethrow; // There is no space left, for example
-      } catch (e) {
-        Logger.printDebug('Invalid zip: $e');
-        throw InvalidBackupException(t.backup.import.invalid_file);
+        await autoBackup.resetAfterRestore(wasEnabled: wasEnabled);
+        // The restored file is a copy that the user has
+        await recordBackupDone();
+      } catch (e, stack) {
+        Logger.recordError(e, stack, reason: 'After restoring a backup');
       }
-
-      await _restore(
-        path.join(folder, _databaseInZip),
-        attachmentsFolder: folder,
-      );
     });
 
     return true;
@@ -268,12 +320,14 @@ class BackupDatabaseService {
 
   /// Goes back to the data that the user had before the last restore. The
   /// current one is kept instead, so this can be undone in the same way.
-  Future<void> undoLastRestore() => _withTempFolder((folder) async {
-    final previous = File(await db.preRestoreBackupPath);
-    final copy = await previous.copy(path.join(folder, _databaseInZip));
+  Future<void> undoLastRestore() => AutoBackupService.instance.withoutBackups(
+    () => _withTempFolder((folder) async {
+      final previous = File(await db.preRestoreBackupPath);
+      final copy = await previous.copy(path.join(folder, _databaseInZip));
 
-    await _restore(copy.path);
-  });
+      await _restore(copy.path);
+    }),
+  );
 
   static Future<bool> _isZip(String filePath) async {
     final start = await File(filePath).openRead(0, 4).expand((e) => e).toList();
@@ -282,36 +336,41 @@ class BackupDatabaseService {
 
   /// Extracts the database and the attachments to [folder], ignoring anything
   /// else that the zip has.
-  static Future<void> _extractZip(String zip, String folder) =>
-      Isolate.run(() async {
-        final input = InputFileStream(zip);
+  static Future<void> _extractZip(
+    String zip,
+    String folder, {
+    bool databaseOnly = false,
+  }) => Isolate.run(() async {
+    final input = InputFileStream(zip);
 
-        try {
-          final entries = ZipDecoder().decodeBuffer(input).files;
-          if (!entries.any((entry) => entry.name == _databaseInZip)) {
-            throw const FormatException('The zip has no database');
-          }
+    try {
+      final entries = ZipDecoder().decodeBuffer(input).files;
+      if (!entries.any((entry) => entry.name == _databaseInZip)) {
+        throw const FormatException('The zip has no database');
+      }
 
-          for (final entry in entries) {
-            final name = entry.name == _databaseInZip
-                ? _databaseInZip
-                : _attachmentPath(entry.name);
-            if (name == null || !entry.isFile || entry.isSymbolicLink) continue;
+      for (final entry in entries) {
+        final name = entry.name == _databaseInZip
+            ? _databaseInZip
+            : databaseOnly
+            ? null
+            : _attachmentPath(entry.name);
+        if (name == null || !entry.isFile || entry.isSymbolicLink) continue;
 
-            final content = entry.content as List<int>;
-            if (getCrc32(content) != entry.crc32) {
-              throw FormatException('Damaged file in the zip', name);
-            }
-
-            final file = File(path.joinAll([folder, ...name.split('/')]));
-            await file.parent.create(recursive: true);
-            await file.writeAsBytes(content);
-            entry.clear();
-          }
-        } finally {
-          await input.close();
+        final content = entry.content as List<int>;
+        if (getCrc32(content) != entry.crc32) {
+          throw FormatException('Damaged file in the zip', name);
         }
-      });
+
+        final file = File(path.joinAll([folder, ...name.split('/')]));
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(content);
+        entry.clear();
+      }
+    } finally {
+      await input.close();
+    }
+  });
 
   /// Replaces the current database with the one of [selectedPath].
   Future<void> _restore(

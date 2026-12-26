@@ -1281,6 +1281,40 @@
       "use_cloud": "Usar la nube",
       "not_now": "Ahora no",
       "restored_unknown_owner": "No sabemos de qué cuenta es esta copia. Si te quedas con ella, la nube de {{email}} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono."
+    },
+    "AUTO": {
+      "title": "Copias automáticas",
+      "enabled": "Activadas",
+      "disabled": "Desactivadas",
+      "descr": "Nitido guarda copias solo en una carpeta del teléfono y conserva las últimas. Lo revisa al abrir y al salir de la app.",
+      "warning": "Las copias no están cifradas e incluyen las cuentas del modo oculto y las fotos de recibos. Quien pueda abrir la carpeta, también otras apps, puede leerlas.",
+      "folder": "Carpeta",
+      "no_folder": "Ninguna",
+      "frequency": "Cada cuánto",
+      "weekly": "Semanal",
+      "monthly": "Mensual",
+      "keep": "Copias a conservar",
+      "keep_descr": "Las más antiguas se borran",
+      "last": "Última copia",
+      "never": "Todavía ninguna",
+      "back_up_now": "Hacer copia ahora",
+      "done": "Copia guardada",
+      "channel": "Copias de seguridad",
+      "notification_title": "No se hizo la copia automática",
+      "notification_body": "Abre Nitido para revisar la carpeta",
+      "deletion_notice": "Las copias automáticas se apagarán. Las que ya están en tu carpeta no se borran.",
+      "off_after_restore": "Las copias automáticas quedaron apagadas. Puedes activarlas de nuevo en Datos > Copias automáticas.",
+      "ERRORS": {
+        "folder_unavailable": "La carpeta ya no existe o Nitido ya no puede usarla. Elígela de nuevo.",
+        "incomplete": "La copia no se guardó completa. Revisa el espacio libre del teléfono.",
+        "failed": "No se pudo guardar la copia. Prueba con otra carpeta."
+      }
+    },
+    "REMINDER": {
+      "title": "Haz una copia de seguridad",
+      "descr": "Tienes {{x}} cambios o más sin copia de seguridad.",
+      "action": "Hacer copia",
+      "later": "Más tarde"
     }
   },
   "PROFILE": {

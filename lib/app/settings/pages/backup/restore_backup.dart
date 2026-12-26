@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nitido/app/auth/session_dialogs.dart';
 import 'package:nitido/app/auth/session_service.dart';
 import 'package:nitido/app/settings/pages/backup/sync_result_message.dart';
+import 'package:nitido/core/database/backup/auto_backup_service.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
@@ -59,6 +60,8 @@ Future<bool> _replaceData(
   );
   if (confirmed != true || !context.mounted) return false;
 
+  final autoBackup = AutoBackupService.instance;
+  autoBackup.turnedOffByRestore = false;
   var isClean = true;
   var isReplaced = false;
 
@@ -95,11 +98,17 @@ Future<bool> _replaceData(
   final hadHiddenMode = isHiddenModeOn();
   await HiddenModeService.instance.init();
 
-  if (hadHiddenMode && !isHiddenModeOn() && context.mounted) {
+  // What the restore turned off, that the user has to know
+  final turnedOff = [
+    if (hadHiddenMode && !isHiddenModeOn()) t.import.hidden_mode_lost,
+    if (autoBackup.turnedOffByRestore) t.auto.off_after_restore,
+  ];
+
+  if (turnedOff.isNotEmpty && context.mounted) {
     await confirmDialog(
       context,
       dialogTitle: t.import.success,
-      contentParagraphs: [Text(t.import.hidden_mode_lost)],
+      contentParagraphs: [for (final text in turnedOff) Text(text)],
     );
   } else {
     NitidoSnackbar.success(SnackbarParams(t.import.success));

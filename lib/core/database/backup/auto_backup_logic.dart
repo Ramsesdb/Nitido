@@ -69,25 +69,28 @@ abstract final class AutoBackupLogic {
     int keep, {
     required String justSaved,
   }) {
-    final others = names
-        .where((name) => name != justSaved && fileNamePattern.hasMatch(name))
-        .toList()
-      // The name has the date in a format that sorts as text
-      ..sort((a, b) => b.compareTo(a));
+    final others =
+        names
+            .where(
+              (name) => name != justSaved && fileNamePattern.hasMatch(name),
+            )
+            .toList()
+          // The name has the date in a format that sorts as text
+          ..sort((a, b) => b.compareTo(a));
 
     return others.skip(max(keep, 1) - 1).toList();
   }
 
   /// Whether the reminder should be shown, given the transactions that the app
-  /// had in the last backup and has now.
+  /// had in the last backup and has now. Without transactions there is nothing
+  /// to lose.
   static bool needsReminder({
     required int currentCount,
     required int? countAtLastBackup,
-    required bool hasAccounts,
     required DateTime? snoozedUntil,
     required DateTime now,
   }) {
-    if (!hasAccounts || currentCount == 0) return false;
+    if (currentCount == 0) return false;
 
     if (snoozedUntil != null && now.isBefore(snoozedUntil)) return false;
 

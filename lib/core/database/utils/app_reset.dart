@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/backup/auto_backup_service.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
@@ -33,12 +34,28 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _unfinishedKey = 'reset_unfinished';
 
 /// Leaves this device as in a fresh install: without accounts, transactions,
-/// receipts, settings, keys or PIN. What is in the cloud is not touched.
+/// receipts, settings, keys or PIN. What is in the cloud is not touched, nor the
+/// backups that are in folders of the user.
 ///
 /// If the database can not be emptied it throws, and nothing was deleted.
 /// Returns `false` if something else (a file, a key...) could not be deleted:
 /// the user has to know it, and [finishReset] tries it again.
-Future<bool> resetApp({FirebaseSyncService? sync}) async {
+Future<bool> resetApp({FirebaseSyncService? sync}) {
+  final autoBackup = AutoBackupService.instance;
+
+  // No automatic copies while the data is being deleted. The settings of a
+  // fresh install have them off.
+  return autoBackup.withoutBackups(() async {
+    final backupFolder = autoBackup.folder;
+    final isComplete = await _resetApp(sync);
+
+    if (backupFolder != null) await autoBackup.releaseFolder(backupFolder);
+
+    return isComplete;
+  });
+}
+
+Future<bool> _resetApp(FirebaseSyncService? sync) async {
   final db = AppDB.instance;
   final preferences = await SharedPreferences.getInstance();
 
