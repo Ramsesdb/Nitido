@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:nitido/core/database/app_db.dart';
@@ -14,10 +13,9 @@ import 'package:nitido/core/services/auto_import/allowed_packages.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
 import 'package:nitido/core/services/auto_import/capture/binance_api_capture_source.dart';
 import 'package:nitido/core/services/auto_import/capture/capture_source.dart';
+import 'package:nitido/core/services/auto_import/capture/native_capture.dart';
 import 'package:nitido/core/services/auto_import/capture/notification_capture_source.dart';
-import 'package:nitido/core/services/auto_import/capture/sms_capture_source.dart';
 import 'package:nitido/core/services/auto_import/capture/capture_event_log.dart';
-import 'package:nitido/core/services/auto_import/capture/capture_health_monitor.dart';
 import 'package:nitido/core/services/auto_import/capture/models/capture_event.dart';
 import 'package:nitido/core/services/auto_import/dedupe/dedupe_checker.dart';
 import 'package:nitido/core/services/auto_import/dedupe/fingerprint_registry.dart';
@@ -32,15 +30,11 @@ import 'package:nitido/core/services/ai/auto_categorization_service.dart';
 /// through bank profiles to produce transaction proposals.
 ///
 /// Singleton that:
-/// 1. Registers and manages [CaptureSource]s.
-/// 2. Merges their event streams.
-/// 3. Matches events to [BankProfile]s from the registry.
-/// 4. Resolves account IDs by profile's [accountMatchName].
-/// 5. Runs deduplication checks.
-/// 6. Persists proposals as pending imports.
-///
-/// Whoever delivers events by itself calls [handleEvent], which tells whether
-/// the event is already safe in the database.
+/// 1. Registers and manages [CaptureSource]s, which deliver to [handleEvent].
+/// 2. Matches events to [BankProfile]s from the registry.
+/// 3. Resolves account IDs by profile's [accountMatchName].
+/// 4. Runs deduplication checks.
+/// 5. Persists proposals as pending imports.
 class CaptureOrchestrator {
   static final CaptureOrchestrator instance = CaptureOrchestrator._();
 
@@ -56,13 +50,6 @@ class CaptureOrchestrator {
        _dedupeChecker = dedupeChecker;
 
   final List<CaptureSource> _sources = [];
-  StreamSubscription<RawCaptureEvent>? _subscription;
-
-  /// The channels that this process captures.
-  ///
-  /// The background service owns the SMS and Binance, so without anything else
-  /// said (e.g. from the settings page) the app only listens to notifications.
-  Set<CaptureChannel> _channels = {CaptureChannel.notification};
 
   /// Events are processed one by one: two events of the same movement at the
   /// same time could not see each other.
@@ -79,8 +66,6 @@ class CaptureOrchestrator {
   /// Callback invoked after each successful INSERT of a pending import with
   /// status 'pending' (not duplicate). The int argument is the current count
   /// of proposals to review.
-  ///
-  /// Used by the background service to trigger local notifications.
   Future<void> Function(int pendingCount)? onNewPendingImport;
 
   // Dependencies — lazily initialized for the singleton, injected for tests.
@@ -95,88 +80,34 @@ class CaptureOrchestrator {
 
   /// Register a capture source to be managed by this orchestrator.
   Future<void> registerSource(CaptureSource source) async {
-    if (source is BinanceApiCaptureSource) source.onEvent = handleEvent;
+    source.onEvent = handleEvent;
     _sources.add(source);
   }
 
-  /// Start all registered sources and begin processing events.
-  Future<void> start() async {
-    // Start all sources
-    for (final source in _sources) {
-      try {
-        await source.start();
-      } catch (e) {
-        debugPrint(
-          'CaptureOrchestrator: Failed to start capture source ${source.channel.dbValue}: $e',
-        );
-      }
-    }
-
-    // Idempotency guard: if a previous start() left a live subscription on
-    // the merged stream we MUST cancel it before binding a new one. Failing
-    // to do so means each event is dispatched to `handleEvent` once per
-    // surviving listener — exactly the upstream cause of the observed
-    // duplicate INSERT_PATH log pair.
-    if (_subscription != null) {
-      try {
-        await _subscription!.cancel();
-      } catch (e) {
-        debugPrint(
-          'CaptureOrchestrator: error cancelling stale subscription: $e',
-        );
-      }
-      _subscription = null;
-    }
-
-    // Merge all event streams
-    if (_sources.isNotEmpty) {
-      final mergedStream = _sources.length == 1
-          ? _sources.first.events
-          : _mergeStreams(_sources.map((s) => s.events).toList());
-
-      _subscription = mergedStream.listen(
-        handleEvent,
-        onError: (error) {
-          debugPrint(
-            'CaptureOrchestrator: Error in merged capture stream: $error',
-          );
-        },
-      );
-    }
-  }
-
-  /// Stop all sources and cancel the merged subscription.
-  Future<void> stop() async {
-    await _subscription?.cancel();
-    _subscription = null;
-
-    for (final source in _sources) {
-      try {
-        await source.stop();
-      } catch (e) {
-        debugPrint(
-          'CaptureOrchestrator: Failed to stop capture source ${source.channel.dbValue}: $e',
-        );
-      }
-    }
-
-    // Stop the health monitor too — there is nothing left to watch over.
-    try {
-      await CaptureHealthMonitor.instance.stop();
-    } catch (_) {}
-  }
-
-  /// Remove all registered sources (after stopping them).
+  /// Stops and removes all the sources.
   Future<void> clearSources() async {
-    await stop();
+    final sources = [..._sources];
     _sources.clear();
-    CaptureHealthMonitor.instance.unbindNotificationSource();
+    for (final source in sources) {
+      await source.stop();
+    }
+  }
+
+  /// The app is not visible: the notifications go on, but Binance waits.
+  void pause() =>
+      _sources.whereType<BinanceApiCaptureSource>().forEach((s) => s.pause());
+
+  /// Delivers what the listener has left in its queue.
+  Future<void> readNotifications() async {
+    for (final source in _sources.whereType<NotificationCaptureSource>()) {
+      await source.readQueue();
+    }
   }
 
   /// The currently registered sources (read-only view, useful for tests).
   List<CaptureSource> get sources => List.unmodifiable(_sources);
 
-  /// Reads Binance right now, even if this process does not poll it.
+  /// Reads Binance right now.
   ///
   /// `isActive` is false when the user has not turned Binance on. `added` is the
   /// number of new proposals to review, possible duplicates included, and `error` the first thing that went wrong.
@@ -210,146 +141,47 @@ class CaptureOrchestrator {
     return BinanceApiCaptureSource(db: db)..onEvent = handleEvent;
   }
 
-  /// Read user settings and (re-)configure capture sources accordingly.
+  /// Leaves running only the sources that the user has turned on. The ones that
+  /// were already running go on, and look for something new.
   ///
-  /// Call this:
-  /// - At app startup (if autoImportEnabled == true).
-  /// - After any toggle change in AutoImportSettingsPage.
-  /// - After saving Binance API credentials.
-  ///
-  /// The [sourceFactory] parameter exists for testing — in production it is null
-  /// and real sources are instantiated.
-  Future<void> applySettings({
-    Future<CaptureSource> Function(CaptureChannel)? sourceFactory,
+  /// The app calls it through `AutoImportController`.
+  Future<void> applySettings() async {
+    final isListening =
+        NativeCapture.isSupported &&
+        (allowedNotificationPackages().isNotEmpty ||
+            allowedSmsSenders().isNotEmpty);
+    final hasBinance =
+        appStateSettings[SettingKey.autoImportEnabled] == '1' &&
+        appStateSettings[SettingKey.binanceApiEnabled] == '1' &&
+        await BinanceCredentialsStore.instance.hasCredentials();
 
-    /// The channels that this process has to capture. They are remembered for
-    /// the next calls without this parameter. See [_channels].
-    Set<CaptureChannel>? channels,
-  }) async {
-    if (channels != null) _channels = channels;
+    await _use(isListening, NotificationCaptureSource.new);
+    await _use(hasBinance, () => BinanceApiCaptureSource(db: db));
 
-    final autoEnabled = appStateSettings[SettingKey.autoImportEnabled] == '1';
-
-    if (!autoEnabled) {
-      await clearSources();
-      debugPrint(
-        'CaptureOrchestrator: Auto-import disabled — all sources stopped',
-      );
-      return;
+    if (!isListening) {
+      await NativeCapture.instance.configure(packages: {}, smsSenders: {});
     }
-
-    // Stop current sources before reconfiguring
-    await clearSources();
-
-    // SMS source (Android only, or any platform when using sourceFactory for tests)
-    final smsEnabled = appStateSettings[SettingKey.smsImportEnabled] == '1';
-    final includeSms = _channels.contains(CaptureChannel.sms);
-    if (includeSms &&
-        smsEnabled &&
-        (sourceFactory != null || Platform.isAndroid)) {
+    for (final source in [..._sources]) {
       try {
-        final CaptureSource smsSource;
-        if (sourceFactory != null) {
-          smsSource = await sourceFactory(CaptureChannel.sms);
-        } else {
-          final smsSenders = bankProfilesRegistry
-              .where((p) => p.channel == CaptureChannel.sms)
-              .expand((p) => p.knownSenders)
-              .toSet()
-              .toList();
-          smsSource = SmsCaptureSource(allowlistSenders: smsSenders);
-        }
-        if (await smsSource.hasPermission()) {
-          await registerSource(smsSource);
-        } else {
-          debugPrint(
-            'CaptureOrchestrator: SMS source enabled but no permission — skipping',
-          );
-        }
-      } catch (e) {
-        debugPrint('CaptureOrchestrator: Error creating SMS source: $e');
-      }
-    }
-
-    // Notification source (Android only, or any platform when using sourceFactory for tests)
-    final notifEnabled =
-        appStateSettings[SettingKey.notifListenerEnabled] == '1';
-    final includeNotif = _channels.contains(CaptureChannel.notification);
-    final notifPackages = allowedNotificationPackages();
-    if (includeNotif &&
-        notifPackages.isNotEmpty &&
-        notifEnabled &&
-        (sourceFactory != null || Platform.isAndroid)) {
-      try {
-        final CaptureSource notifSource;
-        if (sourceFactory != null) {
-          notifSource = await sourceFactory(CaptureChannel.notification);
-        } else {
-          notifSource = NotificationCaptureSource(
-            allowlistPackages: notifPackages.toList(),
-          );
-        }
-        if (await notifSource.hasPermission()) {
-          await registerSource(notifSource);
-          if (notifSource is NotificationCaptureSource) {
-            CaptureHealthMonitor.instance.bindNotificationSource(notifSource);
-            // Idempotent — if already running this is a no-op.
-            await CaptureHealthMonitor.instance.start();
-          }
-        } else {
-          debugPrint(
-            'CaptureOrchestrator: Notification source enabled but no permission — skipping',
-          );
-        }
+        await source.start();
       } catch (e) {
         debugPrint(
-          'CaptureOrchestrator: Error creating notification source: $e',
+          'CaptureOrchestrator: error starting ${source.runtimeType}: $e',
         );
       }
     }
+  }
 
-    // Binance API source (all platforms)
-    final binanceEnabled =
-        appStateSettings[SettingKey.binanceApiEnabled] == '1';
-    final includeBinance = _channels.contains(CaptureChannel.api);
-    if (includeBinance && binanceEnabled) {
-      try {
-        if (sourceFactory != null) {
-          // In test mode, delegate permission check to the source itself
-          final binanceSource = await sourceFactory(CaptureChannel.api);
-          if (await binanceSource.hasPermission()) {
-            await registerSource(binanceSource);
-          }
-        } else {
-          final hasCreds = await BinanceCredentialsStore.instance
-              .hasCredentials();
-          if (hasCreds) {
-            final binanceSource = BinanceApiCaptureSource();
-            await registerSource(binanceSource);
-          } else {
-            debugPrint(
-              'CaptureOrchestrator: Binance API enabled but no credentials — skipping',
-            );
-          }
-        }
-      } catch (e) {
-        debugPrint(
-          'CaptureOrchestrator: Error creating Binance API source: $e',
-        );
-      }
-    }
+  Future<void> _use<T extends CaptureSource>(
+    bool isWanted,
+    T Function() create,
+  ) async {
+    final current = _sources.whereType<T>().firstOrNull;
 
-    // Start all registered sources
-    if (_sources.isNotEmpty) {
-      await start();
-      debugPrint(
-        'CaptureOrchestrator: Auto-import started with ${_sources.length} source(s): '
-        '${_sources.map((s) => s.channel.dbValue).join(', ')}',
-      );
-    } else {
-      debugPrint(
-        'CaptureOrchestrator: Auto-import enabled but no sources could be registered',
-      );
+    if (isWanted && current == null) await registerSource(create());
+    if (!isWanted && current != null) {
+      _sources.remove(current);
+      await current.stop();
     }
   }
 
@@ -374,16 +206,6 @@ class CaptureOrchestrator {
 
       final fingerprint = NotifFingerprint.from(event);
 
-      if (event.hasRemoved) {
-        await FingerprintRegistry.instance.markRemoved(fingerprint);
-        _logDiagnostic(
-          diagnostic,
-          CaptureEventStatus.systemEvent,
-          'Usuario borró notif id=${event.nativeNotifId ?? '?'} (hasRemoved)',
-        );
-        return true;
-      }
-
       if (await _isRepost(event, fingerprint, diagnostic)) return true;
 
       final isDone = await _parse(event, diagnostic);
@@ -395,7 +217,9 @@ class CaptureOrchestrator {
       return isDone;
     } catch (e, stackTrace) {
       debugPrint(
-        'CaptureOrchestrator: Error processing event: $e\n$stackTrace',
+        // The message can have the text of the bank
+        'CaptureOrchestrator: Error processing event: ${e.runtimeType}\n'
+        '$stackTrace',
       );
       _logDiagnostic(
         diagnostic,
@@ -588,10 +412,6 @@ class CaptureOrchestrator {
       return;
     }
 
-    try {
-      CaptureHealthMonitor.instance.markSuccess();
-    } catch (_) {}
-
     if (dedupe == DedupeResult.suspicious) {
       _logDiagnostic(
         diagnostic,
@@ -663,14 +483,6 @@ class CaptureOrchestrator {
   /// Build the baseline diagnostic record for [event] with status `received`.
   CaptureEvent _buildDiagnosticBase(RawCaptureEvent event) {
     final isNotif = event.channel == CaptureChannel.notification;
-    final rawText = event.rawText;
-    final newlineIdx = rawText.indexOf('\n');
-    String? title;
-    String content = rawText;
-    if (isNotif && newlineIdx > 0) {
-      title = rawText.substring(0, newlineIdx).trim();
-      content = rawText.substring(newlineIdx + 1).trim();
-    }
 
     final CaptureEventSource source;
     switch (event.channel) {
@@ -697,8 +509,6 @@ class CaptureOrchestrator {
       source: source,
       packageName: isNotif ? event.sender : null,
       sender: isNotif ? null : event.sender,
-      title: title,
-      content: content,
       status: CaptureEventStatus.received,
       reason: '',
     );
@@ -721,7 +531,12 @@ class CaptureOrchestrator {
   ) {
     try {
       CaptureEventLog.instance.log(
-        base.copyWith(id: generateUUID(), status: status, reason: reason),
+        base.copyWith(
+          id: generateUUID(),
+          timestamp: DateTime.now(),
+          status: status,
+          reason: reason,
+        ),
       );
     } catch (e) {
       debugPrint('CaptureOrchestrator: failed to log diagnostic: $e');
@@ -749,25 +564,5 @@ class CaptureOrchestrator {
     if (exact.isNotEmpty) return exact.first.id;
 
     return candidates.length == 1 ? candidates.single.id : null;
-  }
-
-  /// Merge multiple streams into one. Uses StreamGroup-like behavior.
-  Stream<T> _mergeStreams<T>(List<Stream<T>> streams) {
-    final controller = StreamController<T>.broadcast();
-    final subscriptions = <StreamSubscription<T>>[];
-
-    for (final stream in streams) {
-      subscriptions.add(
-        stream.listen(controller.add, onError: controller.addError),
-      );
-    }
-
-    controller.onCancel = () async {
-      for (final sub in subscriptions) {
-        await sub.cancel();
-      }
-    };
-
-    return controller.stream;
   }
 }

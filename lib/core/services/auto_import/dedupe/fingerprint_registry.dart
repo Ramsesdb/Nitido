@@ -20,17 +20,12 @@ class SeenFingerprint {
   final DateTime lastSeen;
   final int occurrences;
 
-  /// `true` once `onNotificationRemoved` fires for this notif. Does NOT erase
-  /// the entry — the registry keeps it to recognise later reposts.
-  final bool userRemoved;
-
   const SeenFingerprint({
     required this.stable,
     required this.contentOnly,
     required this.firstSeen,
     required this.lastSeen,
     required this.occurrences,
-    required this.userRemoved,
   });
 
   SeenFingerprint copyWith({
@@ -39,7 +34,6 @@ class SeenFingerprint {
     DateTime? firstSeen,
     DateTime? lastSeen,
     int? occurrences,
-    bool? userRemoved,
   }) {
     return SeenFingerprint(
       stable: stable ?? this.stable,
@@ -47,7 +41,6 @@ class SeenFingerprint {
       firstSeen: firstSeen ?? this.firstSeen,
       lastSeen: lastSeen ?? this.lastSeen,
       occurrences: occurrences ?? this.occurrences,
-      userRemoved: userRemoved ?? this.userRemoved,
     );
   }
 
@@ -57,7 +50,6 @@ class SeenFingerprint {
     'firstSeen': firstSeen.toIso8601String(),
     'lastSeen': lastSeen.toIso8601String(),
     'occurrences': occurrences,
-    'userRemoved': userRemoved,
   };
 
   static SeenFingerprint? fromJson(Map<String, dynamic> json) {
@@ -72,7 +64,6 @@ class SeenFingerprint {
           json['lastSeen'] as String? ?? DateTime.now().toIso8601String(),
         ),
         occurrences: (json['occurrences'] as num?)?.toInt() ?? 1,
-        userRemoved: json['userRemoved'] as bool? ?? false,
       );
     } catch (e) {
       return null;
@@ -86,8 +77,7 @@ class SeenFingerprint {
 /// Keeps an in-memory map mirroring the persisted state so that [lookup]
 /// is O(1) for the hot path of every inbound notification.
 ///
-/// Not concurrency-safe across isolates (auto-import runs in the main or
-/// foreground isolate, never simultaneously on both).
+/// Not concurrency-safe across isolates: auto-import only runs in the main one.
 class FingerprintRegistry {
   static const String _prefsKey = 'capture_fingerprint_registry_v1';
   static const int _softCap = 500;
@@ -196,7 +186,6 @@ class FingerprintRegistry {
         firstSeen: now,
         lastSeen: now,
         occurrences: 1,
-        userRemoved: false,
       );
     } else {
       upserted = existing.copyWith(
@@ -213,28 +202,8 @@ class FingerprintRegistry {
     _schedulePersist();
   }
 
-  /// Mark a fingerprint as user-removed. Does NOT delete — the registry
-  /// keeps the entry so we can still detect later reposts.
-  ///
-  /// One that was never seen is not added: it could not be saved, and it would
-  /// be taken as a repost if it arrived again.
-  Future<void> markRemoved(NotifFingerprint fp) async {
-    await hydrate();
-    final existing = _byStable[fp.stable] ?? _byContent[fp.contentOnly];
-    if (existing == null) return;
-
-    final upserted = existing.copyWith(
-      lastSeen: DateTime.now(),
-      userRemoved: true,
-    );
-
-    _byStable[upserted.stable] = upserted;
-    _byContent[upserted.contentOnly] = upserted;
-    _schedulePersist();
-  }
-
-  /// Drop entries whose `lastSeen` is older than [age]. Called from the
-  /// health monitor once per day to keep the on-disk payload bounded.
+  /// Drop entries whose `lastSeen` is older than [age]. Called when the
+  /// app starts, to keep the on-disk payload bounded.
   Future<void> pruneOlderThan(Duration age) async {
     await hydrate();
     final cutoff = DateTime.now().subtract(age);

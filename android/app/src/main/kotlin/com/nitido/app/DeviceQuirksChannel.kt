@@ -6,16 +6,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * MethodChannel that exposes OEM-specific deep-links for critical background
- * permissions (autostart + battery optimization) required by the notification
- * listener pipeline on devices like Xiaomi/MIUI.
+ * MethodChannel that exposes the system settings that the notification listener
+ * may need, with the OEM-specific ones of devices like Xiaomi/MIUI.
  *
  * Registered from [MainActivity.configureFlutterEngine].
  */
@@ -34,13 +32,6 @@ object DeviceQuirksChannel {
                         val quirk = call.argument<String>("quirk") ?: "none"
                         val opened = openAutostart(context, quirk)
                         result.success(opened)
-                    }
-                    "openBatteryOptimization" -> {
-                        val opened = openBatteryOptimization(context)
-                        result.success(opened)
-                    }
-                    "isIgnoringBatteryOptimizations" -> {
-                        result.success(isIgnoringBatteryOptimizations(context))
                     }
                     "openAppDetails" -> {
                         val opened = openAppDetails(context)
@@ -77,16 +68,6 @@ object DeviceQuirksChannel {
         return when {
             mfr.contains("xiaomi") || mfr.contains("redmi") || mfr.contains("poco") -> "xiaomi"
             else -> "stock"
-        }
-    }
-
-    private fun isIgnoringBatteryOptimizations(context: Context): Boolean {
-        return try {
-            val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-                ?: return false
-            pm.isIgnoringBatteryOptimizations(context.packageName)
-        } catch (_: Exception) {
-            false
         }
     }
 
@@ -155,20 +136,6 @@ object DeviceQuirksChannel {
         }
     }
 
-    private fun openBatteryOptimization(context: Context): Boolean {
-        val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-            data = Uri.parse("package:${context.packageName}")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        if (tryStart(context, direct)) return true
-
-        val generic = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (tryStart(context, generic)) return true
-
-        return openAppDetails(context)
-    }
-
     private fun openAppDetails(context: Context): Boolean {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.parse("package:${context.packageName}")
@@ -179,27 +146,20 @@ object DeviceQuirksChannel {
 
     /**
      * Opens the system "Notification access" screen where the user can
-    * enable Nitido as a notification listener. Throws on failure so the
+     * enable Nitido as a notification listener. Throws on failure so the
      * Dart side can fall back to [openAppDetails] with a toast instruction.
      *
      * On Android 11+ (API 30+) we use ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS
-    * with the Nitido listener component so the user lands directly on our
+     * with the Nitido listener component so the user lands directly on our
      * app's toggle instead of the generic list of all installed apps.
-     * The listener is provided by the `notification_listener_service` plugin
-     * and registered in AndroidManifest.xml as
-     * `notification.listener.service.NotificationListener`.
      */
     private fun openNotificationListenerSettings(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
-                val component = ComponentName(
-                    context.packageName,
-                    "notification.listener.service.NotificationListener",
-                )
                 val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
                     .putExtra(
                         Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
-                        component.flattenToString(),
+                        BankNotificationListener.component(context).flattenToString(),
                     )
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(intent)

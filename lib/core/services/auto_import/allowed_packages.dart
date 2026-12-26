@@ -24,13 +24,27 @@ Set<String> aiParsedPackages() {
   };
 }
 
+bool get _isAutoImportOn =>
+    appStateSettings[SettingKey.autoImportEnabled] == '1';
+
 /// The only apps whose notifications can be read, with the current settings.
 ///
 /// When it is empty, nothing has to be listened to.
-Set<String> allowedNotificationPackages() => {
+Set<String> allowedNotificationPackages() =>
+    _isAutoImportOn && appStateSettings[SettingKey.notifListenerEnabled] == '1'
+    ? {..._sendersOf(CaptureChannel.notification), ...aiParsedPackages()}
+    : const {};
+
+/// The numbers of the banks whose SMS can be read, from the notifications of the
+/// app of messages.
+Set<String> allowedSmsSenders() =>
+    _isAutoImportOn && appStateSettings[SettingKey.smsImportEnabled] == '1'
+    ? _sendersOf(CaptureChannel.sms)
+    : const {};
+
+Set<String> _sendersOf(CaptureChannel channel) => {
   for (final profile in bankProfilesRegistry)
-    if (profile.channel == CaptureChannel.notification &&
+    if (profile.channel == channel &&
         UserSettingService.instance.isProfileEnabled(profile.profileId))
       ...profile.knownSenders,
-  ...aiParsedPackages(),
 };

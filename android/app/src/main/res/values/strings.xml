@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_access_label">Nitido: bank movements</string>
+    <string name="pending_notice">There are movements to review</string>
+</resources>

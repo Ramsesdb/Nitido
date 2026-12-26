@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,28 +14,8 @@ import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrat
 
 /// A fake capture source for testing that emits controlled events.
 class FakeCaptureSource implements CaptureSource {
-  final StreamController<RawCaptureEvent> _controller =
-      StreamController<RawCaptureEvent>.broadcast();
-
-  final CaptureChannel _channel;
-
-  FakeCaptureSource({CaptureChannel channel = CaptureChannel.sms})
-    : _channel = channel;
-
   @override
-  CaptureChannel get channel => _channel;
-
-  @override
-  Stream<RawCaptureEvent> get events => _controller.stream;
-
-  @override
-  Future<bool> isAvailable() async => true;
-
-  @override
-  Future<bool> hasPermission() async => true;
-
-  @override
-  Future<bool> requestPermission() async => true;
+  Future<bool> Function(RawCaptureEvent event)? onEvent;
 
   @override
   Future<void> start() async {}
@@ -46,13 +24,7 @@ class FakeCaptureSource implements CaptureSource {
   Future<void> stop() async {}
 
   /// Emit a test event.
-  void emit(RawCaptureEvent event) {
-    _controller.add(event);
-  }
-
-  void dispose() {
-    _controller.close();
-  }
+  Future<void> emit(RawCaptureEvent event) => onEvent!(event);
 }
 
 AppDB _createTestDb() {
@@ -122,8 +94,6 @@ void main() {
   });
 
   tearDown(() async {
-    await orchestrator.stop();
-    fakeSource.dispose();
     await db.close();
   });
 
@@ -132,10 +102,9 @@ void main() {
       await _insertAccount(db, id: 'acc-bdv', name: 'Banco de Venezuela');
 
       await orchestrator.registerSource(fakeSource);
-      await orchestrator.start();
 
       // Emit an event with an unknown sender
-      fakeSource.emit(
+      await fakeSource.emit(
         RawCaptureEvent(
           rawText:
               'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40',
@@ -144,9 +113,6 @@ void main() {
           channel: CaptureChannel.sms,
         ),
       );
-
-      // Give the async handler time to complete
-      await Future.delayed(const Duration(milliseconds: 100));
 
       final imports = await pendingImportService.getPendingImports().first;
       expect(imports, isEmpty);
@@ -158,9 +124,8 @@ void main() {
         await _insertAccount(db, id: 'acc-bdv', name: 'Banco de Venezuela');
 
         await orchestrator.registerSource(fakeSource);
-        await orchestrator.start();
 
-        fakeSource.emit(
+        await fakeSource.emit(
           RawCaptureEvent(
             rawText:
                 'BDV: La clave de pago para procesar tu operacion es 11111111',
@@ -169,8 +134,6 @@ void main() {
             channel: CaptureChannel.sms,
           ),
         );
-
-        await Future.delayed(const Duration(milliseconds: 100));
 
         final imports = await pendingImportService.getPendingImports().first;
         expect(imports, isEmpty);
@@ -183,9 +146,8 @@ void main() {
         await _insertAccount(db, id: 'acc-bdv', name: 'Banco de Venezuela');
 
         await orchestrator.registerSource(fakeSource);
-        await orchestrator.start();
 
-        fakeSource.emit(
+        await fakeSource.emit(
           RawCaptureEvent(
             rawText:
                 'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40',
@@ -194,8 +156,6 @@ void main() {
             channel: CaptureChannel.sms,
           ),
         );
-
-        await Future.delayed(const Duration(milliseconds: 100));
 
         final imports = await pendingImportService.getPendingImports().first;
         expect(imports, hasLength(1));
@@ -212,10 +172,9 @@ void main() {
         await _insertAccount(db, id: 'acc-bdv', name: 'Banco de Venezuela');
 
         await orchestrator.registerSource(fakeSource);
-        await orchestrator.start();
 
         // First event — should be pending
-        fakeSource.emit(
+        await fakeSource.emit(
           RawCaptureEvent(
             rawText:
                 'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40',
@@ -224,11 +183,9 @@ void main() {
             channel: CaptureChannel.sms,
           ),
         );
-
-        await Future.delayed(const Duration(milliseconds: 100));
 
         // Second event — same bankRef, should be detected as duplicate
-        fakeSource.emit(
+        await fakeSource.emit(
           RawCaptureEvent(
             rawText:
                 'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40',
@@ -237,8 +194,6 @@ void main() {
             channel: CaptureChannel.sms,
           ),
         );
-
-        await Future.delayed(const Duration(milliseconds: 100));
 
         final imports = await pendingImportService.getPendingImports().first;
         // Current orchestrator behavior: duplicates are skipped early and
@@ -261,10 +216,9 @@ void main() {
         appStateSettings[SettingKey.bdvSmsProfileEnabled] = '0';
 
         await orchestrator.registerSource(fakeSource);
-        await orchestrator.start();
 
         // Emit a valid BDV Pagomovil SMS that would normally produce a proposal.
-        fakeSource.emit(
+        await fakeSource.emit(
           RawCaptureEvent(
             rawText:
                 'Recibiste un PagomovilBDV por Bs. 500,00 del 0412-1234567 Ref: 001122334455 en fecha: 22-04-26 hora: 10:00',
@@ -273,8 +227,6 @@ void main() {
             channel: CaptureChannel.sms,
           ),
         );
-
-        await Future.delayed(const Duration(milliseconds: 100));
 
         final imports = await pendingImportService.getPendingImports().first;
         expect(
@@ -293,11 +245,7 @@ void main() {
     late FakeCaptureSource fakeNotifSource;
 
     setUp(() {
-      fakeNotifSource = FakeCaptureSource(channel: CaptureChannel.notification);
-    });
-
-    tearDown(() {
-      fakeNotifSource.dispose();
+      fakeNotifSource = FakeCaptureSource();
     });
 
     test(
@@ -306,10 +254,9 @@ void main() {
         await _insertAccount(db, id: 'acc-bdv', name: 'Banco de Venezuela');
 
         await orchestrator.registerSource(fakeNotifSource);
-        await orchestrator.start();
 
         // Emit a valid BDV transferencia recibida notification
-        fakeNotifSource.emit(
+        await fakeNotifSource.emit(
           RawCaptureEvent(
             rawText:
                 'Transferencia BDV recibida\n"Recibiste una transferencia BDV de MARIA GOMEZ DIAZ PRUEBA por Bs.250.000,00 bajo el número de operación 010000000008"',
@@ -319,8 +266,6 @@ void main() {
             channel: CaptureChannel.notification,
           ),
         );
-
-        await Future.delayed(const Duration(milliseconds: 100));
 
         final imports = await pendingImportService.getPendingImports().first;
         expect(imports, hasLength(1));
@@ -338,10 +283,9 @@ void main() {
         await _insertAccount(db, id: 'acc-bdv', name: 'Banco de Venezuela');
 
         await orchestrator.registerSource(fakeNotifSource);
-        await orchestrator.start();
 
         // Emit from an unknown package — not in any profile's knownSenders
-        fakeNotifSource.emit(
+        await fakeNotifSource.emit(
           RawCaptureEvent(
             rawText:
                 'Transferencia BDV recibida\n"Recibiste una transferencia BDV de MARIA GOMEZ DIAZ PRUEBA por Bs.250.000,00 bajo el número de operación 010000000008"',
@@ -350,8 +294,6 @@ void main() {
             channel: CaptureChannel.notification,
           ),
         );
-
-        await Future.delayed(const Duration(milliseconds: 100));
 
         final imports = await pendingImportService.getPendingImports().first;
         expect(imports, isEmpty);

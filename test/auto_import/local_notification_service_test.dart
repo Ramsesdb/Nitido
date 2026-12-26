@@ -1,7 +1,13 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/services/auto_import/background/local_notification_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('LocalNotificationService', () {
     test('instance is a singleton', () {
       final a = LocalNotificationService.instance;
@@ -34,27 +40,72 @@ void main() {
       expect(message, equals('100 movimientos por revisar'));
     });
 
-    test('channel IDs match expected values', () {
+    test('the notice of the native code is the same one', () {
+      final notice = File(
+        'android/app/src/main/kotlin/com/nitido/app/PendingNotice.kt',
+      ).readAsStringSync();
+      final app = File(
+        'android/app/src/main/kotlin/com/nitido/app/NitidoApplication.kt',
+      ).readAsStringSync();
+
       expect(
-        LocalNotificationService.captureChannelId,
-        equals('nitido_capture'),
+        notice,
+        contains(
+          'NOTIFICATION_ID = ${LocalNotificationService.pendingNotificationId}',
+        ),
       );
+      expect(notice, contains('"SELECT_NOTIFICATION"'));
+      expect(notice, contains('"pending_imports"'));
       expect(
-        LocalNotificationService.pendingChannelId,
-        equals('nitido_pending'),
+        app,
+        contains(
+          'PENDING_CHANNEL_ID = "${LocalNotificationService.pendingChannelId}"',
+        ),
+      );
+    });
+  });
+
+  group('opening the app from the notification', () {
+    Future<bool> launchWith(Map<String, Object?> details) async {
+      const channel = MethodChannel(
+        'dexterous.com/flutter/local_notifications',
+      );
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        channel,
+        (call) async => switch (call.method) {
+          'initialize' => true,
+          'getNotificationAppLaunchDetails' => details,
+          _ => null,
+        },
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      AndroidFlutterLocalNotificationsPlugin.registerWith();
+
+      final service = LocalNotificationService.forTesting(
+        plugin: FlutterLocalNotificationsPlugin(),
+      );
+      await service.initialize();
+      return service.isPendingTapped.value;
+    }
+
+    test('it is remembered until the app can show it', () async {
+      expect(
+        await launchWith({
+          'notificationLaunchedApp': true,
+          'notificationResponse': {
+            'notificationId': LocalNotificationService.pendingNotificationId,
+            'notificationResponseType': 0,
+            'payload': 'pending_imports',
+          },
+        }),
+        isTrue,
       );
     });
 
-    test('channel descriptions are non-empty', () {
-      expect(LocalNotificationService.captureChannelDesc.isNotEmpty, isTrue);
-      expect(LocalNotificationService.pendingChannelDesc.isNotEmpty, isTrue);
-    });
-
-    test('notification IDs are distinct', () {
-      expect(
-        LocalNotificationService.foregroundNotificationId,
-        isNot(equals(LocalNotificationService.pendingNotificationId)),
-      );
+    test('nothing happens if it was opened from its icon', () async {
+      expect(await launchWith({'notificationLaunchedApp': false}), isFalse);
     });
   });
 }

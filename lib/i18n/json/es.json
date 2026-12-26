@@ -1404,7 +1404,28 @@
       }
     },
     "AUTO_IMPORT": {
-      "menu_title": "Auto-import bancario"
+      "menu_title": "Auto-import bancario",
+      "LISTENER": {
+        "connected": "Nitido recibe los avisos de tu banco",
+        "last_event": "Último aviso: {{date}}",
+        "no_events": "Todavía no ha llegado ninguno",
+        "disconnected": "Android no ha conectado Nitido con tus avisos",
+        "disconnected_descr": "Toca para reintentar. Si sigue igual, revisa los permisos.",
+        "no_permission": "Nitido no puede leer los avisos de tu banco",
+        "no_permission_descr": "Toca para dar el acceso a notificaciones. Si ya lo tenías, esta versión necesita que lo des otra vez.",
+        "enable": "Activar"
+      },
+      "sms": "SMS del banco",
+      "sms_descr": "Se leen del aviso de tu app de mensajes, sin permiso de SMS",
+      "binance_descr": "Se consulta al abrir la app y cada 15 minutos mientras la usas",
+      "AI": {
+        "title": "Leer otros bancos con IA",
+        "descr": "El texto del aviso se envía a tu proveedor de IA. Los que parecen tener claves no se envían.",
+        "needs_ai": "Falta activar la IA",
+        "needs_ai_descr": "Sin ella, estos bancos no se leen",
+        "badge": "Requiere IA",
+        "no_banks": "No hay otros bancos instalados"
+      }
     },
     "APPEARANCE": {
       "menu_title": "Tema y estilo",
@@ -1667,6 +1688,20 @@
       "title": "No pudimos preparar tus cuentas",
       "message": "No se guardó nada. Puedes intentarlo de nuevo, o continuar y crear tus cuentas después.",
       "retry": "Reintentar"
+    },
+    "auto_import": {
+      "sell_title": "Anota tus movimientos casi solo.",
+      "sell_descr": "Nitido lee los avisos de tu banco y prepara cada movimiento. Tú solo lo confirmas.",
+      "sell_bank_title": "Pago móvil enviado",
+      "sell_bank_body": "Enviaste un Pago Móvil por Bs. 1.250,00",
+      "sell_nitido_title": "1 movimiento por revisar",
+      "sell_nitido_body": "Tócalo para confirmarlo",
+      "listener_descr": "Con el acceso a notificaciones, Nitido lee solo los avisos de los bancos que elijas, y los SMS de tu banco desde tu app de mensajes. Ignora todo lo demás.",
+      "open_extra_steps": "Abrir estos ajustes",
+      "ai_banks_note": "Los bancos marcados con «Requiere IA» funcionan cuando actives la IA en Ajustes. El texto de sus avisos se envía a tu proveedor de IA.",
+      "binance_badge": "Con tu clave API",
+      "ready_on": "Tus movimientos del banco, listos para confirmar",
+      "ready_off": "La lectura de avisos del banco está apagada. Puedes activarla en Ajustes."
     }
   },
   "STARTUP_ERROR": {

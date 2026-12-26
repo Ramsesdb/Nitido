@@ -1,8 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- SMS capture for auto-import (Tanda 2) -->
-    <uses-permission android:name="android.permission.RECEIVE_SMS"/>
-    <uses-permission android:name="android.permission.READ_SMS"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.CAMERA"/>
 
@@ -13,22 +10,19 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
 
-    <!-- Background service for auto-import (Tanda 4) -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
-    <uses-permission android:name="android.permission.WAKE_LOCK"/>
-
-    <!-- Robust permissions for listener liveness (Tanda 3: Permisos Robustos) -->
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-
     <!-- Defense in depth: explicitly remove AD_ID permission injected by Firebase Analytics -->
     <uses-permission
         android:name="com.google.android.gms.permission.AD_ID"
         tools:node="remove" />
 
-    <!-- QUERY_ALL_PACKAGES moved to play flavor manifest only.
-         foss flavor relies on <queries> below for package visibility. -->
+    <!-- Added by the plugins, and not used. The apps of the banks are visible
+         through <queries> below. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.REQUEST_DELETE_PACKAGES"
+        tools:node="remove" />
 
     <uses-feature
         android:name="android.hardware.camera"
@@ -67,60 +61,18 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- Background Service for auto-import (Tanda 4)
-             android:process=":capture" isolates the second FlutterEngine into
-             a dedicated OS process so loading libflutter.so a second time
-             (~295 ms on arm64) does NOT block the main UI thread during cold
-             start. Main process renders the first frame immediately; the
-             capture process spins up in parallel and owns the foreground
-             notification + SMS/API sources. Drift DB uses WAL (multi-process
-             safe readers) and notification capture is pinned to the main
-             isolate via applySettings(channels: {sms, api}) in the background
-             onStart, so no cross-process EventChannel coupling. -->
+        <!-- Reads the notifications of the banks for auto-import. Only the system
+             can bind it. Do not rename the class: Android would treat it as a new
+             one, and every user would have to give the access again. -->
         <service
-            android:name="id.flutter.flutter_background_service.BackgroundService"
-            android:process=":capture"
-            android:foregroundServiceType="specialUse"
+            android:name=".BankNotificationListener"
+            android:label="@string/notification_access_label"
             android:exported="false"
-            tools:replace="android:exported,android:process,android:foregroundServiceType">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="financial_transaction_monitoring"/>
-        </service>
-
-        <!-- Notification Listener for auto-import (Tanda 3A) -->
-        <service
-            android:label="notifications"
-            android:name="notification.listener.service.NotificationListener"
-            android:exported="true"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-            tools:replace="android:exported">
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService"/>
             </intent-filter>
         </service>
-
-        <!--
-          Explicit boot receiver to resurrect the capture foreground service
-          after a reboot. flutter_background_service's `autoStartOnBoot: true`
-          registers its own receiver inside the plugin module; on MIUI /
-          HyperOS that receiver is frequently disabled by OEM autostart
-          policies. Having our OWN receiver under the app's package
-          maximizes the chance that at least one survives OEM pruning.
-          Tanda listener-hardening / overnight-death fix.
-        -->
-        <receiver
-            android:name=".BootReceiver"
-            android:enabled="true"
-            android:exported="true"
-            android:permission="android.permission.RECEIVE_BOOT_COMPLETED"
-            android:directBootAware="false">
-            <intent-filter android:priority="1000">
-                <action android:name="android.intent.action.BOOT_COMPLETED"/>
-                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-            </intent-filter>
-        </receiver>
 
         <!-- Disable Firebase Analytics Advertising ID collection (privacy-first finance app) -->
         <meta-data
@@ -137,13 +89,6 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- Battery optimization settings (Tanda 3: Permisos Robustos) -->
-        <intent>
-            <action android:name="android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS"/>
-        </intent>
-        <intent>
-            <action android:name="android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
-        </intent>
         <!-- Android 11+ package visibility: speech_to_text uses this to
              enumerate installed RecognitionService implementations. Without
              this intent filter, availableLocales() returns an empty list on
@@ -151,11 +96,14 @@
         <intent>
             <action android:name="android.speech.RecognitionService"/>
         </intent>
+        <!-- To know which one is the app of messages: the SMS of the banks are read
+             from its notifications, without any SMS permission. -->
+        <intent>
+            <action android:name="android.provider.Telephony.SMS_DELIVER"/>
+        </intent>
         <!-- Explicit package visibility for BankDetectionService.
-             QUERY_ALL_PACKAGES is declared above, but HyperOS / MIUI may
-             restrict it at the OEM level. Listing each supported bank app
-             (current + legacy packages) guarantees minimum visibility so
-             onboarding-v2-auto-import detects installed apps reliably.
+             Android only lets the app see the packages listed here (current +
+             legacy packages of each supported bank).
              Includes apps without a parser yet ("Próximamente") so the
              user still sees them as detected during onboarding. -->
         <!-- Banca venezolana — con parser -->

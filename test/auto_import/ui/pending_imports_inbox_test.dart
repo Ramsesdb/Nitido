@@ -1,19 +1,11 @@
-import 'dart:async';
-import 'dart:io';
-
-import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
 import 'package:nitido/app/transactions/auto_import/widgets/pending_import_tile.dart';
-import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
-import 'package:nitido/core/database/services/app-data/app_data_service.dart';
-import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrator.dart';
-import 'package:nitido/main.dart';
 
 import '../../support/app_database.dart';
 import '../support/fake_binance.dart';
@@ -141,68 +133,5 @@ void main() {
 
     expect(balance, 100);
     expect(isTold, isTrue);
-  });
-
-  testWidgets('on resume the screens see what the service captured', (
-    tester,
-  ) async {
-    // With the lock, the app only paints the lock screen
-    appStateData[AppDataKey.onboarded] = '1';
-    appStateSettings[SettingKey.biometricEnabled] = '1';
-    addTearDown(() {
-      appStateSettings[SettingKey.biometricEnabled] = '0';
-      appStateData.remove(AppDataKey.onboarded);
-    });
-
-    final counts = <int>[];
-    late StreamSubscription<int> subscription;
-    late AppDB serviceDb;
-    await onDb(tester, () async {
-      subscription = PendingImportService.instance.watchPendingCount().listen(
-        counts.add,
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      final path =
-          (await db.customSelect('PRAGMA database_list').get())
-                  .first
-                  .data['file']
-              as String;
-      serviceDb = AppDB.forTesting(NativeDatabase(File(path)));
-    });
-
-    // The logo of the lock screen cannot be painted here
-    final previousOnError = FlutterError.onError;
-    FlutterError.onError = (_) {};
-    await tester.pumpWidget(const InitializeApp());
-    await tester.runAsync(
-      () => serviceDb.customStatement(
-        'INSERT INTO pendingImports '
-        '(id, amount, currencyId, date, type, rawText, channel, confidence, '
-        'status, createdAt) '
-        "VALUES ('x', 1, 'USD', '2026-01-01 00:00:00', 'E', 'x', 'sms', 1, "
-        "'pending', '2026-01-01 00:00:00')",
-      ),
-    );
-    for (final state in [
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
-      AppLifecycleState.resumed,
-    ]) {
-      tester.binding.handleAppLifecycleStateChanged(state);
-    }
-    await settle(tester);
-    await tester.pumpWidget(const SizedBox());
-    // The synchronization waits a bit before uploading the changes
-    await tester.pump(const Duration(seconds: 3));
-    FlutterError.onError = previousOnError;
-    await tester.runAsync(() async {
-      await subscription.cancel();
-      await serviceDb.close();
-    });
-
-    expect((counts.first, counts.last), (0, 1));
   });
 }

@@ -1,31 +1,18 @@
 import 'dart:developer' as developer;
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show ValueNotifier, kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-/// Channel IDs for local notifications used by the auto-import feature.
-///
-/// Two channels:
-/// - [captureChannelId]: low-importance, used by the foreground service
-///   notification (silent, persistent).
-/// - [pendingChannelId]: default-importance, used for transient "X pending"
-///   notifications with sound and badge.
+/// Notification of the movements to review.
 class LocalNotificationService {
-  static const String captureChannelId = 'nitido_capture';
-  static const String captureChannelName = 'Captura de movimientos';
-  static const String captureChannelDesc =
-      'Notificacion persistente del servicio de captura';
-
   static const String pendingChannelId = 'nitido_pending';
   static const String pendingChannelName = 'Movimientos por revisar';
   static const String pendingChannelDesc =
       'Notificaciones cuando se capturan nuevos movimientos';
 
-  /// Notification ID for the persistent foreground service notification.
-  static const int foregroundNotificationId = 8880;
-
-  /// Notification ID for the transient "pending imports" notification.
+  /// Notification ID for the transient "pending imports" notification. The
+  /// one that `PendingNotice.kt` shows while the app is closed has the same one.
   static const int pendingNotificationId = 8881;
 
   static final LocalNotificationService instance = LocalNotificationService._();
@@ -44,19 +31,16 @@ class LocalNotificationService {
 
   bool _initialized = false;
 
-  /// Callback invoked when the user taps on a notification.
-  ///
-  /// Set by the main app to navigate to PendingImportsPage.
-  void Function(NotificationResponse)? onNotificationTap;
+  /// The user has tapped the notification, maybe to open the app. Whoever opens
+  /// the pending movements sets it to false again.
+  final ValueNotifier<bool> isPendingTapped = ValueNotifier(false);
 
   /// Initialize the local notifications plugin and create Android channels.
   ///
   /// Safe to call multiple times — subsequent calls are no-ops.
-  Future<void> initialize({void Function(NotificationResponse)? onTap}) async {
+  Future<void> initialize() async {
     if (_initialized) return;
     if (kIsWeb) return;
-
-    onNotificationTap = onTap;
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidInit);
@@ -75,19 +59,6 @@ class LocalNotificationService {
             >();
 
         if (androidPlugin != null) {
-          // Low-importance channel for the foreground service
-          await androidPlugin.createNotificationChannel(
-            const AndroidNotificationChannel(
-              captureChannelId,
-              captureChannelName,
-              description: captureChannelDesc,
-              importance: Importance.low,
-              playSound: false,
-              enableVibration: false,
-              showBadge: false,
-            ),
-          );
-
           // Default-importance channel for pending import alerts
           await androidPlugin.createNotificationChannel(
             const AndroidNotificationChannel(
@@ -104,6 +75,12 @@ class LocalNotificationService {
       }
 
       _initialized = true;
+
+      final launch = await plugin.getNotificationAppLaunchDetails();
+      if (launch != null && launch.didNotificationLaunchApp) {
+        _handleNotificationResponse(launch.notificationResponse);
+      }
+
       developer.log(
         'LocalNotificationService initialized',
         name: 'LocalNotificationService',
@@ -158,9 +135,7 @@ class LocalNotificationService {
     return '$count movimientos por revisar';
   }
 
-  void _handleNotificationResponse(NotificationResponse response) {
-    if (response.payload == 'pending_imports') {
-      onNotificationTap?.call(response);
-    }
+  void _handleNotificationResponse(NotificationResponse? response) {
+    if (response?.payload == 'pending_imports') isPendingTapped.value = true;
   }
 }

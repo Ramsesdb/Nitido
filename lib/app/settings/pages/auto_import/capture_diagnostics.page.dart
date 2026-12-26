@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nitido/app/settings/pages/auto_import/widgets/listener_status_card.dart';
 import 'package:nitido/core/services/auto_import/capture/capture_event_log.dart';
-import 'package:nitido/core/services/auto_import/capture/capture_health_monitor.dart';
 import 'package:nitido/core/services/auto_import/capture/models/capture_event.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -67,7 +67,7 @@ class _CaptureDiagnosticsPageState extends State<CaptureDiagnosticsPage> {
                 final reversed = events.reversed.toList();
                 return Column(
                   children: [
-                    _HealthCard(isSpanish: _isSpanish),
+                    const ListenerStatusCard(),
                     _DiagnosticsHeader(
                       counters: counters,
                       isSpanish: _isSpanish,
@@ -324,17 +324,13 @@ class _CaptureEventTile extends StatelessWidget {
     final sourceLabel = _labelForSource(event.source);
     final from = event.packageName ?? event.sender ?? '-';
 
-    final preview = _buildPreview(event);
-
     return ExpansionTile(
       leading: Icon(icon, color: color),
       title: Row(
         children: [
           Expanded(
             child: Text(
-              event.title?.isNotEmpty == true
-                  ? event.title!
-                  : '$sourceLabel · $from',
+              '$sourceLabel · $from',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -351,25 +347,11 @@ class _CaptureEventTile extends StatelessWidget {
           ),
         ],
       ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 2),
-          Text(
-            '$sourceLabel · $from',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            preview,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall,
-          ),
-        ],
+      subtitle: Text(
+        event.reason ?? '',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.bodySmall,
       ),
       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -399,27 +381,6 @@ class _CaptureEventTile extends StatelessWidget {
           theme,
           _tr(es: 'Fecha', en: 'Date'),
           event.timestamp.toLocal().toString(),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          _tr(es: 'Contenido completo', en: 'Full content'),
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.primary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: SelectableText(
-            event.content.isEmpty ? '—' : event.content,
-            style: theme.textTheme.bodySmall,
-          ),
         ),
       ],
     );
@@ -454,12 +415,6 @@ class _CaptureEventTile extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  String _buildPreview(CaptureEvent event) {
-    if (event.content.isNotEmpty) return event.content;
-    if (event.title != null && event.title!.isNotEmpty) return event.title!;
-    return '—';
   }
 
   String _statusLabel(CaptureEventStatus status) {
@@ -514,200 +469,6 @@ class _CaptureEventTile extends StatelessWidget {
     }
     if (diff.inDays < 7) {
       return isSpanish ? 'hace ${diff.inDays} d' : '${diff.inDays} d ago';
-    }
-    return '${ts.year}-${ts.month.toString().padLeft(2, '0')}-'
-        '${ts.day.toString().padLeft(2, '0')}';
-  }
-}
-
-/// Health card shown on top of the diagnostics screen. Mirrors the banner on
-/// the settings page but adds the `lastSuccessAt` timestamp — useful to see
-/// whether the pipeline has produced any real proposal in the recent past.
-class _HealthCard extends StatelessWidget {
-  final bool isSpanish;
-
-  const _HealthCard({required this.isSpanish});
-
-  String _tr({required String es, required String en}) => isSpanish ? es : en;
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<CaptureHealthStatus>(
-      valueListenable: CaptureHealthMonitor.instance.statusNotifier,
-      builder: (context, status, _) {
-        final theme = Theme.of(context);
-        final lastEvent = CaptureHealthMonitor.instance.lastEventAt;
-        final lastSuccess = CaptureHealthMonitor.instance.lastSuccessAt;
-
-        final (bg, fg, icon, title) = _palette(status, theme);
-
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Material(
-            color: bg,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => _onRepair(context),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(icon, color: fg, size: 22),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: fg,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _tr(
-                              es:
-                                  'Último evento: '
-                                  '${_fmt(lastEvent)}',
-                              en:
-                                  'Last event: '
-                                  '${_fmt(lastEvent)}',
-                            ),
-                            style: TextStyle(color: fg, fontSize: 12.5),
-                          ),
-                          Text(
-                            _tr(
-                              es:
-                                  'Último parseo OK: '
-                                  '${_fmt(lastSuccess)}',
-                              en:
-                                  'Last parsed OK: '
-                                  '${_fmt(lastSuccess)}',
-                            ),
-                            style: TextStyle(color: fg, fontSize: 12.5),
-                          ),
-                          ValueListenableBuilder<DateTime?>(
-                            valueListenable: CaptureHealthMonitor
-                                .instance
-                                .lastResubscribeAtNotifier,
-                            builder: (context, ts, _) {
-                              return Text(
-                                _tr(
-                                  es:
-                                      'Última reconexión automática: '
-                                      '${_fmt(ts)}',
-                                  en:
-                                      'Last auto-reconnect: '
-                                      '${_fmt(ts)}',
-                                ),
-                                style: TextStyle(color: fg, fontSize: 12.5),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _onRepair(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          _tr(es: 'Reparando listener...', en: 'Repairing listener...'),
-        ),
-        duration: const Duration(seconds: 30),
-      ),
-    );
-    final recovered = await CaptureHealthMonitor.instance.repairNow();
-    messenger.hideCurrentSnackBar();
-    if (!context.mounted) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          recovered
-              ? _tr(es: 'Listener reparado', en: 'Listener repaired')
-              : _tr(
-                  es: 'No se pudo recuperar, revisa permisos',
-                  en: "Couldn't recover — check permissions",
-                ),
-        ),
-        duration: const Duration(seconds: 3),
-      ),
-    );
-  }
-
-  (Color bg, Color fg, IconData icon, String title) _palette(
-    CaptureHealthStatus status,
-    ThemeData theme,
-  ) {
-    switch (status) {
-      case CaptureHealthStatus.healthy:
-        return (
-          Colors.green.shade50,
-          Colors.green.shade900,
-          Icons.check_circle_outline,
-          _tr(es: 'Listener activo', en: 'Listener active'),
-        );
-      case CaptureHealthStatus.stale:
-        return (
-          Colors.amber.shade50,
-          Colors.amber.shade900,
-          Icons.warning_amber_outlined,
-          _tr(es: 'Sin eventos recientes', en: 'No recent events'),
-        );
-      case CaptureHealthStatus.unsubscribed:
-        return (
-          Colors.red.shade50,
-          Colors.red.shade900,
-          Icons.link_off,
-          _tr(es: 'Listener desconectado', en: 'Listener disconnected'),
-        );
-      case CaptureHealthStatus.permissionMissing:
-        return (
-          Colors.red.shade50,
-          Colors.red.shade900,
-          Icons.lock_outline,
-          _tr(es: 'Permiso revocado', en: 'Permission missing'),
-        );
-      case CaptureHealthStatus.unknown:
-        return (
-          theme.colorScheme.surfaceContainerHighest,
-          theme.colorScheme.onSurfaceVariant,
-          Icons.hourglass_empty,
-          _tr(es: 'Evaluando...', en: 'Evaluating...'),
-        );
-    }
-  }
-
-  String _fmt(DateTime? ts) {
-    if (ts == null) return _tr(es: 'nunca', en: 'never');
-    final diff = DateTime.now().difference(ts);
-    if (diff.inSeconds < 60) return _tr(es: 'ahora', en: 'now');
-    if (diff.inMinutes < 60) {
-      return _tr(
-        es: 'hace ${diff.inMinutes} min',
-        en: '${diff.inMinutes} min ago',
-      );
-    }
-    if (diff.inHours < 24) {
-      return _tr(es: 'hace ${diff.inHours} h', en: '${diff.inHours} h ago');
-    }
-    if (diff.inDays < 7) {
-      return _tr(es: 'hace ${diff.inDays} d', en: '${diff.inDays} d ago');
     }
     return '${ts.year}-${ts.month.toString().padLeft(2, '0')}-'
         '${ts.day.toString().padLeft(2, '0')}';

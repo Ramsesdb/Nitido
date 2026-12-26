@@ -8,7 +8,6 @@ import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_api_client.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_api_exception.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
-import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_dates.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_sync_state.dart';
 import 'package:nitido/core/services/auto_import/capture/capture_source.dart';
@@ -48,41 +47,45 @@ class _Endpoint {
 /// Capture source that polls the Binance REST API for the history of
 /// transactions (C2C, fiat, Pay, deposits and withdrawals).
 ///
-/// Unlike the other sources, it does not use [events]: it needs to know that
-/// each movement is safe before going past it, so it gives them to [onEvent].
+/// It does not go past a movement until [onEvent] says that it is safe.
+///
+/// While it is running it reads Binance every [pollInterval]. After an error it
+/// tries again sooner, and waits more and more if it goes on.
 class BinanceApiCaptureSource implements CaptureSource {
   final BinanceApiClient _client;
-  final BinanceCredentialsStore _credentialsStore;
   final BinanceSyncState _state;
   final BinanceBalance _balance;
 
+  bool _isRunning = false;
+  bool _isStopped = false;
   Timer? _timer;
   Future<Object?>? _currentPoll;
 
+  /// In a row.
+  int _failures = 0;
+
+  /// The user can come back to the app many times in a minute.
+  DateTime? _notBefore;
+
+  DateTime _deadline = DateTime.now();
+
+  /// More than enough for the longest history, but a poll cannot last forever.
+  static const _maxDuration = Duration(minutes: 3);
+
   final Duration pollInterval;
 
-  /// Receives each finished movement. It returns whether the movement does not
-  /// have to be read again.
+  /// Receives each finished movement.
+  @override
   Future<bool> Function(RawCaptureEvent event)? onEvent;
 
   BinanceApiCaptureSource({
     AppDB? db,
     BinanceApiClient? client,
-    BinanceCredentialsStore? credentialsStore,
     Duration pollInterval = const Duration(minutes: 15),
-  }) : this._(
-         db ?? AppDB.instance,
-         client ?? BinanceApiClient(),
-         credentialsStore ?? BinanceCredentialsStore.instance,
-         pollInterval,
-       );
+  }) : this._(db ?? AppDB.instance, client ?? BinanceApiClient(), pollInterval);
 
-  BinanceApiCaptureSource._(
-    AppDB db,
-    this._client,
-    this._credentialsStore,
-    this.pollInterval,
-  ) : _state = BinanceSyncState(db),
+  BinanceApiCaptureSource._(AppDB db, this._client, this.pollInterval)
+    : _state = BinanceSyncState(db),
       _balance = BinanceBalance(db);
 
   late final List<_Endpoint> _endpoints = [
@@ -144,60 +147,54 @@ class BinanceApiCaptureSource implements CaptureSource {
   ];
 
   @override
-  CaptureChannel get channel => CaptureChannel.api;
-
-  @override
-  Stream<RawCaptureEvent> get events => const Stream.empty();
-
-  @override
-  Future<bool> isAvailable() async => true;
-
-  @override
-  Future<bool> hasPermission() => _credentialsStore.hasCredentials();
-
-  @override
-  Future<bool> requestPermission() => hasPermission();
-
-  @override
   Future<void> start() async {
-    if (!await _credentialsStore.hasCredentials()) {
-      debugPrint(
-        'BinanceApiCaptureSource: No Binance credentials — skipping API polling',
-      );
-      return;
-    }
+    if (_isRunning) return;
+    _isRunning = true;
 
+    // Deferred so the first screen can render before: it also uses the database.
+    final delay = _notBefore?.difference(DateTime.now()) ?? Duration.zero;
+    _schedule(delay > _firstDelay ? delay : _firstDelay);
+  }
+
+  static const _firstDelay = Duration(seconds: 5);
+
+  /// The app is not visible: it finishes what it is reading, and nothing else.
+  void pause() {
+    _isRunning = false;
     _timer?.cancel();
-    _timer = Timer.periodic(pollInterval, (_) => poll());
-
-    // Defer the initial poll so the home dashboard can render first.
-    // The sequential Binance HTTP calls would otherwise contend with
-    // main-isolate DB access during startup, causing ~2s of jank.
-    // If [stop] is called within this 5s window, _timer is nulled and
-    // the deferred poll becomes a no-op.
-    Future.delayed(const Duration(seconds: 5), () {
-      if (_timer == null) return; // stopped before first poll
-      poll();
-    });
   }
 
   @override
   Future<void> stop() async {
+    pause();
+    _isStopped = true;
+  }
+
+  void _schedule(Duration delay) {
     _timer?.cancel();
-    _timer = null;
+    if (_isRunning) _timer = Timer(delay, poll);
   }
 
   /// Reads the new movements and the balance.
   ///
   /// Returns the first error, or null if everything could be read and saved. If
   /// there is another poll running, it waits for that one.
-  Future<Object?> poll() =>
-      _currentPoll ??= _poll().whenComplete(() => _currentPoll = null);
+  Future<Object?> poll() => _currentPoll ??= _poll()
+      .then((error) {
+        _failures = error == null ? 0 : _failures + 1;
+        final wait = Duration(minutes: 1 << (_failures - 1).clamp(0, 6));
+        _notBefore = DateTime.now().add(wait);
+        _schedule(error == null ? pollInterval : wait);
+        return error;
+      })
+      .whenComplete(() => _currentPoll = null);
 
   Future<Object?> _poll() async {
     Object? firstError;
+    _deadline = DateTime.now().add(_maxDuration);
 
     Future<void> run(String step, Future<void> Function() action) async {
+      if (_isStopped) return;
       try {
         await action();
       } catch (e) {
@@ -337,6 +334,10 @@ class BinanceApiCaptureSource implements CaptureSource {
     final items = <_Item>[];
 
     for (var page = 1; ; page++) {
+      if (_isStopped || DateTime.now().isAfter(_deadline)) {
+        throw TimeoutException('Reading ${endpoint.sender}');
+      }
+
       final rows = await endpoint.fetch(since, until, page);
       final isFull = rows.length >= endpoint.pageSize;
 

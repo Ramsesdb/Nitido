@@ -1,13 +1,10 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart';
-import 'package:notification_listener_service/notification_listener_service.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nitido/core/services/auto_import/capture/device_quirks_service.dart';
+import 'package:nitido/core/services/auto_import/capture/native_capture.dart';
 
-/// Snapshot of every permission / whitelist the capture pipeline needs to
-/// stay alive on modern Android (especially MIUI).
+/// Snapshot of every permission that the capture pipeline needs.
 @immutable
 class CapturePermissionsState {
   /// NotificationListenerService binding — the core permission.
@@ -15,9 +12,6 @@ class CapturePermissionsState {
 
   /// POST_NOTIFICATIONS runtime permission (Android 13+).
   final bool postNotifications;
-
-  /// Whether the app is in the system battery-optimization whitelist.
-  final bool batteryOptimizationsIgnored;
 
   /// OEM-specific autostart. We cannot programmatically verify this on
   /// MIUI, so we rely on a "I did it" flag persisted in SharedPreferences.
@@ -41,7 +35,6 @@ class CapturePermissionsState {
   const CapturePermissionsState({
     required this.notificationListener,
     required this.postNotifications,
-    required this.batteryOptimizationsIgnored,
     required this.autostartUserConfirmed,
     required this.oemBatteryUserConfirmed,
     required this.quirk,
@@ -51,19 +44,15 @@ class CapturePermissionsState {
   factory CapturePermissionsState.initial() => const CapturePermissionsState(
     notificationListener: false,
     postNotifications: false,
-    batteryOptimizationsIgnored: false,
     autostartUserConfirmed: null,
     oemBatteryUserConfirmed: null,
     quirk: OemQuirk.none,
     restrictedSettingsAllowed: true,
   );
 
-  /// The three permissions that must be granted for the capture pipeline to
-  /// be considered wired up. Autostart / OEM battery extras degrade
-  /// reliability but don't outright break the listener, so they're not part
-  /// of this gate — they surface as warnings in the UI.
-  bool get allCriticalGranted =>
-      notificationListener && postNotifications && batteryOptimizationsIgnored;
+  /// Without the access to the notifications nothing is captured. The other one
+  /// is only to tell the user about it.
+  bool get allCriticalGranted => notificationListener && postNotifications;
 
   /// Whether every OEM-specific step the user confirmed manually is done.
   bool get allQuirksConfirmed {
@@ -75,7 +64,6 @@ class CapturePermissionsState {
   CapturePermissionsState copyWith({
     bool? notificationListener,
     bool? postNotifications,
-    bool? batteryOptimizationsIgnored,
     bool? autostartUserConfirmed,
     bool? oemBatteryUserConfirmed,
     OemQuirk? quirk,
@@ -84,8 +72,6 @@ class CapturePermissionsState {
     return CapturePermissionsState(
       notificationListener: notificationListener ?? this.notificationListener,
       postNotifications: postNotifications ?? this.postNotifications,
-      batteryOptimizationsIgnored:
-          batteryOptimizationsIgnored ?? this.batteryOptimizationsIgnored,
       autostartUserConfirmed:
           autostartUserConfirmed ?? this.autostartUserConfirmed,
       oemBatteryUserConfirmed:
@@ -102,7 +88,6 @@ class CapturePermissionsState {
     return other is CapturePermissionsState &&
         other.notificationListener == notificationListener &&
         other.postNotifications == postNotifications &&
-        other.batteryOptimizationsIgnored == batteryOptimizationsIgnored &&
         other.autostartUserConfirmed == autostartUserConfirmed &&
         other.oemBatteryUserConfirmed == oemBatteryUserConfirmed &&
         other.quirk == quirk &&
@@ -113,7 +98,6 @@ class CapturePermissionsState {
   int get hashCode => Object.hash(
     notificationListener,
     postNotifications,
-    batteryOptimizationsIgnored,
     autostartUserConfirmed,
     oemBatteryUserConfirmed,
     quirk,
@@ -122,8 +106,8 @@ class CapturePermissionsState {
 }
 
 /// Singleton that evaluates every permission the capture pipeline depends on
-/// and exposes it as a reactive [ValueNotifier] so UI (checklist + banner) and
-/// the health monitor can converge on the same truth.
+/// and exposes it as a reactive [ValueNotifier] so UI can show the same
+/// everywhere.
 class PermissionCoordinator {
   static final PermissionCoordinator instance = PermissionCoordinator._();
 
@@ -147,13 +131,12 @@ class PermissionCoordinator {
     if (_checking) return _stateNotifier.value;
     _checking = true;
     try {
-      if (!Platform.isAndroid) {
+      if (!NativeCapture.isSupported) {
         // iOS / desktop: most of this doesn't apply. Report as "granted"
         // so the capture pipeline isn't artificially flagged red.
         final safe = const CapturePermissionsState(
           notificationListener: true,
           postNotifications: true,
-          batteryOptimizationsIgnored: true,
           autostartUserConfirmed: null,
           oemBatteryUserConfirmed: null,
           quirk: OemQuirk.none,
@@ -166,18 +149,13 @@ class PermissionCoordinator {
       final quirk = await DeviceQuirksService.instance.detect();
 
       final notifListener = await _safe(
-        () => NotificationListenerService.isPermissionGranted(),
+        () async => (await NativeCapture.instance.status()).isGranted,
         fallback: false,
       );
       final postNotif = await _safe(
         () async => (await Permission.notification.status).isGranted,
         fallback: false,
       );
-      final batteryOk = await _safe(
-        () => DeviceQuirksService.instance.isIgnoringBatteryOptimizations(),
-        fallback: false,
-      );
-
       bool? autostart;
       bool? oemBattery;
       final quirkInstructions = DeviceQuirksService.instance.instructionsFor(
@@ -198,7 +176,6 @@ class PermissionCoordinator {
       final snapshot = CapturePermissionsState(
         notificationListener: notifListener,
         postNotifications: postNotif,
-        batteryOptimizationsIgnored: batteryOk,
         autostartUserConfirmed: autostart,
         oemBatteryUserConfirmed: oemBattery,
         quirk: quirk,
@@ -236,14 +213,14 @@ class PermissionCoordinator {
     await check();
   }
 
-  /// Request notification listener binding. Idempotent — calling twice just
-  /// reopens the system picker.
+  /// Opens the system screen of the access to notifications. The answer of the
+  /// user is known when the app comes back: `AutoImportController` looks at it.
+  ///
+  /// Returns false if the screen could not be opened.
   Future<bool> requestNotificationListener() async {
-    if (!Platform.isAndroid) return true;
     try {
-      final ok = await NotificationListenerService.requestPermission();
-      await check();
-      return ok;
+      await DeviceQuirksService.instance.openNotificationListenerSettings();
+      return true;
     } catch (e) {
       debugPrint(
         'PermissionCoordinator: requestNotificationListener error: $e',
@@ -254,7 +231,7 @@ class PermissionCoordinator {
 
   /// Request POST_NOTIFICATIONS runtime permission (Android 13+).
   Future<bool> requestPostNotifications() async {
-    if (!Platform.isAndroid) return true;
+    if (!NativeCapture.isSupported) return true;
     try {
       final status = await Permission.notification.request();
       await check();

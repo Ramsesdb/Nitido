@@ -57,7 +57,6 @@ class FakeBinance {
         httpClient: MockClient(_answer),
         baseUrl: 'https://mock.binance.test',
       ),
-      credentialsStore: store,
     );
   }
 

@@ -381,9 +381,6 @@ void main() {
       expect(await p.notify(_transfer, id: '1', postTime: 1), isFalse);
       expect(await p.rows(), isEmpty);
 
-      // The user removes it from the bar in the meantime
-      await p.notify(_transfer, id: '1', postTime: 1, hasRemoved: true);
-
       await p.db.customStatement('DROP TRIGGER fail');
       expect(await p.notify(_transfer, id: '1', postTime: 1), isTrue);
       expect(await p.rows(), hasLength(1));
@@ -400,6 +397,8 @@ void main() {
   group('AI', () {
     void turnOn({String ai = '1', String? parser = '1', String? banks}) =>
         appStateSettings.addAll({
+          SettingKey.autoImportEnabled: '1',
+          SettingKey.notifListenerEnabled: '1',
           SettingKey.nexusAiEnabled: ai,
           SettingKey.genericLlmParserEnabled: parser,
           SettingKey.aiParsedBanks: banks,
@@ -435,6 +434,8 @@ void main() {
     });
 
     test('a bank that the user turned off is not listened to', () {
+      turnOn(ai: '0');
+      expect(allowedNotificationPackages(), contains(bdvPackage));
       appStateSettings[SettingKey.bdvNotifProfileEnabled] = '0';
       expect(allowedNotificationPackages(), isEmpty);
     });

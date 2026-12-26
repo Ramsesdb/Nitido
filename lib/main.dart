@@ -17,7 +17,7 @@ import 'package:nitido/app/layout/page_switcher.dart';
 import 'package:nitido/app/layout/widgets/app_navigation_sidebar.dart';
 import 'package:nitido/app/layout/window_bar.dart';
 import 'package:nitido/app/onboarding/onboarding.dart';
-import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/app/settings/pages/auto_import/capture_permissions.page.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/shared/key_value_service.dart';
 import 'package:nitido/core/database/services/user-setting/app_lock_service.dart';
@@ -26,6 +26,7 @@ import 'package:nitido/core/database/services/user-setting/private_mode_service.
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/services/user-setting/utils/get_theme_from_string.dart';
 import 'package:nitido/core/presentation/helpers/global_snackbar.dart';
+import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/routes/handle_will_pop_scope.dart';
 import 'package:nitido/core/routes/root_navigator_observer.dart';
@@ -39,16 +40,16 @@ import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/core/utils/scroll_behavior_override.dart';
 import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
+import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/background/local_notification_service.dart';
-import 'package:nitido/core/services/auto_import/background/nitido_background_service.dart';
-import 'package:nitido/core/services/auto_import/capture/capture_health_monitor.dart';
-import 'package:nitido/core/models/auto_import/capture_channel.dart';
-import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrator.dart';
 import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
 import 'package:nitido/core/services/rate_providers/rate_refresh_service.dart';
 import 'package:nitido/core/services/statement_import/statement_batches_service.dart';
 
 Future<void> main() async {
+  // Android keeps these in a log that ends in the bug reports
+  if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
+
   unawaited(
     runZonedGuarded<Future<void>>(
       () async {
@@ -176,79 +177,18 @@ Future<void> _initializeApp() async {
     );
   }
 
-  // --- Local notifications bootstrap ---
   unawaited(
-    LocalNotificationService.instance
-        .initialize(
-          onTap: (response) {
-            // Navigate to PendingImportsPage when user taps the notification
-            if (response.payload == 'pending_imports') {
-              RouteUtils.pushRoute(const PendingImportsPage());
-            }
-          },
-        )
-        .catchError((e) {
-          debugPrint('Local notification init error: $e');
-        }),
+    LocalNotificationService.instance.initialize().catchError((e) {
+      debugPrint('Local notification init error: $e');
+    }),
   );
-  // -----------------------------------------
 
-  // --- Background service + Auto-import bootstrap (DEFERRED) ---
-  // The background service spins up a second Flutter engine (second
-  // libflutter.so load) which visibly delays the cold-start frame on MIUI /
-  // HyperOS. We configure + start the service 3s AFTER the first frame so the
-  // main UI renders immediately; the service is not needed to paint the UI.
-  final autoImportEnabled =
-      appStateSettings[SettingKey.autoImportEnabled] == '1';
-
+  // The first screen goes before: this also uses the database
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    Future.delayed(const Duration(seconds: 8), () {
-      unawaited(
-        NitidoBackgroundService.instance
-            .initialize()
-            .then((_) async {
-              if (autoImportEnabled) {
-                // Wire the orchestrator's callback so the main isolate can show
-                // local notifications when a new pending import arrives.
-                CaptureOrchestrator.instance.onNewPendingImport =
-                    (int count) async {
-                      await LocalNotificationService.instance
-                          .showNewPendingNotification(count);
-                    };
-
-                // The notification EventChannel is bound to the main FlutterEngine,
-                // so the background isolate excludes it — the main isolate must
-                // own the notification capture source and its health monitor.
-                unawaited(
-                  CaptureOrchestrator.instance
-                      .applySettings(channels: {CaptureChannel.notification})
-                      .catchError((e) {
-                        debugPrint(
-                          'CaptureOrchestrator.applySettings (main isolate) error: $e',
-                        );
-                      }),
-                );
-
-                // Start the background service — it handles ALL capture sources
-                // (SMS, notifications, Binance API) and keeps capture alive when
-                // the app is closed.  The notification_listener_service plugin uses
-                // a BroadcastReceiver that works in both isolates; running it only
-                // in the background service avoids duplicate captures.
-                await NitidoBackgroundService.instance.startService();
-              }
-            })
-            .catchError((e) {
-              debugPrint('Auto-import bootstrap error: $e');
-            })
-            .whenComplete(() {
-              // Mark startup window as closed so the lifecycle watchdog
-              // is now allowed to trigger background service restarts.
-              appStateKey.currentState?._startupComplete = true;
-            }),
-      );
+    Future.delayed(const Duration(seconds: 2), () {
+      unawaited(AutoImportController.instance.start());
     });
   });
-  // ---------------------------------------------------
 
   // Initial state: ON if the user asked us to start locked, OR if the user
   // left the runtime toggle ON in the previous session. This keeps the
@@ -322,11 +262,6 @@ class InitializeApp extends StatefulWidget {
 
 class _InitializeAppState extends State<InitializeApp>
     with WidgetsBindingObserver {
-  /// Guard for the lifecycle watchdog: true once the post-frame background
-  /// service startup path has fired. Prevents the watchdog from doubling up
-  /// with the deferred post-frame startup during the first few seconds of
-  /// a cold start.
-  bool _startupComplete = false;
 
   @override
   void initState() {
@@ -350,50 +285,6 @@ class _InitializeAppState extends State<InitializeApp>
   /// are behind. This is asked before than to the navigator.
   @override
   Future<bool> didPopRoute() async => AppLockService.instance.isLocked.value;
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      // The background service writes with its own connection, so the screens
-      // do not know what it has captured
-      final db = AppDB.instance;
-      db.markTablesUpdated([db.pendingImports, db.accounts, db.transactions]);
-
-      // Only run the watchdog after the post-frame startup path has completed.
-      // During the first few seconds of a cold start the deferred
-      // addPostFrameCallback path is already scheduling the service; firing
-      // again here would cause a double-start race.
-      if (!_startupComplete) return;
-      unawaited(_ensureAutoImportServiceHealthy());
-    }
-  }
-
-  Future<void> _ensureAutoImportServiceHealthy() async {
-    final autoImportEnabled =
-        appStateSettings[SettingKey.autoImportEnabled] == '1';
-    final isAndroid =
-        !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-
-    if (!autoImportEnabled || !isAndroid) return;
-
-    try {
-      await NitidoBackgroundService.instance.initialize();
-      final isRunning = await NitidoBackgroundService.instance.isRunning();
-
-      if (!isRunning) {
-        await NitidoBackgroundService.instance.startService();
-        debugPrint(
-          'AutoImport watchdog: background service was down on resume and was restarted',
-        );
-      } else {
-        // Cheap liveness poke: triggers an immediate health tick + optional
-        // re-subscribe if the listener drifted into stale/zombie state.
-        await CaptureHealthMonitor.instance.forceCheck();
-      }
-    } catch (e) {
-      debugPrint('AutoImport watchdog: resume health check failed: $e');
-    }
-  }
 
   void refreshAppState() {
     setState(() {});
@@ -601,6 +492,64 @@ class _InitialPageRouteNavigatorState extends State<InitialPageRouteNavigator> {
         debugPrint('StatementBatchesService.purge error: $e');
       });
     });
+
+    // Here and not in the notification: this only exists once the app is
+    // unlocked, and the app may not have been open.
+    _pendingTapped.addListener(_openPendingImports);
+    _autoImport.addListener(_warnWithoutPermission);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openPendingImports();
+      _warnWithoutPermission();
+    });
+  }
+
+  final _autoImport = AutoImportController.instance.state;
+
+  /// Without it, the user would think that the movements are being read. It
+  /// happens after updating: the listener is another one for Android.
+  void _warnWithoutPermission() {
+    if (!mounted ||
+        _autoImport.value.listener != ListenerState.noPermission ||
+        !widget.introSeen ||
+        appStateData[AppDataKey.onboarded] != '1') {
+      return;
+    }
+    _autoImport.removeListener(_warnWithoutPermission);
+
+    final texts = t.settings.auto_import.listener;
+    NitidoSnackbar.warning(
+      SnackbarParams(
+        texts.no_permission,
+        duration: const Duration(seconds: 10),
+        actions: [
+          NitidoSnackbarAction(
+            label: texts.enable,
+            onPressed: () =>
+                RouteUtils.pushRoute(const CapturePermissionsPage()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  final _pendingTapped = LocalNotificationService.instance.isPendingTapped;
+
+  void _openPendingImports() {
+    if (!mounted ||
+        !_pendingTapped.value ||
+        !widget.introSeen ||
+        appStateData[AppDataKey.onboarded] != '1') {
+      return;
+    }
+    _pendingTapped.value = false;
+    RouteUtils.pushRoute(const PendingImportsPage());
+  }
+
+  @override
+  void dispose() {
+    _pendingTapped.removeListener(_openPendingImports);
+    _autoImport.removeListener(_warnWithoutPermission);
+    super.dispose();
   }
 
   @override

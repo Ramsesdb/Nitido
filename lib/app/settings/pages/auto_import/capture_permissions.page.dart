@@ -1,13 +1,11 @@
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:nitido/core/services/auto_import/capture/device_quirks_service.dart';
+import 'package:nitido/core/services/auto_import/capture/native_capture.dart';
 import 'package:nitido/core/services/auto_import/capture/permission_coordinator.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
-/// Guided checklist for every permission / OEM tweak the capture pipeline
-/// needs in order to stay alive in the background.
+/// Guided checklist for every permission / OEM tweak that the listener of
+/// notifications may need.
 ///
 /// Refreshed on: page init, app resume, and "Verify now" button press.
 class CapturePermissionsPage extends StatefulWidget {
@@ -53,7 +51,7 @@ class _CapturePermissionsPageState extends State<CapturePermissionsPage>
 
   @override
   Widget build(BuildContext context) {
-    final isAndroid = !kIsWeb && Platform.isAndroid;
+    final isAndroid = NativeCapture.isSupported;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -77,15 +75,13 @@ class _CapturePermissionsPageState extends State<CapturePermissionsPage>
                 child: Text(
                   _tr(
                     es:
-                        'Para que la captura automática sobreviva en '
-                        'segundo plano necesitamos varios permisos. '
-                        'Verificá cada uno — en Xiaomi y otros OEMs hay '
-                        'pasos adicionales fuera de Android.',
+                        'Con estos permisos, Nitido recibe los avisos de tu '
+                        'banco aunque esté cerrada. En Xiaomi y otras marcas '
+                        'hay pasos adicionales.',
                     en:
-                        'For auto-capture to survive in the background we '
-                        'need several permissions. Check each one — on '
-                        'Xiaomi and other OEMs there are extra steps '
-                        'beyond stock Android.',
+                        'With these permissions, Nitido receives the '
+                        'notifications of your bank even while it is closed. '
+                        'Xiaomi and other brands have extra steps.',
                   ),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
@@ -109,19 +105,24 @@ class _CapturePermissionsPageState extends State<CapturePermissionsPage>
                   ),
                   desc: _tr(
                     es:
-                        'Permite leer notificaciones de apps bancarias. '
-                        'Sin esto no hay captura push.',
+                        'Nitido solo lee los avisos de los bancos que '
+                        'elegiste, y los SMS de tu banco en tu app de '
+                        'mensajes. Ignora todo lo demás.',
                     en:
-                        'Lets us read notifications from banking apps. '
-                        'Without this there is no push capture.',
+                        'Nitido only reads the notifications of the banks '
+                        'that you chose, and the SMS of your bank in your '
+                        'messages app. It ignores the rest.',
                   ),
                   granted: state.notificationListener,
                   ctaLabel: _tr(es: 'Conceder', en: 'Grant'),
                   onGrant: () async {
-                    await _guard(
-                      () => PermissionCoordinator.instance
-                          .requestNotificationListener(),
-                    );
+                    await _guard(() async {
+                      final isOpen = await PermissionCoordinator.instance
+                          .requestNotificationListener();
+                      if (!isOpen) {
+                        await DeviceQuirksService.instance.openAppDetails();
+                      }
+                    });
                   },
                 ),
                 _PermissionTile(
@@ -131,12 +132,8 @@ class _CapturePermissionsPageState extends State<CapturePermissionsPage>
                     en: 'System notifications',
                   ),
                   desc: _tr(
-                    es:
-                        'Requerido en Android 13+ para mostrar el aviso '
-                        'persistente del servicio en background.',
-                    en:
-                        'Required on Android 13+ to show the foreground '
-                        'service sticky notification.',
+                    es: 'Para avisarte cuando hay movimientos por revisar.',
+                    en: 'To tell you when there are movements to review.',
                   ),
                   granted: state.postNotifications,
                   ctaLabel: _tr(es: 'Conceder', en: 'Grant'),
@@ -147,49 +144,16 @@ class _CapturePermissionsPageState extends State<CapturePermissionsPage>
                     );
                   },
                 ),
-                _PermissionTile(
-                  icon: Icons.battery_charging_full,
-                  title: _tr(
-                    es: 'Sin optimización de batería',
-                    en: 'Unrestricted battery',
-                  ),
-                  desc: _tr(
-                    es:
-                        'Android entra en Doze si no está en la lista '
-                        'blanca; el foreground service queda ahogado.',
-                    en:
-                        'Android enters Doze otherwise; the foreground '
-                        'service gets throttled.',
-                  ),
-                  granted: state.batteryOptimizationsIgnored,
-                  ctaLabel: _tr(es: 'Abrir ajustes', en: 'Open settings'),
-                  onGrant: () async {
-                    await _guard(() async {
-                      await DeviceQuirksService.instance
-                          .openBatteryOptimizationSettings();
-                    });
-                  },
-                ),
                 for (final ins in quirkInstructions)
                   _QuirkTile(
                     instruction: ins,
                     isSpanish: _isSpanish,
                     confirmed: _confirmedFor(state, ins.id) ?? false,
                     onOpen: () async {
-                      await _guard(() async {
-                        // For autostart-style IDs go through the OEM deep
-                        // link, for battery-style through battery opt.
-                        if (ins.id == 'miui_autostart' ||
-                            ins.id == 'huawei_protected' ||
-                            ins.id == 'oppo_autostart' ||
-                            ins.id == 'vivo_autostart') {
-                          await DeviceQuirksService.instance
-                              .openAutostartSettings();
-                        } else {
-                          await DeviceQuirksService.instance
-                              .openBatteryOptimizationSettings();
-                        }
-                      });
+                      // It falls back to the settings of the app
+                      await _guard(
+                        DeviceQuirksService.instance.openAutostartSettings,
+                      );
                     },
                     onConfirmChanged: (value) async {
                       if (ins.id == 'miui_autostart' ||
@@ -288,8 +252,8 @@ class _StatusBanner extends StatelessWidget {
         : (isSpanish ? 'Faltan permisos' : 'Missing permissions');
     final subtitle = ok
         ? (isSpanish
-              ? 'Los tres permisos críticos están activos.'
-              : 'All three critical permissions are active.')
+              ? 'Nitido puede leer los avisos y notificarte.'
+              : 'Nitido can read the notifications and notify you.')
         : allGranted
         ? (isSpanish
               ? 'Falta confirmar pasos específicos del fabricante.'

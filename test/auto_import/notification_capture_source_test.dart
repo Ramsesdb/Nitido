@@ -1,87 +1,110 @@
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
-import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
-import 'package:nitido/core/services/auto_import/constants.dart';
 import 'package:nitido/core/services/auto_import/capture/notification_capture_source.dart';
 
+import 'support/fake_listener.dart';
+import 'support/pipeline.dart';
+
+const _payment =
+    'Recibiste una transferencia BDV de JUAN PEREZ PRUEBA por Bs.277.000,00 '
+    'bajo el número de operación 059135723999';
+const _sms =
+    'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 '
+    'Ref: 000000000003 en fecha: 14-01-25 hora: 16:40';
+
 void main() {
-  group('NotificationCaptureSource — max-length guard', () {
-    late NotificationCaptureSource source;
-    late StreamSubscription<RawCaptureEvent> sub;
-    final emitted = <RawCaptureEvent>[];
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-    setUp(() {
-      source = NotificationCaptureSource(
-        allowlistPackages: ['com.bancodevenezuela.bdvdigital'],
-      );
-      emitted.clear();
-      sub = source.events.listen(emitted.add);
+  late Pipeline p;
+  late FakeListener listener;
+  late NotificationCaptureSource source;
+
+  setUp(() async {
+    p = await Pipeline.create();
+    listener = FakeListener();
+    source = NotificationCaptureSource();
+    appStateSettings.addAll({
+      SettingKey.autoImportEnabled: '1',
+      SettingKey.notifListenerEnabled: '1',
+      SettingKey.smsImportEnabled: '1',
     });
-
-    tearDown(() async {
-      await sub.cancel();
-      source.dispose();
-    });
-
-    test('kMaxNotificationLength is 4096', () {
-      expect(kMaxNotificationLength, 4096);
-    });
-
-    // ---------------------------------------------------------------
-    // NOTE: NotificationCaptureSource._onNotification is private and
-    // driven by the native Android stream.  We cannot directly invoke
-    // it in a pure unit test without the plugin running.
-    //
-    // What we CAN verify here:
-    //   • The constant exists and has the right value (above).
-    //   • The source emits events from its stream controller (wiring).
-    //   • The guard's boundary values are exercised via the
-    //     GenericLlmProfile timeout test (separate file) and manual
-    //     on-device QA.
-    //
-    // For boundary-case unit coverage we add an integration-style
-    // test below that exercises the capture source's public stream
-    // by simulating what _onNotification does: composing rawText and
-    // adding a RawCaptureEvent to the controller.  The guard itself
-    // lives inside _onNotification and is tested indirectly via the
-    // "constants" assertions and the on-device smoke test in Block C.
-    // ---------------------------------------------------------------
-
-    test('source emits events on its broadcast stream', () async {
-      // Manually verify the stream controller is wired.  We cannot
-      // exercise _onNotification without the native plugin, but we can
-      // confirm the public API shape is correct.
-      expect(source.channel, CaptureChannel.notification);
-      expect(source.events, isA<Stream<RawCaptureEvent>>());
-    });
+    await p.orchestrator.registerSource(source);
   });
 
-  group('kMaxNotificationLength boundary values', () {
-    test('exactly 4096 chars is within limit', () {
-      final text = 'A' * kMaxNotificationLength;
-      expect(text.length, 4096);
-      expect(text.length > kMaxNotificationLength, isFalse);
-    });
+  test('what arrived with the app closed becomes a proposal', () async {
+    listener
+      ..add(_payment, title: 'Transferencia BDV recibida')
+      ..add(_sms, sender: '2661', isSms: true);
+    await source.start();
 
-    test('4097 chars exceeds limit', () {
-      final text = 'A' * (kMaxNotificationLength + 1);
-      expect(text.length, 4097);
-      expect(text.length > kMaxNotificationLength, isTrue);
+    final rows = await p.rows();
+    expect(rows.map((r) => (r.amount, r.channel)), {
+      (277000.0, CaptureChannel.notification.dbValue),
+      (900.0, CaptureChannel.sms.dbValue),
     });
+    expect(listener.queue, isEmpty);
+  });
 
-    test('100 000 chars exceeds limit (pathological payload)', () {
-      final text = 'A' * 100000;
-      expect(text.length > kMaxNotificationLength, isTrue);
-    });
+  test('something that is not a payment leaves the queue too', () async {
+    listener.add('Tenemos una novedad para ti');
+    await source.start();
 
-    test('typical banking notification (~200 chars) is well under limit', () {
-      const typicalNotif =
-          'Transferencia BDV recibida\n'
-          'Recibiste una transferencia BDV de JUAN PEREZ '
-          'por Bs.50.000,00 bajo el número de operación 010000000008';
-      expect(typicalNotif.length < kMaxNotificationLength, isTrue);
-    });
+    expect(await p.rows(), isEmpty);
+    expect(listener.queue, isEmpty);
+  });
+
+  test('it stays in the queue until it is saved, without duplicates', () async {
+    await p.db.customStatement(
+      'CREATE TRIGGER fail BEFORE INSERT ON pendingImports '
+      "BEGIN SELECT RAISE(ABORT, 'database is locked'); END",
+    );
+    listener.add(_payment, title: 'Transferencia BDV recibida');
+    await source.start();
+    expect(listener.queue, hasLength(1));
+
+    await p.db.customStatement('DROP TRIGGER fail');
+    // It waits before trying again
+    await source.readQueue();
+    expect(await p.rows(), isEmpty);
+
+    // The app is opened again. It had been saved, but not acknowledged.
+    for (var i = 0; i < 2; i++) {
+      final copy = {...listener.queue.first};
+      final next = NotificationCaptureSource();
+      await p.orchestrator.clearSources();
+      await p.orchestrator.registerSource(next);
+      await next.start();
+      expect(listener.queue, isEmpty);
+      listener.queue.add(copy);
+    }
+    expect(await p.rows(), hasLength(1));
+  });
+
+  test('something that always fails is given up after three days', () async {
+    await p.orchestrator.clearSources();
+    source = NotificationCaptureSource()..onEvent = (_) async => false;
+    listener
+      ..add('old', age: const Duration(days: 4))
+      ..add('new');
+    await source.start();
+
+    expect(listener.queue.map((e) => e['content']), ['new']);
+  });
+
+  test('what arrives while it reads is read too', () async {
+    final read = <String>[];
+    source.onEvent = (event) async {
+      read.add(event.rawText);
+      if (read.length == 1) {
+        listener.add('second');
+        source.readQueue().ignore();
+      }
+      return true;
+    };
+    listener.add('first');
+    await source.start();
+
+    expect(read, ['BDV\nfirst', 'BDV\nsecond']);
   });
 }

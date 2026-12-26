@@ -169,4 +169,18 @@ class PendingImportService {
         ))
         .go();
   }
+
+  /// Deletes the original texts of what the user decided about a month ago. The
+  /// rows stay, to not propose the same movements again.
+  Future<int> forgetOldTexts() {
+    final oldest = DateTime.now().subtract(const Duration(days: 30));
+
+    return (db.update(db.pendingImports)..where(
+          (t) =>
+              _isToReview(t).not() &
+              t.createdAt.isSmallerThanValue(oldest) &
+              t.rawText.equals('').not(),
+        ))
+        .write(const PendingImportsCompanion(rawText: Value('')));
+  }
 }

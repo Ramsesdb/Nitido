@@ -34,11 +34,14 @@ class CaptureEventCounters {
 /// In-memory ring buffer of recent diagnostic [CaptureEvent]s, with best-effort
 /// persistence of the last 100 entries to [SharedPreferences].
 ///
+/// They are only kept for two days, and without the texts.
+///
 /// Singleton — the orchestrator and the diagnostics page both talk to it
 /// through [instance].
 class CaptureEventLog {
   static const int _bufferSize = 200;
   static const int _persistSize = 100;
+  static const Duration _maxAge = Duration(hours: 48);
   static const String _prefsKey = 'capture_event_log';
 
   static final CaptureEventLog instance = CaptureEventLog._();
@@ -84,7 +87,10 @@ class CaptureEventLog {
           _events
             ..clear()
             ..addAll(restored);
+          _dropOld();
           _publish();
+          // Older versions saved the texts too
+          await _persist();
         }
       }
     } catch (e) {
@@ -99,11 +105,17 @@ class CaptureEventLog {
   /// buffer still updates.
   void log(CaptureEvent event) {
     _events.add(event);
+    _dropOld();
+    _publish();
+    unawaited(_persist());
+  }
+
+  void _dropOld() {
+    final oldest = DateTime.now().subtract(_maxAge);
+    _events.removeWhere((e) => e.timestamp.isBefore(oldest));
     if (_events.length > _bufferSize) {
       _events.removeRange(0, _events.length - _bufferSize);
     }
-    _publish();
-    unawaited(_persist());
   }
 
   /// Clear both the in-memory buffer and the persisted copy.
@@ -121,12 +133,6 @@ class CaptureEventLog {
   /// Counters over the last 24 hours.
   CaptureEventCounters counters24h() {
     final cutoff = DateTime.now().subtract(const Duration(hours: 24));
-    return _countersSince(cutoff);
-  }
-
-  /// Counters over the last 7 days.
-  CaptureEventCounters counters7d() {
-    final cutoff = DateTime.now().subtract(const Duration(days: 7));
     return _countersSince(cutoff);
   }
 

@@ -59,9 +59,7 @@ enum CaptureEventStatus {
   filteredOut,
   duplicate,
 
-  /// Synthetic event describing an internal lifecycle transition (e.g. the
-  /// health monitor re-subscribing the native stream, permission changes).
-  /// Not tied to an actual SMS/notification payload.
+  /// An internal change, not tied to an SMS or a notification.
   systemEvent;
 
   String get name {
@@ -106,7 +104,7 @@ enum CaptureEventStatus {
 ///
 /// This is the data surface shown in the Capture Diagnostics screen so the
 /// user can see exactly why a notification was (or was not) turned into a
-/// pending import.
+/// pending import. It never has the text of the message, which can have codes.
 @immutable
 class CaptureEvent {
   final String id;
@@ -118,9 +116,6 @@ class CaptureEvent {
 
   /// SMS sender / short-code (sms only).
   final String? sender;
-
-  final String? title;
-  final String content;
 
   final CaptureEventStatus status;
 
@@ -142,8 +137,6 @@ class CaptureEvent {
     required this.source,
     this.packageName,
     this.sender,
-    this.title,
-    required this.content,
     required this.status,
     this.reason,
     this.matchedProfile,
@@ -157,8 +150,6 @@ class CaptureEvent {
     CaptureEventSource? source,
     String? packageName,
     String? sender,
-    String? title,
-    String? content,
     CaptureEventStatus? status,
     String? reason,
     String? matchedProfile,
@@ -171,8 +162,6 @@ class CaptureEvent {
       source: source ?? this.source,
       packageName: packageName ?? this.packageName,
       sender: sender ?? this.sender,
-      title: title ?? this.title,
-      content: content ?? this.content,
       status: status ?? this.status,
       reason: reason ?? this.reason,
       matchedProfile: matchedProfile ?? this.matchedProfile,
@@ -187,8 +176,6 @@ class CaptureEvent {
     'source': source.name,
     'packageName': packageName,
     'sender': sender,
-    'title': title,
-    'content': content,
     'status': status.name,
     'reason': reason,
     'matchedProfile': matchedProfile,
@@ -203,8 +190,6 @@ class CaptureEvent {
       source: CaptureEventSource.fromName(json['source'] as String),
       packageName: json['packageName'] as String?,
       sender: json['sender'] as String?,
-      title: json['title'] as String?,
-      content: (json['content'] as String?) ?? '',
       status: CaptureEventStatus.fromName(json['status'] as String),
       reason: json['reason'] as String?,
       matchedProfile: json['matchedProfile'] as String?,

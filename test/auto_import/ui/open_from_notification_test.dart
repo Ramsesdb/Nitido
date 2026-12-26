@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
+import 'package:nitido/core/database/services/app-data/app_data_service.dart';
+import 'package:nitido/core/presentation/theme.dart';
+import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
+import 'package:nitido/core/services/auto_import/background/local_notification_service.dart';
+import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrator.dart';
+import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
+import 'package:nitido/main.dart';
+
+import '../support/fake_listener.dart';
+import '../support/review_app.dart';
+
+void main() {
+  useReviewApp();
+
+  final isTapped = LocalNotificationService.instance.isPendingTapped;
+  late FakeListener listener;
+
+  setUp(() => listener = FakeListener());
+  tearDown(() async {
+    isTapped.value = false;
+    appStateData.remove(AppDataKey.onboarded);
+    AutoImportController.instance.dispose();
+    await CaptureOrchestrator.instance.clearSources();
+  });
+
+  /// What the app shows once it is unlocked.
+  Future<void> open(WidgetTester tester) async {
+    appStateData[AppDataKey.onboarded] = '1';
+    await tester.binding.setSurfaceSize(const Size(500, 1200));
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: Builder(
+          builder: (context) => MaterialApp(
+            scaffoldMessengerKey: snackbarKey,
+            theme: getThemeData(
+              context,
+              isDark: false,
+              amoledMode: false,
+              lightDynamic: null,
+              darkDynamic: null,
+              accentColor: 'auto',
+            ),
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: const Scaffold(
+              body: InitialPageRouteNavigator(introSeen: true),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  bool isOpen() => find
+      .byType(PendingImportsPage, skipOffstage: false)
+      .evaluate()
+      .isNotEmpty;
+
+  testWidgets('tapping the notice with the app closed opens the movements', (
+    tester,
+  ) async {
+    // Before the app is painted, or unlocked
+    isTapped.value = true;
+    await open(tester);
+    final result = isOpen();
+    await closeApp(tester);
+    expect((result, isTapped.value), (true, false));
+  });
+
+  testWidgets('it also works with the app open, and only then', (tester) async {
+    await open(tester);
+    final before = isOpen();
+    isTapped.value = true;
+    await settle(tester);
+    final after = isOpen();
+    await closeApp(tester);
+    expect((before, after), (false, true));
+  });
+
+  testWidgets('a lost access is told once', (tester) async {
+    listener.isGranted = false;
+    await onDb(tester, AutoImportController.instance.enableNotifications);
+    await open(tester);
+    final isTold = find.textContaining('Nitido cannot read').evaluate().length;
+    await closeApp(tester);
+    expect(isTold, 1);
+  });
+}

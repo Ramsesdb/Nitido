@@ -23,27 +23,15 @@ class RawCaptureEvent {
   // Tanda 4 — dedupe-robusto metadata (notification channel only).
   // -----------------------------------------------------------------
 
-  /// Native Android notification id, string-ified (plugin exposes it as `int?`).
+  /// Key of the Android notification.
   ///
   /// When Android reposts the SAME logical notification (e.g. BDV updates the
-  /// line with a later balance, or the user taps it on some OEMs), the `id`
+  /// line with a later balance, or the user taps it on some OEMs), the key
   /// usually stays the same. When it differs, we fall back to the content hash.
-  /// Null on SMS and when the plugin doesn't expose it.
   final String? nativeNotifId;
 
   /// Timestamp (epoch ms) when the native OS posted the notification.
-  ///
-  /// The `notification_listener_service` plugin versions <= 0.3.5 do NOT
-  /// expose this field directly, so sources fall back to the Dart-side
-  /// `receivedAt` timestamp as a proxy. Left `null` when unknown.
   final int? nativeNotifPostTime;
-
-  /// `true` when the native event signalled that the notification was REMOVED
-  /// from the tray (plugin field `ServiceNotificationEvent.hasRemoved`).
-  ///
-  /// Such events must NOT be processed as new captures; the orchestrator only
-  /// uses them to mark the fingerprint as "user-removed" in the registry.
-  final bool hasRemoved;
 
   const RawCaptureEvent({
     required this.rawText,
@@ -52,18 +40,16 @@ class RawCaptureEvent {
     required this.channel,
     this.nativeNotifId,
     this.nativeNotifPostTime,
-    this.hasRemoved = false,
   });
 
+  /// Without the text, which can have codes: this may end in a log.
   @override
   String toString() {
     return 'RawCaptureEvent('
         'channel: ${channel.dbValue}, '
         'sender: $sender, '
         'receivedAt: $receivedAt, '
-        'nativeNotifId: $nativeNotifId, '
-        'hasRemoved: $hasRemoved, '
-        'rawText: "${rawText.length > 80 ? '${rawText.substring(0, 80)}...' : rawText}"'
+        'nativeNotifId: $nativeNotifId'
         ')';
   }
 }

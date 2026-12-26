@@ -1,15 +1,12 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
-import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_sync_state.dart';
-import 'package:nitido/core/services/auto_import/capture/binance_api_capture_source.dart';
 import 'package:nitido/core/services/auto_import/profiles/binance_api_profile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -38,17 +35,6 @@ void main() {
 
   Future<List<String?>> refs(Pipeline pipeline) async =>
       [for (final row in await pipeline.rows()) row.bankRef]..sort();
-
-  test('it needs the credentials', () async {
-    FlutterSecureStorage.setMockInitialValues({});
-    final store = BinanceCredentialsStore.forTesting(
-      const FlutterSecureStorage(),
-    );
-    final source = BinanceApiCaptureSource(db: p.db, credentialsStore: store);
-    expect(await source.isAvailable(), isTrue);
-    expect(await source.hasPermission(), isFalse);
-    expect(await (await binance.createSource()).hasPermission(), isTrue);
-  });
 
   test('an order that finishes after a newer one is not lost', () async {
     FakeBinance.addP2p(
@@ -285,6 +271,67 @@ void main() {
 
     await source.poll();
     expect(binance.requestsTo('c2c'), hasLength(2));
+  });
+
+  group('schedule', () {
+    /// How many times the P2P orders are asked for after [elapsed].
+    int polls() => binance.requestsTo('c2c').length;
+
+    testWidgets('it reads at the start and every 15 minutes', (tester) async {
+      final source = (await tester.runAsync(() => binance.createSource(p.db)))!;
+      Future<void> advance(Duration time) async {
+        await tester.pump(time);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pump();
+      }
+
+      await source.start();
+      // The app comes back many times
+      await source.start();
+      await advance(const Duration(seconds: 6));
+      final atStart = polls();
+      await advance(const Duration(minutes: 15));
+      final later = polls();
+
+      // It is not visible
+      source.pause();
+      await advance(const Duration(hours: 2));
+      final hidden = polls();
+
+      await source.start();
+      await source.stop();
+      await advance(const Duration(hours: 2));
+      expect((atStart, later, hidden, polls()), (1, 2, 2, 2));
+    });
+
+    testWidgets('it waits more and more if Binance fails', (tester) async {
+      final source = (await tester.runAsync(() => binance.createSource(p.db)))!;
+      binance
+        ..oldestP2p = DateTime(2100)
+        ..refusedStatus = 500;
+      Future<void> advance(Duration time) async {
+        await tester.pump(time);
+        for (var i = 0; i < 5; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 60)),
+          );
+          await tester.pump(const Duration(milliseconds: 1));
+        }
+      }
+
+      await source.start();
+      await advance(const Duration(seconds: 6));
+      final counts = [polls()];
+      // 1, 2 and 4 minutes
+      for (final minutes in [1, 1, 1, 2, 2]) {
+        await advance(Duration(minutes: minutes));
+        counts.add(polls());
+      }
+      await source.stop();
+      expect(counts, [1, 2, 2, 3, 3, 4]);
+    });
   });
 
   group('payloads', () {

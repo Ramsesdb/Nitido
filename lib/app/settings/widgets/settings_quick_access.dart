@@ -8,6 +8,7 @@ import 'package:nitido/core/database/services/user-setting/utils/get_theme_from_
 import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
+import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 class SettingsQuickAccess extends StatefulWidget {
@@ -104,11 +105,7 @@ class _SettingsQuickAccessState extends State<SettingsQuickAccess> {
             trailing: Switch.adaptive(
               value: autoImport,
               onChanged: (v) async {
-                await UserSettingService.instance.setItem(
-                  SettingKey.autoImportEnabled,
-                  v ? '1' : '0',
-                  updateGlobalState: true,
-                );
+                await AutoImportController.instance.setEnabled(v);
                 if (mounted) setState(() {});
                 if (v && mounted) {
                   unawaited(

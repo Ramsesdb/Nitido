@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -47,7 +45,7 @@ class QuirkInstruction {
 }
 
 /// Detects the OEM of the current device and exposes deep-links to the
-/// OEM-specific autostart / battery optimization screens through the
+/// OEM-specific autostart screens through the
 /// `com.nitido.capture/quirks` MethodChannel.
 class DeviceQuirksService {
   static final DeviceQuirksService instance = DeviceQuirksService._();
@@ -60,12 +58,15 @@ class DeviceQuirksService {
 
   OemQuirk? _cached;
 
+  static bool get _isAndroid =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
   /// Best-effort OEM detection via `device_info_plus`. On iOS (or if the
   /// plugin fails), returns [OemQuirk.none] so that the UI falls back to the
   /// generic checklist.
   Future<OemQuirk> detect() async {
     if (_cached != null) return _cached!;
-    if (!Platform.isAndroid) {
+    if (!_isAndroid) {
       _cached = OemQuirk.none;
       return _cached!;
     }
@@ -106,42 +107,10 @@ class DeviceQuirksService {
     }
   }
 
-  /// Best-effort: is the app in the OS battery-optimization whitelist.
-  /// Non-Android returns `true` (not applicable).
-  Future<bool> isIgnoringBatteryOptimizations() async {
-    if (!Platform.isAndroid) return true;
-    try {
-      final res = await _channel.invokeMethod<bool>(
-        'isIgnoringBatteryOptimizations',
-      );
-      return res ?? false;
-    } catch (e) {
-      debugPrint(
-        'DeviceQuirksService: isIgnoringBatteryOptimizations error: $e',
-      );
-      return false;
-    }
-  }
-
-  /// Opens the system "battery optimizations" whitelist screen. Returns
-  /// whether the intent was dispatched (not whether the user accepted).
-  Future<bool> openBatteryOptimizationSettings() async {
-    if (!Platform.isAndroid) return false;
-    try {
-      final res = await _channel.invokeMethod<bool>('openBatteryOptimization');
-      return res ?? false;
-    } catch (e) {
-      debugPrint(
-        'DeviceQuirksService: openBatteryOptimizationSettings error: $e',
-      );
-      return false;
-    }
-  }
-
   /// Opens the OEM-specific autostart panel when available. Falls back to
   /// the generic app-details screen on the native side.
   Future<bool> openAutostartSettings() async {
-    if (!Platform.isAndroid) return false;
+    if (!_isAndroid) return false;
     final quirk = await detect();
     try {
       final res = await _channel.invokeMethod<bool>(
@@ -157,7 +126,7 @@ class DeviceQuirksService {
 
   /// Opens the generic "App info" settings page for this app.
   Future<bool> openAppDetails() async {
-    if (!Platform.isAndroid) return false;
+    if (!_isAndroid) return false;
     try {
       final res = await _channel.invokeMethod<bool>('openAppDetails');
       return res ?? false;
@@ -175,7 +144,7 @@ class DeviceQuirksService {
   /// on a fallback (e.g. fall back to [openAppDetails] on a device that
   /// blocks the direct intent).
   Future<void> openNotificationListenerSettings() async {
-    if (!Platform.isAndroid) return;
+    if (!_isAndroid) return;
     await _channel.invokeMethod<void>('openNotificationListenerSettings');
   }
 
@@ -200,15 +169,12 @@ class DeviceQuirksService {
   /// answer in its own try/catch, so reaching here means the channel itself
   /// blew up (extremely rare).
   Future<bool> isRestrictedSettingsAllowed() async {
-    if (!Platform.isAndroid) return true;
+    if (!_isAndroid) return true;
     try {
       final res = await _channel.invokeMethod<bool>(
         'isRestrictedSettingsAllowed',
       );
-      final result = res ?? true;
-      // ignore: avoid_print
-      print('[DeviceQuirks] isRestrictedSettingsAllowed → $result');
-      return result;
+      return res ?? true;
     } catch (e) {
       debugPrint('DeviceQuirksService: isRestrictedSettingsAllowed error: $e');
       return true;
@@ -221,7 +187,7 @@ class DeviceQuirksService {
   /// any platform/channel error this defaults to `'stock'` so the UI falls
   /// back to the generic instructions.
   Future<String> getDeviceVendor() async {
-    if (!Platform.isAndroid) return 'stock';
+    if (!_isAndroid) return 'stock';
     try {
       final res = await _channel.invokeMethod<String>('getDeviceVendor');
       return res ?? 'stock';
@@ -258,14 +224,13 @@ class DeviceQuirksService {
             titleEs: 'Batería sin restricciones (MIUI)',
             titleEn: 'No battery restrictions (MIUI)',
             descEs:
-                'Además de la lista blanca del sistema, MIUI tiene un '
-                'control extra en Seguridad → Batería → Nitido → Sin '
-                'restricciones. Sin esto el listener se detiene en segundo '
-                'plano.',
+                'En Seguridad → Batería → Nitido, elige «Sin '
+                'restricciones». Si no, MIUI puede dejar de entregarle los '
+                'avisos del banco.',
             descEn:
-                'On top of the system whitelist, MIUI has an extra '
-                'control in Security → Battery → Nitido → No restrictions. '
-                'Without it the listener stops in the background.',
+                'In Security → Battery → Nitido, choose "No restrictions". '
+                'Otherwise MIUI may stop giving it the notifications of '
+                'your bank.',
             ctaEs: 'Abrir ajustes de la app',
             ctaEn: 'Open app settings',
           ),

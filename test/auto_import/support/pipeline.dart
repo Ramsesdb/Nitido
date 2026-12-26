@@ -80,7 +80,6 @@ class Pipeline {
     String? id,
     int? postTime,
     DateTime? at,
-    bool hasRemoved = false,
   }) => orchestrator.handleEvent(
     RawCaptureEvent(
       rawText: text,
@@ -89,7 +88,6 @@ class Pipeline {
       channel: CaptureChannel.notification,
       nativeNotifId: id,
       nativeNotifPostTime: postTime,
-      hasRemoved: hasRemoved,
     ),
   );
 
