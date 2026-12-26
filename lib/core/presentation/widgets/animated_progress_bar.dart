@@ -53,14 +53,14 @@ class _AnimatedProgressBarState extends State<AnimatedProgressBar> {
 
     final barColor = widget.color ?? Theme.of(context).colorScheme.primary;
 
-    final mainBar = TweenAnimationBuilder<double>(
+    return TweenAnimationBuilder<double>(
       duration: Duration(milliseconds: widget.animationDuration),
       curve: Curves.easeInOutCubic,
       tween: Tween<double>(begin: 0, end: widget.value),
       builder: (context, value, child) {
         if (value.isNaN) value = 0;
 
-        return ClipRRect(
+        final bar = ClipRRect(
           borderRadius: barRadius,
           child: Container(
             height: isHorizontal ? widget.thickness(context) : double.infinity,
@@ -81,53 +81,111 @@ class _AnimatedProgressBarState extends State<AnimatedProgressBar> {
             ),
           ),
         );
+
+        if (!widget.showPercentageText) {
+          return bar;
+        }
+
+        return Stack(
+          children: [
+            bar,
+            Positioned.fill(child: _percentage(context, barColor, value)),
+          ],
+        );
       },
     );
+  }
 
-    if (!widget.showPercentageText) {
-      return mainBar;
-    }
-
+  /// The percentage in two colors, split by the shape of the fill ([filled],
+  /// from 0 to 1), so it can be read even when the end of the bar crosses it.
+  Widget _percentage(BuildContext context, Color barColor, double filled) {
     final isDarkMode = isAppInDarkBrightness(context);
 
-    return Stack(
-      children: [
-        mainBar,
-        Positioned.fill(
-          child: FadeIn(
-            duration: Duration(
-              milliseconds: (widget.animationDuration * 0.75).round(),
+    Widget label(Color color, {required bool onFill}) => ClipPath(
+      clipper: _FillClipper(
+        filled: filled.clamp(0.0, 1.0),
+        radius: widget.radius,
+        direction: widget.direction,
+        onFill: onFill,
+      ),
+      child: Align(
+        alignment: Alignment.center,
+        child: RotatedBox(
+          quarterTurns: isVertical ? 1 : 0,
+          child: UINumberFormatter.percentage(
+            amountToConvert: widget.value,
+            showDecimals: false,
+            integerStyle: Theme.of(context).textTheme.labelMedium!.copyWith(
+              color: color,
+              fontSize: widget.width * (widget.width > 20 ? 0.6 : 0.75),
             ),
-            delay: Duration(
-              milliseconds: (widget.animationDuration * 0.25).round(),
-            ),
-            child: Align(
-              alignment: Alignment.center,
-              child: RotatedBox(
-                quarterTurns: isVertical ? 1 : 0,
-                child: UINumberFormatter.percentage(
-                  amountToConvert: widget.value,
-                  showDecimals: false,
-                  integerStyle: Theme.of(context).textTheme.labelMedium!
-                      .copyWith(
-                        color: widget.value > 0.48
-                            ? barColor.darkenPastel(
-                                amount: isDarkMode ? 0.6 : -0.9,
-                              )
-                            : barColor.lightenPastel(
-                                amount: isDarkMode ? 0.6 : -0.6,
-                              ),
-                        fontSize:
-                            widget.width * (widget.width > 20 ? 0.6 : 0.75),
-                      ),
-                ).getTextWidget(context),
-              ),
+          ).getTextWidget(context),
+        ),
+      ),
+    );
+
+    return FadeIn(
+      duration: Duration(
+        milliseconds: (widget.animationDuration * 0.75).round(),
+      ),
+      delay: Duration(milliseconds: (widget.animationDuration * 0.25).round()),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          label(
+            barColor.lightenPastel(amount: isDarkMode ? 0.6 : -0.6),
+            onFill: false,
+          ),
+          // Only one of the two copies of the text is read aloud
+          ExcludeSemantics(
+            child: label(
+              barColor.darkenPastel(amount: isDarkMode ? 0.6 : -0.9),
+              onFill: true,
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
+
+/// The filled part of the bar, or the rest of it.
+class _FillClipper extends CustomClipper<Path> {
+  const _FillClipper({
+    required this.filled,
+    required this.radius,
+    required this.direction,
+    required this.onFill,
+  });
+
+  final double filled;
+  final double radius;
+  final Axis direction;
+  final bool onFill;
+
+  @override
+  Path getClip(Size size) {
+    final fill = direction == Axis.horizontal
+        ? Rect.fromLTWH(0, 0, size.width * filled, size.height)
+        : Rect.fromLTRB(0, size.height * (1 - filled), size.width, size.height);
+    final shape = Path()
+      ..addRRect(RRect.fromRectAndRadius(fill, Radius.circular(radius)));
+
+    if (onFill) return shape;
+
+    return Path.combine(
+      PathOperation.difference,
+      Path()..addRect(Offset.zero & size),
+      shape,
+    );
+  }
+
+  @override
+  bool shouldReclip(_FillClipper oldClipper) =>
+      oldClipper.filled != filled ||
+      oldClipper.radius != radius ||
+      oldClipper.direction != direction ||
+      oldClipper.onFill != onFill;
 }
 
 class IndicatorLabelOptions {
