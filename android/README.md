@@ -4,9 +4,20 @@ This folder contains the Android-specific code and configuration for the app. Fo
 
 ## Building for android
 
-### Pre-requisites for building in release mode
+### Flavors
 
-You should add sign keys for the android project to build the app. For that, you should add two files inside `android/keys`:
+The app has two Android flavors, `foss` and `play`, which build the same app today. Every build
+command needs `--flavor`.
+
+### Firebase
+
+`android/app/google-services.json` is the configuration of your own Firebase project and is not in
+the repository. It is optional: without it the app builds and works offline, with no account, no
+sync and no crash reports.
+
+### Signing keys (release builds)
+
+Add two files inside `android/keys`:
 
 - A `key.jks` with the key for the app
 - A `key.properties` with the information about this key
@@ -20,20 +31,23 @@ keyAlias=<your-key-alias>
 storeFile=../keys/key.jks
 ```
 
+`android/key.properties` is also read, if there is no `android/keys/key.properties`.
+
 ### Build the apk
 
 ```
-flutter build apk --release
+flutter build apk --release --flavor play --split-per-abi --target-platform android-arm64
 ```
 
-After running this command, you can install the generate apk directly in your connected device by using:
+The APK is in `build/app/outputs/flutter-apk/app-play-arm64-v8a-release.apk`. To install it in a
+connected device:
 
 ```
-flutter install
+adb install -r build/app/outputs/flutter-apk/app-play-arm64-v8a-release.apk
 ```
 
-### Build the production version
+### Build the app bundle
 
 ```
-flutter build appbundle --release
+flutter build appbundle --release --flavor play
 ```
