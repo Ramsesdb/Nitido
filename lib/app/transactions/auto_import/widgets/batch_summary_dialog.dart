@@ -16,6 +16,23 @@ class BatchSummaryDialog extends StatelessWidget {
   String _accounts(PlannedImport item) =>
       [item.account.name, ?item.destination?.name].join(' → ');
 
+  /// What moves. Of a transfer, also what arrives, which is what can be checked
+  /// against the bank.
+  String _total(List<PlannedImport> items) {
+    final sent = formatImportMoney(
+      items.map((i) => i.amount).sum,
+      items.first.account.currencyId,
+    );
+    final destination = items.first.destination;
+    if (destination == null) return sent;
+
+    final received = formatImportMoney(
+      items.map((i) => i.valueInDestiny!).sum,
+      destination.currencyId,
+    );
+    return '$sent → $received';
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Translations.of(context);
@@ -68,7 +85,7 @@ class BatchSummaryDialog extends StatelessWidget {
                 Text(
                   '${typeName(items.first.type, items.length)} '
                   '(${items.length}) · ${_accounts(items.first)}: '
-                  '${formatImportMoney(items.map((i) => i.amount).sum, items.first.account.currencyId)}',
+                  '${_total(items)}',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               if (categories.isNotEmpty)

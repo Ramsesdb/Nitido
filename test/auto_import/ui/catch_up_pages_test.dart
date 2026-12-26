@@ -361,6 +361,34 @@ void main() {
         ];
       });
 
+  testWidgets('says in the summary what arrives of a transfer', (tester) async {
+    await onDb(tester, () async {
+      await addAccount('Binance', iniValue: 100);
+      await addAccount(_bank, currency: 'VES');
+      for (final order in ['O1', 'O2']) {
+        await captureP2pOrder(
+          catchUpCapture(),
+          order,
+          at: DateTime.now().subtract(const Duration(minutes: 30)),
+        );
+      }
+    });
+    await openPages(tester, [const PendingImportsPage()]);
+    await openMenu(tester);
+    await tap(tester, 'Select several');
+    await tester.tap(find.byIcon(Icons.select_all));
+    await settle(tester);
+    await tap(tester, 'Confirm');
+    final summary = await waitFor(
+      tester,
+      'Transfers (2) · Binance → $_bank: \$20,00 → Bs. 10.000,00',
+    );
+    await tap(tester, 'Cancel');
+    await closeApp(tester);
+
+    expect(summary, isTrue);
+  });
+
   testWidgets('shows a P2P order as a transfer in the inbox', (tester) async {
     await saleAndItsMoney(tester);
     await openPages(tester, [const PendingImportsPage()]);
