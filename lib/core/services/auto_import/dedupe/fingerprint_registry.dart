@@ -262,9 +262,8 @@ class FingerprintRegistry {
   @visibleForTesting
   List<SeenFingerprint> debugEntries() => List.unmodifiable(_byStable.values);
 
-  /// Testing helper: reset the in-memory + persisted state.
-  @visibleForTesting
-  Future<void> debugClear() async {
+  /// Reset the in-memory + persisted state.
+  Future<void> clear() async {
     _byStable.clear();
     _byContent.clear();
     _hydrated = true;

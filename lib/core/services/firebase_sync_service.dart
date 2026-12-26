@@ -41,6 +41,7 @@ class FirebaseSyncService with WidgetsBindingObserver {
     : _db = AppDB.instance,
       _readUid = _uidOfSession,
       _isAvailable = (() => Firebase.apps.isNotEmpty),
+      _closeSession = (() => FirebaseAuth.instance.signOut()),
       _openCloud = ((uid) =>
           FirestoreCloudStore(FirebaseFirestore.instance, uid)),
       _onLegacyCredentials = _saveLegacyCredentials,
@@ -54,11 +55,13 @@ class FirebaseSyncService with WidgetsBindingObserver {
     required String device,
     required String? Function() uid,
     bool Function() isAvailable = _always,
+    required Future<void> Function() signOut,
     required CloudStore Function(String uid) openCloud,
     bool isMainDevice = false,
   }) : _preferencesPrefix = '$device.',
        _readUid = uid,
        _isAvailable = isAvailable,
+       _closeSession = signOut,
        _openCloud = openCloud,
        _onLegacyCredentials = isMainDevice
            ? _saveLegacyCredentials
@@ -71,6 +74,7 @@ class FirebaseSyncService with WidgetsBindingObserver {
   final String _preferencesPrefix;
   final String? Function() _readUid;
   final bool Function() _isAvailable;
+  final Future<void> Function() _closeSession;
   final CloudStore Function(String uid) _openCloud;
   final Future<void> Function(
     Json credentials,
@@ -105,7 +109,7 @@ class FirebaseSyncService with WidgetsBindingObserver {
 
   Future<void> signOut() async {
     await _enqueue(_claimAfterUpdate);
-    await FirebaseAuth.instance.signOut();
+    await _closeSession();
   }
 
   /// Turns the synchronization on or off. The one who turns it on becomes the
@@ -522,6 +526,16 @@ class FirebaseSyncService with WidgetsBindingObserver {
         .listen((_) => _scheduleUpload(_uploadDelay));
 
     unawaited(_syncOrRetry());
+  }
+
+  @visibleForTesting
+  Future<void> stop() async {
+    WidgetsBinding.instance.removeObserver(this);
+    _nextUpload?.cancel();
+    await _changes?.cancel();
+    _changes = null;
+    await _queue;
+    _nextUpload?.cancel();
   }
 
   @override

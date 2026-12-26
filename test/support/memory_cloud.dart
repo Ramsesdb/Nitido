@@ -116,6 +116,7 @@ class Device {
       device: 'device${_devices++}',
       uid: () => uid,
       isAvailable: () => isFirebaseAvailable,
+      signOut: () async => uid = null,
       openCloud: (uid) => clouds[uid] ??= cloud,
       isMainDevice: isMain,
     );
