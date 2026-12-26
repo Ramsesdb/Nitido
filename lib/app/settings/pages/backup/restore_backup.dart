@@ -164,5 +164,12 @@ Future<void> askAboutCloudAfterRestoring(BuildContext context) async {
   );
   if (choice == null || !context.mounted) return;
 
+  // It deletes the restored backup from this device
+  if (choice == SessionService.instance.replaceBackupWithCloud &&
+      !await confirmDiscardingData(context)) {
+    return;
+  }
+  if (!context.mounted) return;
+
   showSyncResult(t, await showProgress(context, choice));
 }

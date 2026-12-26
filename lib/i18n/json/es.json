@@ -1748,7 +1748,10 @@
       "sign_out_pending_imports": {
         "one": "Atención: tienes {{n}} movimiento por revisar que solo está aquí. Si continúas, lo perderás.",
         "other": "Atención: tienes {{n}} movimientos por revisar que solo están aquí. Si continúas, los perderás."
-      }
+      },
+      "discard_confirm_title": "¿Borrar lo de este teléfono?",
+      "discard_confirm_message": "Se borrarán las cuentas, los movimientos y todo lo demás que hay en este teléfono. Sin una copia de seguridad no podrás recuperarlo.",
+      "discard_confirm": "Borrar todo"
     },
     "THEME": {
       "title": "Tema",

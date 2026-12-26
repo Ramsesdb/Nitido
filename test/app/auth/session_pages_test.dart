@@ -285,6 +285,43 @@ void main() {
       await closePage(tester);
     });
 
+    for (final isCloudEmpty in [true, false]) {
+      testWidgets('what is on this phone is only deleted after a second yes, '
+          '${isCloudEmpty ? 'starting clean' : 'using the cloud'}', (
+        tester,
+      ) async {
+        if (isCloudEmpty) device.clouds['me'] = MemoryCloud();
+        await tester.runAsync(() => addAccount('mine'));
+        await pumpPage(tester, const WelcomeScreen());
+        final t = data.buildSync();
+        final discard = isCloudEmpty
+            ? t.more.account.unowned_discard
+            : t.more.account.both_cloud;
+
+        await tap(tester, 'Iniciar con Google');
+        await tap(tester, discard);
+        await waitFor(tester, find.text(t.more.account.discard_confirm_title));
+        await tap(tester, t.ui_actions.cancel);
+
+        expect(device.uid, isNull);
+        expect((await tester.runAsync(device.accounts))!.keys, ['mine']);
+
+        await tap(tester, 'Iniciar con Google');
+        await tap(tester, discard);
+        await tap(tester, t.more.account.discard_confirm);
+        await waitFor(
+          tester,
+          find.byType(isCloudEmpty ? OnboardingPage : ReturningUserFlow),
+        );
+
+        expect(
+          (await tester.runAsync(device.accounts))!.keys,
+          isCloudEmpty ? isEmpty : ['cloud'],
+        );
+        await closePage(tester);
+      });
+    }
+
     testWidgets('stays there if no backup is picked', (tester) async {
       selectFile(null);
       await pumpPage(tester, const WelcomeScreen());
@@ -475,7 +512,15 @@ void main() {
       );
       expect((await tester.runAsync(device.accounts))!.keys, ['old']);
 
+      // The restored backup is only deleted after a second yes
       await tap(tester, t.backup.sync.use_cloud);
+      await tap(tester, t.ui_actions.cancel);
+      expect((await tester.runAsync(device.accounts))!.keys, ['old']);
+
+      await tap(tester, t.backup.sync.upload);
+      await tap(tester, t.ui_actions.continue_text);
+      await tap(tester, t.backup.sync.use_cloud);
+      await tap(tester, t.more.account.discard_confirm);
       await waitFor(tester, find.byType(SnackBar));
       expect((await tester.runAsync(device.accounts))!.keys, ['mine']);
       expect(cloud.ids('accounts'), {'mine'});

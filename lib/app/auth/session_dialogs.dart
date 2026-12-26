@@ -67,6 +67,19 @@ Future<bool> showDangerDialog(
     ) ??
     false;
 
+/// The second question before what is on this device is deleted: a single tap on
+/// one of the answers of the first one is not enough.
+Future<bool> confirmDiscardingData(BuildContext context) {
+  final t = Translations.of(context).more.account;
+
+  return showDangerDialog(
+    context,
+    title: t.discard_confirm_title,
+    message: t.discard_confirm_message,
+    confirmText: t.discard_confirm,
+  );
+}
+
 /// Covers the screen while [action] is running.
 Future<T> showProgress<T>(
   BuildContext context,
@@ -105,32 +118,38 @@ Future<SignInResult> signInWithDialogs(BuildContext context) {
           message: [t.other_owner_message, ?notice].join('\n\n'),
           confirmText: t.other_owner_confirm,
         ),
-    chooseData: ({required isCloudEmpty}) async => !context.mounted
-        ? null
-        : await showChoiceDialog(
-            context,
-            title: isCloudEmpty ? t.unowned_title : t.both_title,
-            message: [
-              isCloudEmpty
-                  ? t.unowned_message(
-                      email:
-                          SessionService.instance.sync.currentUserEmail ?? '',
-                    )
-                  : t.both_message,
-              ?notice,
-            ].join('\n\n'),
-            choices: [
-              (
-                label: isCloudEmpty ? t.unowned_discard : t.both_cloud,
-                value: LocalDataChoice.discard,
-                isDangerous: true,
-              ),
-              (
-                label: isCloudEmpty ? t.unowned_keep : t.both_merge,
-                value: LocalDataChoice.keep,
-                isDangerous: false,
-              ),
-            ],
+    chooseData: ({required isCloudEmpty}) async {
+      if (!context.mounted) return null;
+
+      final choice = await showChoiceDialog(
+        context,
+        title: isCloudEmpty ? t.unowned_title : t.both_title,
+        message: [
+          isCloudEmpty
+              ? t.unowned_message(
+                  email: SessionService.instance.sync.currentUserEmail ?? '',
+                )
+              : t.both_message,
+          ?notice,
+        ].join('\n\n'),
+        choices: [
+          (
+            label: isCloudEmpty ? t.unowned_discard : t.both_cloud,
+            value: LocalDataChoice.discard,
+            isDangerous: true,
           ),
+          (
+            label: isCloudEmpty ? t.unowned_keep : t.both_merge,
+            value: LocalDataChoice.keep,
+            isDangerous: false,
+          ),
+        ],
+      );
+      if (choice != LocalDataChoice.discard) return choice;
+
+      return context.mounted && await confirmDiscardingData(context)
+          ? choice
+          : null;
+    },
   );
 }

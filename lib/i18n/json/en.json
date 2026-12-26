@@ -1746,7 +1746,10 @@
       "sign_out_pending_imports": {
         "one": "Attention: you have {{n}} movement to review that is only here. If you continue, you will lose it.",
         "other": "Attention: you have {{n}} movements to review that are only here. If you continue, you will lose them."
-      }
+      },
+      "discard_confirm_title": "Delete what is on this phone?",
+      "discard_confirm_message": "The accounts, the transactions and everything else on this phone will be deleted. Without a backup you will not be able to get them back.",
+      "discard_confirm": "Delete everything"
     },
     "THEME": {
       "title": "Theme",
