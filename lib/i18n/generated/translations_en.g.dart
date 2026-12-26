@@ -272,6 +272,9 @@ class TranslationsGeneralEn {
 
 	/// en: 'No change'
 	String get trend_flat => 'No change';
+
+	/// en: 'Saving...'
+	String get saving => 'Saving...';
 }
 
 // Path: shared
@@ -2809,8 +2812,11 @@ class TranslationsRecurrentTransactionsStatusEn {
 	/// en: 'Delayed by {{x}}d'
 	String delayed_by({required Object x}) => 'Delayed by ${x}d';
 
-	/// en: 'In {{x}} days'
-	String coming_in({required Object x}) => 'In ${x} days';
+	/// en: '(one) {In {{n}} day} (other) {In {{n}} days}'
+	String coming_in({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'In ${n} day',
+		other: 'In ${n} days',
+	);
 }
 
 // Path: account.types
@@ -3566,17 +3572,26 @@ class TranslationsDebtsDetailsEn {
 	/// en: 'No deadline'
 	String get no_deadline => 'No deadline';
 
-	/// en: 'In {{x}} days'
-	String in_days({required Object x}) => 'In ${x} days';
+	/// en: '(one) {In {{n}} day} (other) {In {{n}} days}'
+	String in_days({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'In ${n} day',
+		other: 'In ${n} days',
+	);
 
 	/// en: 'Due today'
 	String get due_today => 'Due today';
 
-	/// en: '{{x}} days ago'
-	String days_ago({required Object x}) => '${x} days ago';
+	/// en: '(one) {{{n}} day ago} (other) {{{n}} days ago}'
+	String days_ago({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} day ago',
+		other: '${n} days ago',
+	);
 
-	/// en: 'Overdue by {{x}} days'
-	String overdue_by({required Object x}) => 'Overdue by ${x} days';
+	/// en: '(one) {Overdue by {{n}} day} (other) {Overdue by {{n}} days}'
+	String overdue_by({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'Overdue by ${n} day',
+		other: 'Overdue by ${n} days',
+	);
 
 	/// en: '/ day'
 	String get per_day => '/ day';
@@ -6163,8 +6178,8 @@ class TranslationsDebtsActionsLinkTransactionEn {
 	/// en: 'Transaction linked to debt'
 	String get success => 'Transaction linked to debt';
 
-	/// en: 'You are creating a transaction linked to the debt <b>{{ name }}</b>'
-	String creating({required Object name}) => 'You are creating a transaction linked to the debt <b>${name}</b>';
+	/// en: 'You are creating a transaction linked to the debt {{ name }}'
+	String creating({required Object name}) => 'You are creating a transaction linked to the debt ${name}';
 }
 
 // Path: debts.actions.unlink_transaction
@@ -6296,6 +6311,12 @@ class TranslationsBackupImportManualImportEn {
 
 	late final TranslationsBackupImportManualImportErrorsEn errors = TranslationsBackupImportManualImportErrorsEn.internal(_root);
 	late final TranslationsBackupImportManualImportPossibleDuplicatesEn possible_duplicates = TranslationsBackupImportManualImportPossibleDuplicatesEn.internal(_root);
+
+	/// en: '(one) {+{{n}} row} (other) {+{{n}} rows}'
+	String more_rows({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '+${n} row',
+		other: '+${n} rows',
+	);
 }
 
 // Path: backup.repair.orphans
@@ -6351,8 +6372,8 @@ class TranslationsSettingsGeneralLanguageEn {
 	/// en: 'Language in which the texts will be displayed in the app'
 	String get descr => 'Language in which the texts will be displayed in the app';
 
-	/// en: 'If you want to collaborate with the translations of this app, you can consult <a href='__NITIDO_GITHUB_URL__/tree/main/lib/i18n'>our guide</a>'
-	String get help => 'If you want to collaborate with the translations of this app, you can consult <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>our guide</a>';
+	/// en: 'If you want to collaborate with the translations of this app, you can consult <a href='https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n'>our guide</a>'
+	String get help => 'If you want to collaborate with the translations of this app, you can consult <a href=\'https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n\'>our guide</a>';
 }
 
 // Path: settings.general.locale
@@ -6921,6 +6942,7 @@ extension on Translations {
 			'general.trend_up' => 'Up',
 			'general.trend_down' => 'Down',
 			'general.trend_flat' => 'No change',
+			'general.saving' => 'Saving...',
 			'shared.app_tagline' => '100% open, 100% free',
 			'home.title' => 'Dashboard',
 			'home.filter_transactions' => 'Filter transactions',
@@ -7312,9 +7334,9 @@ extension on Translations {
 			'nitido_ai.chat_header' => 'Niti',
 			'nitido_ai.chat_disabled' => 'AI chat is disabled in settings.',
 			'nitido_ai.chat_welcome_message' => 'Hi! I\'m Niti 🎯, total clarity for your finances. How can I help today?',
-			'nitido_ai.ai_error_missing_key' => 'There is no API key for the active AI provider. Add it in Settings > AI.',
 			_ => null,
 		} ?? switch (path) {
+			'nitido_ai.ai_error_missing_key' => 'There is no API key for the active AI provider. Add it in Settings > AI.',
 			'nitido_ai.ai_error_wrong_key' => 'The AI provider rejected the API key: it is invalid or does not have permission. Check it in Settings > AI.',
 			'nitido_ai.ai_error_quota' => 'The quota of your AI provider is used up, or there were too many requests. Try again later.',
 			'nitido_ai.ai_error_timeout' => 'The AI provider took too long to answer. Try again.',
@@ -7362,7 +7384,7 @@ extension on Translations {
 			'recurrent_transactions.details.delete_header' => 'Delete recurring transaction',
 			'recurrent_transactions.details.delete_message' => 'This action is irreversible and will not affect transactions you have already confirmed/paid for',
 			'recurrent_transactions.status.delayed_by' => ({required Object x}) => 'Delayed by ${x}d',
-			'recurrent_transactions.status.coming_in' => ({required Object x}) => 'In ${x} days',
+			'recurrent_transactions.status.coming_in' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'In ${n} day', other: 'In ${n} days', ), 
 			'recurrent_transactions.all' => 'All',
 			'recurrent_transactions.total_income_title' => 'Total income per period',
 			'recurrent_transactions.total_balance_title' => 'Balance per period',
@@ -7649,10 +7671,10 @@ extension on Translations {
 			'debts.details.collected_amount' => 'Collected amount',
 			'debts.details.remaining' => 'Remaining',
 			'debts.details.no_deadline' => 'No deadline',
-			'debts.details.in_days' => ({required Object x}) => 'In ${x} days',
+			'debts.details.in_days' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'In ${n} day', other: 'In ${n} days', ), 
 			'debts.details.due_today' => 'Due today',
-			'debts.details.days_ago' => ({required Object x}) => '${x} days ago',
-			'debts.details.overdue_by' => ({required Object x}) => 'Overdue by ${x} days',
+			'debts.details.days_ago' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} day ago', other: '${n} days ago', ), 
+			'debts.details.overdue_by' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Overdue by ${n} day', other: 'Overdue by ${n} days', ), 
 			'debts.details.per_day' => '/ day',
 			'debts.details.no_transactions' => 'No transactions found for this debt',
 			'debts.empty.no_debts_active' => 'No active debts found. Start by creating a new debt by clicking the button below',
@@ -7669,7 +7691,7 @@ extension on Translations {
 			'debts.actions.link_transaction.title' => 'Link existing transaction',
 			'debts.actions.link_transaction.description' => 'Choose an existing record to link it to this debt',
 			'debts.actions.link_transaction.success' => 'Transaction linked to debt',
-			'debts.actions.link_transaction.creating' => ({required Object name}) => 'You are creating a transaction linked to the debt <b>${name}</b>',
+			'debts.actions.link_transaction.creating' => ({required Object name}) => 'You are creating a transaction linked to the debt ${name}',
 			'debts.actions.unlink_transaction.title' => 'Unlink from debt',
 			'debts.actions.unlink_transaction.warning_text' => 'This transaction will no longer be associated with this debt.',
 			'debts.actions.unlink_transaction.success' => 'Transaction unlinked from debt',
@@ -7747,6 +7769,7 @@ extension on Translations {
 			'backup.import.manual_import.possible_duplicates.descr' => ({required Object x}) => '${x} movements of the file have the same day, account and amount as others that you already have, and the file has no description to tell them apart. What do you want to do with them?',
 			'backup.import.manual_import.possible_duplicates.skip' => 'Skip them',
 			'backup.import.manual_import.possible_duplicates.import_all' => 'Import them',
+			'backup.import.manual_import.more_rows' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '+${n} row', other: '+${n} rows', ), 
 			'backup.import.success' => 'Import performed successfully',
 			'backup.import.error' => 'Error importing file. Please contact developer via ramsesdb.dev@gmail.com',
 			'backup.import.cancelled' => 'Import was cancelled by the user',
@@ -7825,10 +7848,10 @@ extension on Translations {
 			'backup.reminder.title' => 'Back up your data',
 			'backup.reminder.descr' => ({required Object x}) => 'You have ${x} or more changes without a backup.',
 			'backup.reminder.action' => 'Back up',
-			'backup.reminder.later' => 'Later',
-			'backup.reminder.failing_title' => 'Check your automatic backups',
 			_ => null,
 		} ?? switch (path) {
+			'backup.reminder.later' => 'Later',
+			'backup.reminder.failing_title' => 'Check your automatic backups',
 			'backup.reminder.review' => 'Check',
 			'profile.your_avatar' => 'Your avatar',
 			'profile.upload_photo' => 'Upload photo',
@@ -7847,7 +7870,7 @@ extension on Translations {
 			'settings.general.language.section' => 'Language and texts',
 			'settings.general.language.title' => 'App language',
 			'settings.general.language.descr' => 'Language in which the texts will be displayed in the app',
-			'settings.general.language.help' => 'If you want to collaborate with the translations of this app, you can consult <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>our guide</a>',
+			'settings.general.language.help' => 'If you want to collaborate with the translations of this app, you can consult <a href=\'https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n\'>our guide</a>',
 			'settings.general.locale.title' => 'Region',
 			'settings.general.locale.auto' => 'System',
 			'settings.general.locale.descr' => 'Set the format to use for dates, numbers...',
@@ -8339,10 +8362,10 @@ extension on Translations {
 			'ai_mailbox.disconnect_message' => 'What the mailbox has and the keys of this phone are deleted; new keys are made when you connect again. Also remove the connector in claude.ai. To remove the mailbox for good, delete the Worker in Cloudflare.',
 			'ai_mailbox.disconnect_offline' => 'The mailbox could not be emptied. If you disconnect anyway, what it has expires in 30 days; you can also delete the Worker in Cloudflare.',
 			'ai_mailbox.disconnect_anyway' => 'Disconnect anyway',
-			'ai_mailbox.delete_keys' => 'Delete the keys',
-			'ai_mailbox.delete_keys_message' => 'The keys of this phone are deleted, and they will be others when you start again. If you already put them in Cloudflare or Claude, you will have to change them there.',
 			_ => null,
 		} ?? switch (path) {
+			'ai_mailbox.delete_keys' => 'Delete the keys',
+			'ai_mailbox.delete_keys_message' => 'The keys of this phone are deleted, and they will be others when you start again. If you already put them in Cloudflare or Claude, you will have to change them there.',
 			'ai_mailbox.review' => 'Check',
 			'ai_mailbox.errors.bad_address' => 'Write the address of the mailbox. It has to start with https://.',
 			'ai_mailbox.errors.unreachable' => 'The mailbox could not be reached. Check the address and your connection.',

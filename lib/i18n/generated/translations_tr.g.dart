@@ -888,7 +888,10 @@ class _TranslationsRecurrentTransactionsStatusTr extends TranslationsRecurrentTr
 
 	// Translations
 	@override String delayed_by({required Object x}) => '${x}g gecikti';
-	@override String coming_in({required Object x}) => '${x} gün içinde';
+	@override String coming_in({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(n,
+		one: '${n} gün içinde',
+		other: '${n} gün içinde',
+	);
 }
 
 // Path: account.types
@@ -1225,10 +1228,7 @@ class _TranslationsDebtsDetailsTr extends TranslationsDebtsDetailsEn {
 	@override String get collected_amount => 'Collected amount';
 	@override String get remaining => 'Remaining';
 	@override String get no_deadline => 'No deadline';
-	@override String in_days({required Object x}) => 'In ${x} days';
 	@override String get due_today => 'Due today';
-	@override String days_ago({required Object x}) => '${x} days ago';
-	@override String overdue_by({required Object x}) => 'Overdue by ${x} days';
 	@override String get per_day => '/ day';
 	@override String get no_transactions => 'No transactions found';
 }
@@ -1852,7 +1852,7 @@ class _TranslationsDebtsActionsLinkTransactionTr extends TranslationsDebtsAction
 	@override String get title => 'Link existing transaction';
 	@override String get description => 'Choose a record to link';
 	@override String get success => 'Transaction linked';
-	@override String creating({required Object name}) => 'Creating a transaction linked to <b>${name}</b>';
+	@override String creating({required Object name}) => 'Creating a transaction linked to ${name}';
 }
 
 // Path: debts.actions.unlink_transaction
@@ -1931,7 +1931,7 @@ class _TranslationsSettingsGeneralLanguageTr extends TranslationsSettingsGeneral
 	@override String get section => 'Dil ve metinler';
 	@override String get title => 'Uygulama dili';
 	@override String get descr => 'Metinlerin uygulamada görüntüleneceği dil';
-	@override String get help => 'Bu uygulamanın çevirilerine katkıda bulunmak isterseniz, <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>kılavuzumuza</a> başvurabilirsiniz';
+	@override String get help => 'Bu uygulamanın çevirilerine katkıda bulunmak isterseniz, <a href=\'https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n\'>kılavuzumuza</a> başvurabilirsiniz';
 }
 
 // Path: settings.general.locale
@@ -2394,7 +2394,7 @@ extension on TranslationsTr {
 			'recurrent_transactions.details.delete_header' => 'Tekrarlayan işlemi sil',
 			'recurrent_transactions.details.delete_message' => 'Bu eylem geri alınamaz ve zaten onayladığınız/ödediğiniz işlemleri etkilemez',
 			'recurrent_transactions.status.delayed_by' => ({required Object x}) => '${x}g gecikti',
-			'recurrent_transactions.status.coming_in' => ({required Object x}) => '${x} gün içinde',
+			'recurrent_transactions.status.coming_in' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(n, one: '${n} gün içinde', other: '${n} gün içinde', ), 
 			'account.details' => 'Hesap detayları',
 			'account.date' => 'Açılış tarihi',
 			'account.close_date' => 'Kapanış tarihi',
@@ -2623,10 +2623,7 @@ extension on TranslationsTr {
 			'debts.details.collected_amount' => 'Collected amount',
 			'debts.details.remaining' => 'Remaining',
 			'debts.details.no_deadline' => 'No deadline',
-			'debts.details.in_days' => ({required Object x}) => 'In ${x} days',
 			'debts.details.due_today' => 'Due today',
-			'debts.details.days_ago' => ({required Object x}) => '${x} days ago',
-			'debts.details.overdue_by' => ({required Object x}) => 'Overdue by ${x} days',
 			'debts.details.per_day' => '/ day',
 			'debts.details.no_transactions' => 'No transactions found',
 			'debts.empty.no_debts_active' => 'No active debts found',
@@ -2643,7 +2640,7 @@ extension on TranslationsTr {
 			'debts.actions.link_transaction.title' => 'Link existing transaction',
 			'debts.actions.link_transaction.description' => 'Choose a record to link',
 			'debts.actions.link_transaction.success' => 'Transaction linked',
-			'debts.actions.link_transaction.creating' => ({required Object name}) => 'Creating a transaction linked to <b>${name}</b>',
+			'debts.actions.link_transaction.creating' => ({required Object name}) => 'Creating a transaction linked to ${name}',
 			'debts.actions.unlink_transaction.title' => 'Unlink from debt',
 			'debts.actions.unlink_transaction.warning_text' => 'This transaction will no longer be associated.',
 			'debts.actions.unlink_transaction.success' => 'Transaction unlinked',
@@ -2717,7 +2714,7 @@ extension on TranslationsTr {
 			'settings.general.language.section' => 'Dil ve metinler',
 			'settings.general.language.title' => 'Uygulama dili',
 			'settings.general.language.descr' => 'Metinlerin uygulamada görüntüleneceği dil',
-			'settings.general.language.help' => 'Bu uygulamanın çevirilerine katkıda bulunmak isterseniz, <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>kılavuzumuza</a> başvurabilirsiniz',
+			'settings.general.language.help' => 'Bu uygulamanın çevirilerine katkıda bulunmak isterseniz, <a href=\'https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n\'>kılavuzumuza</a> başvurabilirsiniz',
 			'settings.general.locale.title' => 'Bölge',
 			'settings.general.locale.auto' => 'Sistem',
 			'settings.general.locale.descr' => 'Tarihler, sayılar için kullanılacak biçimi ayarlayın...',

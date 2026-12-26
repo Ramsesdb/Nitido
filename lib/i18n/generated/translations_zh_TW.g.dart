@@ -888,7 +888,10 @@ class _TranslationsRecurrentTransactionsStatusZhTw extends TranslationsRecurrent
 
 	// Translations
 	@override String delayed_by({required Object x}) => '延遲了 ${x}d';
-	@override String coming_in({required Object x}) => '${x} 天後';
+	@override String coming_in({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(n,
+		one: '${n} 天後',
+		other: '${n} 天後',
+	);
 }
 
 // Path: account.types
@@ -1225,10 +1228,7 @@ class _TranslationsDebtsDetailsZhTw extends TranslationsDebtsDetailsEn {
 	@override String get collected_amount => 'Collected amount';
 	@override String get remaining => 'Remaining';
 	@override String get no_deadline => 'No deadline';
-	@override String in_days({required Object x}) => 'In ${x} days';
 	@override String get due_today => 'Due today';
-	@override String days_ago({required Object x}) => '${x} days ago';
-	@override String overdue_by({required Object x}) => 'Overdue by ${x} days';
 	@override String get per_day => '/ day';
 	@override String get no_transactions => 'No transactions found';
 }
@@ -1852,7 +1852,7 @@ class _TranslationsDebtsActionsLinkTransactionZhTw extends TranslationsDebtsActi
 	@override String get title => 'Link existing transaction';
 	@override String get description => 'Choose a record to link';
 	@override String get success => 'Transaction linked';
-	@override String creating({required Object name}) => 'Creating a transaction linked to <b>${name}</b>';
+	@override String creating({required Object name}) => 'Creating a transaction linked to ${name}';
 }
 
 // Path: debts.actions.unlink_transaction
@@ -1931,7 +1931,7 @@ class _TranslationsSettingsGeneralLanguageZhTw extends TranslationsSettingsGener
 	@override String get section => '語言和文本';
 	@override String get title => '應用程式語言';
 	@override String get descr => '應用程式中顯示文字的語言';
-	@override String get help => '如果您想與此應用程式的翻譯合作，您可以參考<a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>我們的指南</a>';
+	@override String get help => '如果您想與此應用程式的翻譯合作，您可以參考<a href=\'https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n\'>我們的指南</a>';
 }
 
 // Path: settings.general.locale
@@ -2394,7 +2394,7 @@ extension on TranslationsZhTw {
 			'recurrent_transactions.details.delete_header' => '刪除重複交易',
 			'recurrent_transactions.details.delete_message' => '此操作不可逆轉，不會影響您已確認/付款的交易',
 			'recurrent_transactions.status.delayed_by' => ({required Object x}) => '延遲了 ${x}d',
-			'recurrent_transactions.status.coming_in' => ({required Object x}) => '${x} 天後',
+			'recurrent_transactions.status.coming_in' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(n, one: '${n} 天後', other: '${n} 天後', ), 
 			'account.details' => '帳戶詳細資料',
 			'account.date' => '開業日期',
 			'account.close_date' => '截止日期',
@@ -2623,10 +2623,7 @@ extension on TranslationsZhTw {
 			'debts.details.collected_amount' => 'Collected amount',
 			'debts.details.remaining' => 'Remaining',
 			'debts.details.no_deadline' => 'No deadline',
-			'debts.details.in_days' => ({required Object x}) => 'In ${x} days',
 			'debts.details.due_today' => 'Due today',
-			'debts.details.days_ago' => ({required Object x}) => '${x} days ago',
-			'debts.details.overdue_by' => ({required Object x}) => 'Overdue by ${x} days',
 			'debts.details.per_day' => '/ day',
 			'debts.details.no_transactions' => 'No transactions found',
 			'debts.empty.no_debts_active' => 'No active debts found',
@@ -2643,7 +2640,7 @@ extension on TranslationsZhTw {
 			'debts.actions.link_transaction.title' => 'Link existing transaction',
 			'debts.actions.link_transaction.description' => 'Choose a record to link',
 			'debts.actions.link_transaction.success' => 'Transaction linked',
-			'debts.actions.link_transaction.creating' => ({required Object name}) => 'Creating a transaction linked to <b>${name}</b>',
+			'debts.actions.link_transaction.creating' => ({required Object name}) => 'Creating a transaction linked to ${name}',
 			'debts.actions.unlink_transaction.title' => 'Unlink from debt',
 			'debts.actions.unlink_transaction.warning_text' => 'This transaction will no longer be associated.',
 			'debts.actions.unlink_transaction.success' => 'Transaction unlinked',
@@ -2717,7 +2714,7 @@ extension on TranslationsZhTw {
 			'settings.general.language.section' => '語言和文本',
 			'settings.general.language.title' => '應用程式語言',
 			'settings.general.language.descr' => '應用程式中顯示文字的語言',
-			'settings.general.language.help' => '如果您想與此應用程式的翻譯合作，您可以參考<a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>我們的指南</a>',
+			'settings.general.language.help' => '如果您想與此應用程式的翻譯合作，您可以參考<a href=\'https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n\'>我們的指南</a>',
 			'settings.general.locale.title' => '地區',
 			'settings.general.locale.auto' => '系統',
 			'settings.general.locale.descr' => '設定用於日期、數字的格式...',

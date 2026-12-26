@@ -152,6 +152,7 @@ class _TranslationsGeneralEs extends TranslationsGeneralEn {
 	@override String get trend_up => 'Subió';
 	@override String get trend_down => 'Bajó';
 	@override String get trend_flat => 'Sin cambios';
+	@override String get saving => 'Guardando...';
 }
 
 // Path: shared
@@ -1510,7 +1511,10 @@ class _TranslationsRecurrentTransactionsStatusEs extends TranslationsRecurrentTr
 
 	// Translations
 	@override String delayed_by({required Object x}) => 'Atrasado por ${x}d';
-	@override String coming_in({required Object x}) => 'En ${x} días';
+	@override String coming_in({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: 'En ${n} día',
+		other: 'En ${n} días',
+	);
 }
 
 // Path: account.types
@@ -1935,10 +1939,19 @@ class _TranslationsDebtsDetailsEs extends TranslationsDebtsDetailsEn {
 	@override String get collected_amount => 'Monto cobrado';
 	@override String get remaining => 'Restante';
 	@override String get no_deadline => 'Sin fecha límite';
-	@override String in_days({required Object x}) => 'En ${x} días';
+	@override String in_days({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: 'En ${n} día',
+		other: 'En ${n} días',
+	);
 	@override String get due_today => 'Vencimiento hoy';
-	@override String days_ago({required Object x}) => 'Hace ${x} días';
-	@override String overdue_by({required Object x}) => 'Vencido por ${x} días';
+	@override String days_ago({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: 'Hace ${n} día',
+		other: 'Hace ${n} días',
+	);
+	@override String overdue_by({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: 'Vencido por ${n} día',
+		other: 'Vencido por ${n} días',
+	);
 	@override String get per_day => '/ día';
 	@override String get no_transactions => 'No se encontraron transacciones para esta deuda';
 }
@@ -3311,7 +3324,7 @@ class _TranslationsDebtsActionsLinkTransactionEs extends TranslationsDebtsAction
 	@override String get title => 'Vincular transacción existente';
 	@override String get description => 'Elija un registro existente para vincularlo a esta deuda';
 	@override String get success => 'Transacción vinculada a deuda';
-	@override String creating({required Object name}) => 'Estás creando una transacción vinculada a la deuda <b>${name}</b>';
+	@override String creating({required Object name}) => 'Estás creando una transacción vinculada a la deuda ${name}';
 }
 
 // Path: debts.actions.unlink_transaction
@@ -3391,6 +3404,10 @@ class _TranslationsBackupImportManualImportEs extends TranslationsBackupImportMa
 	@override String skipped_transfers({required Object x}) => 'Se omitieron ${x} filas de transferencias porque falta la otra cuenta.';
 	@override late final _TranslationsBackupImportManualImportErrorsEs errors = _TranslationsBackupImportManualImportErrorsEs._(_root);
 	@override late final _TranslationsBackupImportManualImportPossibleDuplicatesEs possible_duplicates = _TranslationsBackupImportManualImportPossibleDuplicatesEs._(_root);
+	@override String more_rows({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '+${n} fila',
+		other: '+${n} filas',
+	);
 }
 
 // Path: backup.repair.orphans
@@ -3427,7 +3444,7 @@ class _TranslationsSettingsGeneralLanguageEs extends TranslationsSettingsGeneral
 	@override String get section => 'Idioma y textos';
 	@override String get title => 'Idioma de la aplicación';
 	@override String get descr => 'Idioma en el que se mostrarán los textos en la aplicación';
-	@override String get help => 'Si quieres colaborar con las traducciones de esta app puedes consultar <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>nuestra guía</a> ';
+	@override String get help => 'Si quieres colaborar con las traducciones de esta app puedes consultar <a href=\'https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n\'>nuestra guía</a> ';
 }
 
 // Path: settings.general.locale
@@ -3510,7 +3527,7 @@ class _TranslationsSettingsTransactionsSwipeActionsEs extends TranslationsSettin
 	@override String get choose_description => 'Elije qué acción se activará cuando deslices una transacción del listado de transacciones usando esta dirección de deslizamiento';
 	@override String get swipe_left => 'Desliza hacia la izquierda';
 	@override String get swipe_right => 'Desliza hacia la derecha';
-	@override String get none => 'No action';
+	@override String get none => 'Sin acción';
 	@override String get toggle_reconciled => 'Alternar conciliado';
 	@override String get toggle_pending => 'Alternar pendiente';
 	@override String get toggle_voided => 'Alternar anulado';
@@ -3794,6 +3811,7 @@ extension on TranslationsEs {
 			'general.trend_up' => 'Subió',
 			'general.trend_down' => 'Bajó',
 			'general.trend_flat' => 'Sin cambios',
+			'general.saving' => 'Guardando...',
 			'shared.app_tagline' => '100% libre, 100% gratis',
 			'home.title' => 'Inicio',
 			'home.filter_transactions' => 'Filtrar transacciones',
@@ -4185,9 +4203,9 @@ extension on TranslationsEs {
 			'nitido_ai.chat_header' => 'Niti',
 			'nitido_ai.chat_disabled' => 'El chat de IA está deshabilitado en configuración.',
 			'nitido_ai.chat_welcome_message' => '¡Hola! Soy Niti 🎯, claridad total para tus finanzas. ¿En qué te ayudo hoy?',
-			'nitido_ai.ai_error_missing_key' => 'El proveedor de IA activo no tiene API key. Agrégala en Ajustes > IA.',
 			_ => null,
 		} ?? switch (path) {
+			'nitido_ai.ai_error_missing_key' => 'El proveedor de IA activo no tiene API key. Agrégala en Ajustes > IA.',
 			'nitido_ai.ai_error_wrong_key' => 'El proveedor de IA rechazó la API key: es inválida o no tiene permiso. Revísala en Ajustes > IA.',
 			'nitido_ai.ai_error_quota' => 'Se agotó la cuota de tu proveedor de IA, o hubo demasiadas peticiones. Inténtalo más tarde.',
 			'nitido_ai.ai_error_timeout' => 'El proveedor de IA tardó demasiado en responder. Inténtalo de nuevo.',
@@ -4235,7 +4253,7 @@ extension on TranslationsEs {
 			'recurrent_transactions.details.delete_header' => 'Eliminar transacción recurrente',
 			'recurrent_transactions.details.delete_message' => 'Esta acción es irreversible y no afectará a transacciones que ya hayas confirmado/pagado',
 			'recurrent_transactions.status.delayed_by' => ({required Object x}) => 'Atrasado por ${x}d',
-			'recurrent_transactions.status.coming_in' => ({required Object x}) => 'En ${x} días',
+			'recurrent_transactions.status.coming_in' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'En ${n} día', other: 'En ${n} días', ), 
 			'recurrent_transactions.all' => 'Todos',
 			'recurrent_transactions.total_income_title' => 'Ingreso total por periodo',
 			'recurrent_transactions.total_balance_title' => 'Balance por periodo',
@@ -4522,10 +4540,10 @@ extension on TranslationsEs {
 			'debts.details.collected_amount' => 'Monto cobrado',
 			'debts.details.remaining' => 'Restante',
 			'debts.details.no_deadline' => 'Sin fecha límite',
-			'debts.details.in_days' => ({required Object x}) => 'En ${x} días',
+			'debts.details.in_days' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'En ${n} día', other: 'En ${n} días', ), 
 			'debts.details.due_today' => 'Vencimiento hoy',
-			'debts.details.days_ago' => ({required Object x}) => 'Hace ${x} días',
-			'debts.details.overdue_by' => ({required Object x}) => 'Vencido por ${x} días',
+			'debts.details.days_ago' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Hace ${n} día', other: 'Hace ${n} días', ), 
+			'debts.details.overdue_by' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Vencido por ${n} día', other: 'Vencido por ${n} días', ), 
 			'debts.details.per_day' => '/ día',
 			'debts.details.no_transactions' => 'No se encontraron transacciones para esta deuda',
 			'debts.empty.no_debts_active' => 'No se encontraron deudas activas. Comience creando una nueva deuda haciendo clic en el botón de abajo',
@@ -4542,7 +4560,7 @@ extension on TranslationsEs {
 			'debts.actions.link_transaction.title' => 'Vincular transacción existente',
 			'debts.actions.link_transaction.description' => 'Elija un registro existente para vincularlo a esta deuda',
 			'debts.actions.link_transaction.success' => 'Transacción vinculada a deuda',
-			'debts.actions.link_transaction.creating' => ({required Object name}) => 'Estás creando una transacción vinculada a la deuda <b>${name}</b>',
+			'debts.actions.link_transaction.creating' => ({required Object name}) => 'Estás creando una transacción vinculada a la deuda ${name}',
 			'debts.actions.unlink_transaction.title' => 'Desvincular de la deuda',
 			'debts.actions.unlink_transaction.warning_text' => 'Esta transacción ya no estará asociada a esta deuda.',
 			'debts.actions.unlink_transaction.success' => 'Transacción desvinculada de la deuda',
@@ -4620,6 +4638,7 @@ extension on TranslationsEs {
 			'backup.import.manual_import.possible_duplicates.descr' => ({required Object x}) => '${x} movimientos del archivo tienen el mismo día, cuenta y monto que otros que ya tienes, y el archivo no trae una descripción para distinguirlos. ¿Qué quieres hacer con ellos?',
 			'backup.import.manual_import.possible_duplicates.skip' => 'Omitirlos',
 			'backup.import.manual_import.possible_duplicates.import_all' => 'Importarlos',
+			'backup.import.manual_import.more_rows' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '+${n} fila', other: '+${n} filas', ), 
 			'backup.import.success' => 'Importación realizada con exito',
 			'backup.import.error' => 'Error al importar el archivo. Por favor contacte con el desarrollador via ramsesdb.dev@gmail.com',
 			'backup.import.cancelled' => 'La importación fue cancelada por el usuario',
@@ -4698,10 +4717,10 @@ extension on TranslationsEs {
 			'backup.reminder.title' => 'Haz una copia de seguridad',
 			'backup.reminder.descr' => ({required Object x}) => 'Tienes ${x} cambios o más sin copia de seguridad.',
 			'backup.reminder.action' => 'Hacer copia',
-			'backup.reminder.later' => 'Más tarde',
-			'backup.reminder.failing_title' => 'Revisa las copias automáticas',
 			_ => null,
 		} ?? switch (path) {
+			'backup.reminder.later' => 'Más tarde',
+			'backup.reminder.failing_title' => 'Revisa las copias automáticas',
 			'backup.reminder.review' => 'Revisar',
 			'profile.your_avatar' => 'Tu avatar',
 			'profile.upload_photo' => 'Subir foto',
@@ -4720,7 +4739,7 @@ extension on TranslationsEs {
 			'settings.general.language.section' => 'Idioma y textos',
 			'settings.general.language.title' => 'Idioma de la aplicación',
 			'settings.general.language.descr' => 'Idioma en el que se mostrarán los textos en la aplicación',
-			'settings.general.language.help' => 'Si quieres colaborar con las traducciones de esta app puedes consultar <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>nuestra guía</a> ',
+			'settings.general.language.help' => 'Si quieres colaborar con las traducciones de esta app puedes consultar <a href=\'https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n\'>nuestra guía</a> ',
 			'settings.general.locale.title' => 'Región',
 			'settings.general.locale.auto' => 'Sistema',
 			'settings.general.locale.descr' => 'Establecer el formato a utilizar para fechas, números...',
@@ -4777,7 +4796,7 @@ extension on TranslationsEs {
 			'settings.transactions.swipe_actions.choose_description' => 'Elije qué acción se activará cuando deslices una transacción del listado de transacciones usando esta dirección de deslizamiento',
 			'settings.transactions.swipe_actions.swipe_left' => 'Desliza hacia la izquierda',
 			'settings.transactions.swipe_actions.swipe_right' => 'Desliza hacia la derecha',
-			'settings.transactions.swipe_actions.none' => 'No action',
+			'settings.transactions.swipe_actions.none' => 'Sin acción',
 			'settings.transactions.swipe_actions.toggle_reconciled' => 'Alternar conciliado',
 			'settings.transactions.swipe_actions.toggle_pending' => 'Alternar pendiente',
 			'settings.transactions.swipe_actions.toggle_voided' => 'Alternar anulado',
@@ -5212,10 +5231,10 @@ extension on TranslationsEs {
 			'ai_mailbox.disconnect_message' => 'Se borra lo que haya en el buzón y las claves de este teléfono; al volver a conectar se crean claves nuevas. En claude.ai, quita también el conector. Para quitar el buzón del todo, borra el Worker en Cloudflare.',
 			'ai_mailbox.disconnect_offline' => 'No se pudo vaciar el buzón. Si desconectas igual, lo que haya en él caduca en 30 días; también puedes borrar el Worker en Cloudflare.',
 			'ai_mailbox.disconnect_anyway' => 'Desconectar igual',
-			'ai_mailbox.delete_keys' => 'Borrar las claves',
-			'ai_mailbox.delete_keys_message' => 'Se borran las claves de este teléfono y al empezar otra vez serán otras. Si ya las pusiste en Cloudflare o en Claude, habrá que cambiarlas allí.',
 			_ => null,
 		} ?? switch (path) {
+			'ai_mailbox.delete_keys' => 'Borrar las claves',
+			'ai_mailbox.delete_keys_message' => 'Se borran las claves de este teléfono y al empezar otra vez serán otras. Si ya las pusiste en Cloudflare o en Claude, habrá que cambiarlas allí.',
 			'ai_mailbox.review' => 'Revisar',
 			'ai_mailbox.errors.bad_address' => 'Escribe la dirección del buzón. Tiene que empezar por https://.',
 			'ai_mailbox.errors.unreachable' => 'No se pudo llegar al buzón. Revisa la dirección y tu conexión.',

@@ -888,7 +888,12 @@ class _TranslationsRecurrentTransactionsStatusUk extends TranslationsRecurrentTr
 
 	// Translations
 	@override String delayed_by({required Object x}) => 'Затримано на ${x}d';
-	@override String coming_in({required Object x}) => 'Через ${x} днів';
+	@override String coming_in({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('uk'))(n,
+		one: 'Через ${n} день',
+		few: 'Через ${n} дні',
+		many: 'Через ${n} днів',
+		other: 'Через ${n} дня',
+	);
 }
 
 // Path: account.types
@@ -1225,10 +1230,7 @@ class _TranslationsDebtsDetailsUk extends TranslationsDebtsDetailsEn {
 	@override String get collected_amount => 'Collected amount';
 	@override String get remaining => 'Remaining';
 	@override String get no_deadline => 'No deadline';
-	@override String in_days({required Object x}) => 'In ${x} days';
 	@override String get due_today => 'Due today';
-	@override String days_ago({required Object x}) => '${x} days ago';
-	@override String overdue_by({required Object x}) => 'Overdue by ${x} days';
 	@override String get per_day => '/ day';
 	@override String get no_transactions => 'No transactions found';
 }
@@ -1852,7 +1854,7 @@ class _TranslationsDebtsActionsLinkTransactionUk extends TranslationsDebtsAction
 	@override String get title => 'Link existing transaction';
 	@override String get description => 'Choose a record to link';
 	@override String get success => 'Transaction linked';
-	@override String creating({required Object name}) => 'Creating a transaction linked to <b>${name}</b>';
+	@override String creating({required Object name}) => 'Creating a transaction linked to ${name}';
 }
 
 // Path: debts.actions.unlink_transaction
@@ -1931,7 +1933,7 @@ class _TranslationsSettingsGeneralLanguageUk extends TranslationsSettingsGeneral
 	@override String get section => 'Мова та тексти';
 	@override String get title => 'Мова додатку';
 	@override String get descr => 'Мова, в якій будуть відображатися тексти в додатку';
-	@override String get help => 'Якщо ви хочете співпрацювати з перекладами цієї програми, ви можете звернутися до <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>нашого посібник</ a>';
+	@override String get help => 'Якщо ви хочете співпрацювати з перекладами цієї програми, ви можете звернутися до <a href=\'https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n\'>нашого посібник</ a>';
 }
 
 // Path: settings.general.locale
@@ -2394,7 +2396,7 @@ extension on TranslationsUk {
 			'recurrent_transactions.details.delete_header' => 'Видалити повторювану транзакцію',
 			'recurrent_transactions.details.delete_message' => 'Ця дія є незворотньою і не вплине на транзакції, які ви вже підтвердили/оплатили',
 			'recurrent_transactions.status.delayed_by' => ({required Object x}) => 'Затримано на ${x}d',
-			'recurrent_transactions.status.coming_in' => ({required Object x}) => 'Через ${x} днів',
+			'recurrent_transactions.status.coming_in' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('uk'))(n, one: 'Через ${n} день', few: 'Через ${n} дні', many: 'Через ${n} днів', other: 'Через ${n} дня', ), 
 			'account.details' => 'Деталі рахунку',
 			'account.date' => 'Дата відкриття',
 			'account.close_date' => 'Дата закриття',
@@ -2623,10 +2625,7 @@ extension on TranslationsUk {
 			'debts.details.collected_amount' => 'Collected amount',
 			'debts.details.remaining' => 'Remaining',
 			'debts.details.no_deadline' => 'No deadline',
-			'debts.details.in_days' => ({required Object x}) => 'In ${x} days',
 			'debts.details.due_today' => 'Due today',
-			'debts.details.days_ago' => ({required Object x}) => '${x} days ago',
-			'debts.details.overdue_by' => ({required Object x}) => 'Overdue by ${x} days',
 			'debts.details.per_day' => '/ day',
 			'debts.details.no_transactions' => 'No transactions found',
 			'debts.empty.no_debts_active' => 'No active debts found',
@@ -2643,7 +2642,7 @@ extension on TranslationsUk {
 			'debts.actions.link_transaction.title' => 'Link existing transaction',
 			'debts.actions.link_transaction.description' => 'Choose a record to link',
 			'debts.actions.link_transaction.success' => 'Transaction linked',
-			'debts.actions.link_transaction.creating' => ({required Object name}) => 'Creating a transaction linked to <b>${name}</b>',
+			'debts.actions.link_transaction.creating' => ({required Object name}) => 'Creating a transaction linked to ${name}',
 			'debts.actions.unlink_transaction.title' => 'Unlink from debt',
 			'debts.actions.unlink_transaction.warning_text' => 'This transaction will no longer be associated.',
 			'debts.actions.unlink_transaction.success' => 'Transaction unlinked',
@@ -2717,7 +2716,7 @@ extension on TranslationsUk {
 			'settings.general.language.section' => 'Мова та тексти',
 			'settings.general.language.title' => 'Мова додатку',
 			'settings.general.language.descr' => 'Мова, в якій будуть відображатися тексти в додатку',
-			'settings.general.language.help' => 'Якщо ви хочете співпрацювати з перекладами цієї програми, ви можете звернутися до <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>нашого посібник</ a>',
+			'settings.general.language.help' => 'Якщо ви хочете співпрацювати з перекладами цієї програми, ви можете звернутися до <a href=\'https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n\'>нашого посібник</ a>',
 			'settings.general.locale.title' => 'Регіон',
 			'settings.general.locale.auto' => 'Система',
 			'settings.general.locale.descr' => 'Встановіть формат, який буде використовуватися для дат, чисел...',

@@ -888,7 +888,10 @@ class _TranslationsRecurrentTransactionsStatusHu extends TranslationsRecurrentTr
 
 	// Translations
 	@override String delayed_by({required Object x}) => 'Késés: ${x}d';
-	@override String coming_in({required Object x}) => '${x} napon belül';
+	@override String coming_in({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('hu'))(n,
+		one: '${n} napon belül',
+		other: '${n} napon belül',
+	);
 }
 
 // Path: account.types
@@ -1225,10 +1228,7 @@ class _TranslationsDebtsDetailsHu extends TranslationsDebtsDetailsEn {
 	@override String get collected_amount => 'Collected amount';
 	@override String get remaining => 'Remaining';
 	@override String get no_deadline => 'No deadline';
-	@override String in_days({required Object x}) => 'In ${x} days';
 	@override String get due_today => 'Due today';
-	@override String days_ago({required Object x}) => '${x} days ago';
-	@override String overdue_by({required Object x}) => 'Overdue by ${x} days';
 	@override String get per_day => '/ day';
 	@override String get no_transactions => 'No transactions found';
 }
@@ -1852,7 +1852,7 @@ class _TranslationsDebtsActionsLinkTransactionHu extends TranslationsDebtsAction
 	@override String get title => 'Link existing transaction';
 	@override String get description => 'Choose a record to link';
 	@override String get success => 'Transaction linked';
-	@override String creating({required Object name}) => 'Creating a transaction linked to <b>${name}</b>';
+	@override String creating({required Object name}) => 'Creating a transaction linked to ${name}';
 }
 
 // Path: debts.actions.unlink_transaction
@@ -1931,7 +1931,7 @@ class _TranslationsSettingsGeneralLanguageHu extends TranslationsSettingsGeneral
 	@override String get section => 'Nyelv és szövegek';
 	@override String get title => 'Alkalmazás nyelve';
 	@override String get descr => 'Nyelv, amelyen a szövegek megjelennek az alkalmazásban';
-	@override String get help => 'Ha együttműködni szeretne ennek az alkalmazásnak a fordításával, tekintse meg a <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'> útmutatónk</a>';
+	@override String get help => 'Ha együttműködni szeretne ennek az alkalmazásnak a fordításával, tekintse meg a <a href=\'https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n\'> útmutatónk</a>';
 }
 
 // Path: settings.general.locale
@@ -2394,7 +2394,7 @@ extension on TranslationsHu {
 			'recurrent_transactions.details.delete_header' => 'Ismétlődő tranzakció törlése',
 			'recurrent_transactions.details.delete_message' => 'Ez a művelet visszafordíthatatlan, és nem érinti a már visszaigazolt/befizetett tranzakciókat.',
 			'recurrent_transactions.status.delayed_by' => ({required Object x}) => 'Késés: ${x}d',
-			'recurrent_transactions.status.coming_in' => ({required Object x}) => '${x} napon belül',
+			'recurrent_transactions.status.coming_in' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('hu'))(n, one: '${n} napon belül', other: '${n} napon belül', ), 
 			'account.details' => 'Számlaadatok',
 			'account.date' => 'Megnyitás dátuma',
 			'account.close_date' => 'Lezárás dátuma',
@@ -2623,10 +2623,7 @@ extension on TranslationsHu {
 			'debts.details.collected_amount' => 'Collected amount',
 			'debts.details.remaining' => 'Remaining',
 			'debts.details.no_deadline' => 'No deadline',
-			'debts.details.in_days' => ({required Object x}) => 'In ${x} days',
 			'debts.details.due_today' => 'Due today',
-			'debts.details.days_ago' => ({required Object x}) => '${x} days ago',
-			'debts.details.overdue_by' => ({required Object x}) => 'Overdue by ${x} days',
 			'debts.details.per_day' => '/ day',
 			'debts.details.no_transactions' => 'No transactions found',
 			'debts.empty.no_debts_active' => 'No active debts found',
@@ -2643,7 +2640,7 @@ extension on TranslationsHu {
 			'debts.actions.link_transaction.title' => 'Link existing transaction',
 			'debts.actions.link_transaction.description' => 'Choose a record to link',
 			'debts.actions.link_transaction.success' => 'Transaction linked',
-			'debts.actions.link_transaction.creating' => ({required Object name}) => 'Creating a transaction linked to <b>${name}</b>',
+			'debts.actions.link_transaction.creating' => ({required Object name}) => 'Creating a transaction linked to ${name}',
 			'debts.actions.unlink_transaction.title' => 'Unlink from debt',
 			'debts.actions.unlink_transaction.warning_text' => 'This transaction will no longer be associated.',
 			'debts.actions.unlink_transaction.success' => 'Transaction unlinked',
@@ -2717,7 +2714,7 @@ extension on TranslationsHu {
 			'settings.general.language.section' => 'Nyelv és szövegek',
 			'settings.general.language.title' => 'Alkalmazás nyelve',
 			'settings.general.language.descr' => 'Nyelv, amelyen a szövegek megjelennek az alkalmazásban',
-			'settings.general.language.help' => 'Ha együttműködni szeretne ennek az alkalmazásnak a fordításával, tekintse meg a <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'> útmutatónk</a>',
+			'settings.general.language.help' => 'Ha együttműködni szeretne ennek az alkalmazásnak a fordításával, tekintse meg a <a href=\'https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n\'> útmutatónk</a>',
 			'settings.general.locale.title' => 'Régió',
 			'settings.general.locale.auto' => 'Rendszer',
 			'settings.general.locale.descr' => 'Dátumok, számformátumok beállítása...',
