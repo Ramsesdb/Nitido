@@ -261,13 +261,13 @@ void main() {
     final ofUnknown = arrives();
     await closeApp(tester);
 
-    // Also after trying another account
+    // It named one, and another is chosen: also after trying one in bolivars
     await openPages(tester, [ProposalReviewPage(pendingImport: rows[1])]);
     await tap('Zinli');
+    await tap('Banco de Venezuela');
+    await tap('Banco de Venezuela');
     await tap('Efectivo');
-    await tap('Efectivo');
-    await tap('Zinli');
-    final afterAnother = arrives();
+    final ofAnother = arrives();
     await closeApp(tester);
 
     // What can not be read is not the amount sent
@@ -275,7 +275,7 @@ void main() {
     final ofUnreadable = arrives();
     await closeApp(tester);
 
-    expect((ofUnknown, afterAnother, ofUnreadable), ('97.00', '48.00', ''));
+    expect((ofUnknown, ofAnother, ofUnreadable), ('97.00', '48.00', ''));
   });
 
   testWidgets('tells why the account that the AI named is not chosen', (

@@ -61,6 +61,12 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
   /// The account that an AI named, to tell why it is not selected.
   Account? _namedByAi;
 
+  /// The currency of what the AI said arrives of a transfer: the one of the
+  /// account that it named or, if the app does not have it, of the amount.
+  late String? _arrivesIn = widget.pendingImport.receivingAccountId == null
+      ? capturedCurrency(widget.pendingImport.currencyId)
+      : null;
+
   /// What was proposed from what the user did before with the same payee.
   bool _isCategoryLearned = false;
   bool _isAccountLearned = false;
@@ -247,16 +253,14 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     final currency = account.currency.code;
     if (pi.type == TransactionType.transfer.databaseValue &&
         pi.valueInDestiny != null) {
-      // What the AI said arrives is of the account that it named or, if the app
-      // does not have it, of one in the currency of the amount
-      if (_isFromAi &&
-          (pi.receivingAccountId == account.id ||
-              pi.receivingAccountId == null &&
-                  currency == capturedCurrency(pi.currencyId))) {
+      final isNamed = pi.receivingAccountId == account.id;
+      if (isNamed) _arrivesIn = currency;
+      // What the AI said arrives is of any account in that currency
+      if (_isFromAi && currency == _arrivesIn) {
         _valueInDestinyController.text = _formatAmount(pi.valueInDestiny!);
         return;
       }
-      if (pi.receivingAccountId == account.id) return;
+      if (isNamed) return;
     }
 
     final order = _p2pOrder;

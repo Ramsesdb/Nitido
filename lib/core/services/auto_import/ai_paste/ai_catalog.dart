@@ -266,6 +266,7 @@ class AiCatalog {
           _named(name, told, (a) => a.name) ??
           // One that was left out is only known by its very name
           _exact(name, accounts, (a) => a.name) ??
+          // Also one that the user renamed
           _named(name, told, cleanName);
       if (account != null) return (account, false);
     }
