@@ -1,10 +1,9 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:nitido/app/accounts/account_selector.dart';
+import 'package:nitido/app/accounts/accounts_filter_field.dart';
 import 'package:nitido/app/categories/selectors/category_multi_selector.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/core/database/app_db.dart';
-import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/budget/budget_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
@@ -20,7 +19,6 @@ import 'package:nitido/core/utils/text_field_utils.dart';
 import 'package:nitido/core/utils/uuid.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
-import '../../core/models/account/account.dart';
 import '../../core/presentation/widgets/count_indicator.dart';
 import '../../core/presentation/widgets/form_fields/list_tile_field.dart';
 import '../../core/presentation/widgets/persistent_footer_button.dart';
@@ -47,7 +45,7 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
   TextEditingController nameController = TextEditingController();
 
   List<Category>? categories;
-  List<Account>? accounts;
+  Iterable<String>? accountsIDs;
 
   Periodicity? intervalPeriod = Periodicity.month;
 
@@ -86,7 +84,7 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
       trFilters: TransactionFilterSetInDB(
         id: generateUUID(),
         categoriesIds: categories?.map((e) => e.id).toList(),
-        accountsIDs: accounts?.map((e) => e.id).toList(),
+        accountsIDs: accountsIDs?.toList(),
       ),
     );
 
@@ -138,14 +136,7 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
               )
               .first;
 
-    accounts = budget.trFilters.accountsIDs == null
-        ? null
-        : await AccountService.instance
-              .getAccounts(
-                predicate: (p0, p1) =>
-                    p0.id.isIn(budget.trFilters.accountsIDs!),
-              )
-              .first;
+    accountsIDs = budget.trFilters.accountsIDs;
 
     intervalPeriod = budget.intervalPeriod;
 
@@ -309,47 +300,9 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
 
-              StreamBuilder(
-                stream: AccountService.instance.getAccounts(),
-                builder: (context, snapshot) {
-                  List<Account>? selectedAccounts = accounts == null
-                      ? snapshot.data
-                      : (snapshot.data ?? [])
-                            .where(
-                              (element) => accounts!
-                                  .map((e) => e.id)
-                                  .contains(element.id),
-                            )
-                            .toList();
-
-                  return ListTileField(
-                    title: t.general.accounts,
-                    leading: const Icon(Icons.account_balance_rounded),
-                    trailing: CountIndicatorWithExpandArrow(
-                      countToDisplay: accounts?.length,
-                    ),
-                    subtitle: accounts != null
-                        ? selectedAccounts!.map((e) => e.name).printFormatted()
-                        : t.account.select.all,
-                    onTap: () =>
-                        showAccountSelectorBottomSheet(
-                          context,
-                          AccountSelectorModal(
-                            allowMultiSelection: true,
-                            filterSavingAccounts: false,
-                            selectedAccounts: selectedAccounts ?? [],
-                          ),
-                        ).then((selection) {
-                          if (selection == null) return;
-
-                          setState(() {
-                            accounts = selection.length == snapshot.data!.length
-                                ? null
-                                : selection;
-                          });
-                        }),
-                  );
-                },
+              AccountsFilterField(
+                accountsIDs: accountsIDs,
+                onChanged: (ids) => setState(() => accountsIDs = ids),
               ),
               StreamBuilder(
                 stream: CategoryService.instance.getCategories(),

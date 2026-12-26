@@ -1231,7 +1231,8 @@
         "forgot": "I forgot my PIN",
         "unreadable": "The saved PIN could not be read"
       },
-      "hidden_account": "This account is hidden"
+      "hidden_account": "This account is hidden",
+      "hidden_accounts": "Hidden accounts: {{n}}"
     },
     "TRANSACTIONS": {
       "menu_title": "Transactions",

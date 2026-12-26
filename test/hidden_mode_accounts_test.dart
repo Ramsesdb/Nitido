@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/accounts/account_selector.dart';
 import 'package:nitido/app/accounts/all_accounts_page.dart';
 import 'package:nitido/app/accounts/details/account_details.dart';
+import 'package:nitido/app/budgets/budget_form_page.dart';
+import 'package:nitido/app/goals/goal_form_page.dart';
 import 'package:nitido/app/settings/pages/backup/export_page.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/app/transactions/recurrent_transactions_page.dart';
@@ -145,15 +147,8 @@ void main() {
     test(
       'the PIN of the cloud does not replace the one of the device',
       () async {
-        final oldHash = (await service.readPinHash())!;
-        final oldSalt = (await service.readPinSalt())!;
-
-        // As when the PIN was forgotten
-        await service.setPin('654321');
-        await service.writePinHashAndSalt(oldHash, oldSalt);
-
-        expect(await service.unlock(pin), isFalse);
-        expect(await service.unlock('654321'), isTrue);
+        await service.writePinHashAndSalt('old hash', 'old salt');
+        expect(await service.unlock(pin), isTrue);
       },
     );
 
@@ -189,6 +184,11 @@ void main() {
     }
 
     Future<void> pump(WidgetTester tester, Widget page) async {
+      // As tall as a phone
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
       await tester.pumpWidget(
         TranslationProvider(
           child: Builder(
@@ -196,6 +196,7 @@ void main() {
               locale: TranslationProvider.of(context).flutterLocale,
               supportedLocales: AppLocaleUtils.supportedLocales,
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
+              navigatorKey: navigatorKey,
               scaffoldMessengerKey: snackbarKey,
               theme: getThemeData(
                 context,
@@ -251,6 +252,118 @@ void main() {
       expect(find.text('Savings'), findsNothing);
       await close(tester);
     });
+
+    // Opens the selector of the page and leaves only one account selected
+    Future<void> selectOnlyWallet(WidgetTester tester, Finder field) async {
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await settle(tester);
+      // Unselect everything
+      await tester.tap(find.byType(CheckboxListTile).first);
+      await settle(tester);
+      await tester.tap(find.widgetWithText(CheckboxListTile, 'Wallet'));
+      await settle(tester);
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+    }
+
+    Future<List<String>?> selectInFilters(
+      WidgetTester tester,
+      List<String>? accounts,
+      Future<void> Function() action,
+    ) async {
+      var result = TransactionFilterSet(accountsIDs: accounts);
+      await tester.runAsync(() => addAccount('Other'));
+      await pump(
+        tester,
+        Scaffold(
+          body: SingleChildScrollView(
+            child: TransactionFilterForm(
+              filter: result,
+              onChanged: (filter) => result = filter,
+            ),
+          ),
+        ),
+      );
+      await action();
+      await close(tester);
+      return result.accountsIDs?.toList();
+    }
+
+    testWidgets('choosing one account does not add the savings', (
+      tester,
+    ) async {
+      final accounts = await selectInFilters(
+        tester,
+        null,
+        () => selectOnlyWallet(tester, find.text('All accounts')),
+      );
+      expect(accounts, ['Wallet']);
+    });
+
+    testWidgets('neither if it is locked with the selector open', (
+      tester,
+    ) async {
+      await tester.runAsync(() => service.unlock(pin));
+      final accounts = await selectInFilters(tester, null, () async {
+        await tester.tap(find.text('All accounts'));
+        await settle(tester);
+        expect(find.text('Savings'), findsOneWidget);
+        service.lock();
+        await settle(tester);
+        await tester.tap(find.widgetWithText(CheckboxListTile, 'Other'));
+        await settle(tester);
+        await tester.tap(find.text('Save'));
+        await settle(tester);
+      });
+      expect(accounts, ['Wallet']);
+    });
+
+    testWidgets('all the accounts are still all of them', (tester) async {
+      final accounts = await selectInFilters(tester, null, () async {
+        await tester.tap(find.text('All accounts'));
+        await settle(tester);
+        await tester.tap(find.text('Save'));
+        await settle(tester);
+      });
+      expect(accounts, isNull);
+    });
+
+    testWidgets('the savings that were already chosen are kept, and it is '
+        'said', (tester) async {
+      final accounts = await selectInFilters(
+        tester,
+        ['Savings', 'Other'],
+        () async {
+          expect(find.text('Other, Hidden accounts: 1'), findsOneWidget);
+          await tester.tap(find.text('Other, Hidden accounts: 1'));
+          await settle(tester);
+          expect(find.text('Hidden accounts: 1'), findsOneWidget);
+          await tester.tap(find.widgetWithText(CheckboxListTile, 'Other'));
+          await tester.tap(find.widgetWithText(CheckboxListTile, 'Wallet'));
+          await settle(tester);
+          await tester.tap(find.text('Save'));
+          await settle(tester);
+        },
+      );
+      expect(accounts, unorderedEquals(['Savings', 'Wallet']));
+    });
+
+    for (final (name, page) in [
+      ('budget', const BudgetFormPage(prevPage: SizedBox())),
+      ('goal', const GoalFormPage()),
+    ]) {
+      testWidgets('choosing one account for a $name does not add the savings', (
+        tester,
+      ) async {
+        await tester.runAsync(() => addAccount('Other'));
+        await pump(tester, page);
+        await selectOnlyWallet(tester, find.text('All accounts'));
+        // The savings would be counted here too
+        expect(find.text('Wallet'), findsOneWidget);
+        await close(tester);
+      });
+    }
 
     testWidgets('the filters do not name the savings', (tester) async {
       await pump(

@@ -102,6 +102,10 @@ class _AccountSelectorModalState extends State<AccountSelectorModal>
               ]),
             ),
             builder: (context, snapshot) {
+              final hiddenCount = selectedAccounts
+                  .where(HiddenModeService.instance.isHidden)
+                  .length;
+
               return Column(
                 children: [
                   TextField(
@@ -121,6 +125,14 @@ class _AccountSelectorModalState extends State<AccountSelectorModal>
                   ),
                   if (widget.allowMultiSelection)
                     buildSelectAllButton(snapshot),
+                  if (widget.allowMultiSelection && hiddenCount > 0)
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.lock_outline),
+                      title: Text(
+                        t.settings.hidden_mode.hidden_accounts(n: hiddenCount),
+                      ),
+                    ),
                   buildAccountList(snapshot, scrollController),
                 ],
               );

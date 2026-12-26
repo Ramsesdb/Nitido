@@ -1,16 +1,12 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:nitido/app/accounts/account_selector.dart';
+import 'package:nitido/app/accounts/accounts_filter_field.dart';
 import 'package:nitido/app/categories/selectors/category_multi_selector.dart';
 import 'package:nitido/app/tags/tags_selector.modal.dart';
-import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/tags/tags_service.dart';
-import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/extensions/lists.extensions.dart';
-import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/tags/tag.dart';
 import 'package:nitido/core/models/transaction/transaction_form_field.enum.dart';
@@ -21,7 +17,6 @@ import 'package:nitido/core/presentation/widgets/transaction_filter/status_filte
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/utils/text_field_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
-import 'package:rxdart/rxdart.dart';
 
 import '../../../models/transaction/transaction_type.enum.dart';
 import '../count_indicator.dart';
@@ -135,55 +130,11 @@ class _TransactionFilterFormState extends State<TransactionFilterForm> {
         /* ---------------------------------- */
         /* -------- ACCOUNT SELECTOR -------- */
         /* ---------------------------------- */
-        StreamBuilder(
-          // The hidden accounts stay in the filter, but they are not named
-          stream: HiddenModeService.instance.isLockedStream.switchMap(
-            (_) => AccountService.instance.getAccounts(),
-          ),
-          builder: (context, snapshot) {
-            List<Account>? selectedAccounts =
-                filtersToReturn.accountsIDs == null
-                ? snapshot.data
-                : (snapshot.data ?? [])
-                      .where(
-                        (element) =>
-                            filtersToReturn.accountsIDs!.contains(element.id),
-                      )
-                      .toList();
-
-            return ListTileField(
-              title: t.general.accounts,
-              leading: Icon(TransactionFormField.account.icon),
-              trailing: CountIndicatorWithExpandArrow(
-                countToDisplay: filtersToReturn.accountsIDs?.length,
-              ),
-              subtitle: filtersToReturn.accountsIDs != null
-                  ? selectedAccounts!
-                        .whereNot(HiddenModeService.instance.isHidden)
-                        .map((e) => e.name)
-                        .printFormatted()
-                  : t.account.select.all,
-              onTap: () =>
-                  showAccountSelectorBottomSheet(
-                    context,
-                    AccountSelectorModal(
-                      allowMultiSelection: true,
-                      filterSavingAccounts: false,
-                      selectedAccounts: selectedAccounts ?? [],
-                    ),
-                  ).then((selection) {
-                    if (selection == null) return;
-
-                    widget.onChanged(
-                      filtersToReturn.copyWith(
-                        accountsIDs: selection.length == snapshot.data!.length
-                            ? null
-                            : selection.map((e) => e.id).toList(),
-                      ),
-                    );
-                  }),
-            );
-          },
+        AccountsFilterField(
+          accountsIDs: filtersToReturn.accountsIDs,
+          icon: TransactionFormField.account.icon,
+          onChanged: (ids) =>
+              widget.onChanged(filtersToReturn.copyWith(accountsIDs: ids)),
         ),
 
         /* ---------------------------------- */

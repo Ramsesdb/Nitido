@@ -1233,7 +1233,8 @@
         "forgot": "Olvidé mi PIN",
         "unreadable": "No se pudo leer el PIN guardado"
       },
-      "hidden_account": "Esta cuenta está oculta"
+      "hidden_account": "Esta cuenta está oculta",
+      "hidden_accounts": "Cuentas ocultas: {{n}}"
     },
     "TRANSACTIONS": {
       "menu_title": "Transacciones",
