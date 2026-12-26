@@ -520,6 +520,38 @@ void main() {
       await closePage(tester);
     });
 
+    testWidgets('says that the cloud deletes again what a backup recovers', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await addAccount('mine');
+        await addTransaction('mistake', -1, account: 'mine');
+        await device.sync.syncNow();
+        final backup = '${File(await db.databasePath).parent.path}/before.db';
+        await db.customStatement('VACUUM INTO ?', [backup]);
+        await db.customStatement("DELETE FROM transactions WHERE id='mistake'");
+        await device.sync.syncNow();
+        selectFile(backup);
+      });
+      await pumpPage(tester, const BackupSettingsPage());
+      final t = data.buildSync();
+
+      await tap(tester, t.backup.import.restore_backup);
+      await tap(tester, t.general.understood);
+      await waitFor(tester, find.text(t.backup.sync.restored_title));
+      expect(find.textContaining('volverá a borrarse'), findsOneWidget);
+      await tap(tester, t.backup.sync.not_now);
+      expect(await tester.runAsync(device.transactions), contains('mistake'));
+
+      // The same from the settings
+      await tap(tester, t.backup.sync.download);
+      expect(find.textContaining('se borrará también aquí'), findsOneWidget);
+      await tap(tester, t.ui_actions.continue_text);
+      await waitFor(tester, find.byType(SnackBar));
+      expect(await tester.runAsync(device.transactions), isEmpty);
+      await closePage(tester);
+    });
+
     testWidgets('can replace a backup of nobody knows who', (tester) async {
       await tester.runAsync(() async {
         await addAccount('mine');
