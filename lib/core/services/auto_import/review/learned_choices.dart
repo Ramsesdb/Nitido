@@ -160,7 +160,11 @@ class LearnedChoices {
 
 /// The decisions of the user for each payee, the latest first.
 class LearnedIndex {
-  LearnedIndex._(this._history, {required this.categories, required this.accounts});
+  LearnedIndex._(
+    this._history, {
+    required this.categories,
+    required this.accounts,
+  });
 
   final Map<String, List<_Decision>> _history;
 

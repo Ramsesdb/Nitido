@@ -110,11 +110,10 @@ Future<bool> saveImported(
     return false;
   }
 
-  await keepingBinanceBalance(
-    pending,
-    {transaction.accountID, ?transaction.receivingAccountID},
-    () => TransactionService.instance.insertTransaction(transaction),
-  );
+  await keepingBinanceBalance(pending, {
+    transaction.accountID,
+    ?transaction.receivingAccountID,
+  }, () => TransactionService.instance.insertTransaction(transaction));
   await service.updatePendingImportStatus(
     pending.id,
     TransactionProposalStatus.confirmed,

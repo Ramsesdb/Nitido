@@ -268,28 +268,27 @@ class BatchReview {
 
   /// Removes what [confirm] saved, and leaves the proposals waiting again.
   /// Returns how many were undone.
-  Future<int> undoConfirm(List<SavedImport> saved) =>
-      _db.transaction(() async {
-        var undone = 0;
-        for (final (:pending, :transaction) in saved.reversed) {
-          // First: removing the transaction empties the link of the proposal
-          final isReverted = await _pending.revertReview(
-            pending.id,
-            from: TransactionProposalStatus.confirmed,
-            to: TransactionProposalStatus.pending,
-            createdTransactionId: transaction.id,
-          );
-          if (!isReverted) continue;
+  Future<int> undoConfirm(List<SavedImport> saved) => _db.transaction(() async {
+    var undone = 0;
+    for (final (:pending, :transaction) in saved.reversed) {
+      // First: removing the transaction empties the link of the proposal
+      final isReverted = await _pending.revertReview(
+        pending.id,
+        from: TransactionProposalStatus.confirmed,
+        to: TransactionProposalStatus.pending,
+        createdTransactionId: transaction.id,
+      );
+      if (!isReverted) continue;
 
-          await keepingBinanceBalance(
-            pending,
-            {transaction.accountID, ?transaction.receivingAccountID},
-            () => TransactionService.instance.deleteTransaction(transaction.id),
-          );
-          undone++;
-        }
-        return undone;
-      });
+      await keepingBinanceBalance(
+        pending,
+        {transaction.accountID, ?transaction.receivingAccountID},
+        () => TransactionService.instance.deleteTransaction(transaction.id),
+      );
+      undone++;
+    }
+    return undone;
+  });
 
   /// Rejects the proposals [ids] that are still waiting, possible duplicates
   /// included. Returns them as they were. They are not proposed again.

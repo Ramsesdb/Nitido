@@ -305,19 +305,16 @@ class P2pUnion {
     final order = c.order;
     final isShaped = order.type == TransactionType.transfer.databaseValue;
 
-    final binance =
-        accounts.values
-            .where(
-              (a) =>
-                  a.name.trim().toLowerCase() == 'binance' &&
-                  a.currencyId == 'USD',
-            )
-            .sortedBy<num>((a) => a.displayOrder)
-            .firstOrNull;
+    final binance = accounts.values
+        .where(
+          (a) =>
+              a.name.trim().toLowerCase() == 'binance' && a.currencyId == 'USD',
+        )
+        .sortedBy<num>((a) => a.displayOrder)
+        .firstOrNull;
 
-    String? first(List<String?> ids, String currency) => ids.firstWhereOrNull(
-      (id) => accounts[id]?.currencyId == currency,
-    );
+    String? first(List<String?> ids, String currency) =>
+        ids.firstWhereOrNull((id) => accounts[id]?.currencyId == currency);
 
     return (
       crypto: first([
