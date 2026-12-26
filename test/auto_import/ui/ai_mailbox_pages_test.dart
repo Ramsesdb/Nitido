@@ -10,6 +10,7 @@ import 'package:nitido/app/settings/pages/ai/claude_mailbox.page.dart';
 import 'package:nitido/app/settings/pages/backup/backup_settings.page.dart';
 import 'package:nitido/app/transactions/auto_import/ai_paste/ai_share.page.dart';
 import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
+import 'package:nitido/app/transactions/auto_import/widgets/pending_import_tile.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
@@ -310,6 +311,50 @@ void main() {
 
     expect(overflow, isNull);
     expect(shown, 3);
+  });
+
+  testWidgets('the notices of the mailbox leave room for the proposals', (
+    tester,
+  ) async {
+    await connect(tester);
+    server.propose([
+      expenseOfClaude(12),
+      for (var i = 1; i <= 3; i++)
+        expenseOfClaude(i.toDouble(), currency: 'XYZ'),
+    ]);
+    server.expired = 2;
+    await onDb(tester, () => mailbox.collect(isAsked: true));
+    // And now the server fails: the three notices at once
+    server.answer = (request) =>
+        request.url.path == '/app/estado' ? FakeMailbox.error(500, 'x') : null;
+    await onDb(tester, () => mailbox.collect(isAsked: true));
+    // A small phone with a big text
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openPages(tester, [const PendingImportsPage()]);
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    await settle(tester);
+    final overflow = tester.takeException();
+    await tester.scrollUntilVisible(
+      find.byType(PendingImportTile),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(TabBarView),
+            matching: find.byType(Scrollable),
+          )
+          .last,
+    );
+    await settle(tester);
+    final reachable = find
+        .byType(PendingImportTile)
+        .hitTestable()
+        .evaluate()
+        .length;
+    await closeApp(tester);
+
+    expect(overflow, isNull);
+    expect(reachable, 1);
   });
 
   testWidgets('after restoring a backup from the settings it collects', (

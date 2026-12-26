@@ -339,13 +339,15 @@ class _PendingImportsPageState extends State<PendingImportsPage>
           children: [
             Column(
               children: [
-                if (selected == null) ...[
-                  _buildAiButtons(),
-                  const MailboxNotices(isInInbox: true),
-                ],
+                if (selected == null) _buildAiButtons(),
                 Expanded(
                   child: _PendingList(
                     statusFilter: _toReview,
+                    // They scroll with the list: together they can be taller
+                    // than the screen
+                    header: selected == null
+                        ? const MailboxNotices(isInInbox: true)
+                        : null,
                     emptyMessage:
                         'No hay movimientos por revisar.\n'
                         'Las capturas apareceran aqui.',
@@ -494,6 +496,7 @@ class _PendingList extends StatelessWidget {
     required this.statusFilter,
     required this.emptyMessage,
     required this.onRefresh,
+    this.header,
     this.selected,
     this.onToggle,
     this.onLongPress,
@@ -502,6 +505,9 @@ class _PendingList extends StatelessWidget {
   final List<TransactionProposalStatus> statusFilter;
   final String emptyMessage;
   final Future<void> Function() onRefresh;
+
+  /// Shown first, above the proposals.
+  final Widget? header;
 
   /// The selected ones, or null when the user is not selecting.
   final Set<String>? selected;
@@ -538,6 +544,7 @@ class _PendingList extends StatelessWidget {
             onRefresh: onRefresh,
             child: ListView(
               children: [
+                ?header,
                 const SizedBox(height: 120),
                 Icon(
                   Icons.inbox_outlined,
@@ -561,12 +568,16 @@ class _PendingList extends StatelessWidget {
           );
         }
 
+        final headers = [?header];
+
         return RefreshIndicator(
           onRefresh: onRefresh,
           child: ListView.builder(
             padding: const EdgeInsets.only(top: 8, bottom: 80),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
+            itemCount: headers.length + items.length,
+            itemBuilder: (context, position) {
+              if (position < headers.length) return headers[position];
+              final index = position - headers.length;
               final item = items[index];
               final tile = _buildDismissibleTile(context, item);
               if (index != firstDuplicate) return tile;
