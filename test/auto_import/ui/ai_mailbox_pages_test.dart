@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -181,6 +182,73 @@ void main() {
       ],
       ['Efectivo'],
     );
+  });
+
+  testWidgets('going back while it is sharing closes only that screen', (
+    tester,
+  ) async {
+    final answer = Completer<void>();
+    server.beforeAnswer = (request) async {
+      if (request.method == 'PUT') await answer.future;
+    };
+    await connect(tester);
+    await openPages(tester, [
+      const Scaffold(body: Text('the screen before')),
+      const AiSharePage.mailbox(),
+    ]);
+    await waitFor(tester, 'My accounts: Efectivo (USD)');
+
+    await tester.tap(find.text('Share with Claude'));
+    await settle(tester);
+    // The network is slow, and the user leaves
+    await tester.pageBack();
+    await settle(tester);
+    answer.complete();
+    await waitFor(tester, 'Done. Claude can see this now.');
+    // Over the screen of the start of the app
+    final isStillThere = navigatorKey.currentState!.canPop();
+    await closeApp(tester);
+
+    expect(isStillThere, isTrue);
+  });
+
+  testWidgets('what is opened while it is sharing is not closed', (
+    tester,
+  ) async {
+    final answer = Completer<void>();
+    server.beforeAnswer = (request) async {
+      if (request.method == 'PUT') await answer.future;
+    };
+    await connect(tester);
+    await openPages(tester, [const AiSharePage.mailbox()]);
+    await waitFor(tester, 'My accounts: Efectivo (USD)');
+
+    await tester.tap(find.text('Share with Claude'));
+    await settle(tester);
+    // As a notification that is tapped does
+    unawaited(
+      navigatorKey.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('on top')),
+        ),
+      ),
+    );
+    await settle(tester);
+    answer.complete();
+    await waitFor(tester, 'Done. Claude can see this now.');
+    final isStillOpen = shows('on top');
+    navigatorKey.currentState!.pop();
+    await settle(tester);
+    final button = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Share with Claude'),
+        matching: find.bySubtype<FilledButton>(),
+      ),
+    );
+    await closeApp(tester);
+
+    expect(isStillOpen, isTrue);
+    expect(button.onPressed, isNotNull);
   });
 
   testWidgets('refreshing the inbox collects, and nothing is saved until the '

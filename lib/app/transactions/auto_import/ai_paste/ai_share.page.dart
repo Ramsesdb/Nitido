@@ -327,6 +327,7 @@ class _AiSharePageState extends State<AiSharePage> {
     final t = Translations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
     final shown = {for (final account in _accounts) account.id};
 
     setState(() => _isSharing = true);
@@ -351,7 +352,12 @@ class _AiSharePageState extends State<AiSharePage> {
       message = t.ai_mailbox.errors.failed;
     }
     messenger.showSnackBar(SnackBar(content: Text(message)));
-    navigator.pop();
+    // The user may have left meanwhile: the screen on top is another one
+    if (route?.isCurrent ?? false) {
+      navigator.pop();
+    } else if (mounted) {
+      setState(() => _isSharing = false);
+    }
   }
 
   @override
