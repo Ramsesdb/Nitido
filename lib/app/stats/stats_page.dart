@@ -109,9 +109,10 @@ class _StatsPageState extends State<StatsPage>
       initialDatePeriodService: dateRangeService,
       borderRadius: borderRadius,
       buttonHeight: height,
-      border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
-      mainButtonColor: colors.primary,
-      mainButtonBackgroundColor: colors.primary.withValues(alpha: 0.16),
+      border: Border.all(color: colors.outlineVariant),
+      // Like a tonal button, so that it does not look disabled
+      mainButtonColor: colors.onSecondaryContainer,
+      mainButtonBackgroundColor: colors.secondaryContainer,
       onChanged: (value) {
         setState(() {
           dateRangeService = value;
@@ -174,7 +175,8 @@ class _StatsPageState extends State<StatsPage>
               PersistentFooterButton(
                 child: _buildPeriodButton(
                   borderRadius: buttonBorderRadius,
-                  height: buttonHeight,
+                  // The height of the tap area of the arrows
+                  height: kMinInteractiveDimension,
                 ),
               ),
             ],
