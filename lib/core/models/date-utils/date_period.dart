@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:nitido/core/models/date-utils/period_type.dart';
 import 'package:nitido/core/models/date-utils/periodicity.dart';
@@ -30,6 +32,40 @@ class DatePeriod {
 
   const DatePeriod.customRange(DateTime? start, DateTime? end)
     : this(periodType: PeriodType.dateRange, customDateRange: (start, end));
+
+  String toJson() => jsonEncode({
+    'type': periodType.name,
+    'periodicity': periodicity.name,
+    'lastDays': lastDays,
+    'start': customDateRange.$1?.toIso8601String(),
+    'end': customDateRange.$2?.toIso8601String(),
+  });
+
+  /// The period saved by [toJson], or null when this version does not
+  /// understand it.
+  static DatePeriod? tryFromJson(String? json) {
+    if (json == null) return null;
+
+    DateTime? date(Object? text) =>
+        text == null ? null : DateTime.parse(text as String);
+
+    try {
+      final map = jsonDecode(json) as Map<String, dynamic>;
+
+      return DatePeriod(
+        periodType: PeriodType.values.byName(map['type'] as String),
+        periodicity: Periodicity.values.byName(map['periodicity'] as String),
+        lastDays: map['lastDays'] as int,
+        customDateRange: (date(map['start']), date(map['end'])),
+      );
+    } on FormatException {
+      return null;
+    } on ArgumentError {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
 
   @override
   String toString() {

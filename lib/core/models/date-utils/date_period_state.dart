@@ -65,6 +65,55 @@ class DatePeriodState {
     return getDates(periodModifier: periodModifier - 1);
   }
 
+  /// The days of the period that have passed, and as many days at the start of
+  /// the previous one, to compare what was spent or earned in both. A period that
+  /// is over is compared with the whole previous one.
+  ///
+  /// It is null when there is nothing to compare with, like with the whole
+  /// history or with a period that has not started.
+  ({
+    DateTime start,
+    DateTime end,
+    DateTime previousStart,
+    DateTime previousEnd,
+  })?
+  getComparisonDates() {
+    final (start, end) = getDates();
+    final (previousStart, previousEnd) = getPrevDates();
+
+    if (start == null ||
+        end == null ||
+        previousStart == null ||
+        previousEnd == null) {
+      return null;
+    }
+
+    final tomorrow = DateTime(currentYear, currentMonth, currentDayOfMonth + 1);
+
+    if (!end.isAfter(tomorrow)) {
+      return (
+        start: start,
+        end: end,
+        previousStart: previousStart,
+        previousEnd: previousEnd,
+      );
+    }
+
+    if (!start.isBefore(tomorrow)) return null;
+
+    // By calendar days, and the previous period can be shorter
+    final sameDays = previousStart.copyWith(
+      day: previousStart.day + tomorrow.dayDifference(start),
+    );
+
+    return (
+      start: start,
+      end: tomorrow,
+      previousStart: previousStart,
+      previousEnd: sameDays.isBefore(previousEnd) ? sameDays : previousEnd,
+    );
+  }
+
   /// Get the dates of the current period status
   (DateTime? fromDate, DateTime? toDate) getDates({int? periodModifier}) {
     periodModifier ??= this.periodModifier;
