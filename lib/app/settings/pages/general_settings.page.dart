@@ -1,4 +1,5 @@
 ﻿import 'package:collection/collection.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/language_selector.dart';
@@ -8,6 +9,7 @@ import 'package:nitido/core/database/services/user-setting/private_mode_service.
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/presentation/animations/scaled_animated_switcher.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
+import 'package:nitido/core/utils/crash_reports.dart';
 import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -120,6 +122,15 @@ class _GeneralSettingsPageState extends State<GeneralSettingsPage> {
                   );
                 },
               ),
+              // Without Firebase there are no reports to turn off
+              if (Firebase.apps.isNotEmpty)
+                NitidoTileSwitch(
+                  title: t.settings.security.crash_reports,
+                  subtitle: t.settings.security.crash_reports_descr,
+                  icon: const Icon(Icons.bug_report_outlined),
+                  initialValue: CrashReports.isEnabled,
+                  onSwitch: CrashReports.setEnabled,
+                ),
             ],
           ),
         ],

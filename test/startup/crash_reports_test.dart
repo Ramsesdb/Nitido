@@ -6,45 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'startup_support.dart';
-
-class _FirebaseHost implements TestFirebaseCoreHostApi {
-  final _options = CoreFirebaseOptions(
-    apiKey: 'k',
-    projectId: 'p',
-    appId: 'a',
-    messagingSenderId: 'm',
-  );
-
-  @override
-  Future<CoreInitializeResponse> initializeApp(
-    String appName,
-    CoreFirebaseOptions initializeAppRequest,
-  ) async => (await initializeCore()).first;
-
-  @override
-  Future<List<CoreInitializeResponse>> initializeCore() async => [
-    CoreInitializeResponse(
-      name: '[DEFAULT]',
-      options: _options,
-      pluginConstants: {
-        'plugins.flutter.io/firebase_crashlytics': {
-          'isCrashlyticsCollectionEnabled': true,
-        },
-      },
-    ),
-  ];
-
-  @override
-  Future<CoreFirebaseOptions> optionsFromResource() async => _options;
-}
 
 void main() {
   testWidgets('database errors are reported without the values', (
     tester,
   ) async {
-    TestFirebaseCoreHostApi.setUp(_FirebaseHost());
+    TestFirebaseCoreHostApi.setUp(FakeFirebaseHost());
+    SharedPreferences.setMockInitialValues({});
     final reports = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(

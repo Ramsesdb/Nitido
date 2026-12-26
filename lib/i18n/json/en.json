@@ -1439,7 +1439,9 @@
         "tap_to_unlock": "Tap to unlock",
         "failed": "Your identity could not be verified",
         "no_credentials": "First set a PIN, a pattern or a fingerprint in the settings of your phone"
-      }
+      },
+      "crash_reports": "Send crash reports",
+      "crash_reports_descr": "Sends the error and information about your phone to Google (Firebase Crashlytics). The app tries to remove your data from it first."
     },
     "HIDDEN_MODE": {
       "title": "Hidden Mode",

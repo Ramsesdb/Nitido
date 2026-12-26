@@ -1,12 +1,46 @@
 import 'dart:async';
 import 'dart:io';
 
+// ignore: depend_on_referenced_packages
+import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/main.dart' as app;
 
 import '../support/fonts.dart';
+
+/// A Firebase that initializes, without a project.
+class FakeFirebaseHost implements TestFirebaseCoreHostApi {
+  final _options = CoreFirebaseOptions(
+    apiKey: 'k',
+    projectId: 'p',
+    appId: 'a',
+    messagingSenderId: 'm',
+  );
+
+  @override
+  Future<CoreInitializeResponse> initializeApp(
+    String appName,
+    CoreFirebaseOptions initializeAppRequest,
+  ) async => (await initializeCore()).first;
+
+  @override
+  Future<List<CoreInitializeResponse>> initializeCore() async => [
+    CoreInitializeResponse(
+      name: '[DEFAULT]',
+      options: _options,
+      pluginConstants: {
+        'plugins.flutter.io/firebase_crashlytics': {
+          'isCrashlyticsCollectionEnabled': true,
+        },
+      },
+    ),
+  ];
+
+  @override
+  Future<CoreFirebaseOptions> optionsFromResource() async => _options;
+}
 
 /// Temporary documents folder for the database of the app.
 Directory useTempDocuments() {

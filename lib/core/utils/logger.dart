@@ -3,6 +3,7 @@ import 'package:drift/remote.dart' show DriftRemoteException;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
+import 'package:nitido/core/utils/crash_reports.dart';
 import 'package:sqlite3/common.dart' show SqliteException;
 
 class Logger {
@@ -26,7 +27,7 @@ class Logger {
 
     try {
       // Being unable to report an error should not become another one
-      if (Firebase.apps.isEmpty) return;
+      if (Firebase.apps.isEmpty || !CrashReports.isEnabled) return;
 
       FirebaseCrashlytics.instance
           .recordError(

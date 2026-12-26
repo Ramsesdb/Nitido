@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -36,6 +35,7 @@ import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/services/ai/ai_credentials_store.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/core/utils/app_utils.dart';
+import 'package:nitido/core/utils/crash_reports.dart';
 import 'package:nitido/core/utils/keyboard_intents.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/core/utils/scroll_behavior_override.dart';
@@ -98,10 +98,8 @@ Future<void> _initializeErrorReports() async {
       return true;
     };
 
-    // Solo reportar en release (evita ruido en debug)
-    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
-      !kDebugMode,
-    );
+    // Turns the reports off if the user did, and in debug
+    await CrashReports.load();
   } catch (e) {
     debugPrint('Firebase initialization failed (app works offline): $e');
   }

@@ -1441,7 +1441,9 @@
         "tap_to_unlock": "Toca para desbloquear",
         "failed": "No se pudo verificar tu identidad",
         "no_credentials": "Configura primero un PIN, un patrón o una huella en los ajustes del teléfono"
-      }
+      },
+      "crash_reports": "Enviar informes de fallos",
+      "crash_reports_descr": "Envía a Google (Firebase Crashlytics) el error y datos de tu teléfono. Antes la app intenta quitar tus datos."
     },
     "HIDDEN_MODE": {
       "title": "Modo Oculto",
