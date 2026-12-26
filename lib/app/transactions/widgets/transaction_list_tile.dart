@@ -356,31 +356,35 @@ class TransactionListTile extends StatelessWidget {
                 children: [
                   AnimatedExpanded(
                     expand: periodicityInfo! != transaction.intervalPeriod,
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          ...UINumberFormatter.currency(
-                            amountToConvert: transaction.value,
-                            currency: transaction.account.currency,
-                          ).getTextSpanList(context),
-                          if (transaction.recurrentInfo.intervalEach! != 1)
+                    child: BlurBasedOnPrivateMode(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            ...UINumberFormatter.currency(
+                              amountToConvert: transaction.value,
+                              currency: transaction.account.currency,
+                            ).getTextSpanList(context),
+                            if (transaction.recurrentInfo.intervalEach! != 1)
+                              TextSpan(
+                                text:
+                                    ' / ${transaction.recurrentInfo.intervalEach!.toStringAsFixed(0)}',
+                              ),
+                            if (transaction.recurrentInfo.intervalEach! == 1)
+                              const TextSpan(text: ' / '),
                             TextSpan(
-                              text:
-                                  ' / ${transaction.recurrentInfo.intervalEach!.toStringAsFixed(0)}',
+                              text: transaction.recurrentInfo.intervalPeriod!
+                                  .periodText(
+                                    context,
+                                    isPlural:
+                                        transaction
+                                            .recurrentInfo
+                                            .intervalEach! >
+                                        1,
+                                  )
+                                  .toLowerCase(),
                             ),
-                          if (transaction.recurrentInfo.intervalEach! == 1)
-                            const TextSpan(text: ' / '),
-                          TextSpan(
-                            text: transaction.recurrentInfo.intervalPeriod!
-                                .periodText(
-                                  context,
-                                  isPlural:
-                                      transaction.recurrentInfo.intervalEach! >
-                                      1,
-                                )
-                                .toLowerCase(),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

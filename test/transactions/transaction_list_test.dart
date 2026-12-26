@@ -6,6 +6,7 @@ import 'package:nitido/app/transactions/recurrent_transactions_page.dart';
 import 'package:nitido/app/transactions/transactions.page.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
+import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/date-utils/periodicity.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
@@ -367,6 +368,44 @@ void main() {
       await real(tester, () => addRate(500));
       await settle(tester);
       expect(total(tester), closeTo(560, 1e-6));
+
+      await closeApp(tester);
+    });
+
+    testWidgets('private mode also blurs the amount of each recurrence', (
+      tester,
+    ) async {
+      await real(tester, () async {
+        await addTransaction(
+          'insurance',
+          -5432,
+          account: 'account',
+          date: inDays(30),
+          status: null,
+          repeatEach: Periodicity.year,
+        );
+        await PrivateModeService.instance.setPrivateMode(true);
+      });
+      addTearDown(() => PrivateModeService.instance.setPrivateMode(false));
+
+      await pumpApp(tester, const RecurrentTransactionPage());
+      await settleUntil(tester, () => displayed(tester).isNotEmpty);
+
+      // The total of the period is shown, so this one has its own amount too
+      final perYear = find.textContaining(
+        RegExp(r'5.?432.* / year'),
+        findRichText: true,
+      );
+      expect(perYear, findsOneWidget);
+      expect(
+        find.ancestor(
+          of: perYear,
+          matching: find.byWidgetPredicate(
+            (w) => w is ImageFiltered && w.enabled,
+          ),
+        ),
+        findsOneWidget,
+      );
 
       await closeApp(tester);
     });
