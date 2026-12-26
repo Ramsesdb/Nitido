@@ -1,15 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nitido/app/transactions/auto_import/ai_paste/ai_paste_result.dart';
 import 'package:nitido/app/transactions/auto_import/ai_paste/ai_share.page.dart';
 import 'package:nitido/app/transactions/auto_import/proposal_review.page.dart';
 import 'package:nitido/app/transactions/auto_import/widgets/batch_summary_dialog.dart';
+import 'package:nitido/app/transactions/auto_import/widgets/mailbox_notices.dart';
 import 'package:nitido/app/transactions/auto_import/widgets/pending_import_tile.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/app/settings/pages/auto_import/auto_import_settings.page.dart';
 import 'package:nitido/core/routes/route_utils.dart';
+import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_block.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_paste_import.dart';
 import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrator.dart';
@@ -62,15 +66,37 @@ class _PendingImportsPageState extends State<PendingImportsPage>
     );
   }
 
+  /// Asks Binance and the mailbox of Claude, if they are on.
   Future<void> _onRefresh() async {
+    final fromClaude = AiMailbox.instance.collect(isAsked: true);
     final (:isActive, :added, :error) = await CaptureOrchestrator.instance
         .pollNow();
+    final claude = await fromClaude;
+    if (!mounted) return;
+
+    if (claude != null && claude.added.isNotEmpty) {
+      // Without the spinner of the list behind the dialog
+      unawaited(
+        _run(
+          () => _offerToConfirm(
+            claude.added,
+            title: t.ai_mailbox.result_title,
+            intro: Text(t.ai_mailbox.proposed(n: claude.added.length)),
+          ),
+        ),
+      );
+      return;
+    }
 
     _showMessage(
-      !isActive
+      !isActive && claude == null
           ? 'Binance no esta activado. Las notificaciones y SMS llegan solos.'
           : added > 0
           ? 'Movimientos nuevos por revisar: $added'
+          : claude?.problem != null
+          ? t.ai_mailbox.collect_failed(
+              reason: mailboxProblemText(t, claude!.problem!),
+            )
           : error != null
           ? 'No se pudo consultar Binance. Intenta mas tarde.'
           : 'No hay movimientos nuevos',
@@ -154,6 +180,28 @@ class _PendingImportsPageState extends State<PendingImportsPage>
     if (isConfirmed == true) await _confirm(plan.ready);
   });
 
+  /// What the AI brought waits in the inbox, and what needs no decision can be
+  /// confirmed at once.
+  Future<void> _offerToConfirm(
+    Iterable<String> ids, {
+    required String title,
+    required Widget intro,
+  }) async {
+    final plan = await BatchReview.instance.plan(ids);
+    if (!mounted) return;
+
+    final isConfirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => BatchSummaryDialog(
+        plan: plan,
+        title: title,
+        intro: intro,
+        cancelLabel: t.ai_paste.review_later,
+      ),
+    );
+    if (isConfirmed == true) await _confirm(plan.ready);
+  }
+
   Future<void> _confirm(List<PlannedImport> ready) async {
     final saved = await BatchReview.instance.confirm(ready);
     _stopSelecting();
@@ -163,8 +211,7 @@ class _PendingImportsPageState extends State<PendingImportsPage>
     );
   }
 
-  /// The clipboard is only read now, because the user asked. What is pasted
-  /// waits in the inbox, and what needs no decision can be confirmed at once.
+  /// The clipboard is only read now, because the user asked.
   Future<void> _pasteFromAi() => _run(() async {
     final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
 
@@ -175,19 +222,12 @@ class _PendingImportsPageState extends State<PendingImportsPage>
       if (mounted) await showAiPasteError(context, e.error);
       return;
     }
-    final plan = await BatchReview.instance.plan(result.added);
     if (!mounted) return;
-
-    final isConfirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => BatchSummaryDialog(
-        plan: plan,
-        title: t.ai_paste.result_title,
-        intro: AiPasteIntro(result: result),
-        cancelLabel: t.ai_paste.review_later,
-      ),
+    await _offerToConfirm(
+      result.added,
+      title: t.ai_paste.result_title,
+      intro: AiPasteIntro(result: result),
     );
-    if (isConfirmed == true) await _confirm(plan.ready);
   });
 
   Future<void> _discard(Iterable<String> ids) =>
@@ -299,7 +339,10 @@ class _PendingImportsPageState extends State<PendingImportsPage>
           children: [
             Column(
               children: [
-                if (selected == null) _buildAiButtons(),
+                if (selected == null) ...[
+                  _buildAiButtons(),
+                  const MailboxNotices(isInInbox: true),
+                ],
                 Expanded(
                   child: _PendingList(
                     statusFilter: _toReview,

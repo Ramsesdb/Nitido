@@ -41,6 +41,7 @@ import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/core/utils/scroll_behavior_override.dart';
 import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
+import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
 import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/background/local_notification_service.dart';
 import 'package:nitido/core/services/notifications/reminders_service.dart';
@@ -191,6 +192,7 @@ Future<void> _initializeApp() async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     Future.delayed(const Duration(seconds: 2), () {
       unawaited(AutoImportController.instance.start());
+      unawaited(AiMailbox.instance.start());
       RemindersService.instance.start();
     });
   });

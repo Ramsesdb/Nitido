@@ -1,0 +1,265 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
+import 'package:nitido/app/settings/pages/ai/claude_mailbox.page.dart';
+import 'package:nitido/app/transactions/auto_import/ai_paste/ai_share.page.dart';
+import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
+import 'package:nitido/core/models/account/account.dart';
+import 'package:nitido/core/models/category/category.dart';
+import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
+import 'package:nitido/core/services/auto_import/ai_mailbox/mailbox_config.dart';
+
+import '../../support/app_database.dart';
+import '../../support/hidden_mode.dart';
+import '../support/catch_up.dart';
+import '../support/fake_mailbox.dart';
+import '../support/review_app.dart';
+
+final mailbox = AiMailbox.instance;
+
+Map<String, Object?> expenseOfClaude(
+  double amount, {
+  String currency = 'USD',
+}) => {
+  'tipo': 'gasto',
+  'importe': amount,
+  'moneda': currency,
+  'fecha': DateFormat(
+    'yyyy-MM-dd',
+  ).format(DateTime.now().subtract(const Duration(days: 1))),
+  'concepto': 'Panaderia Uno',
+  'cuenta': 'Efectivo',
+  'categoria': 'Comida',
+};
+
+void main() {
+  useReviewApp();
+
+  late FakeMailbox server;
+  String? copied;
+
+  setUp(() async {
+    FlutterSecureStorage.setMockInitialValues({});
+    server = FakeMailbox();
+    mailbox.httpClient = server.client;
+    copied = null;
+    await addAccount('Efectivo', iniValue: 100);
+    await addAccount('Ahorro', type: AccountType.saving);
+    await addCategory('Comida', type: CategoryType.E);
+  });
+
+  tearDown(mailbox.dispose);
+
+  void watchClipboard(WidgetTester tester) {
+    const channel = MethodChannel('com.nitido.app/clipboard');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      copied = call.arguments as String;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  }
+
+  /// The server takes the keys that the app made.
+  MailboxConfig giveKeys() {
+    final config = mailbox.state.value.config!;
+    server
+      ..appKey = config.appKey
+      ..aiKey = config.aiKey;
+    return config;
+  }
+
+  Future<void> connect(WidgetTester tester) => onDb(tester, () async {
+    await mailbox.setUp();
+    giveKeys();
+    await mailbox.connect('https://mailbox.test');
+  });
+
+  bool shows(String text) => find.textContaining(text).evaluate().isNotEmpty;
+
+  Future<void> waitFor(WidgetTester tester, String text) async {
+    for (var i = 0; i < 300 && !shows(text); i++) {
+      await settle(tester, 1);
+    }
+    await settle(tester, 4);
+  }
+
+  testWidgets('it is off until it is set up, and then it is connected with the '
+      'keys that are copied as sensitive', (tester) async {
+    watchClipboard(tester);
+    await openPages(tester, [const ClaudeMailboxPage()]);
+    await waitFor(tester, 'Start');
+    final asked = server.requests.length;
+
+    await tester.tap(find.text('Start'));
+    await waitFor(tester, 'CLAVE_IA');
+    final config = giveKeys();
+    final isKeyShown = shows(config.aiKey);
+    await tester.tap(find.byTooltip('Copy').first);
+    await settle(tester);
+    final copiedKey = copied;
+    await tester.tap(find.text('Show'));
+    await settle(tester);
+    final isKeyShownAfter = shows(config.aiKey);
+
+    await tester.enterText(find.byType(TextField), 'mailbox.test');
+    await tester.tap(find.text('Test and connect'));
+    await waitFor(tester, 'Connected');
+    final shownAddress = shows('https://mailbox.test/mcp');
+    final isShared = !shows('Claude does not see your accounts');
+
+    await closeApp(tester);
+
+    expect(asked, 0);
+    expect((isKeyShown, isKeyShownAfter), (false, true));
+    expect(copiedKey, config.aiKey);
+    expect(mailbox.state.value.config!.address, 'https://mailbox.test');
+    expect((shownAddress, isShared), (true, false));
+  });
+
+  testWidgets('a wrong address is told, and the keys can be deleted', (
+    tester,
+  ) async {
+    await openPages(tester, [const ClaudeMailboxPage()]);
+    await waitFor(tester, 'Start');
+    await tester.tap(find.text('Start'));
+    await waitFor(tester, 'CLAVE_IA');
+    giveKeys();
+
+    await tester.enterText(find.byType(TextField), 'http://mailbox.test');
+    await tester.tap(find.text('Test and connect'));
+    await waitFor(tester, 'It has to start with https://');
+    final isTold = shows('It has to start with https://');
+    final address = mailbox.state.value.config!.address;
+
+    // It asks first: they may be in Cloudflare already
+    await tester.tap(find.text('Delete the keys'));
+    await settle(tester);
+    final isAsked = mailbox.state.value.config != null;
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete the keys'));
+    await waitFor(tester, 'Start');
+    await closeApp(tester);
+
+    expect((isTold, isAsked), (true, true));
+    expect(address, isNull);
+    expect(server.requests, isEmpty);
+    expect(mailbox.state.value.config, isNull);
+  });
+
+  testWidgets('what is shared is chosen and shown before sending it', (
+    tester,
+  ) async {
+    await onDb(tester, enableHiddenMode);
+    addTearDown(() => HiddenModeService.instance.disableHiddenMode('123456'));
+    await connect(tester);
+    await openPages(tester, [const AiSharePage.mailbox()]);
+    await waitFor(tester, 'My accounts: Efectivo (USD)');
+    // While the Hidden Mode is on, the saving accounts are not offered
+    final isSavingsOffered = shows('Ahorro (USD)');
+    final isToldWhy = shows('saving accounts are not shared');
+    final preview = shows('Expense categories: ');
+
+    await tester.tap(find.text('Share with Claude'));
+    await waitFor(tester, 'Done. Claude can see this now.');
+    await closeApp(tester);
+
+    expect((isSavingsOffered, isToldWhy, preview), (false, true, true));
+    expect(
+      [
+        for (final a in server.catalog!['cuentas'] as List)
+          (a as Map)['nombre'],
+      ],
+      ['Efectivo'],
+    );
+  });
+
+  testWidgets('refreshing the inbox collects, and nothing is saved until the '
+      'user confirms it', (tester) async {
+    await connect(tester);
+    server.propose([expenseOfClaude(12)]);
+    await openPages(tester, [const PendingImportsPage()]);
+
+    await tester.tap(find.byIcon(Icons.refresh));
+    await waitFor(tester, 'Proposed by Claude');
+    final beforeConfirming = await transactions(tester);
+    await tester.tap(find.text('Save 1'));
+    await waitFor(tester, '1 movement saved');
+    final saved = await transactions(tester);
+    await closeApp(tester);
+
+    expect(beforeConfirming, isEmpty);
+    expect(saved.single.value, -12);
+    expect(server.pending, isEmpty);
+  });
+
+  testWidgets('what can not be added is told in the inbox, until the user '
+      'discards it', (tester) async {
+    await connect(tester);
+    server.propose([expenseOfClaude(5, currency: 'XYZ')]);
+    await openPages(tester, [const PendingImportsPage()]);
+
+    await tester.tap(find.byIcon(Icons.refresh));
+    await waitFor(tester, 'cannot be added');
+    final isTold = shows('Panaderia Uno · 5.00 XYZ: unknown currency');
+    final isKept = server.pending.length == 1;
+    await tester.tap(find.text('Discard them'));
+    await settle(tester);
+    final isGone = !shows('cannot be added');
+    await closeApp(tester);
+
+    expect((isTold, isKept, isGone), (true, true, true));
+    expect(server.pending, isEmpty);
+  });
+
+  testWidgets('many proposals that can not be added leave the inbox usable', (
+    tester,
+  ) async {
+    await connect(tester);
+    server.propose([
+      for (var i = 1; i <= 40; i++)
+        expenseOfClaude(i.toDouble(), currency: 'XYZ'),
+    ]);
+    // A small phone
+    await openPages(tester, [const PendingImportsPage()]);
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    await settle(tester);
+
+    await tester.tap(find.byIcon(Icons.refresh));
+    await waitFor(tester, 'cannot be added');
+    final overflow = tester.takeException();
+    final shown = find.textContaining('unknown currency').evaluate().length;
+    await closeApp(tester);
+
+    expect(overflow, isNull);
+    expect(shown, 3);
+  });
+
+  testWidgets('disconnecting with no network asks before forgetting the keys', (
+    tester,
+  ) async {
+    await connect(tester);
+    await openPages(tester, [const ClaudeMailboxPage()]);
+    await waitFor(tester, 'Connected');
+    server.isDown = true;
+
+    await tester.scrollUntilVisible(
+      find.text('Disconnect'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Disconnect'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Disconnect'));
+    await waitFor(tester, 'Disconnect anyway');
+    final isKept = mailbox.state.value.config != null;
+    await tester.tap(find.text('Disconnect anyway'));
+    await waitFor(tester, 'Start');
+    await closeApp(tester);
+
+    expect(isKept, isTrue);
+    expect(mailbox.state.value.config, isNull);
+  });
+}
