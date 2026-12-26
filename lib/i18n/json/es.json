@@ -1054,6 +1054,14 @@
         "success": "¡Buen trabajo! Este presupuesto ha finalizado con éxito. Sigue creando presupuestos para gestionar tus gastos",
         "fail": "Has excedido el presupuesto por {{ amount }}. ¡Intenta tener más cuidado la próxima vez!"
       }
+    },
+    "starts-in-days": {
+      "one": "{{n}} día para empezar",
+      "other": "{{n}} días para empezar"
+    },
+    "expired-days-ago": {
+      "one": "{{n}} día desde su expiración",
+      "other": "{{n}} días desde su expiración"
     }
   },
   "GOALS": {

@@ -1052,6 +1052,14 @@
         "success": "Great job! This budget has already finish successfully. Keep creating budgets to manage your expenses",
         "fail": "You exceeded the budget by {{ amount }}. Try to be more careful next time!"
       }
+    },
+    "starts-in-days": {
+      "one": "{{n}} day to start",
+      "other": "{{n}} days to start"
+    },
+    "expired-days-ago": {
+      "one": "{{n}} day since expiration",
+      "other": "{{n}} days since expiration"
     }
   },
   "GOALS": {

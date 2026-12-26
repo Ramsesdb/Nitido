@@ -64,6 +64,34 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('the days to start and since the end are calendar days', (
+    tester,
+  ) async {
+    Future<void> expectTimeline(int start, int end, String text) async {
+      await tester.pumpWidget(
+        testApp(
+          Scaffold(
+            body: FinancialTargetTimelineCard(
+              target: budget(
+                DateTime(now.year, now.month, now.day + start),
+                DateTime(now.year, now.month, now.day + end),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text(text), findsOneWidget);
+    }
+
+    // Tomorrow is one day away, at any hour of today
+    await expectTimeline(1, 10, '1 day to start');
+    await expectTimeline(2, 10, '2 days to start');
+    await expectTimeline(-10, -1, '1 day since expiration');
+    await expectTimeline(-10, -3, '3 days since expiration');
+    await unmount(tester);
+  });
+
   testWidgets('the chart of a budget works with a single day', (tester) async {
     await tester.runAsync(() async {
       await addAccount('a');

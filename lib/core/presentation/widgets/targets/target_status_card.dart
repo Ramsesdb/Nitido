@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
+import 'package:nitido/core/extensions/date.extensions.dart';
 import 'package:nitido/core/models/budget/budget.dart';
 import 'package:nitido/core/models/budget/target_progress_status.enum.dart';
 import 'package:nitido/core/models/budget/target_timeline_status.enum.dart';
@@ -53,8 +54,17 @@ class FinancialTargetTimelineCard extends StatelessWidget {
     final startDate = dates.$1!; // Start date should usually be present
     final endDate = dates.$2;
 
-    final int? daysToTheEnd = endDate?.difference(DateTime.now()).inDays;
-    final int daysToTheStart = startDate.difference(DateTime.now()).inDays;
+    // By calendar days: tomorrow is one day away, at any hour of today
+    final now = DateTime.now();
+    final String text;
+    if (target.isPast) {
+      text = t.budgets.expired_days_ago(n: now.dayDifference(endDate!));
+    } else if (target.isFuture) {
+      final days = startDate.dayDifference(now);
+      text = days == 0 ? t.general.today : t.budgets.starts_in_days(n: days);
+    } else {
+      text = '';
+    }
 
     return CardWithHeader(
       title: _timelineStatusLabel(context),
@@ -67,13 +77,7 @@ class FinancialTargetTimelineCard extends StatelessWidget {
         ),
       ),
       bodyPadding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-      body: Text(
-        (target.isPast
-            ? '${(daysToTheEnd ?? 0).abs()} ${t.budgets.since_expiration}'
-            : target.isFuture
-            ? '$daysToTheStart ${t.budgets.days_to_start}'
-            : ''),
-      ),
+      body: Text(text),
     );
   }
 }
