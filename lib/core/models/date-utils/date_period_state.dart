@@ -122,14 +122,14 @@ class DatePeriodState {
           return (dateRange.$1, dateRange.$2);
         }
 
-        final durationToAdd = Duration(
-          days: dateRange.$1!.dayDifference(dateRange.$2!) * periodModifier,
-        );
+        // Both days of the range count: from the 1st to the 10th there are ten
+        final days = dateRange.$2!.dayDifference(dateRange.$1!) + 1;
 
-        return (
-          dateRange.$1!.add(durationToAdd),
-          dateRange.$2!.add(durationToAdd),
-        );
+        // By calendar days, since not every day has 24 hours
+        DateTime move(DateTime date) =>
+            date.copyWith(day: date.day + days * periodModifier!);
+
+        return (move(dateRange.$1!), move(dateRange.$2!));
 
       case PeriodType.lastDays:
         // The end bound is exclusive and must be the start of the next day,
