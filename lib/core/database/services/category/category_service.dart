@@ -123,13 +123,15 @@ class CategoryService {
 
     final sync = FirebaseSyncService.instance;
 
-    // The category goes last: nothing in the cloud can point to a deleted one
-    unawaited(
-      Future.wait([
-        ...subcategories.map(sync.pushCategory),
-        ...transactions.map(sync.pushTransaction),
-      ]).then((_) => sync.deleteCategory(fromId)),
-    );
+    // All of them are queued now. Each one ends when the server confirms it, so
+    // waiting to delete the category would forget it if the app is closed.
+    for (final subcategory in subcategories) {
+      unawaited(sync.pushCategory(subcategory));
+    }
+    for (final transaction in transactions) {
+      unawaited(sync.pushTransaction(transaction));
+    }
+    unawaited(sync.deleteCategory(fromId));
   }
 
   Stream<List<Category>> getCategories({

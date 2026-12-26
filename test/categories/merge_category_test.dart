@@ -201,6 +201,18 @@ void main() {
     await settle(tester);
     Navigator.of(tester.element(find.byType(CategoryPicker))).pop(shop);
     await settle(tester);
+
+    // The one of the subcategory is not moved
+    final plainText = RegExp('<[^>]*>');
+    expect(
+      find.textContaining(
+        t.categories
+            .merge_warning1(x: 2, from: 'food', destiny: 'shop')
+            .replaceAll(plainText, ''),
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byType(TextButton).last);
     await settle(tester);
 

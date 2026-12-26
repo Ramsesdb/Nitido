@@ -93,10 +93,7 @@ class CategoryFormFunctions {
           StreamBuilder(
             stream: TransactionService.instance
                 .getTransactions(
-                  filters: TransactionFilterSet(
-                    categoriesIds: [category.id],
-                    includeParentCategoriesInSearch: true,
-                  ),
+                  filters: TransactionFilterSet(categoriesIds: [category.id]),
                 )
                 .map((event) => event.length),
             initialData: 0,
