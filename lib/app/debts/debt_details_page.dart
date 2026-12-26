@@ -20,6 +20,7 @@ import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
+import 'package:nitido/core/presentation/widgets/transaction_filter/visible_filters_builder.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/supported_icon/supported_icon_service.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -108,33 +109,36 @@ class DebtDetailsPage extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: TransactionListComponent(
+                child: VisibleFiltersBuilder(
                   filters: TransactionFilterSet(debtId: debt.id),
-                  listPadding: EdgeInsets.only(
-                    bottom: 64,
-                  ).withSafeBottom(context),
-                  onEmptyList: Center(
-                    child: Text(t.debts.details.no_transactions),
-                  ),
-                  isScrollable: true,
-                  showGroupDivider: false,
-                  tileBuilder: (transaction) {
-                    final heroTag =
-                        'debt-${debt.id}-transaction-${transaction.id}';
+                  builder: (context, filters) => TransactionListComponent(
+                    filters: filters,
+                    listPadding: EdgeInsets.only(
+                      bottom: 64,
+                    ).withSafeBottom(context),
+                    onEmptyList: Center(
+                      child: Text(t.debts.details.no_transactions),
+                    ),
+                    isScrollable: true,
+                    showGroupDivider: false,
+                    tileBuilder: (transaction) {
+                      final heroTag =
+                          'debt-${debt.id}-transaction-${transaction.id}';
 
-                    return TransactionListTile(
-                      transaction: transaction,
-                      heroTag: heroTag,
-                      onTap: () {
-                        RouteUtils.pushRoute(
-                          TransactionDetailsPage(
-                            transaction: transaction,
-                            heroTag: heroTag,
-                          ),
-                        );
-                      },
-                    );
-                  },
+                      return TransactionListTile(
+                        transaction: transaction,
+                        heroTag: heroTag,
+                        onTap: () {
+                          RouteUtils.pushRoute(
+                            TransactionDetailsPage(
+                              transaction: transaction,
+                              heroTag: heroTag,
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
                 ),
               ),
             ],

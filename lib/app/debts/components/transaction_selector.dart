@@ -4,6 +4,7 @@ import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/presentation/widgets/modal_container.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
+import 'package:nitido/core/presentation/widgets/transaction_filter/visible_filters_builder.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -76,28 +77,31 @@ class _TransactionSelectorModalState extends State<TransactionSelectorModal> {
                 },
               ),
               Expanded(
-                child: TransactionListComponent(
+                child: VisibleFiltersBuilder(
                   filters: _filters,
-                  isScrollable: true,
-                  separateUpcoming: false,
-                  scrollController: scrollController,
-                  showGroupDivider: false,
-                  listPadding: EdgeInsets.only(
-                    bottom: MediaQuery.of(context).padding.bottom + 20,
+                  builder: (context, filters) => TransactionListComponent(
+                    filters: filters,
+                    isScrollable: true,
+                    separateUpcoming: false,
+                    scrollController: scrollController,
+                    showGroupDivider: false,
+                    listPadding: EdgeInsets.only(
+                      bottom: MediaQuery.of(context).padding.bottom + 20,
+                    ),
+                    onEmptyList: const Center(
+                      child: Text('No transactions found'),
+                    ),
+                    tileBuilder: (transaction) {
+                      return TransactionListTile(
+                        transaction: transaction,
+                        heroTag: null,
+                        onTap: () {
+                          RouteUtils.popRoute();
+                          widget.onTransactionSelected(transaction);
+                        },
+                      );
+                    },
                   ),
-                  onEmptyList: const Center(
-                    child: Text('No transactions found'),
-                  ),
-                  tileBuilder: (transaction) {
-                    return TransactionListTile(
-                      transaction: transaction,
-                      heroTag: null,
-                      onTap: () {
-                        RouteUtils.popRoute();
-                        widget.onTransactionSelected(transaction);
-                      },
-                    );
-                  },
                 ),
               ),
             ],

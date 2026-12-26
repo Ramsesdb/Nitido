@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -7,16 +8,21 @@ import 'package:nitido/app/accounts/account_selector.dart';
 import 'package:nitido/app/accounts/all_accounts_page.dart';
 import 'package:nitido/app/accounts/details/account_details.dart';
 import 'package:nitido/app/budgets/budget_form_page.dart';
+import 'package:nitido/app/debts/components/transaction_selector.dart';
+import 'package:nitido/app/debts/debt_details_page.dart';
 import 'package:nitido/app/goals/goal_form_page.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/recent_transactions_widget.dart';
 import 'package:nitido/app/settings/pages/backup/export_page.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/app/transactions/recurrent_transactions_page.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/debts/debt_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/account/account.dart';
+import 'package:nitido/core/models/debt/debt_direction.enum.dart';
 import 'package:nitido/core/models/date-utils/periodicity.dart';
 import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_form.dart';
@@ -418,6 +424,37 @@ void main() {
               .getAccountById('Wallet')
               .first)!,
           accountIconHeroTag: null,
+        ),
+      ),
+      (
+        'the transactions of a debt',
+        () async {
+          await db
+              .into(db.debts)
+              .insert(
+                DebtInDB(
+                  id: 'debt',
+                  name: 'debt',
+                  type: DebtDirection.lent,
+                  iconId: 'wallet',
+                  currencyId: 'USD',
+                  initialAmount: 100,
+                  startDate: DateTime(2020),
+                ),
+              );
+          await (db.update(db.transactions)..where((t) => t.id.equals('t')))
+              .write(const TransactionsCompanion(debtId: Value('debt')));
+          return DebtDetailsPage(
+            debtInitialData: (await DebtService.instance
+                .getDebtById('debt')
+                .first)!,
+          );
+        },
+      ),
+      (
+        'the transactions to link to a debt',
+        () async => Scaffold(
+          body: TransactionSelectorModal(onTransactionSelected: (_) {}),
         ),
       ),
     ]) {
