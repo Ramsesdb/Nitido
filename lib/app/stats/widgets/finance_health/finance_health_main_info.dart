@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/presentation/widgets/animated_progress_bar.dart';
 import 'package:nitido/core/services/finance_health_service.dart';
 
@@ -13,6 +14,7 @@ class FinanceHealthMainInfo extends StatelessWidget {
     final colors = theme.colorScheme;
     final scoreColor = FinanceHealthData.getHealthyValueColor(
       financeHealthData.healthyScore,
+      isDark: isAppInDarkBrightness(context),
     );
 
     return Column(

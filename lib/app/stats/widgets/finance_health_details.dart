@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/stats/widgets/finance_health/finance_health_main_info.dart';
+import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/presentation/widgets/animated_progress_bar.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/core/presentation/widgets/html_text.dart';
@@ -112,7 +113,10 @@ class _FinanceHealthDetailTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = FinanceHealthData.getHealthyValueColor(attrScore.score);
+    final color = FinanceHealthData.getHealthyValueColor(
+      attrScore.score,
+      isDark: isAppInDarkBrightness(context),
+    );
 
     return ExpansionTile(
       expandedCrossAxisAlignment: CrossAxisAlignment.start,

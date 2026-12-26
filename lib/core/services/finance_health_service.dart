@@ -125,17 +125,19 @@ class FinanceHealthData {
   final int savingPercentageWeight = 50;
   final int monthsWithoutIncomeWeight = 50;
 
-  static Color getHealthyValueColor(double? healthyValue) =>
-      healthyValue == null
+  /// From red to green. Lighter in the dark themes, where a deep red can not be
+  /// read.
+  static Color getHealthyValueColor(
+    double? healthyValue, {
+    required bool isDark,
+  }) => healthyValue == null
       ? Colors.grey
       : HSLColor.fromAHSL(
           1,
           clampDouble(healthyValue, 0, 100),
           1,
-          0.35,
+          isDark ? 0.65 : 0.35,
         ).toColor();
-
-  Color getHealthyScoreColor() => getHealthyValueColor(healthyScore);
 
   String getHealthyScoreReviewDescr(BuildContext context) {
     final t = Translations.of(context);
