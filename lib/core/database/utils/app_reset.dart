@@ -16,6 +16,7 @@ import 'package:nitido/core/database/services/user-setting/hidden_mode_service.d
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/sql/initial/seed.dart';
+import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
 import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/capture/capture_event_log.dart';
 import 'package:nitido/core/services/auto_import/capture/native_capture.dart';
@@ -61,6 +62,8 @@ Future<bool> _resetApp(FirebaseSyncService? sync) async {
 
   try {
     await _stopCapture();
+    // Nor is anything of the mailbox of Claude saved meanwhile
+    await AiMailbox.instance.pause().timeout(const Duration(minutes: 2));
     await (sync ?? FirebaseSyncService.instance).forgetLocalData(() async {
       await _resetDatabase();
       // Before the database is committed, in case the app is closed just after
@@ -69,6 +72,7 @@ Future<bool> _resetApp(FirebaseSyncService? sync) async {
   } catch (_) {
     await preferences.remove(_unfinishedKey);
     await _reloadSettings();
+    AiMailbox.instance.resume();
     await _resumeCapture();
     rethrow;
   }
@@ -80,6 +84,7 @@ Future<bool> _resetApp(FirebaseSyncService? sync) async {
   await PrivateModeService.instance.setPrivateMode(false);
   await HiddenModeService.instance.init();
   await LocaleSettings.useDeviceLocale();
+  AiMailbox.instance.resume();
 
   db.markTablesUpdated(db.allTables);
   onGlobalAppStateRefresh?.call();
@@ -148,6 +153,9 @@ Future<bool> _deleteOutsideDatabase() async {
     await db.customStatement('VACUUM');
     await db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
   });
+  // Before its keys are deleted. It does not make the reset incomplete: what is
+  // left there expires
+  await AiMailbox.instance.wipeForReset();
   await delete(
     'the keys',
     const FlutterSecureStorage(

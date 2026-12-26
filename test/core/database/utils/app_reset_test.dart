@@ -13,6 +13,8 @@ import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/services/ai/ai_credentials.dart';
 import 'package:nitido/core/services/ai/ai_credentials_store.dart';
 import 'package:nitido/core/services/ai/ai_provider_type.dart';
+import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
+import 'package:nitido/core/services/auto_import/ai_mailbox/mailbox_config.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
 import 'package:nitido/core/services/auto_import/capture/capture_event_log.dart';
 import 'package:nitido/core/services/auto_import/capture/models/capture_event.dart';
@@ -22,6 +24,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../../../auto_import/support/fake_listener.dart';
+import '../../../auto_import/support/fake_mailbox.dart';
 import '../../../support/app_database.dart';
 import '../../../support/fake_backup_saf.dart';
 import '../../../support/held_backup_folder.dart';
@@ -177,6 +180,33 @@ void main() {
     expect(cloud.ids('transactions'), {'t'});
     expect(await device.transactions(), {'t': -1});
   });
+
+  for (final isDown in [false, true]) {
+    test(
+      'the mailbox of Claude ${isDown ? 'can not stop the deletion' : 'is '
+                'emptied'}, and its keys are deleted',
+      () async {
+        final server = FakeMailbox();
+        final mailbox = AiMailbox.instance..httpClient = server.client;
+        addTearDown(mailbox.dispose);
+        await mailbox.setUp();
+        final config = mailbox.state.value.config!;
+        server
+          ..appKey = config.appKey
+          ..aiKey = config.aiKey;
+        await mailbox.connect('https://mailbox.test');
+        server
+          ..propose([{}])
+          ..isDown = isDown;
+
+        expect(await resetApp(sync: device.sync), isTrue);
+
+        expect(server.wipes, isDown ? 0 : 1);
+        expect(server.pending, hasLength(isDown ? 1 : 0));
+        expect(await MailboxStore.instance.load(), isNull);
+      },
+    );
+  }
 
   test('the automatic copies are turned off, but not deleted', () async {
     final autoBackup = AutoBackupService.instance;
