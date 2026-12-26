@@ -229,6 +229,17 @@ void main() {
 
       final count4 = await service.watchPendingCount().first;
       expect(count4, 1);
+
+      // A possible duplicate also waits for the user
+      await service.insertPendingImport(
+        _makeCompanion(
+          id: 'count-test-4',
+          status: TransactionProposalStatus.duplicate,
+        ),
+      );
+
+      final count5 = await service.watchPendingCount().first;
+      expect(count5, 2);
     });
 
     test('findByBankRef returns the correct row', () async {

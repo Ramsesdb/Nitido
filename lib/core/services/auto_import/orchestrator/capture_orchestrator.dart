@@ -78,7 +78,7 @@ class CaptureOrchestrator {
 
   /// Callback invoked after each successful INSERT of a pending import with
   /// status 'pending' (not duplicate). The int argument is the current count
-  /// of pending imports.
+  /// of proposals to review.
   ///
   /// Used by the background service to trigger local notifications.
   Future<void> Function(int pendingCount)? onNewPendingImport;
@@ -179,7 +179,7 @@ class CaptureOrchestrator {
   /// Reads Binance right now, even if this process does not poll it.
   ///
   /// `isActive` is false when the user has not turned Binance on. `added` is the
-  /// number of new proposals, and `error` the first thing that went wrong.
+  /// number of new proposals to review, possible duplicates included, and `error` the first thing that went wrong.
   Future<({bool isActive, int added, Object? error})> pollNow() async {
     final source = await _binanceSource();
     if (source == null) return (isActive: false, added: 0, error: null);

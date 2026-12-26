@@ -85,14 +85,8 @@ class PendingImportService {
   /// anymore (e.g. it was confirmed on another screen).
   Future<bool> review(String id, TransactionProposalStatus decision) async {
     final updated =
-        await (db.update(db.pendingImports)..where(
-              (t) =>
-                  t.id.equals(id) &
-                  t.status.isIn([
-                    TransactionProposalStatus.pending.dbValue,
-                    TransactionProposalStatus.duplicate.dbValue,
-                  ]),
-            ))
+        await (db.update(db.pendingImports)
+              ..where((t) => t.id.equals(id) & _isToReview(t)))
             .write(PendingImportsCompanion(status: Value(decision.dbValue)));
     return updated == 1;
   }
@@ -123,14 +117,17 @@ class PendingImportService {
   /// [watchPendingCount].
   int get currentPendingCount => _cachedPendingCount;
 
-  Future<int> countPending() => db.pendingImports
-      .count(
-        where: (t) =>
-            t.status.equals(TransactionProposalStatus.pending.dbValue),
-      )
-      .getSingle();
+  /// The ones that the user has to decide about, possible duplicates included:
+  /// one of them can be a real movement that is not in the app.
+  static Expression<bool> _isToReview(PendingImports t) => t.status.isIn([
+    TransactionProposalStatus.pending.dbValue,
+    TransactionProposalStatus.duplicate.dbValue,
+  ]);
 
-  /// Reactive stream of the count of pending imports with status 'pending'.
+  Future<int> countPending() =>
+      db.pendingImports.count(where: _isToReview).getSingle();
+
+  /// Reactive stream of [countPending].
   ///
   /// Useful for the badge on the bottom navigation bar.
   Stream<int> watchPendingCount() {
@@ -138,11 +135,7 @@ class PendingImportService {
 
     final query = db.selectOnly(db.pendingImports)
       ..addColumns([countExpr])
-      ..where(
-        db.pendingImports.status.equals(
-          TransactionProposalStatus.pending.dbValue,
-        ),
-      );
+      ..where(_isToReview(db.pendingImports));
 
     // `map().watchSingle()` emite cada vez que cambia el conteo. Usamos un
     // efecto colateral en cada emisión para refrescar el cache sincrónico
