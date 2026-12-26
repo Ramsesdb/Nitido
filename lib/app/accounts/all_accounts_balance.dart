@@ -12,6 +12,8 @@ import 'package:nitido/core/models/currency/currency.dart';
 import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/presentation/widgets/animated_progress_bar.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
+import 'package:nitido/core/presentation/widgets/fit_words.dart';
+import 'package:nitido/core/presentation/widgets/title_and_amount.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -151,6 +153,23 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
   /// Of the name and the money of a row.
   static const _rowStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
 
+  /// The name of a row and its money, which goes below a long name.
+  Widget _rowTitle(String name, Widget money) => TitleAndAmount(
+    titleShare: 0.55,
+    spacing: 6,
+    crossAxisAlignment: CrossAxisAlignment.center,
+    title: FitWords(
+      minScale: 0.6,
+      child: Text(
+        name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: _rowStyle,
+      ),
+    ),
+    amount: money,
+  );
+
   Widget emptyAccountsIndicator() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
@@ -187,7 +206,7 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
                         final accountWithMoney = accounts[index];
 
                         return ListTile(
-                          titleAlignment: ListTileTitleAlignment.bottom,
+                          titleAlignment: ListTileTitleAlignment.center,
                           minTileHeight: 56,
                           leading: accountWithMoney.account.displayIcon(
                             context,
@@ -198,28 +217,18 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
                           title: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      accountWithMoney.account.name,
-                                      style: _rowStyle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  CurrencyDisplayer(
-                                    amountToConvert:
-                                        accountWithMoney.moneyConverted ??
-                                        accountWithMoney.moneyNative,
-                                    currency:
-                                        accountWithMoney.moneyConverted == null
-                                        ? accountWithMoney.account.currency
-                                        : null,
-                                    integerStyle: _rowStyle,
-                                  ),
-                                ],
+                              _rowTitle(
+                                accountWithMoney.account.name,
+                                CurrencyDisplayer(
+                                  amountToConvert:
+                                      accountWithMoney.moneyConverted ??
+                                      accountWithMoney.moneyNative,
+                                  currency:
+                                      accountWithMoney.moneyConverted == null
+                                      ? accountWithMoney.account.currency
+                                      : null,
+                                  integerStyle: _rowStyle,
+                                ),
                               ),
                               _buildShare(
                                 accountWithMoney.moneyConverted,
@@ -258,7 +267,7 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
                       final converted = currencyWithMoney.moneyConverted;
 
                       return ListTile(
-                        titleAlignment: ListTileTitleAlignment.bottom,
+                        titleAlignment: ListTileTitleAlignment.center,
                         minTileHeight: 56,
                         leading: ClipRRect(
                           clipBehavior: Clip.hardEdge,
@@ -270,20 +279,13 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
                         title: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Flexible(
-                                  child: Text(currency.name, style: _rowStyle),
-                                ),
-                                const SizedBox(width: 6),
-                                CurrencyDisplayer(
-                                  amountToConvert:
-                                      currencyWithMoney.moneyNative,
-                                  currency: currency,
-                                  integerStyle: _rowStyle,
-                                ),
-                              ],
+                            _rowTitle(
+                              currency.name,
+                              CurrencyDisplayer(
+                                amountToConvert: currencyWithMoney.moneyNative,
+                                currency: currency,
+                                integerStyle: _rowStyle,
+                              ),
                             ),
                             if (converted != null &&
                                 currency.code !=

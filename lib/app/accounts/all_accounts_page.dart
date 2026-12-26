@@ -113,7 +113,14 @@ class _AllAccountsPageState extends State<AllAccountsPage> {
                 final decoration = cardSurfaceDecoration(context);
 
                 return DecoratedBox(
-                  decoration: decoration,
+                  // Opaque, so that the cards below do not show through it
+                  // while it is dragged
+                  decoration: decoration.copyWith(
+                    color: Color.alphaBlend(
+                      decoration.color!,
+                      Theme.of(context).scaffoldBackgroundColor,
+                    ),
+                  ),
                   child: Material(
                     type: MaterialType.transparency,
                     borderRadius: decoration.borderRadius,
