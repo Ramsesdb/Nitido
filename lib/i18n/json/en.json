@@ -912,7 +912,29 @@
     "search": "Search by name or by currency code",
     "missing-rates-hint": "No exchange rate for {{currencies}}: that money is not in the total. Tap to add it",
     "missing-rate": "There is no exchange rate for: {{currencies}}",
-    "average-short": "Avg."
+    "average-short": "Avg.",
+    "MODE": {
+      "title": "Currency mode",
+      "descr": "Changes how the totals are shown on the dashboard. Your accounts and transactions are not modified.",
+      "single-usd": "USD only",
+      "single-usd-descr": "Totals in USD.",
+      "single-bs": "Bs only",
+      "single-bs-descr": "Totals in Bs.",
+      "single-currency": "{{currency}} only",
+      "single-other": "Another currency only",
+      "single-other-current": "Current currency: {{currency}}. Tap to change.",
+      "single-other-descr": "Choose any currency of the catalog.",
+      "dual": "Dual",
+      "dual-descr": "Two currencies at once. USD/Bs by default.",
+      "dual-pair": "Dual ({{primary}} / {{secondary}})",
+      "pair": "Currencies of the pair",
+      "primary": "Main",
+      "secondary": "Secondary",
+      "updated-usd": "Mode updated: USD only.",
+      "updated-bs": "Mode updated: Bs only.",
+      "updated-other": "Mode updated: a single currency.",
+      "updated-dual": "Mode updated: Dual."
+    }
   },
   "TAGS": {
     "display": {

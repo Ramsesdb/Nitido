@@ -20,6 +20,7 @@ import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/responsive/breakpoint_container.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/widgets/exit_without_save_warn_dialog.dart';
@@ -362,8 +363,16 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
             : TabBar(
                 controller: _tabController,
                 tabs: [
-                  Tab(text: t.general.details),
-                  Tab(text: t.currencies.historical),
+                  for (final title in [
+                    t.general.details,
+                    t.currencies.historical,
+                  ])
+                    Tab(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(title),
+                      ),
+                    ),
                 ],
               ),
         persistentFooterButtons: [
@@ -440,33 +449,49 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
   ) {
     return Skeletonizer(
       enabled: _currentRates == null,
-      child: ListTile(
-        title: Text(
-          displayRate != null
-              ? DateFormat.yMMMd().format(displayRate.date)
-              : '--',
-        ),
-        titleTextStyle: Theme.of(context).textTheme.labelMedium,
-        leading: Skeleton.keep(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(100),
-            child: _currency.displayFlagIcon(size: 42),
-          ),
-        ),
-        subtitle: Row(
-          spacing: 8,
-          children: [
-            Flexible(
-              child: Text(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+        child: DecoratedBox(
+          decoration: cardSurfaceDecoration(context),
+          child: Material(
+            type: MaterialType.transparency,
+            child: ListTile(
+              title: Text(
                 displayRate != null
-                    ? _formatRate(displayRate)
-                    : t.currencies.historical_empty,
-                style: Theme.of(context).textTheme.titleLarge,
+                    ? DateFormat.yMMMd().format(displayRate.date)
+                    : '--',
+              ),
+              titleTextStyle: Theme.of(context).textTheme.labelMedium,
+              leading: Skeleton.keep(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(100),
+                  child: _currency.displayFlagIcon(size: 42),
+                ),
+              ),
+              subtitle: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (displayRate == null)
+                    Text(t.currencies.historical_empty)
+                  else ...[
+                    // Shrinks instead of splitting the figure in two lines
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _formatRate(displayRate),
+                        style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    RateSourceBadge(rawSource: displayRate.source),
+                  ],
+                ],
               ),
             ),
-            if (displayRate != null)
-              RateSourceBadge(rawSource: displayRate.source),
-          ],
+          ),
         ),
       ),
     );
@@ -499,9 +524,14 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                t.currencies.historical,
-                style: Theme.of(context).textTheme.titleMedium,
+              Expanded(
+                child: Text(
+                  t.currencies.historical,
+                  style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
               FilledButton.tonalIcon(
                 onPressed: () async {
@@ -523,7 +553,11 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
             child: Builder(
               builder: (context) {
                 if (_currentRates!.isEmpty) {
-                  return NoResults(description: t.currencies.historical_empty);
+                  return NoResults(
+                    showIllustration: false,
+                    icon: Icons.history_rounded,
+                    description: t.currencies.historical_empty,
+                  );
                 }
 
                 if (BreakPoint.of(context).isSmallerThan(breakpointChangeIn)) {
@@ -636,34 +670,49 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
     return SingleChildScrollView(
       child: Column(
         children: [
-          for (final (title, exchangeRate) in [
-            (
-              t.currencies.min_exchange_rate,
-              _isInverted ? ratesByValue.lastOrNull : ratesByValue.firstOrNull,
-            ),
-            (
-              t.currencies.max_exchange_rate,
-              _isInverted ? ratesByValue.firstOrNull : ratesByValue.lastOrNull,
-            ),
-          ])
-            Skeletonizer(
-              enabled: _currentRates == null,
-              child: ListTile(
-                title: Skeleton.keep(child: Text(title)),
-                subtitle: exchangeRate != null
-                    ? Text(
-                        '${_formatRate(exchangeRate)} '
-                        '(${DateFormat.yMMMd().format(exchangeRate.date)})',
-                      )
-                    : emptyTextWidget,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: DecoratedBox(
+              decoration: cardSurfaceDecoration(context),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  children: [
+                    for (final (title, exchangeRate) in [
+                      (
+                        t.currencies.min_exchange_rate,
+                        _isInverted
+                            ? ratesByValue.lastOrNull
+                            : ratesByValue.firstOrNull,
+                      ),
+                      (
+                        t.currencies.max_exchange_rate,
+                        _isInverted
+                            ? ratesByValue.firstOrNull
+                            : ratesByValue.lastOrNull,
+                      ),
+                    ])
+                      Skeletonizer(
+                        enabled: _currentRates == null,
+                        child: ListTile(
+                          title: Skeleton.keep(child: Text(title)),
+                          subtitle: exchangeRate != null
+                              ? Text(
+                                  '${_formatRate(exchangeRate)} '
+                                  '(${DateFormat.yMMMd().format(exchangeRate.date)})',
+                                )
+                              : emptyTextWidget,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
+          ),
 
           if (!BreakPoint.of(
             context,
           ).isLargerOrEqualTo(breakpointChangeIn)) ...[
-            const Divider(height: 16),
-
             CurrencyEditFields(
               key: _currencyFormKey,
               currency: _currency,

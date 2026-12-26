@@ -6,8 +6,10 @@ import 'package:nitido/core/database/services/user-setting/user_setting_service.
 import 'package:nitido/core/models/currency/currency_display_policy.dart';
 import 'package:nitido/core/models/currency/currency_display_policy_resolver.dart';
 import 'package:nitido/core/models/currency/currency_mode.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/widgets/currency_selector_modal.dart';
 import 'package:nitido/core/services/rate_providers/rate_refresh_service.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Pure value object describing the on-disk write set that
 /// [persistCurrencyModeChange] will apply for a given mode change.
@@ -399,6 +401,8 @@ class _CurrencyModePickerSheetState extends State<_CurrencyModePickerSheet> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isDual = _mode == CurrencyMode.dual;
+    final t = Translations.of(context);
+    final texts = t.currencies.mode;
 
     return DraggableScrollableSheet(
       expand: false,
@@ -419,7 +423,7 @@ class _CurrencyModePickerSheetState extends State<_CurrencyModePickerSheet> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Modo de moneda',
+                        texts.title,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -431,8 +435,7 @@ class _CurrencyModePickerSheetState extends State<_CurrencyModePickerSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
-                  'Cambia cómo se muestran los totales en el dashboard. '
-                  'Tus cuentas y transacciones no se modifican.',
+                  texts.descr,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -446,31 +449,31 @@ class _CurrencyModePickerSheetState extends State<_CurrencyModePickerSheet> {
                     children: [
                       _ModeOptionTile(
                         leadingCode: 'USD',
-                        title: 'Solo USD',
-                        subtitle: 'Totales en USD.',
+                        title: texts.single_usd,
+                        subtitle: texts.single_usd_descr,
                         selected: _mode == CurrencyMode.single_usd,
                         onTap: _selectSingleUsd,
                       ),
                       _ModeOptionTile(
                         leadingCode: 'VES',
-                        title: 'Solo Bs',
-                        subtitle: 'Totales en Bs.',
+                        title: texts.single_bs,
+                        subtitle: texts.single_bs_descr,
                         selected: _mode == CurrencyMode.single_bs,
                         onTap: _selectSingleBs,
                       ),
                       _ModeOptionTile(
-                        leadingCode: '★',
-                        title: 'Solo otra moneda',
+                        leadingIcon: Icons.star_rounded,
+                        title: texts.single_other,
                         subtitle: _mode == CurrencyMode.single_other
-                            ? 'Moneda actual: $_primary. Toca para cambiar.'
-                            : 'Elige cualquier moneda del catálogo.',
+                            ? texts.single_other_current(currency: _primary)
+                            : texts.single_other_descr,
                         selected: _mode == CurrencyMode.single_other,
                         onTap: _selectSingleOther,
                       ),
                       _ModeOptionTile(
-                        leadingCode: '↕',
-                        title: 'Dual',
-                        subtitle: 'Dos monedas a la vez. Por defecto USD/Bs.',
+                        leadingIcon: Icons.swap_vert_rounded,
+                        title: texts.dual,
+                        subtitle: texts.dual_descr,
                         selected: _mode == CurrencyMode.dual,
                         onTap: _selectDual,
                       ),
@@ -495,7 +498,7 @@ class _CurrencyModePickerSheetState extends State<_CurrencyModePickerSheet> {
                                         bottom: 6,
                                       ),
                                       child: Text(
-                                        'Monedas del par',
+                                        texts.pair,
                                         style: Theme.of(context)
                                             .textTheme
                                             .labelLarge
@@ -505,13 +508,13 @@ class _CurrencyModePickerSheetState extends State<_CurrencyModePickerSheet> {
                                       ),
                                     ),
                                     _DualRow(
-                                      label: 'Principal',
+                                      label: texts.primary,
                                       code: _primary,
                                       onTap: _pickDualPrimary,
                                     ),
                                     const SizedBox(height: 6),
                                     _DualRow(
-                                      label: 'Secundaria',
+                                      label: texts.secondary,
                                       code: _secondary ?? 'VES',
                                       onTap: _pickDualSecondary,
                                     ),
@@ -534,7 +537,7 @@ class _CurrencyModePickerSheetState extends State<_CurrencyModePickerSheet> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('Cancelar'),
+                          child: Text(t.ui_actions.cancel),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -551,7 +554,7 @@ class _CurrencyModePickerSheetState extends State<_CurrencyModePickerSheet> {
                               ),
                             );
                           },
-                          child: const Text('Guardar'),
+                          child: Text(t.ui_actions.save),
                         ),
                       ),
                     ],
@@ -568,14 +571,16 @@ class _CurrencyModePickerSheetState extends State<_CurrencyModePickerSheet> {
 
 class _ModeOptionTile extends StatelessWidget {
   const _ModeOptionTile({
-    required this.leadingCode,
+    this.leadingCode,
+    this.leadingIcon,
     required this.title,
     required this.subtitle,
     required this.selected,
     required this.onTap,
-  });
+  }) : assert((leadingCode == null) != (leadingIcon == null));
 
-  final String leadingCode;
+  final String? leadingCode;
+  final IconData? leadingIcon;
   final String title;
   final String subtitle;
   final bool selected;
@@ -584,21 +589,19 @@ class _ModeOptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final card = cardSurfaceDecoration(context);
+
     return InkWell(
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected
-              ? colors.primary.withValues(alpha: 0.08)
-              : colors.surfaceContainerHighest.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? colors.primary : colors.outlineVariant,
-            width: selected ? 2 : 1,
-          ),
-        ),
+        decoration: selected
+            ? card.copyWith(
+                color: colors.primary.withValues(alpha: 0.08),
+                border: Border.all(color: colors.primary, width: 2),
+              )
+            : card,
         child: Row(
           children: [
             Container(
@@ -609,13 +612,15 @@ class _ModeOptionTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               alignment: Alignment.center,
-              child: Text(
-                leadingCode,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: colors.primary,
-                ),
-              ),
+              child: leadingIcon != null
+                  ? Icon(leadingIcon, color: colors.primary)
+                  : Text(
+                      leadingCode!,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: colors.primary,
+                      ),
+                    ),
             ),
             const SizedBox(width: 12),
             Expanded(

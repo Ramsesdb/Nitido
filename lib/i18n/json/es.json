@@ -878,7 +878,7 @@
     },
     "TYPES": {
       "display": "Tipo de moneda",
-      "fiat": "FÍAT",
+      "fiat": "FIAT",
       "crypto": "Criptomoneda",
       "other": "Otro"
     },
@@ -914,7 +914,29 @@
     "search": "Busca por nombre o por código de la divisa",
     "missing-rates-hint": "Sin tasa de cambio para {{currencies}}: ese dinero no está en el total. Toca para añadirla",
     "missing-rate": "No hay tasa de cambio para: {{currencies}}",
-    "average-short": "Prom."
+    "average-short": "Prom.",
+    "MODE": {
+      "title": "Modo de moneda",
+      "descr": "Cambia cómo se muestran los totales en el dashboard. Tus cuentas y transacciones no se modifican.",
+      "single-usd": "Solo USD",
+      "single-usd-descr": "Totales en USD.",
+      "single-bs": "Solo Bs",
+      "single-bs-descr": "Totales en Bs.",
+      "single-currency": "Solo {{currency}}",
+      "single-other": "Solo otra moneda",
+      "single-other-current": "Moneda actual: {{currency}}. Toca para cambiar.",
+      "single-other-descr": "Elige cualquier moneda del catálogo.",
+      "dual": "Dual",
+      "dual-descr": "Dos monedas a la vez. Por defecto USD/Bs.",
+      "dual-pair": "Dual ({{primary}} / {{secondary}})",
+      "pair": "Monedas del par",
+      "primary": "Principal",
+      "secondary": "Secundaria",
+      "updated-usd": "Modo actualizado: Solo USD.",
+      "updated-bs": "Modo actualizado: Solo Bs.",
+      "updated-other": "Modo actualizado: una sola moneda.",
+      "updated-dual": "Modo actualizado: Dual."
+    }
   },
   "TAGS": {
     "display": {

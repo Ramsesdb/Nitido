@@ -40,15 +40,25 @@ class CurrencyEditFieldsState extends State<CurrencyEditFields> {
   CurrencyType get currencyType => _currencyType;
   int get decimalPlaces => _decimalPlaces;
 
+  String _typeName(BuildContext context, CurrencyType type) {
+    final types = Translations.of(context).currencies.types;
+
+    return switch (type) {
+      CurrencyType.fiat => types.fiat,
+      CurrencyType.crypto => types.crypto,
+      CurrencyType.custom => types.other,
+    };
+  }
+
   Future<void> selectCurrencyType() async {
     final result =
         await showDynamicSelectorBottomSheet<CurrencyType, CurrencyType>(
           context,
           selectorWidget: DynamicSelectorModal(
-            title: 'Select Currency Type',
+            title: Translations.of(context).currencies.types.display,
             items: CurrencyType.values,
             selectedValue: _currencyType,
-            displayNameGetter: (type) => type.name.toUpperCase(),
+            displayNameGetter: (type) => _typeName(context, type),
             valueGetter: (type) => type,
             trailingIconGetter: (type) => type.icon,
           ),
@@ -120,7 +130,7 @@ class CurrencyEditFieldsState extends State<CurrencyEditFields> {
 
         ListTile(
           title: Text(t.currencies.types.display),
-          subtitle: Text(_currencyType.name.toUpperCase()),
+          subtitle: Text(_typeName(context, _currencyType)),
           enabled: !widget.isInFormMode,
           trailing: widget.isInFormMode || !widget.currency.isDefault
               ? const Icon(Icons.arrow_drop_down)

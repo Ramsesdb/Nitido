@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:nitido/app/stats/utils/common_axis_titles.dart';
 import 'package:nitido/core/models/exchange-rate/exchange_rate.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 class ExchangeRateEvolutionChart extends StatelessWidget {
   const ExchangeRateEvolutionChart({
@@ -211,7 +212,7 @@ class ExchangeRateEvolutionChart extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
-              'Not enough data to display chart',
+              Translations.of(context).general.insufficient_data,
               style: Theme.of(context).textTheme.labelMedium,
             ),
           ),

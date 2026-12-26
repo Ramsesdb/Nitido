@@ -9,7 +9,6 @@ import 'package:nitido/app/currencies/refresh_exchange_rates.dart';
 import 'package:nitido/app/currencies/widgets/currency_mode_picker.dart';
 import 'package:nitido/app/currencies/widgets/rate_source_badge.dart';
 import 'package:nitido/app/layout/page_framework.dart';
-import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
@@ -18,14 +17,16 @@ import 'package:nitido/core/models/currency/currency.dart';
 import 'package:nitido/core/models/currency/currency_mode.dart';
 import 'package:nitido/core/models/exchange-rate/exchange_rate.dart';
 import 'package:nitido/core/presentation/animations/animated_expanded.dart';
+import 'package:nitido/core/presentation/app_colors.dart';
+import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/widgets/currency_selector_modal.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:skeletonizer/skeletonizer.dart' hide Skeleton;
 
-import '../../core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
+import 'package:nitido/core/presentation/widgets/no_results.dart';
 
 class CurrencyManagerPage extends StatelessWidget {
   const CurrencyManagerPage({super.key});
@@ -72,33 +73,43 @@ class CurrencyManagerPage extends StatelessWidget {
     await persistCurrencyModeChange(writes);
 
     if (!context.mounted) return;
-    NitidoSnackbar.success(SnackbarParams(_modeChangeMessage(choice.mode)));
+    NitidoSnackbar.success(
+      SnackbarParams(_modeChangeMessage(context, choice.mode)),
+    );
   }
 
-  String _modeChangeMessage(CurrencyMode mode) {
+  String _modeChangeMessage(BuildContext context, CurrencyMode mode) {
+    final texts = Translations.of(context).currencies.mode;
+
     switch (mode) {
       case CurrencyMode.single_usd:
-        return 'Modo actualizado: Solo USD.';
+        return texts.updated_usd;
       case CurrencyMode.single_bs:
-        return 'Modo actualizado: Solo Bs.';
+        return texts.updated_bs;
       case CurrencyMode.single_other:
-        return 'Modo actualizado: una sola moneda.';
+        return texts.updated_other;
       case CurrencyMode.dual:
-        return 'Modo actualizado: Dual.';
+        return texts.updated_dual;
     }
   }
 
-  String _modeSubtitle(CurrencyMode mode, String primary, String? secondary) {
+  String _modeName(
+    BuildContext context,
+    CurrencyMode mode,
+    String primary,
+    String? secondary,
+  ) {
+    final texts = Translations.of(context).currencies.mode;
+
     switch (mode) {
       case CurrencyMode.single_usd:
-        return 'Solo USD';
+        return texts.single_usd;
       case CurrencyMode.single_bs:
-        return 'Solo Bs';
+        return texts.single_bs;
       case CurrencyMode.single_other:
-        return 'Solo $primary';
+        return texts.single_currency(currency: primary);
       case CurrencyMode.dual:
-        final s = secondary ?? 'VES';
-        return 'Dual ($primary / $s)';
+        return texts.dual_pair(primary: primary, secondary: secondary ?? 'VES');
     }
   }
 
@@ -132,6 +143,7 @@ class CurrencyManagerPage extends StatelessWidget {
 
     return PageFramework(
       title: Translations.of(context).currencies.currency_manager,
+      largeTitle: true,
       appBarActions: [
         // Entry point a la Calculadora FX (calculadora-fx Tanda 1, task 1.6).
         // Solo navegación; no modifica el resto de la página.
@@ -147,277 +159,285 @@ class CurrencyManagerPage extends StatelessWidget {
         ),
       ],
       body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 12).withSafeBottom(context),
+        padding: const EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          16,
+        ).withSafeBottom(context),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 16,
           children: [
-            // ── Modo de moneda (Phase 5 task 5.1) ─────────────────────
-            // The mode tile lives at the very top of the page because it
-            // is the highest-impact toggle in the screen — every other
-            // tile (preferred currency, exchange rates list) is derived
-            // from this state. We subscribe to the live setting stream so
-            // the subtitle updates without a manual reload after the user
-            // returns from the bottom sheet.
-            createListSeparator(context, 'Modo de moneda'),
-            StreamBuilder<String?>(
-              stream: UserSettingService.instance.getSettingFromDB(
-                SettingKey.currencyMode,
-              ),
-              builder: (context, modeSnap) {
-                final mode = CurrencyMode.fromDb(modeSnap.data);
-                final primary =
-                    appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
-                final secondary =
-                    appStateSettings[SettingKey.secondaryCurrency];
-                return ListTile(
-                  leading: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.125),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.tune_rounded,
+            // At the top, as the rest of the page depends on it. The setting
+            // is watched, so it updates when the bottom sheet closes
+            CardWithHeader(
+              title: t.currencies.mode.title,
+              bodyPadding: const EdgeInsets.only(bottom: 4),
+              body: StreamBuilder<String?>(
+                stream: UserSettingService.instance.getSettingFromDB(
+                  SettingKey.currencyMode,
+                ),
+                builder: (context, modeSnap) {
+                  final mode = CurrencyMode.fromDb(modeSnap.data);
+                  final primary =
+                      appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
+                  final secondary =
+                      appStateSettings[SettingKey.secondaryCurrency];
+
+                  return ListTile(
+                    leading: _CircleIcon(
+                      icon: Icons.tune_rounded,
                       color: Theme.of(context).colorScheme.primary,
                     ),
-                  ),
-                  title: const Text('Modo de moneda'),
-                  subtitle: Text(_modeSubtitle(mode, primary, secondary)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => changeCurrencyMode(context),
-                );
-              },
-            ),
-            createListSeparator(context, t.currencies.preferred_currency),
-            StreamBuilder(
-              stream: CurrencyService.instance.ensureAndGetPreferredCurrency(),
-              builder: (context, snapshot) {
-                final userCurrency = snapshot.data;
-
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Skeletonizer(
-                      enabled: userCurrency == null,
-                      child: ListTile(
-                        leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(100),
-                          child: userCurrency != null
-                              ? userCurrency.displayFlagIcon(size: 42)
-                              : Container(
-                                  height: 42,
-                                  width: 42,
-                                  color: Colors.red,
-                                ),
-                        ),
-                        title: Text(
-                          userCurrency == null
-                              ? 'PLA - Placeholder'
-                              : ('${userCurrency.name} - ${userCurrency.code}'),
-                        ),
-                        subtitle: Text(
-                          t.currencies.tap_to_change_preferred_currency,
-                        ),
-                        onTap: () {
-                          if (userCurrency == null) return;
-
-                          showCurrencySelectorModal(
-                            context,
-                            CurrencySelectorModal(
-                              preselectedCurrency: userCurrency,
-                              onCurrencySelected: (newCurrency) async {
-                                await Future.delayed(
-                                  const Duration(milliseconds: 250),
-                                );
-                                if (!context.mounted) return;
-                                changePreferredCurrency(context, newCurrency);
-                              },
-                            ),
-                          );
-                        },
-                      ),
+                    title: Text(
+                      _modeName(context, mode, primary, secondary),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    ListTile(
-                      title: Text(t.currencies.currency_settings),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      enabled: userCurrency != null,
-                      onTap: () {
-                        if (userCurrency != null) {
-                          RouteUtils.pushRoute(
-                            EditCurrencyPage(currency: userCurrency),
-                          );
-                        }
-                      },
-                    ),
-                  ],
-                );
-              },
-            ),
-            createListSeparator(context, t.currencies.exchange_rates),
-
-            StreamBuilder(
-              stream: ExchangeRateService.instance.getExchangeRates(),
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) {
-                  return const LinearProgressIndicator();
-                }
-
-                final exchangeRates = snapshot.data!;
-
-                if (exchangeRates.isEmpty) {
-                  // Data has loaded but is empty:
-                  return NoResults(
-                    title: t.general.empty_warn,
-                    description: t.currencies.empty,
-                    bottom: FilledButton.tonalIcon(
-                      onPressed: () => addExchangeRate(context),
-                      icon: const Icon(Icons.add_rounded),
-                      label: Text(t.currencies.exchange_rate_form.add),
-                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => changeCurrencyMode(context),
                   );
-                }
-
-                return ListView.separated(
-                  itemCount: exchangeRates.length,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  itemBuilder: (context, index) {
-                    final item = exchangeRates[index];
-
-                    return ListTile(
-                      leading: ClipRRect(
-                        borderRadius: BorderRadius.circular(100),
-                        child: StreamBuilder(
-                          stream: CurrencyService.instance.getCurrencyByCode(
-                            item.currencyCode,
-                          ),
-                          builder: (context, snapshot) {
-                            if (!snapshot.hasData) {
-                              return Bone.square(size: 42);
-                            }
-
-                            return snapshot.data!.displayFlagIcon(size: 42);
-                          },
-                        ),
-                      ),
-                      title: Row(
-                        children: [
-                          Text(item.currency.code),
-                          const SizedBox(width: 8),
-                          RateSourceBadge(rawSource: item.source),
-                        ],
-                      ),
-                      subtitle: StreamBuilder(
-                        stream: CurrencyService.instance.getCurrencyByCode(
-                          item.currencyCode,
-                        ),
-                        builder: (context, snapshot) {
-                          return Skeletonizer(
-                            enabled: !snapshot.hasData,
-                            child: Text(snapshot.data?.name ?? BoneMock.name),
-                          );
-                        },
-                      ),
-                      trailing: Text(
-                        formatRate(
-                          item.exchangeRate,
-                          from: item.currencyCode,
-                          to:
-                              appStateSettings[SettingKey.preferredCurrency] ??
-                              'USD',
-                        ),
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                      onTap: () async {
-                        final currency = await CurrencyService.instance
-                            .getCurrencyByCode(item.currencyCode)
-                            .first;
-
-                        if (currency == null) return;
-
-                        unawaited(
-                          RouteUtils.pushRoute(
-                            ExchangeRateDetailsPage(currency: currency),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                  separatorBuilder: (context, index) {
-                    return const Divider(indent: 68);
-                  },
-                );
-              },
+                },
+              ),
             ),
-
-            StreamBuilder(
-              stream: ExchangeRateService.instance.getExchangeRates(),
-              builder: (context, asyncSnapshot) {
-                return AnimatedExpanded(
-                  expand:
-                      asyncSnapshot.hasData && asyncSnapshot.data!.isNotEmpty,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      const Divider(indent: 68, height: 1, thickness: 1),
-                      ListTile(
-                        title: Text(t.currencies.exchange_rate_form.add),
-                        minVerticalPadding: 16,
-
-                        leading: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.primary.withValues(alpha: 0.125),
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            Icons.add_rounded,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                        onTap: () => addExchangeRate(context),
-                      ),
-                      const SizedBox(height: 8),
-                      const Divider(indent: 16, endIndent: 16),
-                      ListTile(
-                        title: Text(t.currencies.exchange_rate_refresh.title),
-                        subtitle: Text(
-                          t.currencies.exchange_rate_refresh.descr,
-                        ),
-                        leading: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: Colors.green.withValues(alpha: 0.125),
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.currency_exchange,
-                            color: Colors.green,
-                          ),
-                        ),
-                        onTap: () => refreshExchangeRates(context),
-                      ),
-                    ],
-                  ),
-                );
-              },
+            CardWithHeader(
+              title: t.currencies.preferred_currency,
+              bodyPadding: const EdgeInsets.only(bottom: 4),
+              body: _buildPreferredCurrency(context),
+            ),
+            CardWithHeader(
+              title: t.currencies.exchange_rates,
+              bodyPadding: const EdgeInsets.only(bottom: 8),
+              body: _buildExchangeRates(context),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildPreferredCurrency(BuildContext context) {
+    final t = Translations.of(context);
+
+    return StreamBuilder(
+      stream: CurrencyService.instance.ensureAndGetPreferredCurrency(),
+      builder: (context, snapshot) {
+        final userCurrency = snapshot.data;
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Skeletonizer(
+              enabled: userCurrency == null,
+              child: ListTile(
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(100),
+                  child: userCurrency != null
+                      ? userCurrency.displayFlagIcon(size: 42)
+                      : Container(height: 42, width: 42, color: Colors.red),
+                ),
+                title: Text(
+                  userCurrency == null
+                      ? 'PLA - Placeholder'
+                      : ('${userCurrency.name} - ${userCurrency.code}'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(t.currencies.tap_to_change_preferred_currency),
+                onTap: () {
+                  if (userCurrency == null) return;
+
+                  showCurrencySelectorModal(
+                    context,
+                    CurrencySelectorModal(
+                      preselectedCurrency: userCurrency,
+                      onCurrencySelected: (newCurrency) async {
+                        await Future.delayed(const Duration(milliseconds: 250));
+                        if (!context.mounted) return;
+                        changePreferredCurrency(context, newCurrency);
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+            ListTile(
+              title: Text(t.currencies.currency_settings),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              enabled: userCurrency != null,
+              onTap: () {
+                if (userCurrency != null) {
+                  RouteUtils.pushRoute(
+                    EditCurrencyPage(currency: userCurrency),
+                  );
+                }
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildExchangeRates(BuildContext context) {
+    final t = Translations.of(context);
+
+    return StreamBuilder(
+      stream: ExchangeRateService.instance.getExchangeRates(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const LinearProgressIndicator();
+        }
+
+        final exchangeRates = snapshot.data!;
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (exchangeRates.isEmpty)
+              // Data has loaded but is empty:
+              NoResults(
+                showIllustration: false,
+                icon: Icons.currency_exchange,
+                title: t.general.empty_warn,
+                description: t.currencies.empty,
+                bottom: FilledButton.tonalIcon(
+                  onPressed: () => addExchangeRate(context),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(t.currencies.exchange_rate_form.add),
+                ),
+              )
+            else
+              ListView.separated(
+                itemCount: exchangeRates.length,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                itemBuilder: (context, index) =>
+                    _buildRateTile(context, exchangeRates[index]),
+                separatorBuilder: (context, index) {
+                  return const Divider(indent: 68, endIndent: 16);
+                },
+              ),
+            AnimatedExpanded(
+              expand: exchangeRates.isNotEmpty,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Divider(indent: 68, endIndent: 16),
+                  ListTile(
+                    title: Text(t.currencies.exchange_rate_form.add),
+                    minVerticalPadding: 16,
+                    leading: _CircleIcon(
+                      icon: Icons.add_rounded,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    onTap: () => addExchangeRate(context),
+                  ),
+                  const Divider(indent: 68, endIndent: 16),
+                  ListTile(
+                    title: Text(t.currencies.exchange_rate_refresh.title),
+                    subtitle: Text(t.currencies.exchange_rate_refresh.descr),
+                    leading: _CircleIcon(
+                      icon: Icons.currency_exchange,
+                      color: AppColors.of(context).success,
+                    ),
+                    onTap: () => refreshExchangeRates(context),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildRateTile(BuildContext context, ExchangeRate item) {
+    return ListTile(
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(100),
+        child: StreamBuilder(
+          stream: CurrencyService.instance.getCurrencyByCode(item.currencyCode),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) {
+              return Bone.square(size: 42);
+            }
+
+            return snapshot.data!.displayFlagIcon(size: 42);
+          },
+        ),
+      ),
+      // They go to the next line when they do not fit
+      title: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            item.currency.code,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          RateSourceBadge(rawSource: item.source),
+        ],
+      ),
+      subtitle: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          StreamBuilder(
+            stream: CurrencyService.instance.getCurrencyByCode(
+              item.currencyCode,
+            ),
+            builder: (context, snapshot) {
+              return Skeletonizer(
+                enabled: !snapshot.hasData,
+                child: Text(snapshot.data?.name ?? BoneMock.name),
+              );
+            },
+          ),
+          Text(
+            formatRate(
+              item.exchangeRate,
+              from: item.currencyCode,
+              to: appStateSettings[SettingKey.preferredCurrency] ?? 'USD',
+            ),
+            style: Theme.of(
+              context,
+            ).textTheme.labelLarge!.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+      onTap: () async {
+        final currency = await CurrencyService.instance
+            .getCurrencyByCode(item.currencyCode)
+            .first;
+
+        if (currency == null) return;
+
+        unawaited(
+          RouteUtils.pushRoute(ExchangeRateDetailsPage(currency: currency)),
+        );
+      },
+    );
+  }
+}
+
+class _CircleIcon extends StatelessWidget {
+  const _CircleIcon({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, color: color),
     );
   }
 }
