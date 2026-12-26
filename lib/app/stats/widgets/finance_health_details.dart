@@ -40,20 +40,22 @@ class _FinanceHealthDetailsState extends State<FinanceHealthDetails> {
             const SizedBox(height: 16),
             Builder(
               builder: (context) {
-                final savingsText = financeHealthData.savingsPercentage > 20
+                final savings = financeHealthData.savingsPercentage;
+                final savingsText = savings == null
+                    ? t.financial_health.review.insufficient_data(
+                        context: GenderContext.male,
+                      )
+                    : savings > 20
                     ? t.financial_health.savings_percentage.text.good(
-                        value: financeHealthData.savingsPercentage
-                            .toStringAsFixed(2),
+                        value: savings.toStringAsFixed(2),
                       )
-                    : financeHealthData.savingsPercentage > 10
+                    : savings > 10
                     ? t.financial_health.savings_percentage.text.normal(
-                        value: financeHealthData.savingsPercentage
-                            .toStringAsFixed(2),
+                        value: savings.toStringAsFixed(2),
                       )
-                    : financeHealthData.savingsPercentage > 0
+                    : savings > 0
                     ? t.financial_health.savings_percentage.text.bad(
-                        value: financeHealthData.savingsPercentage
-                            .toStringAsFixed(2),
+                        value: savings.toStringAsFixed(2),
                       )
                     : t.financial_health.savings_percentage.text.very_bad;
 

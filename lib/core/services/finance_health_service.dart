@@ -1,11 +1,13 @@
 import 'dart:math';
 
+import 'package:collection/collection.dart';
+import 'package:drift/drift.dart' show OrderBy, OrderingTerm;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/transaction/balance_changes.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
-import 'package:nitido/core/utils/date_time_picker.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -50,8 +52,9 @@ class FinanceHealthData {
   /// Number of months you could survive without any income
   final double? monthsWithoutIncome;
 
-  /// Percentage of income that is not spent
-  final double savingsPercentage;
+  /// Percentage of income that is not spent, or null when there is not enough
+  /// data to know it
+  final double? savingsPercentage;
 
   const FinanceHealthData({
     required this.monthsWithoutIncome,
@@ -94,6 +97,15 @@ class FinanceHealthData {
   }
 
   FinanceHealthAttrScore get savingPercentageScore {
+    final savingsPercentage = this.savingsPercentage;
+
+    if (savingsPercentage == null) {
+      return FinanceHealthAttrScore(
+        score: null,
+        weight: savingPercentageWeight,
+      );
+    }
+
     final double toReturn;
 
     if (savingsPercentage <= 10.109) {
@@ -105,7 +117,7 @@ class FinanceHealthData {
     }
 
     return FinanceHealthAttrScore(
-      score: max(toReturn, 0),
+      score: clampDouble(toReturn, 0, 100),
       weight: savingPercentageWeight,
     );
   }
@@ -200,64 +212,98 @@ class FinanceHealthData {
 }
 
 class FinanceHealthService {
-  /// Returns the number of months that the user can live without income, taking into account their spending rate in the last 12 months.
+  /// Returns the number of months that the user can live without income, taking
+  /// into account their spending rate in the period of the [filters].
+  ///
+  /// The rate only looks at the days that have already happened since the user
+  /// has data. It uses the last 30 days when the period has less, so that it
+  /// makes sense at the beginning of a month.
   Stream<double?> getMonthsWithoutIncome({
     required TransactionFilterSet filters,
   }) {
-    final minDate = filters.minDate ?? kDefaultFirstSelectableDate;
-    final maxDate = filters.maxDate ?? DateTime.now();
+    final now = DateTime.now();
+    final isPast = filters.maxDate?.isBefore(now) ?? false;
+    final end = isPast ? filters.maxDate! : now;
 
-    return Rx.combineLatest3(
-      TransactionService.instance.countTransactions(filters: filters),
-      AccountService.instance.getAccountsMoney(
-        accountIds: filters.accountsIDs,
-        trFilters: filters.copyWithNull(minDate: true),
-        date: maxDate,
-      ),
-      TransactionService.instance
-          .getTransactionsValueBalance(
-            filters: filters.copyWith(
-              transactionTypes: [TransactionType.expense],
-            ),
-            // The same exchange rates as the ones of the balance above
-            exchDate: maxDate,
-          )
-          .map((e) => e.abs()),
-      (numberOfTransactions, accountsMoney, expense) {
-        if (numberOfTransactions < 4 || expense == 0) {
-          return null;
-        }
-
-        final dateDiff = max(maxDate.difference(minDate).inDays, 1);
-        final monthlyExpense = expense / dateDiff * 30;
-
-        return max(accountsMoney / monthlyExpense, 0);
-      },
+    // Without a fixed date, to also get the transactions added later
+    final untilEnd = filters.onlyCounted.copyWith(
+      minDate: null,
+      maxDate: isPast ? end : null,
+      untilNow: !isPast,
     );
+
+    return _getFirstDate(filters).switchMap((firstDate) {
+      final lastMonth = DateTime(end.year, end.month, end.day - 30);
+
+      var start = filters.minDate ?? firstDate ?? lastMonth;
+      if (start.isAfter(lastMonth)) start = lastMonth;
+      if (firstDate != null && start.isBefore(firstDate)) start = firstDate;
+
+      final days = max(end.difference(start).inHours / 24, 1.0);
+
+      final inPeriod = untilEnd.copyWith(minDate: start);
+
+      return Rx.combineLatest3(
+        TransactionService.instance.countTransactions(filters: inPeriod),
+        AccountService.instance.getAccountsMoney(
+          accountIds: filters.accountsIDs,
+          trFilters: untilEnd,
+          date: isPast ? end : null,
+        ),
+        TransactionService.instance.getTransactionsValueBalance(
+          filters: inPeriod.copyWith(
+            transactionTypes: [TransactionType.expense],
+          ),
+          // The same exchange rates as the ones of the balance above
+          exchDate: isPast ? end : null,
+        ),
+        (numberOfTransactions, accountsMoney, expense) {
+          if (numberOfTransactions < 4 || expense >= 0) return null;
+
+          final monthlyExpense = -expense / days * 30;
+
+          return max(accountsMoney / monthlyExpense, 0.0);
+        },
+      );
+    });
   }
 
-  /// Returns a number (from 0 to 100) with the user's savings percentage for a given period (if specified)
-  Stream<double> getSavingPercentage({required TransactionFilterSet filters}) {
-    return Rx.combineLatest2(
+  /// When the data of the user starts: the opening of the first account or the
+  /// first transaction, whatever is older.
+  Stream<DateTime?> _getFirstDate(TransactionFilterSet filters) =>
+      Rx.combineLatest2(
+        filters.accounts(),
+        TransactionService.instance.getTransactions(
+          filters: filters.onlyCounted.copyWith(minDate: null, maxDate: null),
+          orderBy: (t, _, _, _, _, _, _) => OrderBy([OrderingTerm.asc(t.date)]),
+          limit: 1,
+        ),
+        (accounts, transactions) => [
+          ...accounts.map((e) => e.date),
+          ...transactions.map((e) => e.date),
+        ].minOrNull,
+      ).distinct();
+
+  /// Returns a number (from 0 to 100) with the user's savings percentage for a
+  /// given period (if specified).
+  ///
+  /// It is null without any income and with just a few transactions: maybe the
+  /// user has not been paid yet.
+  Stream<double?> getSavingPercentage({required TransactionFilterSet filters}) {
+    return Rx.combineLatest3(
+      TransactionService.instance.countTransactions(
+        filters: filters.onlyCounted,
+      ),
       TransactionService.instance.getTransactionsValueBalance(
         filters: filters.copyWith(transactionTypes: [TransactionType.income]),
       ),
       TransactionService.instance.getTransactionsValueBalance(
         filters: filters.copyWith(transactionTypes: [TransactionType.expense]),
       ),
-      (income, expense) {
-        double result = 0;
-        if (income == 0 || (income == 0 && expense == 0)) {
-          return result;
-        } else {
-          result = ((income + expense) / income) * 100;
-        }
+      (numberOfTransactions, income, expense) {
+        if (income <= 0) return numberOfTransactions < 10 ? null : 0;
 
-        if (result <= 0) {
-          result = 0;
-        }
-
-        return result;
+        return clampDouble((income + expense) / income * 100, 0, 100);
       },
     );
   }
