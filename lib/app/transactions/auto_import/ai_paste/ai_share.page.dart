@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
@@ -41,14 +44,21 @@ class _AiSharePageState extends State<AiSharePage> {
   /// While the preview does not have the last change, it is not copied.
   var _isUpdating = true;
 
+  late final StreamSubscription<bool> _lockChanges;
+
   @override
   void initState() {
     super.initState();
     _load();
+    // What was loaded may be of accounts that have to be hidden now
+    _lockChanges = HiddenModeService.instance.isLockedStream
+        .skip(1)
+        .listen((_) => _load());
   }
 
   @override
   void dispose() {
+    _lockChanges.cancel();
     for (final controller in _nicknames.values) {
       controller.dispose();
     }
@@ -61,15 +71,20 @@ class _AiSharePageState extends State<AiSharePage> {
     if (!mounted) return;
 
     _saved = saved;
-    _excludedAccounts.addAll(saved.excludedAccounts);
-    _excludedCategories.addAll(saved.excludedCategories);
+    if (_catalog == null) {
+      _excludedAccounts.addAll(saved.excludedAccounts);
+      _excludedCategories.addAll(saved.excludedCategories);
+    }
     for (final account in catalog.accounts) {
       // The numbers of the accounts are not told, unless the user writes them
       final clean = shareableName(account.name);
-      _nicknames[account.id] = TextEditingController(
-        text:
-            saved.nicknames[account.id] ??
-            (clean == account.name.trim() ? '' : clean),
+      _nicknames.putIfAbsent(
+        account.id,
+        () => TextEditingController(
+          text:
+              saved.nicknames[account.id] ??
+              (clean == account.name.trim() ? '' : clean),
+        ),
       );
     }
     setState(() => _catalog = catalog);

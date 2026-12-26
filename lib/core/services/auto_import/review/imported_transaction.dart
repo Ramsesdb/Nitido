@@ -31,12 +31,11 @@ Map<String, dynamic> binanceItemOf(PendingImportInDB pending) {
 String? aiNoteOf(PendingImportInDB pending) {
   if (pending.channel != CaptureChannel.ai.dbValue) return null;
   try {
-    final note = (jsonDecode(pending.rawText) as Map)['nota'];
+    var note = (jsonDecode(pending.rawText) as Map)['nota'];
     if (note is! String || note.trim().isEmpty) return null;
-    return note
-        .trim()
-        .replaceAll('[auto:', '[auto ')
-        .replaceAll('ref=', 'ref ');
+    note = note.trim();
+    if (note.length > 500) note = note.substring(0, 500);
+    return note.replaceAll('[auto:', '[auto ').replaceAll('ref=', 'ref ');
   } on FormatException {
     // The old texts are forgotten
     return null;

@@ -145,13 +145,12 @@ class BatchReview {
         final account = accounts[choice?.accountId ?? p.accountId];
         if (account == null) return SkipReason.noAccount;
 
+        final isFromAi = p.channel == CaptureChannel.ai.dbValue;
         var amount = p.amount;
         final currency = capturedCurrency(p.currencyId);
         if (currency != account.currencyId) {
           // What an AI wrote is not converted without looking
-          if (p.channel == CaptureChannel.ai.dbValue) {
-            return SkipReason.otherCurrency;
-          }
+          if (isFromAi) return SkipReason.otherCurrency;
 
           final converted = type == TransactionType.transfer
               ? null
@@ -193,7 +192,10 @@ class BatchReview {
             return SkipReason.noCategory;
           }
         }
-        if ([account, ?destination].any((a) => isBeforeOpening(p.date, a))) {
+        // An AI can be told of movements of any time. The captured ones are of
+        // the days of the app, and Binance counts the older ones in its balance
+        if (isFromAi &&
+            [account, ?destination].any((a) => isBeforeOpening(p.date, a))) {
           return SkipReason.beforeOpening;
         }
 

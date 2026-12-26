@@ -106,6 +106,13 @@ void main() {
         expect(parsed.rows, hasLength(2), reason: text);
         expect(parsed.fingerprint, AiBlock.parse(json).fingerprint);
       }
+      // Also with other quotes after some prose with straight ones
+      expect(
+        AiBlock.parse(
+          'Todos los "movimientos": ${json.replaceAll('"', '“')}',
+        ).rows,
+        hasLength(2),
+      );
       // A line cut in the middle of a text
       final broken = AiBlock.parse(json.replaceAll('Almuerzo', 'Almu\nerzo'));
       expect((broken.rows.first as Map)['concepto'], 'Almu erzo');
@@ -479,22 +486,25 @@ void main() {
       expect(plan.skipped, {SkipReason.possibleDuplicate: 1});
     });
 
-    test('confirmed as pasted first, the bank one is not saved twice', () async {
-      final captured = await addCaptured(
-        amount: 42,
-        currency: 'VES',
-        account: 'Banco de Venezuela',
-        ref: '200000000002',
-        date: morning,
-      );
-      final result = await paste([payment()]);
-      final pasted = await proposalById(result.added.single);
-      await confirmAs(pasted, account: 'Banco de Venezuela');
+    test(
+      'confirmed as pasted first, the bank one is not saved twice',
+      () async {
+        final captured = await addCaptured(
+          amount: 42,
+          currency: 'VES',
+          account: 'Banco de Venezuela',
+          ref: '200000000002',
+          date: morning,
+        );
+        final result = await paste([payment()]);
+        final pasted = await proposalById(result.added.single);
+        await confirmAs(pasted, account: 'Banco de Venezuela');
 
-      final plan = await batch.plan([captured.id]);
+        final plan = await batch.plan([captured.id]);
 
-      expect(plan.skipped, {SkipReason.possibleDuplicate: 1});
-    });
+        expect(plan.skipped, {SkipReason.possibleDuplicate: 1});
+      },
+    );
 
     test('confirmed in the meantime, it is not saved twice', () async {
       final result = await paste([payment()]);

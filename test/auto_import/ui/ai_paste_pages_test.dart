@@ -265,6 +265,25 @@ void main() {
       expect(answered.accountId, 'Tarjeta *1234 ana@example.com');
     });
 
+    testWidgets('leave out the saving accounts once the app locks', (
+      tester,
+    ) async {
+      await onDb(tester, enableHiddenMode);
+      addTearDown(() => HiddenModeService.instance.disableHiddenMode('123456'));
+      await onDb(tester, () => HiddenModeService.instance.unlock('123456'));
+      final clipboard = FakeClipboard(tester);
+      await openPages(tester, [const AiSharePage()]);
+      final unlocked = await copy(tester, clipboard);
+
+      HiddenModeService.instance.lock();
+      await settle(tester);
+      final locked = await copy(tester, clipboard);
+      await closeApp(tester);
+
+      expect(unlocked, contains('Secreta'));
+      expect(locked, isNot(contains('Secreta')));
+    });
+
     testWidgets('do not let two accounts have the same name', (tester) async {
       final clipboard = FakeClipboard(tester);
       await openPages(tester, [const AiSharePage()]);

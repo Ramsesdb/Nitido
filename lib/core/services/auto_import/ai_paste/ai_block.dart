@@ -59,10 +59,16 @@ class AiBlock {
   static AiBlock parse(String text) {
     if (text.trim().isEmpty) throw AiBlockException(AiBlockError.empty);
     if (text.length > maxChars) throw AiBlockException(AiBlockError.tooBig);
-    // Some apps change the quotes when copying
-    if (!text.contains(_key)) text = text.replaceAll(RegExp('[“”]'), '"');
 
-    final block = _find(text);
+    Map<String, dynamic> block;
+    try {
+      block = _find(text);
+    } on AiBlockException catch (e) {
+      // Some apps change the quotes when copying
+      final straight = text.replaceAll(RegExp('[“”]'), '"');
+      if (e.error != AiBlockError.notFound || straight == text) rethrow;
+      block = _find(straight);
+    }
     if ('${block['v'] ?? 1}' != '1') {
       throw AiBlockException(AiBlockError.unknownVersion);
     }

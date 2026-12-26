@@ -986,7 +986,7 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
       return _showMessage('Las cuentas tienen que ser distintas');
     }
     for (final used in [account, ?transferAccount]) {
-      if (BatchReview.isBeforeOpening(_date, used)) {
+      if (_isFromAi && BatchReview.isBeforeOpening(_date, used)) {
         return _showMessage(
           t.pending_imports.before_opening(
             account: used.name,
