@@ -1,0 +1,99 @@
+name: Android build check
+
+# Compiles the release APK with throwaway Firebase and signing files, so a
+# change that breaks the Android build is seen before building the real one.
+# The APK is not published: it is not signed with the key of the app, so it
+# could not be installed over it.
+on:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Release APK compiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.7'
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+
+      - name: Throwaway Firebase and signing files
+        run: |
+          cat > android/app/google-services.json <<'EOF'
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "compile-check",
+              "storage_bucket": "compile-check.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+                  "android_client_info": { "package_name": "com.nitido.app" }
+                },
+                "oauth_client": [],
+                "api_key": [{ "current_key": "not-a-real-key" }]
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
+          keytool -genkeypair -keystore android/app/throwaway.jks -alias throwaway \
+            -storepass throwaway -keypass throwaway -keyalg RSA -keysize 2048 \
+            -validity 30 -dname 'CN=compile check'
+          printf '%s\n' storeFile=throwaway.jks storePassword=throwaway \
+            keyAlias=throwaway keyPassword=throwaway > android/key.properties
+          cat >> android/app/build.gradle <<'EOF'
+
+          // Only here: the throwaway project cannot receive the mapping file
+          android {
+              buildTypes {
+                  release {
+                      firebaseCrashlytics {
+                          mappingFileUploadEnabled false
+                      }
+                  }
+              }
+          }
+          EOF
+
+      - name: Build the APK
+        run: |
+          set -o pipefail
+          flutter build apk --release --flavor play --split-per-abi \
+            --target-platform android-arm64 2>&1 | tee build.log
+
+      - name: Unit tests of the native code
+        run: |
+          set -o pipefail
+          cd android
+          ./gradlew :app:testPlayDebugUnitTest 2>&1 | tee ../test.log
+
+      # Readable through the API, without downloading the logs
+      - name: Say why it failed
+        if: failure()
+        run: |
+          message=$(cat build.log test.log 2>/dev/null |
+            grep -E -A4 'error:|^e: |What went wrong|Execution failed|Missing class|FAILED|Exception:' |
+            head -60)
+          message="${message//'%'/'%25'}"
+          message="${message//$'\n'/'%0A'}"
+          echo "::error title=Android build::${message//$'\r'/}"
