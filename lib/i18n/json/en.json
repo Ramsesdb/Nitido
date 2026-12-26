@@ -1292,7 +1292,7 @@
       "weekly": "Weekly",
       "monthly": "Monthly",
       "keep": "Copies to keep",
-      "keep_descr": "The oldest ones are deleted",
+      "keep_descr": "The oldest ones are deleted, never those of another phone or from before restoring or deleting the data.",
       "last": "Last copy",
       "never": "None yet",
       "back_up_now": "Back up now",
@@ -1305,7 +1305,8 @@
       "ERRORS": {
         "folder_unavailable": "The folder no longer exists or Nitido can not use it anymore. Choose it again.",
         "incomplete": "The copy was not saved completely. Check the free space of your phone.",
-        "failed": "The copy could not be saved. Try with another folder."
+        "failed": "The copy could not be saved. Try with another folder.",
+        "missing_files": "Some receipt photos are missing on this phone, so the last copy does not have them. The last copy that had them all is kept."
       }
     },
     "REMINDER": {

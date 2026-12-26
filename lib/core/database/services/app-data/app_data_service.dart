@@ -48,6 +48,14 @@ enum AppDataKey {
 
   /// The reminder of the dashboard is hidden until this date, as ISO 8601
   backupReminderSnoozedUntil,
+
+  /// Names of the automatic copies that this installation saved and has not
+  /// deleted, one per line, from the oldest to the newest. Only these are
+  /// rotated.
+  autoBackupSavedCopies,
+
+  /// The newest of those copies that has all the files attached to the data
+  autoBackupCompleteCopy,
 }
 
 final Map<AppDataKey, String?> appStateData = {};

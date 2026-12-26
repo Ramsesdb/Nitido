@@ -61,25 +61,19 @@ abstract final class AutoBackupLogic {
       now.isBefore(lastBackup) ||
       now.difference(lastBackup) >= frequency.interval;
 
-  /// The copies to delete to keep [keep] of them: the one [justSaved], even if
-  /// the clock was moved back, and the newest of the rest. Files that the
-  /// automatic copies did not create are never returned.
+  /// The copies to delete to keep the last [keep] of [saved], the ones that
+  /// this installation saved, in the order in which it did: not by their date,
+  /// that depends on the clock of the phone. The last one is never returned, nor
+  /// [complete], the newest one with all the attached files.
   static List<String> backupsToDelete(
-    Iterable<String> names,
+    List<String> saved,
     int keep, {
-    required String justSaved,
-  }) {
-    final others =
-        names
-            .where(
-              (name) => name != justSaved && fileNamePattern.hasMatch(name),
-            )
-            .toList()
-          // The name has the date in a format that sorts as text
-          ..sort((a, b) => b.compareTo(a));
-
-    return others.skip(max(keep, 1) - 1).toList();
-  }
+    String? complete,
+  }) => [
+    for (final name in saved.take(max(0, saved.length - max(keep, 1))))
+      // Never another kind of file, whatever the list says
+      if (name != complete && fileNamePattern.hasMatch(name)) name,
+  ];
 
   /// Whether the reminder should be shown, given the transactions that the app
   /// had in the last backup and has now. Without transactions there is nothing

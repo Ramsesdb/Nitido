@@ -54,6 +54,7 @@ void main() {
   });
 
   group('backupsToDelete', () {
+    // In the order in which this installation saved them
     final backups = [
       'nitido_autobackup_20261101_090000.zip',
       'nitido_autobackup_20261108_090000.zip',
@@ -61,72 +62,51 @@ void main() {
       'nitido_autobackup_20261122_090000.zip',
     ];
 
-    test('deletes the oldest ones, keeping the newest', () {
-      expect(
-        AutoBackupLogic.backupsToDelete(backups, 3, justSaved: backups.last),
-        ['nitido_autobackup_20261101_090000.zip'],
-      );
+    test('deletes the ones saved first, keeping the last ones', () {
+      expect(AutoBackupLogic.backupsToDelete(backups, 3), [backups.first]);
     });
 
     test('deletes nothing if there are not more than the ones to keep', () {
       for (final keep in [4, 10]) {
-        expect(
-          AutoBackupLogic.backupsToDelete(
-            backups,
-            keep,
-            justSaved: backups.last,
-          ),
-          isEmpty,
-        );
+        expect(AutoBackupLogic.backupsToDelete(backups, keep), isEmpty);
       }
     });
 
-    test(
-      'never deletes the one just saved, even with the clock moved back',
-      () {
-        // The phone says it is 2025: its name sorts before all the others
-        const justSaved = 'nitido_autobackup_20250101_090000.zip';
+    test('goes by the order in which they were saved, not by their date', () {
+      // Saved while the clock of the phone was ahead, and then fixed
+      const ahead = 'nitido_autobackup_20300101_090000.zip';
+      expect(AutoBackupLogic.backupsToDelete([ahead, ...backups], 4), [ahead]);
 
-        expect(
-          AutoBackupLogic.backupsToDelete(
-            [...backups, justSaved],
-            3,
-            justSaved: justSaved,
-          ),
-          [
-            'nitido_autobackup_20261108_090000.zip',
-            'nitido_autobackup_20261101_090000.zip',
-          ],
-        );
-      },
-    );
+      // The last one, saved after the clock was moved back
+      const back = 'nitido_autobackup_20250101_090000.zip';
+      expect(AutoBackupLogic.backupsToDelete([...backups, back], 4), [
+        backups.first,
+      ]);
+    });
 
-    test('never deletes files that the app did not create', () {
+    test('never deletes the newest one with all the files', () {
+      expect(
+        AutoBackupLogic.backupsToDelete(backups, 2, complete: backups.first),
+        [backups[1]],
+      );
+    });
+
+    test('never deletes other kinds of files', () {
       final names = [
-        ...backups.reversed,
         'nitido_autobackup_20261101_090000.zip.part',
         'nitido_autobackup_renamed.zip',
         'nitido_autobackup_20261101_090000 (1).zip',
         'nitido-20200101-100000.zip',
         'nitido_autobackup_20200101_100000.db',
         'photo.jpg',
+        ...backups,
       ];
 
-      expect(
-        AutoBackupLogic.backupsToDelete(names, 1, justSaved: backups.last),
-        [
-          'nitido_autobackup_20261115_090000.zip',
-          'nitido_autobackup_20261108_090000.zip',
-          'nitido_autobackup_20261101_090000.zip',
-        ],
-      );
+      expect(AutoBackupLogic.backupsToDelete(names, 1), backups.take(3));
     });
 
-    test('always keeps the one just saved', () {
-      expect(
-        AutoBackupLogic.backupsToDelete(backups, 0, justSaved: backups.last),
-        hasLength(3),
-      );
+    test('always keeps the last one', () {
+      expect(AutoBackupLogic.backupsToDelete(backups, 0), hasLength(3));
     });
   });
 

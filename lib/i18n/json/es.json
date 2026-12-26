@@ -1294,7 +1294,7 @@
       "weekly": "Semanal",
       "monthly": "Mensual",
       "keep": "Copias a conservar",
-      "keep_descr": "Las más antiguas se borran",
+      "keep_descr": "Se borran las más antiguas. Nunca las de otro teléfono ni las de antes de restaurar o borrar los datos.",
       "last": "Última copia",
       "never": "Todavía ninguna",
       "back_up_now": "Hacer copia ahora",
@@ -1307,7 +1307,8 @@
       "ERRORS": {
         "folder_unavailable": "La carpeta ya no existe o Nitido ya no puede usarla. Elígela de nuevo.",
         "incomplete": "La copia no se guardó completa. Revisa el espacio libre del teléfono.",
-        "failed": "No se pudo guardar la copia. Prueba con otra carpeta."
+        "failed": "No se pudo guardar la copia. Prueba con otra carpeta.",
+        "missing_files": "Faltan fotos de recibos en el teléfono, así que la última copia no las tiene. Se conserva la última copia que las tenía todas."
       }
     },
     "REMINDER": {

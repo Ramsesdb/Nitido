@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/backup/auto_backup_service.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/backup_folder.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/app_reset.dart';
+import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/services/ai/ai_credentials.dart';
 import 'package:nitido/core/services/ai/ai_credentials_store.dart';
 import 'package:nitido/core/services/ai/ai_provider_type.dart';
@@ -196,6 +198,65 @@ void main() {
     expect(saf.released, [FakeBackupSaf.treeUri]);
     expect(saf.files.keys, ['nitido_autobackup_20260101_090000.zip']);
   });
+
+  /// Turns the automatic copies on, in a new folder
+  Future<Directory> turnOnAutomaticCopies() async {
+    final autoBackup = AutoBackupService.instance;
+    addTearDown(autoBackup.resetForTesting);
+    final folder = await Directory.systemTemp.createTemp('nitido_copies_');
+    addTearDown(() => folder.delete(recursive: true));
+
+    final settings = UserSettingService.instance;
+    await settings.setItem(SettingKey.autoBackupFolder, folder.path);
+    await settings.setItem(SettingKey.autoBackupKeep, '3');
+    await settings.setItem(SettingKey.autoBackupEnabled, '1');
+    return folder;
+  }
+
+  test(
+    'the copies made before deleting the data are not rotated away',
+    () async {
+      final autoBackup = AutoBackupService.instance;
+      final folder = await turnOnAutomaticCopies();
+      Set<String> copies() => {
+        for (final file in folder.listSync()) file.uri.pathSegments.last,
+      };
+      await addAccount('account');
+      await addTransaction('t', -1, account: 'account');
+      for (var i = 0; i < 3; i++) {
+        await autoBackup.backupNow();
+      }
+      final before = copies();
+      expect(before, hasLength(3));
+
+      await resetApp(sync: device.sync);
+
+      // A new start, in the same folder
+      final settings = UserSettingService.instance;
+      await settings.setItem(SettingKey.autoBackupFolder, folder.path);
+      await settings.setItem(SettingKey.autoBackupKeep, '3');
+      await db
+          .into(db.categories)
+          .insertOnConflictUpdate(
+            const CategoryInDB(
+              id: 'category',
+              name: 'category',
+              iconId: 'wallet',
+              color: '4385be',
+              type: CategoryType.B,
+              displayOrder: 0,
+            ),
+          );
+      await addAccount('new');
+      await addTransaction('new', -1, account: 'new');
+      for (var i = 0; i < 4; i++) {
+        await autoBackup.backupNow();
+      }
+
+      expect(copies(), containsAll(before));
+      expect(copies(), hasLength(6));
+    },
+  );
 
   test('if the database fails nothing is deleted', () async {
     await addAccount('account');

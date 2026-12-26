@@ -85,20 +85,28 @@ class BackupDatabaseService {
         (folder) async => action(await exportDatabaseFile(folder)),
       );
 
-  /// The number of transactions of a [zip] made by [exportDatabaseFile]. Throws
-  /// if it could not be restored.
-  Future<int> verifyBackup(File zip) => _withTempFolder((folder) async {
-    await _extractZip(zip.path, folder, databaseOnly: true);
-    final database = path.join(folder, _databaseInZip);
-    await _checkBackup(database);
+  /// What a [zip] made by [exportDatabaseFile] has: its transactions, and how
+  /// many of the files attached to its data are not in it. Throws if it could
+  /// not be restored.
+  Future<({int transactions, int missingFiles})> verifyBackup(File zip) =>
+      _withTempFolder((folder) async {
+        final files = await _extractZip(zip.path, folder, databaseOnly: true);
+        final database = path.join(folder, _databaseInZip);
+        await _checkBackup(database);
 
-    return _withDatabaseFile(
-      database,
-      (copy) async =>
-          copy.select('SELECT COUNT(*) FROM transactions').single.values.single
-              as int,
-    );
-  });
+        return _withDatabaseFile(database, (copy) async {
+          final attached = {
+            for (final row in copy.select('SELECT localPath FROM attachments'))
+              ?_attachmentPath(row['localPath'] as String),
+          };
+          final count = copy.select('SELECT COUNT(*) FROM transactions');
+
+          return (
+            transactions: count.single.values.single as int,
+            missingFiles: attached.difference(files).length,
+          );
+        });
+      });
 
   /// Records that the user has a copy of the current data, for the reminder of
   /// the dashboard.
@@ -335,8 +343,8 @@ class BackupDatabaseService {
   }
 
   /// Extracts the database and the attachments to [folder], ignoring anything
-  /// else that the zip has.
-  static Future<void> _extractZip(
+  /// else that the zip has. Returns the attachments that the zip has.
+  static Future<Set<String>> _extractZip(
     String zip,
     String folder, {
     bool databaseOnly = false,
@@ -349,13 +357,16 @@ class BackupDatabaseService {
         throw const FormatException('The zip has no database');
       }
 
+      final attachments = <String>{};
       for (final entry in entries) {
         final name = entry.name == _databaseInZip
             ? _databaseInZip
-            : databaseOnly
-            ? null
             : _attachmentPath(entry.name);
         if (name == null || !entry.isFile || entry.isSymbolicLink) continue;
+        if (name != _databaseInZip) {
+          attachments.add(name);
+          if (databaseOnly) continue;
+        }
 
         final content = entry.content as List<int>;
         if (getCrc32(content) != entry.crc32) {
@@ -367,6 +378,8 @@ class BackupDatabaseService {
         await file.writeAsBytes(content);
         entry.clear();
       }
+
+      return attachments;
     } finally {
       await input.close();
     }

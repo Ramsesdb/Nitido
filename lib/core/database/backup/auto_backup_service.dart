@@ -20,6 +20,10 @@ enum AutoBackupError {
   incomplete,
 
   failed,
+
+  /// The copy was saved, but some files attached to the data are not in the
+  /// phone, so it lacks them
+  missingFiles,
 }
 
 class AutoBackupException implements Exception {
@@ -68,7 +72,11 @@ class AutoBackupService {
   DateTime? get lastBackupDate =>
       DateTime.tryParse(appStateData[AppDataKey.autoBackupLastDate] ?? '');
 
-  /// Why the last copy failed, or null if it did not
+  /// The copies that this installation saved, from the oldest to the newest
+  List<String> get _savedCopies =>
+      appStateData[AppDataKey.autoBackupSavedCopies]?.split('\n') ?? const [];
+
+  /// Why the last copy failed or what it lacks, or null if it is complete
   AutoBackupError? get lastError => AutoBackupError.values
       .asNameMap()[appStateData[AppDataKey.autoBackupLastError]];
 
@@ -176,13 +184,17 @@ class AutoBackupService {
     turnedOffByRestore = wasEnabled || isEnabled;
     _failedThisSession = false;
 
+    final appData = AppDataService.instance;
+    // First: the copies that the restored data knows about must never be
+    // rotated away by the ones saved from now on
+    await appData.setItem(AppDataKey.autoBackupSavedCopies, null);
+    await appData.setItem(AppDataKey.autoBackupCompleteCopy, null);
+    await appData.setItem(AppDataKey.autoBackupLastDate, null);
+    await appData.setItem(AppDataKey.autoBackupLastError, null);
+
     final settings = UserSettingService.instance;
     await settings.setItem(SettingKey.autoBackupEnabled, '0');
     await settings.setItem(SettingKey.autoBackupFolder, null);
-
-    final appData = AppDataService.instance;
-    await appData.setItem(AppDataKey.autoBackupLastDate, null);
-    await appData.setItem(AppDataKey.autoBackupLastError, null);
   }
 
   Future<void> _backup(String location) async {
@@ -195,11 +207,19 @@ class AutoBackupService {
         throw const AutoBackupException(AutoBackupError.folderUnavailable);
       }
 
-      await backups.withBackupFile((zip) async {
-        // Nothing is deleted before knowing that the new copy can be restored.
-        // And one without transactions does not replace the ones that have.
-        final transactions = await backups.verifyBackup(zip);
-        await _save(destination, zip, deleteOld: transactions > 0);
+      final isComplete = await backups.withBackupFile((zip) async {
+        // Nothing is deleted before knowing that the new copy can be restored
+        final content = await backups.verifyBackup(zip);
+        final saved = await _save(destination, zip);
+        final isComplete = content.missingFiles == 0;
+
+        await _rotate(
+          destination,
+          saved,
+          hasData: content.transactions > 0,
+          isComplete: isComplete,
+        );
+        return isComplete;
       });
 
       await backups.recordBackupDone();
@@ -207,7 +227,10 @@ class AutoBackupService {
         AppDataKey.autoBackupLastDate,
         DateTime.now().toIso8601String(),
       );
-      await appData.setItem(AppDataKey.autoBackupLastError, null);
+      await appData.setItem(
+        AppDataKey.autoBackupLastError,
+        isComplete ? null : AutoBackupError.missingFiles.name,
+      );
       _failedThisSession = false;
     } catch (e, stack) {
       if (e is! AutoBackupException) {
@@ -223,14 +246,10 @@ class AutoBackupService {
     }
   }
 
-  /// Writes [zip] in [destination], and then deletes the copies that are too
-  /// many. Until it is completely written it has another name, so one that was
-  /// interrupted is never taken as a copy.
-  Future<void> _save(
-    BackupFolder destination,
-    File zip, {
-    required bool deleteOld,
-  }) async {
+  /// Writes [zip] in [destination] and returns the name of the copy. Until it is
+  /// completely written it has another name, so one that was interrupted is
+  /// never taken as a copy.
+  Future<String> _save(BackupFolder destination, File zip) async {
     // Left by the ones that were interrupted
     await _deletePartials(destination);
 
@@ -241,7 +260,6 @@ class AutoBackupService {
     }
     final name = AutoBackupLogic.fileName(date);
 
-    final BackupFile saved;
     try {
       final partial = await destination.write(
         zip,
@@ -250,30 +268,56 @@ class AutoBackupService {
       if (partial.size != await zip.length()) {
         throw const AutoBackupException(AutoBackupError.incomplete);
       }
-      saved = await destination.rename(partial, name);
+      return (await destination.rename(partial, name)).name;
     } catch (_) {
       await _deletePartials(destination);
       rethrow;
     }
+  }
 
-    if (!deleteOld) return;
+  /// Adds [saved] to the copies of this installation, and deletes the ones that
+  /// are too many. The rest of the folder is never touched: it can have copies
+  /// of the data before it was deleted or restored, or of another phone.
+  Future<void> _rotate(
+    BackupFolder destination,
+    String saved, {
+    required bool hasData,
+    required bool isComplete,
+  }) async {
+    final appData = AppDataService.instance;
+    final mine = [..._savedCopies.where((name) => name != saved), saved];
 
-    try {
-      final files = {
-        for (final file in await destination.list()) file.name: file,
-      };
-
-      for (final old in AutoBackupLogic.backupsToDelete(
-        files.keys,
-        keep,
-        justSaved: saved.name,
-      )) {
-        await _tryDelete(destination, files[old]!);
+    // One without transactions does not replace the ones that have
+    if (hasData) {
+      // The newest with all the attached files is kept: the next ones may lack
+      // some
+      if (isComplete) {
+        await appData.setItem(AppDataKey.autoBackupCompleteCopy, saved);
       }
-    } catch (e) {
-      // The new copy is saved, what matters
-      Logger.printDebug('Can not list the old backups: $e');
+
+      try {
+        final files = {
+          for (final file in await destination.list()) file.name: file,
+        };
+
+        for (final old in AutoBackupLogic.backupsToDelete(
+          // The ones deleted by hand, or of another folder, do not count
+          [
+            for (final name in mine)
+              if (name == saved || files.containsKey(name)) name,
+          ],
+          keep,
+          complete: appStateData[AppDataKey.autoBackupCompleteCopy],
+        )) {
+          if (await _tryDelete(destination, files[old]!)) mine.remove(old);
+        }
+      } catch (e) {
+        // The new copy is saved, what matters
+        Logger.printDebug('Can not list the old backups: $e');
+      }
     }
+
+    await appData.setItem(AppDataKey.autoBackupSavedCopies, mine.join('\n'));
   }
 
   Future<void> _deletePartials(BackupFolder destination) async {
@@ -288,11 +332,14 @@ class AutoBackupService {
     }
   }
 
-  Future<void> _tryDelete(BackupFolder destination, BackupFile file) async {
+  /// Returns false if the file is still there
+  Future<bool> _tryDelete(BackupFolder destination, BackupFile file) async {
     try {
       await destination.delete(file);
+      return true;
     } catch (e) {
       Logger.printDebug('Can not delete a backup: $e');
+      return false;
     }
   }
 

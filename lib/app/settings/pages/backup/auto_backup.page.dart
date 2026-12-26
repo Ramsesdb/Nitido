@@ -16,11 +16,12 @@ import 'package:nitido/core/presentation/widgets/persistent_footer_button.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-/// What to tell the user about an automatic copy that failed
+/// What to tell the user about an automatic copy that failed or lacks something
 String autoBackupErrorText(AutoBackupError error) => switch (error) {
   AutoBackupError.folderUnavailable => t.backup.auto.errors.folder_unavailable,
   AutoBackupError.incomplete => t.backup.auto.errors.incomplete,
   AutoBackupError.failed => t.backup.auto.errors.failed,
+  AutoBackupError.missingFiles => t.backup.auto.errors.missing_files,
 };
 
 /// The settings of the copies that the app saves on its own in a folder
@@ -72,7 +73,12 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
 
     try {
       await _service.backupNow();
-      NitidoSnackbar.success(SnackbarParams(t.backup.auto.done));
+      // Saved, but it can lack something
+      if (_service.lastError case final warning?) {
+        NitidoSnackbar.warning(SnackbarParams(autoBackupErrorText(warning)));
+      } else {
+        NitidoSnackbar.success(SnackbarParams(t.backup.auto.done));
+      }
     } catch (_) {
       NitidoSnackbar.error(
         SnackbarParams(
