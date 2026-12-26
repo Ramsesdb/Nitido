@@ -1,0 +1,17 @@
+// No account ids, no resource ids and no keys: this file is public. The deploy
+// creates the storage and the keys are typed as secrets in the dashboard.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nitido-buzon",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "BUZON", "class_name": "Mailbox" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Mailbox"] }],
+  // No stored logs and no usage metrics
+  "observability": { "enabled": false },
+  "send_metrics": false
+}

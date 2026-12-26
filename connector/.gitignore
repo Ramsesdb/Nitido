@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+# The root .gitignore ignores them everywhere, but the deploy needs them
+!package.json
+!package-lock.json
