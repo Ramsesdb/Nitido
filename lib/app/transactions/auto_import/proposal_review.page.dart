@@ -1,9 +1,8 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/accounts/account_selector.dart';
 import 'package:nitido/app/categories/selectors/category_picker.dart';
+import 'package:nitido/app/transactions/auto_import/widgets/p2p_union_card.dart';
 import 'package:nitido/app/transactions/auto_import/widgets/proposal_origin_chip.dart';
 import 'package:nitido/app/transactions/auto_import/widgets/proposal_status_chip.dart';
 import 'package:nitido/core/database/app_db.dart';
@@ -11,15 +10,17 @@ import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
-import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/category/category.dart';
-import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
-import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
-import 'package:nitido/core/utils/uuid.dart';
+import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
+import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
+import 'package:nitido/core/services/auto_import/review/p2p_order.dart';
+import 'package:nitido/core/services/auto_import/review/p2p_union.dart';
+import 'package:nitido/core/utils/logger.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Review page for a single pending import proposal.
 ///
@@ -54,6 +55,14 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
   /// paid for it does not change it.
   ({String amount, String currency})? _received;
 
+  /// What was proposed from what the user did before with the same payee.
+  bool _isCategoryLearned = false;
+  bool _isAccountLearned = false;
+
+  /// What this movement could be united with, loaded once.
+  List<P2pCandidate> _unions = const [];
+  late final Future<void> _unionsLoaded;
+
   @override
   void initState() {
     super.initState();
@@ -79,40 +88,22 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
       _resolveTransferAccount(pi.receivingAccountId!);
     }
 
-    // Build auto-populated notes
-    final channelTag = pi.channel;
-    final bankTag = _bankTagFromSender(pi.sender);
-    // What follows the @ is only to tell apart movements with the same reference
-    final refTag = pi.bankRef?.split('@').first ?? '-';
-    final fee = double.tryParse('${_binanceItem['transactionFee']}') ?? 0;
-    _notesController = TextEditingController(
-      text:
-          '[auto:$channelTag:$bankTag] ref=$refTag'
-          '${fee > 0 ? ' comision=${_formatAmount(fee)} ${_binanceItem['coin']}' : ''}',
-    );
+    _notesController = TextEditingController(text: importNotes(pi));
 
-    // Resolve the account if accountId is present
-    if (pi.accountId != null) {
-      _resolveAccount(pi.accountId!);
-    }
-
-    _resolveInitialCategorySuggestion();
+    _prefill();
+    _unionsLoaded = _loadUnions();
   }
 
-  static String _formatAmount(double amount) =>
-      NumberFormat('0.00######', 'en_US').format(amount);
+  static String _formatAmount(double amount) => formatImportAmount(amount);
 
   /// What Binance sent, or nothing for the rest of the channels.
-  late final Map<String, dynamic> _binanceItem = () {
-    if (widget.pendingImport.channel != CaptureChannel.api.dbValue) {
-      return const <String, dynamic>{};
-    }
-    try {
-      return jsonDecode(widget.pendingImport.rawText) as Map<String, dynamic>;
-    } catch (_) {
-      return const <String, dynamic>{};
-    }
-  }();
+  late final Map<String, dynamic> _binanceItem = binanceItemOf(
+    widget.pendingImport,
+  );
+
+  late final P2pOrder? _p2pOrder = P2pOrder.tryParse(
+    widget.pendingImport.rawText,
+  );
 
   /// The other side of a P2P order: what was paid or received for the coins.
   ({double amount, String currency})? get _p2pPrice {
@@ -121,14 +112,16 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     return price > 0 && fiat is String ? (amount: price, currency: fiat) : null;
   }
 
-  String _bankTagFromSender(String? sender) {
-    if (sender == null) return 'unknown';
-    if (sender.contains('bdv') || sender == '2661' || sender == '2662') {
-      return 'bdv';
+  /// What arrives of a P2P order that was proposed as a transfer.
+  ({String amount, String currency})? get _p2pIncoming {
+    final order = _p2pOrder;
+    if (order == null || widget.pendingImport.type != 'T') return null;
+    if (order.isSale) {
+      return (amount: _formatAmount(order.total), currency: order.fiat);
     }
-    if (sender.contains('binance')) return 'binance';
-    if (sender.contains('zinli')) return 'zinli';
-    return sender;
+    return order.isDollar
+        ? (amount: _formatAmount(order.cryptoAmount), currency: 'USD')
+        : null;
   }
 
   Future<Account?> _findAccount(String id) async =>
@@ -139,8 +132,85 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
   Future<void> _resolveAccount(String accountId) async {
     final account = await _findAccount(accountId);
     // The amount of a movement is saved in the currency of its account
-    if (account != null && account.currency.code == _currencyId && mounted) {
+    if (account != null &&
+        account.currency.code == _currencyId &&
+        mounted &&
+        _selectedAccount == null) {
       setState(() => _selectedAccount = account);
+    }
+  }
+
+  /// The account and the category that the user chose the last times for the
+  /// same payee, or the ones that the capture proposed.
+  Future<void> _prefill() async {
+    final pi = widget.pendingImport;
+    final choice = pi.counterpartyName == null
+        ? null
+        : (await LearnedChoices.instance.load()).find(
+            type: _type,
+            counterparty: pi.counterpartyName,
+            currencyId: pi.currencyId,
+            sender: pi.sender,
+            rawText: pi.rawText,
+          );
+    if (!mounted) return;
+
+    if (choice?.accountId ?? pi.accountId case final accountId?) {
+      await _resolveAccount(accountId);
+      if (!mounted) return;
+      _isAccountLearned =
+          choice?.accountId != null &&
+          _selectedAccount?.id == choice?.accountId &&
+          choice?.accountId != pi.accountId;
+    }
+
+    if (choice?.categoryId case final categoryId?) {
+      final category = await CategoryService.instance
+          .getCategoryById(categoryId)
+          .first;
+      if (!mounted) return;
+      if (category != null && _selectedCategory == null) {
+        setState(() {
+          _selectedCategory = category;
+          _isCategoryLearned = true;
+        });
+        return;
+      }
+    }
+
+    if (_isAccountLearned) setState(() {});
+    await _resolveInitialCategorySuggestion();
+  }
+
+  Future<void> _forgetLearned() async {
+    final pi = widget.pendingImport;
+    final texts = t.pending_imports;
+    await LearnedChoices.instance.forget(_type, pi.counterpartyName!);
+    if (!mounted) return;
+
+    final hadCategory = _isCategoryLearned;
+    final hadAccount = _isAccountLearned;
+    setState(() {
+      if (hadCategory) _selectedCategory = null;
+      if (hadAccount) _selectedAccount = null;
+      _isCategoryLearned = _isAccountLearned = false;
+    });
+    if (hadAccount) {
+      if (pi.accountId case final accountId?) await _resolveAccount(accountId);
+    }
+    if (hadCategory) await _resolveInitialCategorySuggestion();
+    if (mounted) _showMessage(texts.forgotten);
+  }
+
+  /// Only an offer: the movement can be saved even if it could not be looked for.
+  Future<void> _loadUnions() async {
+    try {
+      final unions = await P2pUnion.instance.candidatesFor(
+        widget.pendingImport,
+      );
+      if (mounted && unions.isNotEmpty) setState(() => _unions = unions);
+    } catch (e, stack) {
+      Logger.recordError(e, stack, reason: 'Auto-import: looking for unions');
     }
   }
 
@@ -162,12 +232,20 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     }
 
     final currency = account.currency.code;
+    final order = _p2pOrder;
     _valueInDestinyController.text = switch (_p2pPrice) {
       _ when _received?.currency == currency => _received!.amount,
       _ when currency == _currencyId => _amountController.text,
       final price? when price.currency == currency => _formatAmount(
         price.amount,
       ),
+      // The coins of a purchase
+      _
+          when order != null &&
+              !order.isSale &&
+              order.isDollar &&
+              currency == 'USD' =>
+        _formatAmount(order.cryptoAmount),
       // Only the user knows it
       _ => '',
     };
@@ -202,10 +280,11 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     }
 
     if (_selectedTransferAccount == null) {
-      if (received == null) return;
+      final incoming = received ?? _p2pIncoming;
+      if (incoming == null) return;
       _selectedAccount = null;
-      _amountController.text = received.amount;
-      _currencyId = received.currency;
+      _amountController.text = incoming.amount;
+      _currencyId = incoming.currency;
     } else {
       _selectedAccount = _selectedTransferAccount;
       _selectedTransferAccount = null;
@@ -352,6 +431,15 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
               ],
             ),
             const SizedBox(height: 20),
+
+            if (isReviewable && _unions.isNotEmpty) ...[
+              P2pUnionCard(
+                proposal: pi,
+                candidates: _unions,
+                onUnite: _isSaving ? null : _unite,
+              ),
+              const SizedBox(height: 20),
+            ],
 
             // Account selector
             Text(
@@ -642,6 +730,28 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
                   ],
                 ),
               ],
+              if ((_isCategoryLearned || _isAccountLearned) &&
+                  isReviewable &&
+                  _type.databaseValue == pi.type) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(Icons.history, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        Translations.of(context).pending_imports.learned,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _isSaving ? null : _forgetLearned,
+                      child: Text(
+                        Translations.of(context).pending_imports.forget,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
             ],
 
@@ -737,7 +847,10 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
       ),
     );
     if (result != null && result.isNotEmpty && mounted) {
-      setState(() => _selectedAccount = result.first);
+      setState(() {
+        _selectedAccount = result.first;
+        _isAccountLearned = false;
+      });
     }
   }
 
@@ -770,6 +883,7 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
       setState(() {
         _selectedCategory = result;
         _categoryIsAiSuggested = false;
+        _isCategoryLearned = false;
       });
     }
   }
@@ -829,6 +943,13 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     setState(() => _isSaving = true);
 
     try {
+      await _unionsLoaded;
+      if (_unions.isNotEmpty && !await _askToSaveSeparately()) {
+        if (mounted) setState(() => _isSaving = false);
+        return;
+      }
+      if (!mounted) return;
+
       final category = isTransfer
           ? null
           : _selectedCategory ?? await _resolveFallbackCategoryForType(_type);
@@ -840,36 +961,21 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
         return;
       }
 
-      final amount = double.parse(_amountController.text);
-      final now = DateTime.now();
-      final transaction = TransactionInDB(
-        id: generateUUID(),
-        date: _date,
-        accountID: account.id,
-        value: _type == TransactionType.expense ? -amount : amount,
-        title: _counterpartyController.text.isNotEmpty
-            ? _counterpartyController.text
-            : null,
-        notes: _notesController.text.isNotEmpty ? _notesController.text : null,
+      final transaction = importedTransaction(
         type: _type,
-        categoryID: category?.id,
-        receivingAccountID: transferAccount?.id,
+        accountId: account.id,
+        amount: double.parse(_amountController.text),
+        date: _date,
+        title: _counterpartyController.text,
+        notes: _notesController.text,
+        categoryId: category?.id,
+        receivingAccountId: transferAccount?.id,
         valueInDestiny: isTransfer
             ? double.parse(_valueInDestinyController.text)
             : null,
-        isHidden: false,
-        // Always set an explicit status. Leaving it NULL silently excludes
-        // the transaction from stats/budgets/goals (SQL `status IN (...)`
-        // never matches NULL). Mirrors the convention used by the manual
-        // transaction form: pending for future-dated rows, reconciled
-        // otherwise.
-        status: _date.isAfter(now)
-            ? TransactionStatus.pending
-            : TransactionStatus.reconciled,
-        createdAt: now,
       );
 
-      final isSaved = await _save(transaction);
+      final isSaved = await saveImported(widget.pendingImport, transaction);
       if (!mounted) return;
 
       if (isSaved) {
@@ -889,36 +995,99 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     }
   }
 
-  /// Returns `false` if the proposal had already been reviewed.
-  Future<bool> _save(TransactionInDB transaction) {
-    final pi = widget.pendingImport;
-    final service = PendingImportService.instance;
+  /// Saved on its own, the same money would count twice.
+  Future<bool> _askToSaveSeparately() async {
+    if (!mounted) return false;
+    final texts = t.pending_imports.union;
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(texts.separate_title),
+            content: Text(texts.separate_body),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(t.ui_actions.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(texts.separate),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
 
-    return AppDB.instance.transaction(() async {
-      if (!await service.review(pi.id, TransactionProposalStatus.confirmed)) {
-        return false;
-      }
+  Future<void> _unite(P2pCandidate candidate) async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    final texts = t.pending_imports;
 
-      Future<void> save() =>
-          TransactionService.instance.insertTransaction(transaction);
-
-      if (pi.channel == CaptureChannel.api.dbValue) {
-        await BinanceBalance(AppDB.instance).addMovement(
-          accountIds: {transaction.accountID, ?transaction.receivingAccountID},
-          date: pi.date,
-          save: save,
-        );
-      } else {
-        await save();
-      }
-
-      await service.updatePendingImportStatus(
-        pi.id,
-        TransactionProposalStatus.confirmed,
-        createdTransactionId: transaction.id,
+    try {
+      final accounts = await P2pUnion.instance.accountsFor(candidate);
+      if (!mounted) return;
+      final chosen = await showDialog<({String crypto, String bank})>(
+        context: context,
+        builder: (_) => UniteDialog(
+          candidate: candidate,
+          cryptoAccountId: accounts.crypto,
+          bankAccountId: accounts.bank,
+        ),
       );
-      return true;
-    });
+      if (chosen == null) {
+        if (mounted) setState(() => _isSaving = false);
+        return;
+      }
+
+      final join = await P2pUnion.instance.join(
+        candidate,
+        cryptoAccountId: chosen.crypto,
+        bankAccountId: chosen.bank,
+      );
+      if (!mounted) return;
+
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            join == null ? texts.union.changed : texts.union.united,
+          ),
+          duration: const Duration(seconds: 10),
+          persist: false,
+          action: join == null
+              ? null
+              : SnackBarAction(
+                  label: t.ui_actions.undo,
+                  onPressed: () => _undoUnion(join, messenger),
+                ),
+        ),
+      );
+      Navigator.pop(context, true);
+    } catch (e, stack) {
+      Logger.recordError(e, stack, reason: 'Auto-import: union');
+      if (mounted) {
+        setState(() => _isSaving = false);
+        _showMessage(texts.failed, color: Colors.red);
+      }
+    }
+  }
+
+  static Future<void> _undoUnion(
+    P2pJoin join,
+    ScaffoldMessengerState messenger,
+  ) async {
+    final texts = t.pending_imports;
+    String message;
+    try {
+      message = await P2pUnion.instance.undo(join)
+          ? texts.undone
+          : texts.union.undo_failed;
+    } catch (e, stack) {
+      Logger.recordError(e, stack, reason: 'Auto-import: undo of a union');
+      message = texts.failed;
+    }
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<Category?> _resolveFallbackCategoryForType(
