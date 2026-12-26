@@ -224,13 +224,18 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
               ),
               DropdownButtonFormField(
                 initialValue: intervalPeriod,
+                // With big texts the chosen one does not fit
+                isExpanded: true,
                 decoration: InputDecoration(
                   labelText: '${t.general.time.periodicity.display} *',
                 ),
                 items: [
                   DropdownMenuItem(
                     value: null,
-                    child: Text(t.general.time.periodicity.no_repeat),
+                    child: Text(
+                      t.general.time.periodicity.no_repeat,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   ...List.generate(
                     Periodicity.values.length,
@@ -238,6 +243,7 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
                       value: Periodicity.values[index],
                       child: Text(
                         Periodicity.values[index].allThePeriodsText(context),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),

@@ -116,16 +116,21 @@ class FinancialTargetStatusCard extends StatelessWidget {
           if (endDate != null)
             DefaultTextStyle(
               style: Theme.of(context).textTheme.labelMedium!,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(DateFormat.yMMMd().format(startDate)),
-                  Text(
-                    DateFormat.yMMMd().format(
-                      target.periodState.displayEndDate ?? endDate,
+              // With big texts the end goes below the start
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  children: [
+                    Text(DateFormat.yMMMd().format(startDate)),
+                    Text(
+                      DateFormat.yMMMd().format(
+                        target.periodState.displayEndDate ?? endDate,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
 

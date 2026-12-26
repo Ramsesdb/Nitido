@@ -256,53 +256,7 @@ class TransactionListTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 2,
                 children: [
-                  Row(
-                    spacing: 4,
-                    children: [
-                      if (showAccount) ...[
-                        IconDisplayer(
-                          supportedIcon: transaction.account.icon,
-                          size: 14,
-                          mainColor: transaction.account
-                              .getComputedColor(context)
-                              .lightenPastel(
-                                amount: isAppInDarkBrightness(context)
-                                    ? 0.12
-                                    : 0,
-                              ),
-                          secondaryColor: Colors.transparent,
-                          padding: 0,
-                        ),
-                        // Cut a long name, so that the date fits
-                        Flexible(
-                          child: Text(
-                            transaction.account.name,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-
-                      if (showDateTime && !showPeriodicityInfo) ...[
-                        if (showAccount) const Text('•'),
-                        Builder(
-                          builder: (context) {
-                            DateFormat dateFormat = DateFormat.yMMMd();
-
-                            if (currentYear == transaction.date.year) {
-                              dateFormat = DateFormat.MMMd();
-                            }
-
-                            if (showTime) {
-                              dateFormat = dateFormat.add_Hm();
-                            }
-
-                            return Text(dateFormat.format(transaction.date));
-                          },
-                        ),
-                      ],
-                    ],
-                  ),
+                  _buildAccountAndDate(context, showTime: showTime),
                   if (transaction.notes != null &&
                       transaction.notes!.isNotEmpty)
                     Text(
@@ -477,6 +431,61 @@ class TransactionListTile extends StatelessWidget {
         return false;
       },
       child: tileContent,
+    );
+  }
+
+  Widget _buildAccountAndDate(BuildContext context, {required bool showTime}) {
+    final account = !showAccount
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              IconDisplayer(
+                supportedIcon: transaction.account.icon,
+                size: 14,
+                mainColor: transaction.account
+                    .getComputedColor(context)
+                    .lightenPastel(
+                      amount: isAppInDarkBrightness(context) ? 0.12 : 0,
+                    ),
+                secondaryColor: Colors.transparent,
+                padding: 0,
+              ),
+              // Cut a long name, so that the date fits
+              Flexible(
+                child: Text(
+                  transaction.account.name,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          );
+
+    var dateFormat = currentYear == transaction.date.year
+        ? DateFormat.MMMd()
+        : DateFormat.yMMMd();
+    if (showTime) dateFormat = dateFormat.add_Hm();
+    final date = !showDateTime || showPeriodicityInfo
+        ? null
+        : Text(dateFormat.format(transaction.date));
+
+    // With big texts they do not fit in one line: the date goes below
+    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [?account, ?date],
+      );
+    }
+
+    return Row(
+      spacing: 4,
+      children: [
+        if (account != null) Flexible(child: account),
+        if (account != null && date != null) const Text('•'),
+        ?date,
+      ],
     );
   }
 
