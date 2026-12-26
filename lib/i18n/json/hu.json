@@ -850,7 +850,7 @@
         "section": "Nyelv és szövegek",
         "title": "Alkalmazás nyelve",
         "descr": "Nyelv, amelyen a szövegek megjelennek az alkalmazásban",
-        "help": "Ha együttműködni szeretne ennek az alkalmazásnak a fordításával, tekintse meg a <a href='__NITIDO_GITHUB_URL__/tree/main/lib/i18n'> útmutatónk</a>"
+        "help": "Ha együttműködni szeretne ennek az alkalmazásnak a fordításával, tekintse meg a <a href='https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n'> útmutatónk</a>"
       },
       "LOCALE": {
         "title": "Régió",

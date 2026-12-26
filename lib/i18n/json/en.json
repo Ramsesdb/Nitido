@@ -1409,7 +1409,7 @@
         "section": "Language and texts",
         "title": "App language",
         "descr": "Language in which the texts will be displayed in the app",
-        "help": "If you want to collaborate with the translations of this app, you can consult <a href='__NITIDO_GITHUB_URL__/tree/main/lib/i18n'>our guide</a>"
+        "help": "If you want to collaborate with the translations of this app, you can consult <a href='https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n'>our guide</a>"
       },
       "LOCALE": {
         "title": "Region",

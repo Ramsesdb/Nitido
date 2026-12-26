@@ -1411,7 +1411,7 @@
         "section": "Idioma y textos",
         "title": "Idioma de la aplicación",
         "descr": "Idioma en el que se mostrarán los textos en la aplicación",
-        "help": "Si quieres colaborar con las traducciones de esta app puedes consultar <a href='__NITIDO_GITHUB_URL__/tree/main/lib/i18n'>nuestra guía</a> "
+        "help": "Si quieres colaborar con las traducciones de esta app puedes consultar <a href='https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n'>nuestra guía</a> "
       },
       "LOCALE": {
         "title": "Región",

@@ -850,7 +850,7 @@
         "section": "Dil ve metinler",
         "title": "Uygulama dili",
         "descr": "Metinlerin uygulamada görüntüleneceği dil",
-        "help": "Bu uygulamanın çevirilerine katkıda bulunmak isterseniz, <a href='__NITIDO_GITHUB_URL__/tree/main/lib/i18n'>kılavuzumuza</a> başvurabilirsiniz"
+        "help": "Bu uygulamanın çevirilerine katkıda bulunmak isterseniz, <a href='https://github.com/Ramsesdb/Nitido/tree/main/lib/i18n'>kılavuzumuza</a> başvurabilirsiniz"
       },
       "LOCALE": {
         "title": "Bölge",
