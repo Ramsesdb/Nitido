@@ -60,6 +60,8 @@ class DebtList extends StatelessWidget {
         }
 
         return ListTile(
+          // The amount of another debt is never kept when the list changes
+          key: ValueKey(debt.id),
           onTap: () =>
               RouteUtils.pushRoute(DebtDetailsPage(debtInitialData: debt)),
           leading: IconDisplayer(
@@ -84,7 +86,6 @@ class DebtList extends StatelessWidget {
                 dateInfo ?? const SizedBox.shrink(),
                 StreamBuilder(
                   stream: DebtService.instance.getDebtRemainingAmount(debt),
-                  initialData: debt.initialAmount,
                   builder: (context, snapshot) {
                     if (!snapshot.hasData) return const SizedBox.shrink();
 

@@ -157,10 +157,11 @@ class DebtDetailsPage extends StatelessWidget {
         DebtService.instance.getDebtTotalAmount(debt),
         (remaining, total) => (remaining: remaining, total: total),
       ),
-      initialData: (remaining: 0.0, total: debt.initialAmount),
       builder: (context, snapshot) {
-        final data =
-            snapshot.data ?? (remaining: 0.0, total: debt.initialAmount);
+        // Without the movements the card would show wrong amounts
+        final data = snapshot.data;
+        if (data == null) return const SizedBox.shrink();
+
         final remainingAmount = data.remaining;
         final totalAmount = data.total;
         final collectedAmount = totalAmount - remainingAmount;

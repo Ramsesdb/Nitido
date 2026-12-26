@@ -22,6 +22,7 @@ import 'package:nitido/core/presentation/styles/borders.dart';
 import 'package:nitido/core/presentation/widgets/form_fields/date_field.dart';
 import 'package:nitido/core/presentation/widgets/form_fields/date_form_field.dart';
 import 'package:nitido/core/presentation/widgets/icon_selector_modal.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
 import 'package:nitido/core/presentation/widgets/persistent_footer_button.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
@@ -156,17 +157,33 @@ class _DebtFormPageState extends State<DebtFormPage> {
                 countInitialAmount: false,
               ),
               builder: (context, asyncSnapshot) {
+                // Without the movements the total would be a wrong amount
+                final trAmount = asyncSnapshot.data;
+                if (trAmount == null) return const SizedBox.shrink();
+
                 final currency = widget.debt!.currency;
                 final initialAmount = widget.debt!.initialAmount;
-                final trAmount = asyncSnapshot.data ?? 0;
                 final totalAmount = (initialAmount + trAmount)
                     .roundWithDecimals(currency.decimalPlaces);
+                final style = Theme.of(context).textTheme.bodySmall!;
 
-                return Text(
-                  '${t.debts.form.total_amount}: ${UINumberFormatter.currency(amountToConvert: initialAmount, currency: currency).getFormattedAmount()} + ${UINumberFormatter.currency(amountToConvert: trAmount, currency: currency).getFormattedAmount()}'
-                  ' = ${UINumberFormatter.currency(amountToConvert: totalAmount, currency: currency).getFormattedAmount()}',
+                String format(double amount) => UINumberFormatter.currency(
+                  amountToConvert: amount,
+                  currency: currency,
+                ).getFormattedAmount();
 
-                  style: Theme.of(context).textTheme.bodySmall,
+                return Wrap(
+                  spacing: 4,
+                  children: [
+                    Text('${t.debts.form.total_amount}:', style: style),
+                    BlurBasedOnPrivateMode(
+                      fontSize: style.fontSize,
+                      child: Text(
+                        '${format(initialAmount)} + ${format(trAmount)} = ${format(totalAmount)}',
+                        style: style,
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
