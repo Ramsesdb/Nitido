@@ -1514,10 +1514,6 @@ class _TranslationsMoreHelpUsHu extends TranslationsMoreHelpUsEn {
 	@override String get share_text => 'NITIDO! A legjobb személyes pénzügyi alkalmazás. Töltse le innen';
 	@override String get thanks => 'Köszönjük!';
 	@override String get thanks_long => 'Az Ön hozzájárulása a Nitidohez és más nyílt forráskódú projektekhez, legyen az kicsi vagy nagy, lehetővé teszi az ehhez hasonló nagyszerű projekteket. Köszönjük, hogy időt szán a közreműködésre.';
-	@override String get donate => 'Adományozás';
-	@override String get donate_descr => 'Az adományával segít az alkalmazás további fejlesztésében. Mi lehetne jobb módja, mint megköszönni az elvégzett munkát egy kávéra való meghívással?';
-	@override String get donate_success => 'Az adományozás megtörtént. Köszönöm szépen a közreműködését! ❤️';
-	@override String get donate_err => 'Hoppá! Úgy tűnik, hiba történt a fizetés fogadásakor';
 	@override String get report => 'Hibák jelentése, javaslatok...';
 }
 
@@ -2827,10 +2823,6 @@ extension on TranslationsHu {
 			'more.help_us.share_text' => 'NITIDO! A legjobb személyes pénzügyi alkalmazás. Töltse le innen',
 			'more.help_us.thanks' => 'Köszönjük!',
 			'more.help_us.thanks_long' => 'Az Ön hozzájárulása a Nitidohez és más nyílt forráskódú projektekhez, legyen az kicsi vagy nagy, lehetővé teszi az ehhez hasonló nagyszerű projekteket. Köszönjük, hogy időt szán a közreműködésre.',
-			'more.help_us.donate' => 'Adományozás',
-			'more.help_us.donate_descr' => 'Az adományával segít az alkalmazás további fejlesztésében. Mi lehetne jobb módja, mint megköszönni az elvégzett munkát egy kávéra való meghívással?',
-			'more.help_us.donate_success' => 'Az adományozás megtörtént. Köszönöm szépen a közreműködését! ❤️',
-			'more.help_us.donate_err' => 'Hoppá! Úgy tűnik, hiba történt a fizetés fogadásakor',
 			'more.help_us.report' => 'Hibák jelentése, javaslatok...',
 			_ => null,
 		};

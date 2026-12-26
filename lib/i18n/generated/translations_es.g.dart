@@ -434,6 +434,7 @@ class _TranslationsNitidoAiEs extends TranslationsNitidoAiEn {
 	@override String get wizard_feature_chat_hint => 'Responde preguntas sobre tus cuentas y gastos';
 	@override String get chat_tool_field_status => 'Estado';
 	@override String get chat_tool_pending => 'Pendiente: no cambiará tu saldo hasta que la confirmes.';
+	@override String get ai_error_insecure_address => 'La dirección del servidor tiene que empezar por https://.';
 }
 
 // Path: transfer
@@ -2182,6 +2183,8 @@ class _TranslationsSettingsSecurityEs extends TranslationsSettingsSecurityEn {
 	@override String get private_mode_activated => 'Modo privado activado';
 	@override String get private_mode_deactivated => 'Modo privado desactivado';
 	@override late final _TranslationsSettingsSecurityBiometricEs biometric = _TranslationsSettingsSecurityBiometricEs._(_root);
+	@override String get crash_reports => 'Enviar informes de fallos';
+	@override String get crash_reports_descr => 'Envía a Google (Firebase Crashlytics) el error y datos de tu teléfono. Antes la app intenta quitar tus datos.';
 }
 
 // Path: settings.hidden_mode
@@ -2640,7 +2643,7 @@ class _TranslationsOnboardingAutoImportEs extends TranslationsOnboardingAutoImpo
 	@override String get sell_nitido_body => 'Tócalo para confirmarlo';
 	@override String get listener_descr => 'Con el acceso a notificaciones, Nitido lee solo los avisos de los bancos que elijas, y los SMS de tu banco desde tu app de mensajes. Ignora todo lo demás.';
 	@override String get open_extra_steps => 'Abrir estos ajustes';
-	@override String get ai_banks_note => 'Los bancos marcados con «Requiere IA» funcionan cuando actives la IA en Ajustes. El texto de sus avisos se envía a tu proveedor de IA.';
+	@override String get ai_banks_note => 'Los bancos marcados con «Requiere IA» funcionan cuando actives la IA en Ajustes. El texto de sus avisos, y el de los avisos del Banco de Venezuela que la app no entienda, se envía a tu proveedor de IA.';
 	@override String get binance_badge => 'Con tu clave API';
 	@override String get ready_on => 'Tus movimientos del banco, listos para confirmar';
 	@override String get ready_off => 'La lectura de avisos del banco está apagada. Puedes activarla en Ajustes.';
@@ -3592,7 +3595,7 @@ class _TranslationsSettingsAutoImportAiEs extends TranslationsSettingsAutoImport
 
 	// Translations
 	@override String get title => 'Leer otros bancos con IA';
-	@override String get descr => 'El texto del aviso se envía a tu proveedor de IA. Los que parecen tener claves no se envían.';
+	@override String get descr => 'El texto del aviso se envía a tu proveedor de IA, también el de los avisos del Banco de Venezuela que la app no entienda. Los que parecen tener claves no se envían.';
 	@override String get needs_ai => 'Falta activar la IA';
 	@override String get needs_ai_descr => 'Sin ella, estos bancos no se leen';
 	@override String get badge => 'Requiere IA';
@@ -4231,6 +4234,7 @@ extension on TranslationsEs {
 			'nitido_ai.wizard_feature_chat_hint' => 'Responde preguntas sobre tus cuentas y gastos',
 			'nitido_ai.chat_tool_field_status' => 'Estado',
 			'nitido_ai.chat_tool_pending' => 'Pendiente: no cambiará tu saldo hasta que la confirmes.',
+			'nitido_ai.ai_error_insecure_address' => 'La dirección del servidor tiene que empezar por https://.',
 			'transfer.display' => 'Transferencia',
 			'transfer.transfers' => 'Transferencias',
 			'transfer.transfer_to' => ({required Object account}) => 'Transferencia hacia ${account}',
@@ -4717,9 +4721,9 @@ extension on TranslationsEs {
 			'backup.auto.errors.failed' => 'No se pudo guardar la copia. Prueba con otra carpeta.',
 			'backup.auto.errors.missing_files' => 'Faltan fotos de recibos en el teléfono, así que la última copia no las tiene. Se conserva la última copia que las tenía todas.',
 			'backup.reminder.title' => 'Haz una copia de seguridad',
-			'backup.reminder.descr' => ({required Object x}) => 'Tienes ${x} cambios o más sin copia de seguridad.',
 			_ => null,
 		} ?? switch (path) {
+			'backup.reminder.descr' => ({required Object x}) => 'Tienes ${x} cambios o más sin copia de seguridad.',
 			'backup.reminder.action' => 'Hacer copia',
 			'backup.reminder.later' => 'Más tarde',
 			'backup.reminder.failing_title' => 'Revisa las copias automáticas',
@@ -4761,6 +4765,8 @@ extension on TranslationsEs {
 			'settings.security.biometric.tap_to_unlock' => 'Toca para desbloquear',
 			'settings.security.biometric.failed' => 'No se pudo verificar tu identidad',
 			'settings.security.biometric.no_credentials' => 'Configura primero un PIN, un patrón o una huella en los ajustes del teléfono',
+			'settings.security.crash_reports' => 'Enviar informes de fallos',
+			'settings.security.crash_reports_descr' => 'Envía a Google (Firebase Crashlytics) el error y datos de tu teléfono. Antes la app intenta quitar tus datos.',
 			'settings.hidden_mode.title' => 'Modo Oculto',
 			'settings.hidden_mode.menu_descr' => 'Oculta tus cuentas de ahorro detrás de un PIN',
 			'settings.hidden_mode.enable' => 'Activar Modo Oculto',
@@ -4830,7 +4836,7 @@ extension on TranslationsEs {
 			'settings.auto_import.sms_descr' => 'Se leen del aviso de tu app de mensajes, sin permiso de SMS',
 			'settings.auto_import.binance_descr' => 'Se consulta al abrir la app y cada 15 minutos mientras la usas',
 			'settings.auto_import.ai.title' => 'Leer otros bancos con IA',
-			'settings.auto_import.ai.descr' => 'El texto del aviso se envía a tu proveedor de IA. Los que parecen tener claves no se envían.',
+			'settings.auto_import.ai.descr' => 'El texto del aviso se envía a tu proveedor de IA, también el de los avisos del Banco de Venezuela que la app no entienda. Los que parecen tener claves no se envían.',
 			'settings.auto_import.ai.needs_ai' => 'Falta activar la IA',
 			'settings.auto_import.ai.needs_ai_descr' => 'Sin ella, estos bancos no se leen',
 			'settings.auto_import.ai.badge' => 'Requiere IA',
@@ -5065,7 +5071,7 @@ extension on TranslationsEs {
 			'onboarding.auto_import.sell_nitido_body' => 'Tócalo para confirmarlo',
 			'onboarding.auto_import.listener_descr' => 'Con el acceso a notificaciones, Nitido lee solo los avisos de los bancos que elijas, y los SMS de tu banco desde tu app de mensajes. Ignora todo lo demás.',
 			'onboarding.auto_import.open_extra_steps' => 'Abrir estos ajustes',
-			'onboarding.auto_import.ai_banks_note' => 'Los bancos marcados con «Requiere IA» funcionan cuando actives la IA en Ajustes. El texto de sus avisos se envía a tu proveedor de IA.',
+			'onboarding.auto_import.ai_banks_note' => 'Los bancos marcados con «Requiere IA» funcionan cuando actives la IA en Ajustes. El texto de sus avisos, y el de los avisos del Banco de Venezuela que la app no entienda, se envía a tu proveedor de IA.',
 			'onboarding.auto_import.binance_badge' => 'Con tu clave API',
 			'onboarding.auto_import.ready_on' => 'Tus movimientos del banco, listos para confirmar',
 			'onboarding.auto_import.ready_off' => 'La lectura de avisos del banco está apagada. Puedes activarla en Ajustes.',
@@ -5229,11 +5235,11 @@ extension on TranslationsEs {
 			'ai_mailbox.show' => 'Mostrar',
 			'ai_mailbox.hide' => 'Ocultar',
 			'ai_mailbox.copied' => 'Copiado',
+			_ => null,
+		} ?? switch (path) {
 			'ai_mailbox.disconnect' => 'Desconectar',
 			'ai_mailbox.disconnect_message' => 'Se borra lo que haya en el buzón y las claves de este teléfono; al volver a conectar se crean claves nuevas. En claude.ai, quita también el conector. Para quitar el buzón del todo, borra el Worker en Cloudflare.',
 			'ai_mailbox.disconnect_offline' => 'No se pudo vaciar el buzón. Si desconectas igual, lo que haya en él caduca en 30 días; también puedes borrar el Worker en Cloudflare.',
-			_ => null,
-		} ?? switch (path) {
 			'ai_mailbox.disconnect_anyway' => 'Desconectar igual',
 			'ai_mailbox.delete_keys' => 'Borrar las claves',
 			'ai_mailbox.delete_keys_message' => 'Se borran las claves de este teléfono y al empezar otra vez serán otras. Si ya las pusiste en Cloudflare o en Claude, habrá que cambiarlas allí.',

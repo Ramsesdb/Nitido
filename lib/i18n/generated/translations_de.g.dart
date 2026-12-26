@@ -1553,10 +1553,6 @@ class _TranslationsMoreHelpUsDe extends TranslationsMoreHelpUsEn {
 	@override String get share_text => 'NITIDO! ';
 	@override String get thanks => 'Danke schön!';
 	@override String get thanks_long => 'Deine Beiträge zu NITIDO und anderen großen und kleinen Open-Source-Projekten machen großartige Projekte wie dieses möglich. Danke, dass Du dir die Zeit nimmst teilzunehmen';
-	@override String get donate => 'Mache eine Spende';
-	@override String get donate_descr => 'Mit Deiner Spende trägst dazu bei, dass die App weiterhin verbessert wird. Was gibt es Schöneres, als sich für die geleistete Arbeit zu bedanken, indem man mich zu einem Kaffee einlädt?';
-	@override String get donate_success => 'Spende erfolgt. Herzlichen Dank für Deine Beitrag! ❤️';
-	@override String get donate_err => 'Hoppla! Es scheint ein Fehler beim Empfang Deiner Zahlung aufgetreten zu sein';
 	@override String get report => 'Melde Fehler, hinterlasse Vorschläge ...';
 }
 
@@ -2923,10 +2919,6 @@ extension on TranslationsDe {
 			'more.help_us.share_text' => 'NITIDO! ',
 			'more.help_us.thanks' => 'Danke schön!',
 			'more.help_us.thanks_long' => 'Deine Beiträge zu NITIDO und anderen großen und kleinen Open-Source-Projekten machen großartige Projekte wie dieses möglich. Danke, dass Du dir die Zeit nimmst teilzunehmen',
-			'more.help_us.donate' => 'Mache eine Spende',
-			'more.help_us.donate_descr' => 'Mit Deiner Spende trägst dazu bei, dass die App weiterhin verbessert wird. Was gibt es Schöneres, als sich für die geleistete Arbeit zu bedanken, indem man mich zu einem Kaffee einlädt?',
-			'more.help_us.donate_success' => 'Spende erfolgt. Herzlichen Dank für Deine Beitrag! ❤️',
-			'more.help_us.donate_err' => 'Hoppla! Es scheint ein Fehler beim Empfang Deiner Zahlung aufgetreten zu sein',
 			'more.help_us.report' => 'Melde Fehler, hinterlasse Vorschläge ...',
 			_ => null,
 		};

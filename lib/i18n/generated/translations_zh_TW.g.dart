@@ -1514,10 +1514,6 @@ class _TranslationsMoreHelpUsZhTw extends TranslationsMoreHelpUsEn {
 	@override String get share_text => 'NITIDO！最好的個人理財應用程式。在這裡下載';
 	@override String get thanks => '謝謝你！';
 	@override String get thanks_long => '您對 NITIDO 和其他大大小小的開源專案的貢獻使得這樣偉大的專案成為可能。感謝您花時間做出貢獻。';
-	@override String get donate => '做捐贈';
-	@override String get donate_descr => '透過您的捐款，您將幫助該應用程式繼續改進。還有什麼比邀請我喝咖啡來感謝所做的工作更好的方式呢？';
-	@override String get donate_success => '捐款已完成。非常感謝您的貢獻！❤️';
-	@override String get donate_err => '糟糕！接收您的付款時出現錯誤';
 	@override String get report => '報告錯誤、留下建議…';
 }
 
@@ -2827,10 +2823,6 @@ extension on TranslationsZhTw {
 			'more.help_us.share_text' => 'NITIDO！最好的個人理財應用程式。在這裡下載',
 			'more.help_us.thanks' => '謝謝你！',
 			'more.help_us.thanks_long' => '您對 NITIDO 和其他大大小小的開源專案的貢獻使得這樣偉大的專案成為可能。感謝您花時間做出貢獻。',
-			'more.help_us.donate' => '做捐贈',
-			'more.help_us.donate_descr' => '透過您的捐款，您將幫助該應用程式繼續改進。還有什麼比邀請我喝咖啡來感謝所做的工作更好的方式呢？',
-			'more.help_us.donate_success' => '捐款已完成。非常感謝您的貢獻！❤️',
-			'more.help_us.donate_err' => '糟糕！接收您的付款時出現錯誤',
 			'more.help_us.report' => '報告錯誤、留下建議…',
 			_ => null,
 		};

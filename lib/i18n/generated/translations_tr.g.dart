@@ -1514,10 +1514,6 @@ class _TranslationsMoreHelpUsTr extends TranslationsMoreHelpUsEn {
 	@override String get share_text => 'NITIDO! En iyi kişisel finans uygulaması. Buradan indirin';
 	@override String get thanks => 'Teşekkürler!';
 	@override String get thanks_long => 'NITIDO\'e ve diğer açık kaynaklı projelere yaptığınız katkılar, büyük ve küçük, bunun gibi harika projeleri mümkün kılıyor. Katkıda bulunmak için zaman ayırdığınız için teşekkür ederiz.';
-	@override String get donate => 'Bağış yap';
-	@override String get donate_descr => 'Bağışınızla uygulamanın iyileştirmeler almaya devam etmesine yardımcı olacaksınız. Yapılan çalışmaya kahve ısmarlayarak teşekkür etmekten daha iyi bir yol mu var?';
-	@override String get donate_success => 'Bağış yapıldı. Katkılarınız için çok teşekkür ederim! ❤️';
-	@override String get donate_err => 'Ups! Ödemenizi alırken bir hata oluştu gibi görünüyor';
 	@override String get report => 'Hataları bildirin, önerilerde bulunun...';
 }
 
@@ -2827,10 +2823,6 @@ extension on TranslationsTr {
 			'more.help_us.share_text' => 'NITIDO! En iyi kişisel finans uygulaması. Buradan indirin',
 			'more.help_us.thanks' => 'Teşekkürler!',
 			'more.help_us.thanks_long' => 'NITIDO\'e ve diğer açık kaynaklı projelere yaptığınız katkılar, büyük ve küçük, bunun gibi harika projeleri mümkün kılıyor. Katkıda bulunmak için zaman ayırdığınız için teşekkür ederiz.',
-			'more.help_us.donate' => 'Bağış yap',
-			'more.help_us.donate_descr' => 'Bağışınızla uygulamanın iyileştirmeler almaya devam etmesine yardımcı olacaksınız. Yapılan çalışmaya kahve ısmarlayarak teşekkür etmekten daha iyi bir yol mu var?',
-			'more.help_us.donate_success' => 'Bağış yapıldı. Katkılarınız için çok teşekkür ederim! ❤️',
-			'more.help_us.donate_err' => 'Ups! Ödemenizi alırken bir hata oluştu gibi görünüyor',
 			'more.help_us.report' => 'Hataları bildirin, önerilerde bulunun...',
 			_ => null,
 		};

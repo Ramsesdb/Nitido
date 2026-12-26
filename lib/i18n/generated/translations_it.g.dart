@@ -1514,10 +1514,6 @@ class _TranslationsMoreHelpUsIt extends TranslationsMoreHelpUsEn {
 	@override String get share_text => 'NITIDO! La migliore app di finanza personale. Scaricala qui';
 	@override String get thanks => 'Grazie!';
 	@override String get thanks_long => 'I tuoi contributi a NITIDO e ad altri progetti open source, grandi e piccoli, rendono possibili grandi progetti come questo. Grazie per aver dedicato tempo a contribuire.';
-	@override String get donate => 'Fai una donazione';
-	@override String get donate_descr => 'Con la tua donazione aiuterai l\'app a continuare a ricevere miglioramenti. Quale modo migliore per ringraziare il lavoro svolto se non invitandomi per un caffè?';
-	@override String get donate_success => 'Donazione effettuata. Grazie mille per il tuo contributo! ❤️';
-	@override String get donate_err => 'Oops! Sembra che ci sia stato un errore nel ricevere il tuo pagamento';
 	@override String get report => 'Segnala bug, lascia suggerimenti...';
 }
 
@@ -2827,10 +2823,6 @@ extension on TranslationsIt {
 			'more.help_us.share_text' => 'NITIDO! La migliore app di finanza personale. Scaricala qui',
 			'more.help_us.thanks' => 'Grazie!',
 			'more.help_us.thanks_long' => 'I tuoi contributi a NITIDO e ad altri progetti open source, grandi e piccoli, rendono possibili grandi progetti come questo. Grazie per aver dedicato tempo a contribuire.',
-			'more.help_us.donate' => 'Fai una donazione',
-			'more.help_us.donate_descr' => 'Con la tua donazione aiuterai l\'app a continuare a ricevere miglioramenti. Quale modo migliore per ringraziare il lavoro svolto se non invitandomi per un caffè?',
-			'more.help_us.donate_success' => 'Donazione effettuata. Grazie mille per il tuo contributo! ❤️',
-			'more.help_us.donate_err' => 'Oops! Sembra che ci sia stato un errore nel ricevere il tuo pagamento',
 			'more.help_us.report' => 'Segnala bug, lascia suggerimenti...',
 			_ => null,
 		};

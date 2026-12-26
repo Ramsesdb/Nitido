@@ -908,6 +908,9 @@ class TranslationsNitidoAiEn {
 
 	/// en: 'Pending: it will not change your balance until you confirm it.'
 	String get chat_tool_pending => 'Pending: it will not change your balance until you confirm it.';
+
+	/// en: 'The address of the server has to start with https://.'
+	String get ai_error_insecure_address => 'The address of the server has to start with https://.';
 }
 
 // Path: transfer
@@ -4056,6 +4059,12 @@ class TranslationsSettingsSecurityEn {
 	String get private_mode_deactivated => 'Private mode disabled';
 
 	late final TranslationsSettingsSecurityBiometricEn biometric = TranslationsSettingsSecurityBiometricEn.internal(_root);
+
+	/// en: 'Send crash reports'
+	String get crash_reports => 'Send crash reports';
+
+	/// en: 'Sends the error and information about your phone to Google (Firebase Crashlytics). The app tries to remove your data from it first.'
+	String get crash_reports_descr => 'Sends the error and information about your phone to Google (Firebase Crashlytics). The app tries to remove your data from it first.';
 }
 
 // Path: settings.hidden_mode
@@ -4967,8 +4976,8 @@ class TranslationsOnboardingAutoImportEn {
 	/// en: 'Open these settings'
 	String get open_extra_steps => 'Open these settings';
 
-	/// en: 'The banks with "Needs AI" work once you turn on the AI in Settings. The text of their notifications is sent to your AI provider.'
-	String get ai_banks_note => 'The banks with "Needs AI" work once you turn on the AI in Settings. The text of their notifications is sent to your AI provider.';
+	/// en: 'The banks with "Needs AI" work once you turn on the AI in Settings. The text of their notifications, and of the Banco de Venezuela ones that the app does not understand, is sent to your AI provider.'
+	String get ai_banks_note => 'The banks with "Needs AI" work once you turn on the AI in Settings. The text of their notifications, and of the Banco de Venezuela ones that the app does not understand, is sent to your AI provider.';
 
 	/// en: 'With your API key'
 	String get binance_badge => 'With your API key';
@@ -6654,8 +6663,8 @@ class TranslationsSettingsAutoImportAiEn {
 	/// en: 'Read other banks with AI'
 	String get title => 'Read other banks with AI';
 
-	/// en: 'The text of the notification is sent to your AI provider. The ones that seem to have codes are not sent.'
-	String get descr => 'The text of the notification is sent to your AI provider. The ones that seem to have codes are not sent.';
+	/// en: 'The text of the notification is sent to your AI provider, also that of the Banco de Venezuela notifications that the app does not understand. The ones that seem to have codes are not sent.'
+	String get descr => 'The text of the notification is sent to your AI provider, also that of the Banco de Venezuela notifications that the app does not understand. The ones that seem to have codes are not sent.';
 
 	/// en: 'The AI is off'
 	String get needs_ai => 'The AI is off';
@@ -7364,6 +7373,7 @@ extension on Translations {
 			'nitido_ai.wizard_feature_chat_hint' => 'Answers questions about your accounts and expenses',
 			'nitido_ai.chat_tool_field_status' => 'Status',
 			'nitido_ai.chat_tool_pending' => 'Pending: it will not change your balance until you confirm it.',
+			'nitido_ai.ai_error_insecure_address' => 'The address of the server has to start with https://.',
 			'transfer.display' => 'Transfer',
 			'transfer.transfers' => 'Transfers',
 			'transfer.transfer_to' => ({required Object account}) => 'Transfer to ${account}',
@@ -7850,9 +7860,9 @@ extension on Translations {
 			'backup.auto.errors.failed' => 'The copy could not be saved. Try with another folder.',
 			'backup.auto.errors.missing_files' => 'Some receipt photos are missing on this phone, so the last copy does not have them. The last copy that had them all is kept.',
 			'backup.reminder.title' => 'Back up your data',
-			'backup.reminder.descr' => ({required Object x}) => 'You have ${x} or more changes without a backup.',
 			_ => null,
 		} ?? switch (path) {
+			'backup.reminder.descr' => ({required Object x}) => 'You have ${x} or more changes without a backup.',
 			'backup.reminder.action' => 'Back up',
 			'backup.reminder.later' => 'Later',
 			'backup.reminder.failing_title' => 'Check your automatic backups',
@@ -7894,6 +7904,8 @@ extension on Translations {
 			'settings.security.biometric.tap_to_unlock' => 'Tap to unlock',
 			'settings.security.biometric.failed' => 'Your identity could not be verified',
 			'settings.security.biometric.no_credentials' => 'First set a PIN, a pattern or a fingerprint in the settings of your phone',
+			'settings.security.crash_reports' => 'Send crash reports',
+			'settings.security.crash_reports_descr' => 'Sends the error and information about your phone to Google (Firebase Crashlytics). The app tries to remove your data from it first.',
 			'settings.hidden_mode.title' => 'Hidden Mode',
 			'settings.hidden_mode.menu_descr' => 'Hide your savings accounts behind a PIN',
 			'settings.hidden_mode.enable' => 'Enable Hidden Mode',
@@ -7963,7 +7975,7 @@ extension on Translations {
 			'settings.auto_import.sms_descr' => 'Read from the notification of your messages app, without the SMS permission',
 			'settings.auto_import.binance_descr' => 'Checked when you open the app, and every 15 minutes while you use it',
 			'settings.auto_import.ai.title' => 'Read other banks with AI',
-			'settings.auto_import.ai.descr' => 'The text of the notification is sent to your AI provider. The ones that seem to have codes are not sent.',
+			'settings.auto_import.ai.descr' => 'The text of the notification is sent to your AI provider, also that of the Banco de Venezuela notifications that the app does not understand. The ones that seem to have codes are not sent.',
 			'settings.auto_import.ai.needs_ai' => 'The AI is off',
 			'settings.auto_import.ai.needs_ai_descr' => 'Without it, these banks are not read',
 			'settings.auto_import.ai.badge' => 'Needs AI',
@@ -8198,7 +8210,7 @@ extension on Translations {
 			'onboarding.auto_import.sell_nitido_body' => 'Tap it to confirm it',
 			'onboarding.auto_import.listener_descr' => 'With the notification access, Nitido only reads the notifications of the banks that you choose, and the SMS of your bank from your messages app. It ignores the rest.',
 			'onboarding.auto_import.open_extra_steps' => 'Open these settings',
-			'onboarding.auto_import.ai_banks_note' => 'The banks with "Needs AI" work once you turn on the AI in Settings. The text of their notifications is sent to your AI provider.',
+			'onboarding.auto_import.ai_banks_note' => 'The banks with "Needs AI" work once you turn on the AI in Settings. The text of their notifications, and of the Banco de Venezuela ones that the app does not understand, is sent to your AI provider.',
 			'onboarding.auto_import.binance_badge' => 'With your API key',
 			'onboarding.auto_import.ready_on' => 'The movements of your bank, ready to confirm',
 			'onboarding.auto_import.ready_off' => 'The reading of bank notifications is off. You can turn it on in Settings.',
@@ -8362,11 +8374,11 @@ extension on Translations {
 			'ai_mailbox.show' => 'Show',
 			'ai_mailbox.hide' => 'Hide',
 			'ai_mailbox.copied' => 'Copied',
+			_ => null,
+		} ?? switch (path) {
 			'ai_mailbox.disconnect' => 'Disconnect',
 			'ai_mailbox.disconnect_message' => 'What the mailbox has and the keys of this phone are deleted; new keys are made when you connect again. Also remove the connector in claude.ai. To remove the mailbox for good, delete the Worker in Cloudflare.',
 			'ai_mailbox.disconnect_offline' => 'The mailbox could not be emptied. If you disconnect anyway, what it has expires in 30 days; you can also delete the Worker in Cloudflare.',
-			_ => null,
-		} ?? switch (path) {
 			'ai_mailbox.disconnect_anyway' => 'Disconnect anyway',
 			'ai_mailbox.delete_keys' => 'Delete the keys',
 			'ai_mailbox.delete_keys_message' => 'The keys of this phone are deleted, and they will be others when you start again. If you already put them in Cloudflare or Claude, you will have to change them there.',
