@@ -63,10 +63,11 @@ aparece la opción, usa un ordenador):
    connector**.
 2. URL: `https://nitido-buzon.TU-SUBDOMINIO.workers.dev/mcp` (con `/mcp` al
    final). Nombre: `Nitido`. Toca **Continue** si aparece.
-3. En el modo de acceso elige **API key** y pega solo la clave de la IA (Claude
-   la envía como `Authorization: Bearer`). Si no aparece «API key», elige **No
-   sign-in** y en **Request headers** (quizá dentro de «Advanced») añade
-   `authorization` con el valor `Bearer `, un espacio y la clave.
+3. En el modo de acceso elige **API key** y pega solo la clave de la IA. Si
+   pregunta en qué cabecera enviarla (**Send as**), elige
+   **Authorization: Bearer**. Si no aparece «API key», elige **No sign-in** y en
+   **Request headers** (quizá dentro de «Advanced») añade `authorization` con el
+   valor `Bearer CLAVE_DE_LA_IA`: la palabra Bearer, un espacio y la clave.
 4. Toca **Add** y, si aparece, **Connect**.
 
 El plan gratis de Claude permite un solo conector propio. Una vez añadido sirve
@@ -117,6 +118,12 @@ otro movimiento: rechaza el anterior en «Por revisar».
 La base es la dirección del Worker, solo `https`. Todas las peticiones llevan
 `Authorization: Bearer <CLAVE_APP>`. Cuerpos y respuestas en JSON (UTF-8); las
 horas en ISO 8601 UTC.
+
+Envía siempre un `User-Agent` propio (p. ej. `Nitido/1.2.3`): en `workers.dev`
+Cloudflare puede cortar los que traen por defecto algunas librerías antes de
+llegar al buzón (error 1010). Una respuesta que no sea el JSON de este contrato,
+como esa página o la de una dirección mal escrita, es un error más: no se
+confirma nada y se reintenta después.
 
 Las dos claves las genera la app: distintas, aleatorias y de al menos 32
 caracteres sin espacios (por ejemplo, 32 bytes en base64url).
