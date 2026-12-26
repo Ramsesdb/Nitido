@@ -836,6 +836,8 @@ void main() {
           'currencyMode',
           'secondaryCurrency',
           'dashboardLayout',
+          'autoBackupFrequency',
+          'autoBackupKeep',
         ]),
       );
       for (final key in [
@@ -849,6 +851,8 @@ void main() {
         SettingKey.binanceApiEnabled,
         SettingKey.aiParsedBanks,
         SettingKey.autoImportLastPollSms,
+        SettingKey.autoBackupEnabled,
+        SettingKey.autoBackupFolder,
       ]) {
         expect(cloud.ids('userSettings'), isNot(contains(key.name)));
       }

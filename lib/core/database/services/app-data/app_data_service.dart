@@ -35,6 +35,19 @@ enum AppDataKey {
   /// It only exists while the changes of the cloud are being saved. The
   /// triggers of `tables.drift` look for it.
   syncApplying,
+
+  /// Date of the last automatic copy, as ISO 8601
+  autoBackupLastDate,
+
+  /// An `AutoBackupError`, if the last automatic copy failed
+  autoBackupLastError,
+
+  /// Number of transactions in the last copy that the user has, for the
+  /// reminder of the dashboard
+  lastBackupTransactionCount,
+
+  /// The reminder of the dashboard is hidden until this date, as ISO 8601
+  backupReminderSnoozedUntil,
 }
 
 final Map<AppDataKey, String?> appStateData = {};

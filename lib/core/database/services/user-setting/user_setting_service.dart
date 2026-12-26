@@ -195,6 +195,20 @@ enum SettingKey {
   /// AI read, as a comma separated list of profile ids (`banesco_notif,...`).
   /// Null means none. It has no effect while the AI parser is off.
   aiParsedBanks,
+
+  /// Whether copies are saved on their own in [autoBackupFolder]. Only '1'
+  /// turns it on. Only of this device, as the folder and its permission.
+  autoBackupEnabled,
+
+  /// The folder of the automatic copies: a path, or the URI of a folder of
+  /// Android. Only of this device.
+  autoBackupFolder,
+
+  /// An `AutoBackupFrequency`. Null is weekly.
+  autoBackupFrequency,
+
+  /// How many automatic copies are kept. Null is the default.
+  autoBackupKeep,
 }
 
 final Map<SettingKey, String?> appStateSettings = {};

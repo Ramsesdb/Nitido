@@ -313,6 +313,8 @@ const _deviceSettings = {
   SettingKey.autoImportLastPollSms,
   SettingKey.autoImportLastPollNotif,
   SettingKey.autoImportLastPollBinance,
+  SettingKey.autoBackupEnabled,
+  SettingKey.autoBackupFolder,
 };
 
 final _deviceSettingNames = {for (final key in _deviceSettings) key.name};
