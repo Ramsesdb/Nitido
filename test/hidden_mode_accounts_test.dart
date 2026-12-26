@@ -446,7 +446,8 @@ void main() {
 
       await tester.runAsync(() => service.unlock(pin));
       await settle(tester);
-      expect(find.text('Savings'), findsOneWidget);
+      // In the header and in the details
+      expect(find.text('Savings'), findsNWidgets(2));
       await close(tester);
     });
 
