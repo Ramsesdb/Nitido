@@ -417,6 +417,17 @@ class BackupDatabaseService {
       throw InvalidBackupException(t.backup.import.copy_failed);
     }
 
+    // The reminders stay as they are in this device: a backup can not bring the
+    // permission to show them
+    final reminders = {
+      for (final key in const [
+        SettingKey.pendingReminders,
+        SettingKey.reviewReminder,
+        SettingKey.remindersTime,
+      ])
+        key: appStateSettings[key],
+    };
+
     try {
       await _replaceDatabase(dbPath, selectedPath);
 
@@ -435,6 +446,9 @@ class BackupDatabaseService {
       }
 
       await _reloadCachedState();
+      for (final MapEntry(:key, :value) in reminders.entries) {
+        await UserSettingService.instance.setItem(key, value);
+      }
       db.markTablesUpdated(db.allTables);
     } catch (e, stack) {
       // Reset the DB as it was

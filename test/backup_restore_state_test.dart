@@ -75,6 +75,41 @@ void main() {
     expect(integrity.single.data.values.single, 'ok');
   });
 
+  // In a new phone they would stay on without the permission to show them
+  test('restoring keeps the reminders of this device', () async {
+    const keys = [
+      SettingKey.pendingReminders,
+      SettingKey.reviewReminder,
+      SettingKey.remindersTime,
+    ];
+    Future<void> setReminders(List<String?> values) async {
+      for (final (index, value) in values.indexed) {
+        await settings.setItem(keys[index], value);
+      }
+    }
+
+    Future<List<String?>> saved() async {
+      await settings.initializeGlobalStateMap();
+      return [for (final key in keys) appStateSettings[key]];
+    }
+
+    await settings.initializeGlobalStateMap();
+    await setReminders(['1', '1', '20:00']);
+    final backup = await BackupDatabaseService().exportDatabaseFile(
+      tempRoot.path,
+    );
+    await setReminders([null, '0', '08:00']);
+
+    selectFile(backup.path);
+    expect(await BackupDatabaseService().importDatabase(), isTrue);
+
+    expect(
+      [for (final key in keys) appStateSettings[key]],
+      [null, '0', '08:00'],
+    );
+    expect(await saved(), [null, '0', '08:00']);
+  });
+
   test('the exported file has the last changes', () async {
     await checkpoint();
     await settings.initializeGlobalStateMap();
