@@ -3,11 +3,15 @@ import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/services/rate_providers/rate_refresh_service.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
-/// Downloads the current exchange rates and tells the user the result.
-Future<void> refreshExchangeRates(BuildContext context) async {
+/// Downloads the current exchange rates and tells the user the result. With
+/// [announce] it also says that it is doing it, for when nothing else shows it.
+Future<void> refreshExchangeRates(
+  BuildContext context, {
+  bool announce = true,
+}) async {
   final t = Translations.of(context).currencies.exchange_rate_refresh;
 
-  NitidoSnackbar.info(SnackbarParams(t.updating));
+  if (announce) NitidoSnackbar.info(SnackbarParams(t.updating));
 
   final RateRefreshResult result;
 

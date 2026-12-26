@@ -315,6 +315,32 @@ void main() {
     expect(word, oneLine);
   });
 
+  testWidgets('pulling the dashboard downloads the rates', (tester) async {
+    await tester.runAsync(() => addAccount('usd', iniValue: 100));
+    await showDashboard(tester);
+    // There is no connection in the tests
+    final result = find.text(
+      'No se pudieron actualizar las tasas. Revisa tu conexión',
+    );
+    final before = result.evaluate().length;
+
+    await tester.fling(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    final after = result.evaluate().length;
+    // Let the message go
+    await tester.pump(const Duration(seconds: 10));
+    await unmount(tester);
+
+    expect(before, 0);
+    expect(after, 1);
+  });
+
   testWidgets('Hidden Mode keeps the whole history and the savings out', (
     tester,
   ) async {

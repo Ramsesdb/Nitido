@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_expandable_fab/flutter_expandable_fab.dart';
 import 'package:nitido/app/common/widgets/user_avatar_display.dart';
+import 'package:nitido/app/currencies/refresh_exchange_rates.dart';
 import 'package:nitido/app/currencies/widgets/currency_mode_picker.dart';
 import 'package:nitido/app/home/dashboard_widgets/dashboard_layout_body.dart';
 import 'package:nitido/app/home/dashboard_widgets/dashboard_scope.dart';
@@ -254,12 +255,16 @@ class _DashboardPageState extends State<DashboardPage>
     );
   }
 
-  /// Refresh streams downstream when the user pulls the dashboard.
+  /// Pulling the dashboard downloads the rates and reads the figures again.
   Future<void> _refreshData() async {
-    setState(() {
-      _refreshTick++;
-    });
-    await Future.delayed(const Duration(milliseconds: 300));
+    // Without a connection the circle does not spin forever: the download goes
+    // on, and tells its result later
+    await refreshExchangeRates(
+      context,
+      announce: false,
+    ).timeout(const Duration(seconds: 15), onTimeout: () {});
+
+    if (mounted) setState(() => _refreshTick++);
   }
 
   /// Persiste el cambio de fuente de tasas y propaga el nuevo valor a los
