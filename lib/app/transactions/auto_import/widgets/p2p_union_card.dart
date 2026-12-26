@@ -7,6 +7,7 @@ import 'package:nitido/core/database/services/user-setting/hidden_mode_service.d
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/services/auto_import/review/p2p_order.dart';
 import 'package:nitido/core/services/auto_import/review/p2p_union.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -52,14 +53,19 @@ class P2pUnionCard extends StatelessWidget {
             ListTile(
               dense: true,
               title: Text(_otherSide(t, candidate, isOrder: isOrder)),
-              subtitle: Text(
-                [
-                  _moneyOf(candidate),
-                  DateFormat(
-                    'dd/MM HH:mm',
-                  ).format(isOrder ? candidate.date : candidate.order.date),
-                  _state(t, candidate, isOrder: isOrder),
-                ].join(' · '),
+              subtitle: Wrap(
+                children: [
+                  BlurBasedOnPrivateMode(child: Text(_moneyOf(candidate))),
+                  Text(
+                    [
+                      '',
+                      DateFormat(
+                        'dd/MM HH:mm',
+                      ).format(isOrder ? candidate.date : candidate.order.date),
+                      _state(t, candidate, isOrder: isOrder),
+                    ].join(' · '),
+                  ),
+                ],
               ),
               trailing: FilledButton.tonal(
                 onPressed: onUnite == null ? null : () => onUnite!(candidate),
@@ -189,14 +195,16 @@ class _UniteDialogState extends State<UniteDialog> {
                   (id) => _bank = id,
                 ),
                 if (from != null && to != null)
-                  Text(
-                    texts.confirm_result(
-                      from: from,
-                      to: to,
-                      sent: isSale ? coins : money,
-                      received: isSale ? money : coins,
+                  BlurBasedOnPrivateMode(
+                    child: Text(
+                      texts.confirm_result(
+                        from: from,
+                        to: to,
+                        sent: isSale ? coins : money,
+                        received: isSale ? money : coins,
+                      ),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 if (candidate.saved != null) ...[
                   const SizedBox(height: 8),

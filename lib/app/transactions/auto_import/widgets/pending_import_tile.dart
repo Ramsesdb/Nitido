@@ -4,6 +4,7 @@ import 'package:nitido/app/transactions/auto_import/widgets/proposal_status_chip
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/services/auto_import/review/p2p_order.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -44,9 +45,13 @@ class PendingImportTile extends StatelessWidget {
         leading: isSelected == null
             ? _buildChannelIcon(channel, context)
             : Checkbox(value: isSelected, onChanged: (_) => onTap?.call()),
-        title: Text(
-          _buildTitle(context),
-          style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+        // It says the amount
+        title: BlurBasedOnPrivateMode(
+          fontSize: 14,
+          child: Text(
+            _buildTitle(context),
+            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+          ),
         ),
         subtitle: Text(
           _buildSubtitle(context, channel),

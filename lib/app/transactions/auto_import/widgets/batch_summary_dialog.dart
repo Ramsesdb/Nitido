@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/transactions/auto_import/widgets/pending_import_tile.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/services/auto_import/review/batch_review.dart';
 import 'package:nitido/core/services/auto_import/review/captured_currency.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -99,11 +100,13 @@ class BatchSummaryDialog extends StatelessWidget {
               Text(texts.batch_ready(n: ready.length)),
               const SizedBox(height: 8),
               for (final items in totals.values)
-                Text(
-                  '${typeName(items.first.type, items.length)} '
-                  '(${items.length}) · ${_accounts(items.first)}: '
-                  '${_total(items)}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                BlurBasedOnPrivateMode(
+                  child: Text(
+                    '${typeName(items.first.type, items.length)} '
+                    '(${items.length}) · ${_accounts(items.first)}: '
+                    '${_total(items)}',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
               if (categories.isNotEmpty)
                 Text(
@@ -116,18 +119,21 @@ class BatchSummaryDialog extends StatelessWidget {
                   ),
                 ),
               for (final item in ready.where((i) => i.isConverted))
-                Text(
-                  texts.converted(
-                    original: formatImportMoney(
-                      item.pending.amount,
-                      capturedCurrency(item.pending.currencyId),
+                BlurBasedOnPrivateMode(
+                  fontSize: Theme.of(context).textTheme.bodySmall!.fontSize,
+                  child: Text(
+                    texts.converted(
+                      original: formatImportMoney(
+                        item.pending.amount,
+                        capturedCurrency(item.pending.currencyId),
+                      ),
+                      converted: formatImportMoney(
+                        item.amount,
+                        item.account.currencyId,
+                      ),
                     ),
-                    converted: formatImportMoney(
-                      item.amount,
-                      item.account.currencyId,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  style: Theme.of(context).textTheme.bodySmall,
                 ),
             ],
             if (left > 0) ...[
