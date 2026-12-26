@@ -47,20 +47,20 @@ void main() {
   });
 
   group('BdvNotifProfile — Transferencia BDV recibida (income VES)', () {
-    test('Fixture: Transferencia recibida por Bs.277.000,00', () async {
+    test('Fixture: Transferencia recibida por Bs.250.000,00', () async {
       const title = 'Transferencia BDV recibida';
       const body =
-          '"Recibiste una transferencia BDV de JOINER ALEXANDER ROVARIO SAAVEDRA por Bs.277.000,00 bajo el número de operación 059135723999"';
+          '"Recibiste una transferencia BDV de MARIA GOMEZ DIAZ PRUEBA por Bs.250.000,00 bajo el número de operación 010000000008"';
       final event = makeEvent('$title\n$body');
 
       final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
 
       expect(proposal, isNotNull);
-      expect(proposal!.amount, 277000.00);
+      expect(proposal!.amount, 250000.00);
       expect(proposal.currencyId, 'VES');
       expect(proposal.type, TransactionType.income);
-      expect(proposal.bankRef, '059135723999');
-      expect(proposal.counterpartyName, 'JOINER ALEXANDER ROVARIO SAAVEDRA');
+      expect(proposal.bankRef, '010000000008');
+      expect(proposal.counterpartyName, 'MARIA GOMEZ DIAZ PRUEBA');
       expect(proposal.confidence, 0.95);
       expect(proposal.channel, CaptureChannel.notification);
       expect(proposal.accountId, 'acc-bdv');
@@ -72,7 +72,7 @@ void main() {
     test('Fixture: Pagomovil recibido with accent on title', () async {
       const title = 'PagomóvilBDV recibido'; // WITH accent
       const body =
-          'Recibiste un PagomovilBDV de ROBERTO CARLO PALMAR MOLERO por Bs.50,00 bajo el numero de operacion 005703907569';
+          'Recibiste un PagomovilBDV de JUAN CARLOS PEREZ PRUEBA por Bs.50,00 bajo el numero de operacion 000000000009';
       final event = makeEvent('$title\n$body');
 
       final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
@@ -81,8 +81,8 @@ void main() {
       expect(proposal!.amount, 50.00);
       expect(proposal.currencyId, 'VES');
       expect(proposal.type, TransactionType.income);
-      expect(proposal.bankRef, '005703907569');
-      expect(proposal.counterpartyName, 'ROBERTO CARLO PALMAR MOLERO');
+      expect(proposal.bankRef, '000000000009');
+      expect(proposal.counterpartyName, 'JUAN CARLOS PEREZ PRUEBA');
       expect(proposal.confidence, 0.95);
       expect(proposal.channel, CaptureChannel.notification);
       expect(proposal.accountId, 'acc-bdv');
@@ -94,15 +94,15 @@ void main() {
       () async {
         const title = 'PagomovilBDV recibido'; // WITHOUT accent
         const body =
-            'Recibiste un PagomovilBDV de ROBERTO CARLO PALMAR MOLERO por Bs.50,00 bajo el numero de operacion 005703907569';
+            'Recibiste un PagomovilBDV de JUAN CARLOS PEREZ PRUEBA por Bs.50,00 bajo el numero de operacion 000000000009';
         final event = makeEvent('$title\n$body');
 
         final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
 
         expect(proposal, isNotNull);
         expect(proposal!.amount, 50.00);
-        expect(proposal.counterpartyName, 'ROBERTO CARLO PALMAR MOLERO');
-        expect(proposal.bankRef, '005703907569');
+        expect(proposal.counterpartyName, 'JUAN CARLOS PEREZ PRUEBA');
+        expect(proposal.bankRef, '000000000009');
         expect(proposal.parsedBySender, 'bdv_notif_v2_dynamic');
       },
     );
@@ -112,7 +112,7 @@ void main() {
     test('Fixture: Pagomovil recibido SMS-style with phone number', () async {
       const title = 'PagomovilBDV recibido'; // WITHOUT accent
       const body =
-          'Recibiste un PagomovilBDV por Bs.100,00 del 0412-7171711 Ref: 184891460184 en fecha 16-04-26 hora: 10:17.';
+          'Recibiste un PagomovilBDV por Bs.100,00 del 0412-0000005 Ref: 100000000010 en fecha 09-04-26 hora: 09:10.';
       final event = makeEvent('$title\n$body');
 
       final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
@@ -121,11 +121,11 @@ void main() {
       expect(proposal!.amount, 100.00);
       expect(proposal.currencyId, 'VES');
       expect(proposal.type, TransactionType.income);
-      expect(proposal.bankRef, '184891460184');
-      expect(proposal.counterpartyName, '0412-7171711');
+      expect(proposal.bankRef, '100000000010');
+      expect(proposal.counterpartyName, '0412-0000005');
       expect(proposal.confidence, 0.95);
       expect(proposal.channel, CaptureChannel.notification);
-      expect(proposal.date, DateTime(2026, 4, 16, 10, 17));
+      expect(proposal.date, DateTime(2026, 4, 9, 9, 10));
       expect(proposal.accountId, 'acc-bdv');
       expect(proposal.parsedBySender, 'bdv_notif_v2_dynamic');
     });
@@ -133,39 +133,39 @@ void main() {
     test('Fixture: Format B with accented title', () async {
       const title = 'PagomóvilBDV recibido'; // WITH accent
       const body =
-          'Recibiste un PagomovilBDV por Bs.10.620,00 del 0412-7635070 Ref: 108639858076 en fecha 27-03-26 hora: 21:31.';
+          'Recibiste un PagomovilBDV por Bs.15.500,00 del 0412-0000001 Ref: 100000000005 en fecha 12-03-26 hora: 10:05.';
       final event = makeEvent('$title\n$body');
 
       final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
 
       expect(proposal, isNotNull);
-      expect(proposal!.amount, 10620.00);
-      expect(proposal.counterpartyName, '0412-7635070');
-      expect(proposal.bankRef, '108639858076');
-      expect(proposal.date, DateTime(2026, 3, 27, 21, 31));
+      expect(proposal!.amount, 15500.00);
+      expect(proposal.counterpartyName, '0412-0000001');
+      expect(proposal.bankRef, '100000000005');
+      expect(proposal.date, DateTime(2026, 3, 12, 10, 5));
       expect(proposal.parsedBySender, 'bdv_notif_v2_dynamic');
     });
   });
 
   group('BdvNotifProfile — BiopagoBDV sin contacto (expense VES)', () {
-    test('Fixture: Pago sin contacto por Bs. 5.910,00', () async {
+    test('Fixture: Pago sin contacto por Bs. 4.500,00', () async {
       const title = 'Operaciones por Punto de venta / BiopagoBDV';
       const body =
-          'Pago sin contacto realizado en punto de venta por Bs. 5.910,00, bajo el #2977, disp. 366.258,19 el 15-04-26 a las 17:46.';
+          'Pago sin contacto realizado en punto de venta por Bs. 4.500,00, bajo el #4321, disp. 100.000,50 el 06-04-26 a las 15:20.';
       final event = makeEvent('$title\n$body');
 
       final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
 
       expect(proposal, isNotNull);
-      expect(proposal!.amount, 5910.00);
+      expect(proposal!.amount, 4500.00);
       expect(proposal.currencyId, 'VES');
       expect(proposal.type, TransactionType.expense);
-      expect(proposal.bankRef, '#2977');
+      expect(proposal.bankRef, '#4321');
       expect(proposal.counterpartyName, isNull);
       // Dynamic parser: bankRef + type detected → 0.95
       expect(proposal.confidence, 0.95);
       expect(proposal.channel, CaptureChannel.notification);
-      expect(proposal.date, DateTime(2026, 4, 15, 17, 46));
+      expect(proposal.date, DateTime(2026, 4, 6, 15, 20));
       expect(proposal.parsedBySender, 'bdv_notif_v2_dynamic');
     });
   });
@@ -174,7 +174,7 @@ void main() {
     test('Fixture: Pago con tarjeta internacional por \$.300,00', () async {
       const title = 'Pago en linea con tu Tarjeta Internacional';
       const body =
-          'Operacion en linea con tu Tarjeta Internacional #4325 por \$.300,00 el 15-04-26 a las 14:04. Inf. 0500-6425283';
+          'Operacion en linea con tu Tarjeta Internacional #1234 por \$.300,00 el 06-04-26 a las 12:10. Inf. 0500-0000000';
       final event = makeEvent('$title\n$body');
 
       final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
@@ -183,13 +183,13 @@ void main() {
       expect(proposal!.amount, 300.00);
       expect(proposal.currencyId, 'USD');
       expect(proposal.type, TransactionType.expense);
-      // Dynamic parser picks up #4325 (card fragment) as a ref
-      expect(proposal.bankRef, '#4325');
+      // Dynamic parser picks up #1234 (card fragment) as a ref
+      expect(proposal.bankRef, '#1234');
       expect(proposal.counterpartyName, isNull);
       // bankRef + type detected → 0.95
       expect(proposal.confidence, 0.95);
       expect(proposal.channel, CaptureChannel.notification);
-      expect(proposal.date, DateTime(2026, 4, 15, 14, 4));
+      expect(proposal.date, DateTime(2026, 4, 6, 12, 10));
       expect(proposal.parsedBySender, 'bdv_notif_v2_dynamic');
     });
   });
@@ -271,7 +271,7 @@ void main() {
     test('null accountId is preserved in proposal', () async {
       const title = 'Transferencia BDV recibida';
       const body =
-          '"Recibiste una transferencia BDV de JOINER ALEXANDER ROVARIO SAAVEDRA por Bs.277.000,00 bajo el número de operación 059135723999"';
+          '"Recibiste una transferencia BDV de MARIA GOMEZ DIAZ PRUEBA por Bs.250.000,00 bajo el número de operación 010000000008"';
       final event = makeEvent('$title\n$body');
 
       final proposal = await profile.tryParse(event, accountId: null);

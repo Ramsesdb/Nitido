@@ -1,7 +1,8 @@
-# BDV — Fixtures reales para tests del auto-import
+# BDV — Fixtures para tests del auto-import
 
-Capturados el 2026-04-15 por el usuario. Usar textualmente en tests unitarios.
-Teléfonos y cédulas son del usuario real — NO publicar este archivo fuera del repo privado.
+Conservan el formato exacto de los mensajes del banco, pero todos los datos
+(nombres, teléfonos, referencias, montos, tarjetas, claves y fechas) son inventados.
+Nunca pegar aquí un mensaje real: este repositorio es público.
 
 ---
 
@@ -11,17 +12,17 @@ Teléfonos y cédulas son del usuario real — NO publicar este archivo fuera de
 
 Ejemplo 1 (fecha reciente, sin espacio tras `Bs.`):
 ```
-Recibiste un PagomovilBDV por Bs.12.000,00 del 0412-7635070 Ref: 108834202054 en fecha: 29-03-26 hora: 18:01.
+Recibiste un PagomovilBDV por Bs.11.000,00 del 0412-0000001 Ref: 100000000001 en fecha: 10-03-26 hora: 08:15.
 ```
 
 Ejemplo 2 (2023, con espacio tras `Bs.`, monto pequeño):
 ```
-Recibiste un PagomovilBDV por Bs. 210,00 del 0412-6638500 Ref: 000390572967 en fecha: 30-10-23 hora: 12:35
+Recibiste un PagomovilBDV por Bs. 210,00 del 0412-0000002 Ref: 000000000002 en fecha: 05-10-23 hora: 11:20
 ```
 
 Ejemplo 3 (2025, con espacio tras `Bs.`):
 ```
-Recibiste un PagomovilBDV por Bs. 900,00 del 0412-7635070 Ref: 002103869591 en fecha: 25-01-25 hora: 21:26
+Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40
 ```
 
 Observaciones:
@@ -37,15 +38,15 @@ Observaciones:
 
 OTP clave de pago:
 ```
-BDV: La clave de pago para procesar tu operacion es 67928761
+BDV: La clave de pago para procesar tu operacion es 11111111
 ```
 ```
-BDV: La clave de pago para procesar tu operacion es 68010677
+BDV: La clave de pago para procesar tu operacion es 12345678
 ```
 
 Código de vinculación de app terceros:
 ```
-Tu codigo para proceder con la vinculacion de Ami Ven es 2256800 emr2y27v6wc
+Tu codigo para proceder con la vinculacion de App Prueba es 1234567 abc1d23e4fg
 ```
 
 Observación: los negativos del MISMO shortcode `2661` pasan el filtro de sender pero deben ser rechazados por el BdvSmsProfile (ninguna regex matchea).
@@ -56,30 +57,30 @@ Observación: los negativos del MISMO shortcode `2661` pasan el filtro de sender
 
 ### Pagomóvil recibido (positivo)
 
-Mismo formato que el shortcode `2661`. Capturados 2026-04-15.
+Mismo formato que el shortcode `2661`.
 
 Ejemplo 1 (2023, con espacio tras `Bs.`, con `:` tras `fecha`):
 ```
-Recibiste un PagomovilBDV por Bs. 30,00 del 0412-6638500 Ref: 000379526101 en fecha: 22-10-23 hora: 19:16
+Recibiste un PagomovilBDV por Bs. 30,00 del 0412-0000002 Ref: 000000000004 en fecha: 08-10-23 hora: 09:30
 ```
 
 Ejemplo 2 (2026, sin espacio tras `Bs.`, **sin `:` tras `fecha`**, con `.` final):
 ```
-Recibiste un PagomovilBDV por Bs.10.620,00 del 0412-7635070 Ref: 108639858076 en fecha 27-03-26 hora: 21:31.
+Recibiste un PagomovilBDV por Bs.15.500,00 del 0412-0000001 Ref: 100000000005 en fecha 12-03-26 hora: 10:05.
 ```
 
 Ejemplo 3 (2026, sin espacio tras `Bs.`, **sin `:` tras `fecha`**, con `.` final):
 ```
-Recibiste un PagomovilBDV por Bs.29.428,10 del 0424-6218586 Ref: 108639894484 en fecha 27-03-26 hora: 21:47.
+Recibiste un PagomovilBDV por Bs.31.250,40 del 0424-0000003 Ref: 100000000006 en fecha 12-03-26 hora: 11:25.
 ```
 
 Ejemplo 4 (2026, sin espacio tras `Bs.`, **sin `:` tras `fecha`**, con `.` final):
 ```
-Recibiste un PagomovilBDV por Bs.5.953,10 del 0424-6125380 Ref: 000717467994 en fecha 27-03-26 hora: 22:25.
+Recibiste un PagomovilBDV por Bs.6.125,30 del 0424-0000004 Ref: 000000000007 en fecha 12-03-26 hora: 13:45.
 ```
 
 Observaciones:
-- El `:` tras la palabra `fecha` es **inconsistente**: presente en ej. 1 ("en fecha: 22-10-23"), ausente en ej. 2-4 ("en fecha 27-03-26"). El regex debe tolerar `fecha:?` (`:` opcional).
+- El `:` tras la palabra `fecha` es **inconsistente**: presente en ej. 1 ("en fecha: 08-10-23"), ausente en ej. 2-4 ("en fecha 12-03-26"). El regex debe tolerar `fecha:?` (`:` opcional).
 - El `:` tras `hora` parece consistente en estos fixtures, pero el regex usa `hora:?` por defensa.
 - El resto del formato es idéntico al shortcode `2661`.
 
@@ -100,38 +101,38 @@ Formato común:
 ### Transferencia recibida (interbancaria ACH, positivo, income)
 
 - Título: `Transferencia BDV recibida`
-- Timestamp: `15-04-2026 02:36 PM`
-- Body: `"Recibiste una transferencia BDV de JOINER ALEXANDER ROVARIO SAAVEDRA por Bs.277.000,00 bajo el número de operación 059135723999"`
+- Timestamp: `06-04-2026 02:36 PM`
+- Body: `"Recibiste una transferencia BDV de MARIA GOMEZ DIAZ PRUEBA por Bs.250.000,00 bajo el número de operación 010000000008"`
 
 Parser extrae:
-- `amount = 277000.00`, `currencyId = 'VES'`, `type = income`
-- `counterpartyName = 'JOINER ALEXANDER ROVARIO SAAVEDRA'` (cedula no disponible, solo nombre)
-- `bankRef = '059135723999'` (número de operación de 12 dígitos)
+- `amount = 250000.00`, `currencyId = 'VES'`, `type = income`
+- `counterpartyName = 'MARIA GOMEZ DIAZ PRUEBA'` (cedula no disponible, solo nombre)
+- `bankRef = '010000000008'` (número de operación de 12 dígitos)
 - `accountMatchName = 'Banco de Venezuela'`
 
 ### Pago sin contacto / BiopagoBDV (POS contactless, expense)
 
 - Título: `Operaciones por Punto de venta / BiopagoBDV`
-- Timestamp: `15-04-2026 05:46 PM`
-- Body: `Pago sin contacto realizado en punto de venta por Bs. 5.910,00, bajo el #2977, disp. 366.258,19 el 15-04-26 a las 17:46.`
+- Timestamp: `06-04-2026 03:20 PM`
+- Body: `Pago sin contacto realizado en punto de venta por Bs. 4.500,00, bajo el #4321, disp. 100.000,50 el 06-04-26 a las 15:20.`
 
 Parser extrae:
-- `amount = 5910.00`, `currencyId = 'VES'`, `type = expense`
-- `bankRef = '#2977'` (referencia corta tipo POS)
-- `balanceAfter = 366258.19` (opcional, no persiste pero sirve para validación)
+- `amount = 4500.00`, `currencyId = 'VES'`, `type = expense`
+- `bankRef = '#4321'` (referencia corta tipo POS)
+- `balanceAfter = 100000.50` (opcional, no persiste pero sirve para validación)
 - `counterpartyName = null` (POS no provee nombre del comercio en esta notif)
 - `accountMatchName = 'Banco de Venezuela'`
 
 ### Pago en línea con Tarjeta Internacional (expense, USD)
 
 - Título: `Pago en linea con tu Tarjeta Internacional`
-- Timestamp: `15-04-2026 02:04 PM`
-- Body: `Operacion en linea con tu Tarjeta Internacional #4325 por $.300,00 el 15-04-26 a las 14:04. Inf. 0500-6425283`
+- Timestamp: `06-04-2026 12:10 PM`
+- Body: `Operacion en linea con tu Tarjeta Internacional #1234 por $.300,00 el 06-04-26 a las 12:10. Inf. 0500-0000000`
 
 Parser extrae:
 - `amount = 300.00`, **`currencyId = 'USD'`** (detectado por prefijo `$.`)
 - `type = expense`
-- `cardLast4 = '4325'` (metadata opcional)
+- `cardLast4 = '1234'` (metadata opcional)
 - `bankRef` → ESTA NOTIFICACIÓN NO TIENE REFERENCIA — dedupe solo por `(amount, accountId, ±2h)`
 - `counterpartyName = null`
 - `accountMatchName = 'Banco de Venezuela'` (la cuenta VES sigue siendo la misma porque la tarjeta es del BDV; el amount USD indica que la TX debe registrarse con currencyId USD y la conversión se resuelve en ProposalReview)

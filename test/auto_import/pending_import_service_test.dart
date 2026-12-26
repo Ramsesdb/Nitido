@@ -17,10 +17,10 @@ AppDB _createTestDb() {
 /// Helper to build a [PendingImportsCompanion] from a [TransactionProposal].
 PendingImportsCompanion _makeCompanion({
   String? id,
-  double amount = 23500.0,
+  double amount = 20500.0,
   String currencyId = 'VES',
   TransactionType type = TransactionType.expense,
-  String rawText = 'Realizaste un PagomovilBDV por Bs. 23.500,00',
+  String rawText = 'Realizaste un PagomovilBDV por Bs. 20.500,00',
   CaptureChannel channel = CaptureChannel.sms,
   double confidence = 0.95,
   String? bankRef,
@@ -87,12 +87,12 @@ void main() {
 
       expect(results, hasLength(1));
       expect(results.first.id, 'test-id-001');
-      expect(results.first.amount, 23500.0);
+      expect(results.first.amount, 20500.0);
       expect(results.first.currencyId, 'VES');
       expect(results.first.type, 'E');
       expect(
         results.first.rawText,
-        'Realizaste un PagomovilBDV por Bs. 23.500,00',
+        'Realizaste un PagomovilBDV por Bs. 20.500,00',
       );
       expect(results.first.channel, 'sms');
       expect(results.first.sender, '2662');

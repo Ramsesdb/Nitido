@@ -10,20 +10,20 @@ import 'package:nitido/core/utils/uuid.dart';
 void main() {
   group('Proposal to TransactionInDB conversion', () {
     test('income type produces positive value', () {
-      final amount = 277000.0;
+      final amount = 250000.0;
       final type = TransactionType.income;
       final value = type == TransactionType.expense ? -amount : amount;
 
-      expect(value, 277000.0);
+      expect(value, 250000.0);
       expect(value, isPositive);
     });
 
     test('expense type produces negative value', () {
-      final amount = 23500.0;
+      final amount = 20500.0;
       final type = TransactionType.expense;
       final value = type == TransactionType.expense ? -amount : amount;
 
-      expect(value, -23500.0);
+      expect(value, -20500.0);
       expect(value, isNegative);
     });
 
@@ -53,7 +53,7 @@ void main() {
       final txId = generateUUID();
       final now = DateTime.now();
       const accountId = 'acc-bdv-001';
-      const amount = 23500.0;
+      const amount = 20500.0;
       final type = TransactionType.expense;
       final value = type == TransactionType.expense ? -amount : amount;
       const channel = 'sms';
@@ -75,7 +75,7 @@ void main() {
 
       expect(tx.id, txId);
       expect(tx.accountID, accountId);
-      expect(tx.value, -23500.0);
+      expect(tx.value, -20500.0);
       expect(tx.type, TransactionType.expense);
       expect(tx.notes, contains('[auto:sms:bdv]'));
       expect(tx.notes, contains('ref=987654321098'));

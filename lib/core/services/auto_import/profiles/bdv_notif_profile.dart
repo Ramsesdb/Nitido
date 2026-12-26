@@ -42,7 +42,7 @@ class BdvNotifProfile implements BankProfile {
   // ── Amount extraction regexes ──────────────────────────────────────────────
 
   /// Matches VES amounts: `Bs.\s*<amount>` where amount uses dots as
-  /// thousands separator and comma as decimal (e.g. `Bs. 5.910,00`).
+  /// thousands separator and comma as decimal (e.g. `Bs. 4.500,00`).
   static final _amountVesRegex = RegExp(
     r'Bs\.\s*([\d.]+,\d{2})',
     caseSensitive: false,
@@ -77,19 +77,19 @@ class BdvNotifProfile implements BankProfile {
 
   // ── Counterparty extraction regexes (tried in order) ───────────────────────
 
-  /// Name in CAPS followed by "por" — e.g. "de JOINER ALEXANDER ... por"
+  /// Name in CAPS followed by "por" — e.g. "de MARIA GOMEZ ... por"
   static final _counterpartyNameRegex = RegExp(
     r'de\s+([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ\s]+?)\s+por',
     caseSensitive: true,
   );
 
-  /// Phone number after "del" — e.g. "del 0412-7171711"
+  /// Phone number after "del" — e.g. "del 0412-0000005"
   static final _counterpartyPhoneFromRegex = RegExp(
     r'del\s+(\d{4}-\d{7})',
     caseSensitive: false,
   );
 
-  /// Phone number after "al" — e.g. "al 0412-7171711"
+  /// Phone number after "al" — e.g. "al 0412-0000005"
   static final _counterpartyPhoneToRegex = RegExp(
     r'al\s+(\d{4}-\d{7})',
     caseSensitive: false,

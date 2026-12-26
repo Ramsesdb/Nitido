@@ -80,7 +80,7 @@ void main() {
       const typicalNotif =
           'Transferencia BDV recibida\n'
           'Recibiste una transferencia BDV de JUAN PEREZ '
-          'por Bs.50.000,00 bajo el número de operación 059135723999';
+          'por Bs.50.000,00 bajo el número de operación 010000000008';
       expect(typicalNotif.length < kMaxNotificationLength, isTrue);
     });
   });

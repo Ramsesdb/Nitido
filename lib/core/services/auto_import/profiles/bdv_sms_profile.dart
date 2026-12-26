@@ -35,10 +35,10 @@ class BdvSmsProfile implements BankProfile {
   /// Regex for "Pagomovil recibido" SMS messages.
   ///
   /// Matches patterns like:
-  ///   Recibiste un PagomovilBDV por Bs.12.000,00 del 0412-7635070 Ref: 108834202054 en fecha: 29-03-26 hora: 18:01.
-  ///   Recibiste un PagomovilBDV por Bs. 210,00 del 0412-6638500 Ref: 000390572967 en fecha: 30-10-23 hora: 12:35
-  ///   Recibiste un PagomovilBDV por Bs. 900,00 del 0412-7635070 Ref: 002103869591 en fecha: 25-01-25 hora: 21:26
-  ///   Recibiste un PagomovilBDV por Bs.10.620,00 del 0412-7635070 Ref: 108639858076 en fecha 27-03-26 hora: 21:31.
+  ///   Recibiste un PagomovilBDV por Bs.11.000,00 del 0412-0000001 Ref: 100000000001 en fecha: 10-03-26 hora: 08:15.
+  ///   Recibiste un PagomovilBDV por Bs. 210,00 del 0412-0000002 Ref: 000000000002 en fecha: 05-10-23 hora: 11:20
+  ///   Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40
+  ///   Recibiste un PagomovilBDV por Bs.15.500,00 del 0412-0000001 Ref: 100000000005 en fecha 12-03-26 hora: 10:05.
   ///
   /// Note: The `:` after "fecha" and "hora" is optional (some messages omit it).
   ///
@@ -119,7 +119,7 @@ class BdvSmsProfile implements BankProfile {
   ///
   /// Venezuelan format uses `.` as thousands separator and `,` as decimal separator.
   /// Examples:
-  /// - `'12.000,00'` -> `12000.0`
+  /// - `'11.000,00'` -> `11000.0`
   /// - `'210,00'` -> `210.0`
   /// - `'1.234.567,89'` -> `1234567.89`
   static double? parseVenezuelanNumber(String s) {

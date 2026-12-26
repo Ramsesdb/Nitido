@@ -44,20 +44,20 @@ void main() {
   });
 
   group('BdvSmsProfile — Pagomovil recibido (positive tests)', () {
-    test('Fixture 1: Bs.12.000,00 sin espacio tras Bs.', () async {
+    test('Fixture 1: Bs.11.000,00 sin espacio tras Bs.', () async {
       final event = makeEvent(
-        'Recibiste un PagomovilBDV por Bs.12.000,00 del 0412-7635070 Ref: 108834202054 en fecha: 29-03-26 hora: 18:01.',
+        'Recibiste un PagomovilBDV por Bs.11.000,00 del 0412-0000001 Ref: 100000000001 en fecha: 10-03-26 hora: 08:15.',
       );
 
       final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
 
       expect(proposal, isNotNull);
-      expect(proposal!.amount, 12000.0);
+      expect(proposal!.amount, 11000.0);
       expect(proposal.currencyId, 'VES');
       expect(proposal.type, TransactionType.income);
-      expect(proposal.counterpartyName, '0412-7635070');
-      expect(proposal.bankRef, '108834202054');
-      expect(proposal.date, DateTime(2026, 3, 29, 18, 1));
+      expect(proposal.counterpartyName, '0412-0000001');
+      expect(proposal.bankRef, '100000000001');
+      expect(proposal.date, DateTime(2026, 3, 10, 8, 15));
       expect(proposal.confidence, greaterThanOrEqualTo(0.9));
       expect(proposal.channel, CaptureChannel.sms);
       expect(proposal.accountId, 'acc-bdv');
@@ -66,7 +66,7 @@ void main() {
 
     test('Fixture 2: Bs. 210,00 con espacio tras Bs., fecha 2023', () async {
       final event = makeEvent(
-        'Recibiste un PagomovilBDV por Bs. 210,00 del 0412-6638500 Ref: 000390572967 en fecha: 30-10-23 hora: 12:35',
+        'Recibiste un PagomovilBDV por Bs. 210,00 del 0412-0000002 Ref: 000000000002 en fecha: 05-10-23 hora: 11:20',
       );
 
       final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
@@ -75,15 +75,15 @@ void main() {
       expect(proposal!.amount, 210.0);
       expect(proposal.currencyId, 'VES');
       expect(proposal.type, TransactionType.income);
-      expect(proposal.counterpartyName, '0412-6638500');
-      expect(proposal.bankRef, '000390572967');
-      expect(proposal.date, DateTime(2023, 10, 30, 12, 35));
+      expect(proposal.counterpartyName, '0412-0000002');
+      expect(proposal.bankRef, '000000000002');
+      expect(proposal.date, DateTime(2023, 10, 5, 11, 20));
       expect(proposal.confidence, greaterThanOrEqualTo(0.9));
     });
 
     test('Fixture 3: Bs. 900,00 con espacio, fecha 2025', () async {
       final event = makeEvent(
-        'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-7635070 Ref: 002103869591 en fecha: 25-01-25 hora: 21:26',
+        'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40',
       );
 
       final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
@@ -92,9 +92,9 @@ void main() {
       expect(proposal!.amount, 900.0);
       expect(proposal.currencyId, 'VES');
       expect(proposal.type, TransactionType.income);
-      expect(proposal.counterpartyName, '0412-7635070');
-      expect(proposal.bankRef, '002103869591');
-      expect(proposal.date, DateTime(2025, 1, 25, 21, 26));
+      expect(proposal.counterpartyName, '0412-0000001');
+      expect(proposal.bankRef, '000000000003');
+      expect(proposal.date, DateTime(2025, 1, 14, 16, 40));
       expect(proposal.confidence, greaterThanOrEqualTo(0.9));
     });
   });
@@ -102,7 +102,7 @@ void main() {
   group('BdvSmsProfile — 2662 positivos (Pagomovil recibido)', () {
     test('Fixture 2662-1: Bs. 30,00 con espacio, fecha con ":"', () async {
       final event = makeEvent(
-        'Recibiste un PagomovilBDV por Bs. 30,00 del 0412-6638500 Ref: 000379526101 en fecha: 22-10-23 hora: 19:16',
+        'Recibiste un PagomovilBDV por Bs. 30,00 del 0412-0000002 Ref: 000000000004 en fecha: 08-10-23 hora: 09:30',
         sender: '2662',
       );
 
@@ -112,66 +112,66 @@ void main() {
       expect(proposal!.amount, 30.0);
       expect(proposal.currencyId, 'VES');
       expect(proposal.type, TransactionType.income);
-      expect(proposal.counterpartyName, '0412-6638500');
-      expect(proposal.bankRef, '000379526101');
-      expect(proposal.date, DateTime(2023, 10, 22, 19, 16));
+      expect(proposal.counterpartyName, '0412-0000002');
+      expect(proposal.bankRef, '000000000004');
+      expect(proposal.date, DateTime(2023, 10, 8, 9, 30));
       expect(proposal.confidence, greaterThanOrEqualTo(0.9));
       expect(proposal.channel, CaptureChannel.sms);
     });
 
-    test('Fixture 2662-2: Bs.10.620,00 sin espacio, fecha SIN ":"', () async {
+    test('Fixture 2662-2: Bs.15.500,00 sin espacio, fecha SIN ":"', () async {
       final event = makeEvent(
-        'Recibiste un PagomovilBDV por Bs.10.620,00 del 0412-7635070 Ref: 108639858076 en fecha 27-03-26 hora: 21:31.',
+        'Recibiste un PagomovilBDV por Bs.15.500,00 del 0412-0000001 Ref: 100000000005 en fecha 12-03-26 hora: 10:05.',
         sender: '2662',
       );
 
       final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
 
       expect(proposal, isNotNull);
-      expect(proposal!.amount, 10620.0);
+      expect(proposal!.amount, 15500.0);
       expect(proposal.currencyId, 'VES');
       expect(proposal.type, TransactionType.income);
-      expect(proposal.counterpartyName, '0412-7635070');
-      expect(proposal.bankRef, '108639858076');
-      expect(proposal.date, DateTime(2026, 3, 27, 21, 31));
+      expect(proposal.counterpartyName, '0412-0000001');
+      expect(proposal.bankRef, '100000000005');
+      expect(proposal.date, DateTime(2026, 3, 12, 10, 5));
       expect(proposal.confidence, greaterThanOrEqualTo(0.9));
       expect(proposal.channel, CaptureChannel.sms);
     });
 
-    test('Fixture 2662-3: Bs.29.428,10 sin espacio, fecha SIN ":"', () async {
+    test('Fixture 2662-3: Bs.31.250,40 sin espacio, fecha SIN ":"', () async {
       final event = makeEvent(
-        'Recibiste un PagomovilBDV por Bs.29.428,10 del 0424-6218586 Ref: 108639894484 en fecha 27-03-26 hora: 21:47.',
+        'Recibiste un PagomovilBDV por Bs.31.250,40 del 0424-0000003 Ref: 100000000006 en fecha 12-03-26 hora: 11:25.',
         sender: '2662',
       );
 
       final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
 
       expect(proposal, isNotNull);
-      expect(proposal!.amount, 29428.10);
+      expect(proposal!.amount, 31250.40);
       expect(proposal.currencyId, 'VES');
       expect(proposal.type, TransactionType.income);
-      expect(proposal.counterpartyName, '0424-6218586');
-      expect(proposal.bankRef, '108639894484');
-      expect(proposal.date, DateTime(2026, 3, 27, 21, 47));
+      expect(proposal.counterpartyName, '0424-0000003');
+      expect(proposal.bankRef, '100000000006');
+      expect(proposal.date, DateTime(2026, 3, 12, 11, 25));
       expect(proposal.confidence, greaterThanOrEqualTo(0.9));
       expect(proposal.channel, CaptureChannel.sms);
     });
 
-    test('Fixture 2662-4: Bs.5.953,10 sin espacio, fecha SIN ":"', () async {
+    test('Fixture 2662-4: Bs.6.125,30 sin espacio, fecha SIN ":"', () async {
       final event = makeEvent(
-        'Recibiste un PagomovilBDV por Bs.5.953,10 del 0424-6125380 Ref: 000717467994 en fecha 27-03-26 hora: 22:25.',
+        'Recibiste un PagomovilBDV por Bs.6.125,30 del 0424-0000004 Ref: 000000000007 en fecha 12-03-26 hora: 13:45.',
         sender: '2662',
       );
 
       final proposal = await profile.tryParse(event, accountId: 'acc-bdv');
 
       expect(proposal, isNotNull);
-      expect(proposal!.amount, 5953.10);
+      expect(proposal!.amount, 6125.30);
       expect(proposal.currencyId, 'VES');
       expect(proposal.type, TransactionType.income);
-      expect(proposal.counterpartyName, '0424-6125380');
-      expect(proposal.bankRef, '000717467994');
-      expect(proposal.date, DateTime(2026, 3, 27, 22, 25));
+      expect(proposal.counterpartyName, '0424-0000004');
+      expect(proposal.bankRef, '000000000007');
+      expect(proposal.date, DateTime(2026, 3, 12, 13, 45));
       expect(proposal.confidence, greaterThanOrEqualTo(0.9));
       expect(proposal.channel, CaptureChannel.sms);
     });
@@ -180,7 +180,7 @@ void main() {
   group('BdvSmsProfile — Negative tests (should return null)', () {
     test('OTP clave de pago (1)', () async {
       final event = makeEvent(
-        'BDV: La clave de pago para procesar tu operacion es 67928761',
+        'BDV: La clave de pago para procesar tu operacion es 11111111',
       );
 
       expect(await profile.tryParse(event, accountId: 'acc-bdv'), isNull);
@@ -188,7 +188,7 @@ void main() {
 
     test('OTP clave de pago (2)', () async {
       final event = makeEvent(
-        'BDV: La clave de pago para procesar tu operacion es 68010677',
+        'BDV: La clave de pago para procesar tu operacion es 12345678',
       );
 
       expect(await profile.tryParse(event, accountId: 'acc-bdv'), isNull);
@@ -196,7 +196,7 @@ void main() {
 
     test('Codigo de vinculacion', () async {
       final event = makeEvent(
-        'Tu codigo para proceder con la vinculacion de Ami Ven es 2256800 emr2y27v6wc',
+        'Tu codigo para proceder con la vinculacion de App Prueba es 1234567 abc1d23e4fg',
       );
 
       expect(await profile.tryParse(event, accountId: 'acc-bdv'), isNull);
@@ -210,8 +210,8 @@ void main() {
   });
 
   group('BdvSmsProfile — parseVenezuelanNumber', () {
-    test('12.000,00 -> 12000.0', () {
-      expect(BdvSmsProfile.parseVenezuelanNumber('12.000,00'), 12000.0);
+    test('11.000,00 -> 11000.0', () {
+      expect(BdvSmsProfile.parseVenezuelanNumber('11.000,00'), 11000.0);
     });
 
     test('210,00 -> 210.0', () {
@@ -224,17 +224,17 @@ void main() {
   });
 
   group('BdvSmsProfile — parseDate', () {
-    test('29-03-26 18:01 -> DateTime(2026, 3, 29, 18, 1)', () {
+    test('10-03-26 08:15 -> DateTime(2026, 3, 10, 8, 15)', () {
       expect(
-        BdvSmsProfile.parseDate('29-03-26', '18:01'),
-        DateTime(2026, 3, 29, 18, 1),
+        BdvSmsProfile.parseDate('10-03-26', '08:15'),
+        DateTime(2026, 3, 10, 8, 15),
       );
     });
 
-    test('30-10-23 12:35 -> DateTime(2023, 10, 30, 12, 35)', () {
+    test('05-10-23 11:20 -> DateTime(2023, 10, 5, 11, 20)', () {
       expect(
-        BdvSmsProfile.parseDate('30-10-23', '12:35'),
-        DateTime(2023, 10, 30, 12, 35),
+        BdvSmsProfile.parseDate('05-10-23', '11:20'),
+        DateTime(2023, 10, 5, 11, 20),
       );
     });
   });
@@ -242,7 +242,7 @@ void main() {
   group('BdvSmsProfile — accountId passthrough', () {
     test('null accountId is preserved in proposal', () async {
       final event = makeEvent(
-        'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-7635070 Ref: 002103869591 en fecha: 25-01-25 hora: 21:26',
+        'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40',
       );
 
       final proposal = await profile.tryParse(event, accountId: null);

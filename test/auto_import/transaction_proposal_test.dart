@@ -8,11 +8,11 @@ void main() {
   group('TransactionProposal', () {
     test('newProposal() generates a non-empty UUID', () {
       final proposal = TransactionProposal.newProposal(
-        amount: 23500.0,
+        amount: 20500.0,
         currencyId: 'VES',
         date: DateTime(2026, 4, 15, 10, 30),
         type: TransactionType.expense,
-        rawText: 'Realizaste un PagomovilBDV por Bs. 23.500,00',
+        rawText: 'Realizaste un PagomovilBDV por Bs. 20.500,00',
         channel: CaptureChannel.sms,
         confidence: 0.95,
       );
@@ -56,13 +56,13 @@ void main() {
       final proposal = TransactionProposal(
         id: 'test-uuid-1234',
         accountId: 'acc-bdv-001',
-        amount: 23500.0,
+        amount: 20500.0,
         currencyId: 'VES',
         date: date,
         type: TransactionType.expense,
         counterpartyName: '0416-1234567',
         bankRef: '987654321098',
-        rawText: 'Realizaste un PagomovilBDV por Bs. 23.500,00',
+        rawText: 'Realizaste un PagomovilBDV por Bs. 20.500,00',
         channel: CaptureChannel.sms,
         sender: '2662',
         confidence: 0.95,
@@ -77,7 +77,7 @@ void main() {
 
       expect(companion.id.value, 'test-uuid-1234');
       expect(companion.accountId.value, 'acc-bdv-001');
-      expect(companion.amount.value, 23500.0);
+      expect(companion.amount.value, 20500.0);
       expect(companion.currencyId.value, 'VES');
       expect(companion.date.value, date);
       expect(companion.type.value, 'E');
@@ -85,7 +85,7 @@ void main() {
       expect(companion.bankRef.value, '987654321098');
       expect(
         companion.rawText.value,
-        'Realizaste un PagomovilBDV por Bs. 23.500,00',
+        'Realizaste un PagomovilBDV por Bs. 20.500,00',
       );
       expect(companion.channel.value, 'sms');
       expect(companion.sender.value, '2662');

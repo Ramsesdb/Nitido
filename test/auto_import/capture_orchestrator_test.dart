@@ -138,7 +138,7 @@ void main() {
       fakeSource.emit(
         RawCaptureEvent(
           rawText:
-              'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-7635070 Ref: 002103869591 en fecha: 25-01-25 hora: 21:26',
+              'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40',
           sender: '9999', // unknown sender
           receivedAt: DateTime.now(),
           channel: CaptureChannel.sms,
@@ -163,7 +163,7 @@ void main() {
         fakeSource.emit(
           RawCaptureEvent(
             rawText:
-                'BDV: La clave de pago para procesar tu operacion es 67928761',
+                'BDV: La clave de pago para procesar tu operacion es 11111111',
             sender: '2661',
             receivedAt: DateTime.now(),
             channel: CaptureChannel.sms,
@@ -188,7 +188,7 @@ void main() {
         fakeSource.emit(
           RawCaptureEvent(
             rawText:
-                'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-7635070 Ref: 002103869591 en fecha: 25-01-25 hora: 21:26',
+                'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40',
             sender: '2661',
             receivedAt: DateTime.now(),
             channel: CaptureChannel.sms,
@@ -201,7 +201,7 @@ void main() {
         expect(imports, hasLength(1));
         expect(imports.first.status, 'pending');
         expect(imports.first.amount, 900.0);
-        expect(imports.first.bankRef, '002103869591');
+        expect(imports.first.bankRef, '000000000003');
         expect(imports.first.accountId, 'acc-bdv');
       },
     );
@@ -218,7 +218,7 @@ void main() {
         fakeSource.emit(
           RawCaptureEvent(
             rawText:
-                'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-7635070 Ref: 002103869591 en fecha: 25-01-25 hora: 21:26',
+                'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40',
             sender: '2661',
             receivedAt: DateTime.now(),
             channel: CaptureChannel.sms,
@@ -231,7 +231,7 @@ void main() {
         fakeSource.emit(
           RawCaptureEvent(
             rawText:
-                'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-7635070 Ref: 002103869591 en fecha: 25-01-25 hora: 21:26',
+                'Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40',
             sender: '2661',
             receivedAt: DateTime.now(),
             channel: CaptureChannel.sms,
@@ -245,7 +245,7 @@ void main() {
         // therefore do not create additional pending rows.
         expect(imports, hasLength(1));
         expect(imports.first.status, 'pending');
-        expect(imports.first.bankRef, '002103869591');
+        expect(imports.first.bankRef, '000000000003');
       },
     );
   });
@@ -312,7 +312,7 @@ void main() {
         fakeNotifSource.emit(
           RawCaptureEvent(
             rawText:
-                'Transferencia BDV recibida\n"Recibiste una transferencia BDV de JOINER ALEXANDER ROVARIO SAAVEDRA por Bs.277.000,00 bajo el número de operación 059135723999"',
+                'Transferencia BDV recibida\n"Recibiste una transferencia BDV de MARIA GOMEZ DIAZ PRUEBA por Bs.250.000,00 bajo el número de operación 010000000008"',
             sender:
                 'com.bancodevenezuela.bdvdigital', // Must match BdvNotifProfile.knownSenders
             receivedAt: DateTime(2026, 4, 15, 14, 36),
@@ -325,8 +325,8 @@ void main() {
         final imports = await pendingImportService.getPendingImports().first;
         expect(imports, hasLength(1));
         expect(imports.first.status, 'pending');
-        expect(imports.first.amount, 277000.0);
-        expect(imports.first.bankRef, '059135723999');
+        expect(imports.first.amount, 250000.0);
+        expect(imports.first.bankRef, '010000000008');
         expect(imports.first.accountId, 'acc-bdv');
         expect(imports.first.channel, 'notification');
       },
@@ -344,7 +344,7 @@ void main() {
         fakeNotifSource.emit(
           RawCaptureEvent(
             rawText:
-                'Transferencia BDV recibida\n"Recibiste una transferencia BDV de JOINER ALEXANDER ROVARIO SAAVEDRA por Bs.277.000,00 bajo el número de operación 059135723999"',
+                'Transferencia BDV recibida\n"Recibiste una transferencia BDV de MARIA GOMEZ DIAZ PRUEBA por Bs.250.000,00 bajo el número de operación 010000000008"',
             sender: 'com.unknown.app', // NOT in BdvNotifProfile.knownSenders
             receivedAt: DateTime(2026, 4, 15, 14, 36),
             channel: CaptureChannel.notification,

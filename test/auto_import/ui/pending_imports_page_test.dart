@@ -6,10 +6,10 @@ import 'package:nitido/core/database/app_db.dart';
 /// Helper to build a [PendingImportInDB] directly (no database needed).
 PendingImportInDB _makePendingImport({
   required String id,
-  double amount = 23500.0,
+  double amount = 20500.0,
   String currencyId = 'VES',
   String type = 'E',
-  String rawText = 'Realizaste un PagomovilBDV por Bs. 23.500,00',
+  String rawText = 'Realizaste un PagomovilBDV por Bs. 20.500,00',
   String channel = 'sms',
   double confidence = 0.95,
   String? bankRef,
@@ -41,7 +41,7 @@ void main() {
     testWidgets('displays correct title for income', (tester) async {
       final item = _makePendingImport(
         id: 'test-income-1',
-        amount: 277000.0,
+        amount: 250000.0,
         currencyId: 'VES',
         type: 'I',
         counterpartyName: '0414-1234567',
