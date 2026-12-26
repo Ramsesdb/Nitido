@@ -406,6 +406,30 @@ class BackupDatabaseService {
   }) async {
     await _checkBackup(selectedPath);
 
+    // It is replaced from another connection, under the one of the app. Until
+    // the new data is ready nothing else reads or writes: a transaction open
+    // meanwhile could not write anymore, and what was written could be lost or
+    // land in a schema that is not migrated yet
+    try {
+      await db.exclusively(
+        () => _replaceData(selectedPath, attachmentsFolder: attachmentsFolder),
+      );
+    } finally {
+      // What was written meanwhile is saved now, after the settings were
+      // loaded. And the screens can read again
+      await _reloadCachedState();
+      db.markTablesUpdated(db.allTables);
+    }
+
+    onGlobalAppStateRefresh?.call();
+  }
+
+  /// Only inside of [AppDB.exclusively]. Do not read with a `watch` here: one
+  /// that a screen already has gives the old data, or never ends.
+  Future<void> _replaceData(
+    String selectedPath, {
+    String? attachmentsFolder,
+  }) async {
     final dbPath = await db.databasePath;
     final previousPath = await db.preRestoreBackupPath;
 
@@ -439,11 +463,8 @@ class BackupDatabaseService {
     try {
       await _replaceDatabase(dbPath, selectedPath);
 
-      final dbVersion = int.parse(
-        (await AppDataService.instance
-            .getAppDataItem(AppDataKey.dbVersion)
-            .first)!,
-      );
+      await AppDataService.instance.initializeGlobalStateMap();
+      final dbVersion = int.parse(appStateData[AppDataKey.dbVersion]!);
 
       if (dbVersion < db.schemaVersion) {
         await db.migrateDB(dbVersion, db.schemaVersion);
@@ -457,12 +478,9 @@ class BackupDatabaseService {
       for (final MapEntry(:key, :value) in reminders.entries) {
         await UserSettingService.instance.setItem(key, value);
       }
-      db.markTablesUpdated(db.allTables);
     } catch (e, stack) {
       // Reset the DB as it was
       await _replaceDatabase(dbPath, previous.path);
-      await _reloadCachedState();
-      db.markTablesUpdated(db.allTables);
       await previous.delete();
 
       Logger.recordError(e, stack, reason: 'Restoring a backup failed');
@@ -471,8 +489,6 @@ class BackupDatabaseService {
     }
 
     await previous.rename(previousPath);
-
-    onGlobalAppStateRefresh?.call();
   }
 
   /// Throws if the file is not a database that this version can read. This has
