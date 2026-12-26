@@ -7,6 +7,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/common/widgets/user_avatar_display.dart';
 import 'package:nitido/app/home/dashboard.page.dart';
+import 'package:nitido/app/home/dashboard_widgets/defaults.dart';
 import 'package:nitido/app/home/dashboard_widgets/edit/accounts_config_sheet.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
@@ -55,6 +56,16 @@ Future<void> _setClosingDate(String id, DateTime? date) =>
       AccountsCompanion(closingDate: Value(date)),
     );
 
+Future<void> _saveLayout(List<WidgetDescriptor> widgets) async {
+  DashboardLayoutService.instance.save(
+    DashboardLayout(
+      schemaVersion: DashboardLayout.currentSchemaVersion,
+      widgets: widgets,
+    ),
+  );
+  await DashboardLayoutService.instance.flush();
+}
+
 /// Saves a dashboard with only the accounts, without the view mode, like the
 /// ones of the previous versions
 Future<WidgetDescriptor> _saveAccountsLayout() async {
@@ -63,13 +74,7 @@ Future<WidgetDescriptor> _saveAccountsLayout() async {
     size: WidgetSize.fullWidth,
     config: const {'accountIds': null},
   );
-  DashboardLayoutService.instance.save(
-    DashboardLayout(
-      schemaVersion: DashboardLayout.currentSchemaVersion,
-      widgets: [descriptor],
-    ),
-  );
-  await DashboardLayoutService.instance.flush();
+  await _saveLayout([descriptor]);
 
   return descriptor;
 }
@@ -89,12 +94,14 @@ void main() {
     await loader.load();
   });
 
-  setUp(
-    () => AppDataService.instance.setItem(
+  setUp(() async {
+    await AppDataService.instance.setItem(
       AppDataKey.lastDashboardDatePeriod,
       null,
-    ),
-  );
+    );
+    // The layout is shared, and some tests change it
+    await _saveLayout(DashboardLayoutDefaults.fallback().widgets);
+  });
 
   // Like in the app, where the tabs have the + button
   const dashboard = PageContext(isInTabs: true, child: DashboardPage());
@@ -370,6 +377,11 @@ void main() {
     tester,
   ) async {
     await tester.runAsync(() async {
+      // Every widget that can be added to the dashboard
+      await _saveLayout([
+        for (final type in WidgetType.values)
+          WidgetDescriptor.create(type: type, size: WidgetSize.fullWidth),
+      ]);
       await addAccount('Cuenta de nómina en bolívares', currency: 'VES');
       await addAccount('Ahorros para las vacaciones', iniValue: 1234567.89);
       await addRate(486.4);

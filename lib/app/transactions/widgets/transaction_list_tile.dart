@@ -260,7 +260,14 @@ class TransactionListTile extends StatelessWidget {
                           secondaryColor: Colors.transparent,
                           padding: 0,
                         ),
-                        Text(transaction.account.name),
+                        // Cut a long name, so that the date fits
+                        Flexible(
+                          child: Text(
+                            transaction.account.name,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ],
 
                       if (showDateTime && !showPeriodicityInfo) ...[
