@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:archive/archive_io.dart';
 import 'package:csv/csv.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:intl/intl.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/auto_backup_service.dart';
@@ -27,7 +28,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 /// A backup that can not be restored, with a message for the user. It is thrown
-/// before (or after recovering) the current data, so nothing is lost.
+/// before (or after recovering) the current data, so nothing is lost. If it can
+/// not be recovered, a copy of it is kept and the message says how to use it.
 class InvalidBackupException implements Exception {
   const InvalidBackupException(this.message);
 
@@ -452,7 +454,7 @@ class BackupDatabaseService {
       await previous.create();
       // Page by page and not with a `VACUUM INTO`, that fails if the current
       // database is damaged: that is when a backup is needed the most.
-      await _replaceDatabase(previous.path, dbPath);
+      await replaceDatabase(previous.path, dbPath);
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Copying the current data failed');
       if (await previous.exists()) await previous.delete();
@@ -473,7 +475,7 @@ class BackupDatabaseService {
 
     try {
       db.dataGeneration++;
-      await _replaceDatabase(dbPath, selectedPath);
+      await replaceDatabase(dbPath, selectedPath);
 
       await AppDataService.instance.initializeGlobalStateMap();
       final dbVersion = int.parse(appStateData[AppDataKey.dbVersion]!);
@@ -491,11 +493,18 @@ class BackupDatabaseService {
         await UserSettingService.instance.setItem(key, value);
       }
     } catch (e, stack) {
-      // Reset the DB as it was
-      await _replaceDatabase(dbPath, previous.path);
-      await previous.delete();
-
       Logger.recordError(e, stack, reason: 'Restoring a backup failed');
+
+      // Reset the DB as it was
+      try {
+        await replaceDatabase(dbPath, previous.path);
+      } catch (e, stack) {
+        Logger.recordError(e, stack, reason: 'Going back after it failed too');
+        // It may be all that is left of the data: "undo" brings it back
+        await previous.rename(previousPath);
+        throw InvalidBackupException(t.backup.import.rollback_failed);
+      }
+      await previous.delete();
 
       throw InvalidBackupException(t.backup.import.invalid_file);
     }
@@ -553,7 +562,9 @@ class BackupDatabaseService {
     }
   }
 
-  Future<void> _replaceDatabase(String dbPath, String newPath) =>
+  /// Copies the data of the database of [newPath] into the one of [dbPath].
+  @visibleForTesting
+  Future<void> replaceDatabase(String dbPath, String newPath) =>
       _withDatabaseFile(
         newPath,
         (selected) =>

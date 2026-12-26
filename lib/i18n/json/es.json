@@ -1304,7 +1304,8 @@
       "undo-restore-descr": "Vuelve a los datos que tenías antes de restaurar una copia",
       "undo-restore-warn": "Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer.",
       "copy-failed": "No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.",
-      "hidden_mode_lost": "Esta copia tenía activado el modo oculto, pero su PIN no se guarda en ella. Ahora está desactivado, así que las cuentas ocultas se pueden ver."
+      "hidden_mode_lost": "Esta copia tenía activado el modo oculto, pero su PIN no se guarda en ella. Ahora está desactivado, así que las cuentas ocultas se pueden ver.",
+      "rollback-failed": "No se pudo restaurar la copia ni dejar tus datos como estaban. Se guardó una copia de ellos: usa \"Deshacer la última restauración\" para recuperarlos."
     },
     "ABOUT": {
       "title": "Información sobre tu base de datos",

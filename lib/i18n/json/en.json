@@ -1302,7 +1302,8 @@
       "undo-restore-descr": "Go back to the data you had before restoring a backup",
       "undo-restore-warn": "The current data will be replaced by the data you had before the last restore. You can undo this too.",
       "copy-failed": "We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.",
-      "hidden_mode_lost": "The hidden mode was on in this backup, but its PIN is not saved in it. It is off now, so the hidden accounts can be seen."
+      "hidden_mode_lost": "The hidden mode was on in this backup, but its PIN is not saved in it. It is off now, so the hidden accounts can be seen.",
+      "rollback-failed": "The backup could not be restored, and your data could not be put back. A copy of it was saved: use \"Undo the last restore\" to get it back."
     },
     "ABOUT": {
       "title": "Information about your database",
