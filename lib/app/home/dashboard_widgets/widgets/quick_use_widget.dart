@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/home/dashboard_widgets/edit/quick_use_config_sheet.dart';
@@ -92,21 +94,10 @@ class QuickUseWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chips = _activeChips;
-    // Wider with bigger text, so the words of the labels are not split
-    final textScale = MediaQuery.textScalerOf(context).scale(11) / 11;
-    final slotWidth = kQuickUseSlotWidth * textScale.clamp(1, 1.5);
 
     final children = <Widget>[
-      for (final id in chips)
-        SizedBox(
-          width: slotWidth,
-          child: _QuickUseChip(id: id),
-        ),
-      if (!editing)
-        SizedBox(
-          width: slotWidth,
-          child: _AddMoreSlot(descriptor: descriptor),
-        ),
+      for (final id in chips) _QuickUseChip(id: id),
+      if (!editing) _AddMoreSlot(descriptor: descriptor),
     ];
 
     // Fila horizontal scrolleable. Sin tarjeta interna ni padding pesado:
@@ -193,7 +184,7 @@ class _QuickUseChip extends StatelessWidget {
 /// - Tamaño: [kQuickUseAvatarSize] (56) con icono [kQuickUseAvatarIconSize].
 /// - Colores: tinte derivado de `primaryContainer` por defecto;
 ///   `primary` lleno cuando [highlighted] es `true` (toggle activo).
-/// - Label: hasta 2 líneas, centrado, ancho del slot.
+/// - Label: hasta 2 líneas, centrado, ancho del slot (ver [_QuickUseSlot]).
 class QuickUseAvatar extends StatelessWidget {
   const QuickUseAvatar({
     super.key,
@@ -223,37 +214,76 @@ class QuickUseAvatar extends StatelessWidget {
       fg = cs.onPrimaryContainer;
     }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Material(
-          color: bg,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            customBorder: const CircleBorder(),
-            child: SizedBox(
-              width: kQuickUseAvatarSize,
-              height: kQuickUseAvatarSize,
-              child: Center(
-                child: Icon(icon, size: kQuickUseAvatarIconSize, color: fg),
-              ),
+    return _QuickUseSlot(
+      label: label,
+      labelColor: cs.onSurface.withValues(alpha: 0.85),
+      circle: Material(
+        color: bg,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: kQuickUseAvatarSize,
+            height: kQuickUseAvatarSize,
+            child: Center(
+              child: Icon(icon, size: kQuickUseAvatarIconSize, color: fg),
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: cs.onSurface.withValues(alpha: 0.85),
-            fontWeight: FontWeight.w500,
+      ),
+    );
+  }
+}
+
+/// A circle with its label below. It is [kQuickUseSlotWidth] wide, or more if a
+/// word of the label needs it, so no word is split with big text.
+class _QuickUseSlot extends StatelessWidget {
+  const _QuickUseSlot({
+    required this.circle,
+    required this.label,
+    required this.labelColor,
+  });
+
+  final Widget circle;
+  final String label;
+  final Color labelColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: labelColor,
+      fontWeight: FontWeight.w500,
+    );
+
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = max(
+      kQuickUseSlotWidth,
+      painter.minIntrinsicWidth.ceilToDouble(),
+    );
+    painter.dispose();
+
+    return SizedBox(
+      width: width,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          circle,
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: style,
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -273,55 +303,43 @@ class _AddMoreSlot extends StatelessWidget {
     final cs = theme.colorScheme;
     final border = cs.onSurface.withValues(alpha: 0.35);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        // El borde punteado se pinta con `dotted_border` (ya en pubspec —
-        // ver import_csv.page.dart). Usar `CircularDottedBorderOptions`
-        // mantiene el look exacto de Rial sin tener que escribir un
-        // CustomPainter ad-hoc.
-        DottedBorder(
-          options: CircularDottedBorderOptions(
-            color: border,
-            strokeWidth: 1.4,
-            dashPattern: const <double>[4, 4],
-            strokeCap: StrokeCap.round,
-            padding: EdgeInsets.zero,
-          ),
-          child: Material(
-            color: Colors.transparent,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () =>
-                  showQuickUseConfigSheet(context, descriptor: descriptor),
-              child: SizedBox(
-                width: kQuickUseAvatarSize,
-                height: kQuickUseAvatarSize,
-                child: Center(
-                  child: Icon(
-                    Icons.add_rounded,
-                    size: kQuickUseAvatarIconSize,
-                    color: cs.onSurface.withValues(alpha: 0.7),
-                  ),
+    return _QuickUseSlot(
+      label: Translations.of(context).more.title,
+      labelColor: cs.onSurface.withValues(alpha: 0.7),
+      // El borde punteado se pinta con `dotted_border` (ya en pubspec —
+      // ver import_csv.page.dart). Usar `CircularDottedBorderOptions`
+      // mantiene el look exacto de Rial sin tener que escribir un
+      // CustomPainter ad-hoc.
+      circle: DottedBorder(
+        options: CircularDottedBorderOptions(
+          color: border,
+          strokeWidth: 1.4,
+          dashPattern: const <double>[4, 4],
+          strokeCap: StrokeCap.round,
+          padding: EdgeInsets.zero,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () =>
+                showQuickUseConfigSheet(context, descriptor: descriptor),
+            child: SizedBox(
+              width: kQuickUseAvatarSize,
+              height: kQuickUseAvatarSize,
+              child: Center(
+                child: Icon(
+                  Icons.add_rounded,
+                  size: kQuickUseAvatarIconSize,
+                  color: cs.onSurface.withValues(alpha: 0.7),
                 ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          Translations.of(context).more.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: cs.onSurface.withValues(alpha: 0.7),
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

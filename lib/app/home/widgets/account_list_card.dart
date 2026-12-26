@@ -158,7 +158,7 @@ class _AccountRow extends StatelessWidget {
               ),
               ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: constraints.maxWidth * 0.48,
+                  maxWidth: constraints.maxWidth * 0.45,
                 ),
                 child: _buildFigures(context),
               ),

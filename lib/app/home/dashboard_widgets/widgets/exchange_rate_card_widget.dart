@@ -170,7 +170,7 @@ class _ExchangeRateCardWidgetState extends State<ExchangeRateCardWidget> {
           children: [
             for (final (index, cell) in cells.indexed)
               Padding(
-                padding: padding,
+                padding: padding.copyWith(left: index == 0 ? 0 : 4),
                 child: Align(
                   alignment: index == 0
                       ? AlignmentDirectional.centerStart

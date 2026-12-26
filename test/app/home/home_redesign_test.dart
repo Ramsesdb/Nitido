@@ -9,6 +9,7 @@ import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry_bootstrap.dart';
 import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
+import 'package:nitido/app/home/dashboard_widgets/widgets/quick_use_widget.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/total_balance_summary_widget.dart';
 import 'package:nitido/app/home/widgets/account_list_card.dart';
 import 'package:nitido/app/home/widgets/balance_history_chart.dart';
@@ -287,6 +288,31 @@ void main() {
     await unmount(tester);
 
     expect(error, isNull);
+  });
+
+  testWidgets('the quick actions do not split a word with big text', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapWithApp(
+        QuickUseWidget(
+          descriptor: WidgetDescriptor.create(
+            type: WidgetType.quickUse,
+            size: WidgetSize.fullWidth,
+            config: const {
+              'chips': ['goToCalculator'],
+            },
+          ),
+        ),
+        textScale: 1.3,
+      ),
+    );
+    await settle(tester);
+    final word = tester.getSize(find.text('Calculadora')).height;
+    final oneLine = tester.getSize(find.text('Más')).height;
+    await unmount(tester);
+
+    expect(word, oneLine);
   });
 
   testWidgets('Hidden Mode keeps the whole history and the savings out', (
