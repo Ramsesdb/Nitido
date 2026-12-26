@@ -90,12 +90,24 @@ void main() {
       final content = 'not a database ' * 500;
       File(path.join(docs.path, 'database.db')).writeAsStringSync(content);
       File(path.join(docs.path, 'pre_migration.db')).writeAsStringSync('old');
+      // The data of before a restore, and of one that was cut in the middle
+      File(path.join(docs.path, 'pre_restore.db')).writeAsStringSync('mine');
+      File(
+        path.join(docs.path, 'pre_restore.db.tmp'),
+      ).writeAsStringSync('latest');
 
       final files = await rescueDatabase();
 
-      expect(files, hasLength(2));
-      expect(files.first.readAsStringSync(), content);
-      expect(files.last.readAsStringSync(), 'old');
+      expect(files.map((file) => file.readAsStringSync()), [
+        content,
+        'old',
+        'mine',
+        'latest',
+      ]);
+      expect(
+        files.map((file) => path.basename(file.path)).toSet(),
+        hasLength(4),
+      );
     });
   });
 }

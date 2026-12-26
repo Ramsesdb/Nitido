@@ -10,11 +10,12 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 /// open or migrate the database. It does not use the connection of [AppDB].
 ///
 /// Returns the database, that can be imported later. If SQLite can not read it,
-/// returns its files as they are. The copy made before the last migration also
-/// goes, if there is one.
+/// returns its files as they are. The copies made before the last migration and
+/// before the last restore also go, if there are any.
 Future<List<File>> rescueDatabase() async {
   final databasePath = await AppDB.instance.databasePath;
   final preMigrationPath = await AppDB.instance.preMigrationBackupPath;
+  final preRestorePath = await AppDB.instance.preRestoreBackupPath;
 
   final folder = await (await getTemporaryDirectory()).createTemp('rescue_');
   final name = 'nitido-${DateFormat('yyyyMMdd-HHmmss').format(DateTime.now())}';
@@ -36,7 +37,12 @@ Future<List<File>> rescueDatabase() async {
           '$databasePath-wal': '$name-damaged.db-wal',
           '$databasePath-shm': '$name-damaged.db-shm',
         }),
-    ...await copyExisting({preMigrationPath: '$name-before-update.db'}),
+    ...await copyExisting({
+      preMigrationPath: '$name-before-update.db',
+      preRestorePath: '$name-before-restore.db',
+      // A restore that was cut in the middle leaves it with this name
+      '$preRestorePath.tmp': '$name-before-restore-unfinished.db',
+    }),
   ];
 }
 
