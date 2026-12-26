@@ -12,55 +12,8 @@ import 'package:nitido/core/database/services/user-setting/user_setting_service.
 ///   2. Mis cuentas (accountCarousel).
 ///   3. Tasas de cambio (exchangeRateCard).
 ///   4. Movimientos por revisar (pendingImportsAlert).
-///
-/// El mapping por goals está comentado para reactivación futura.
 class DashboardLayoutDefaults {
   const DashboardLayoutDefaults._();
-
-  // ── COMENTADO: mapping goal → widgets (reactivar en el futuro) ────────
-  //
-  // /// Mapping declarativo `goal → WidgetType[]` del spec dashboard-layout
-  // /// § Defaults por onboardingGoals. El orden importa: dentro de un goal,
-  // /// los widgets aparecen en este orden; entre goals, gana el orden de
-  // /// inserción del set del usuario.
-  // static const Map<String, List<WidgetType>> _goalToWidgets =
-  //     <String, List<WidgetType>>{
-  //       'track_expenses': <WidgetType>[
-  //         WidgetType.quickUse,
-  //         WidgetType.totalBalanceSummary,
-  //         WidgetType.recentTransactions,
-  //         WidgetType.incomeExpensePeriod,
-  //       ],
-  //       'save_usd': <WidgetType>[
-  //         WidgetType.quickUse,
-  //         WidgetType.totalBalanceSummary,
-  //         WidgetType.exchangeRateCard,
-  //         WidgetType.accountCarousel,
-  //       ],
-  //       'reduce_debt': <WidgetType>[
-  //         WidgetType.quickUse,
-  //         WidgetType.totalBalanceSummary,
-  //         WidgetType.accountCarousel,
-  //         WidgetType.recentTransactions,
-  //       ],
-  //       'budget': <WidgetType>[
-  //         WidgetType.quickUse,
-  //         WidgetType.totalBalanceSummary,
-  //         WidgetType.incomeExpensePeriod,
-  //         WidgetType.recentTransactions,
-  //       ],
-  //       'analyze': <WidgetType>[
-  //         WidgetType.quickUse,
-  //         WidgetType.incomeExpensePeriod,
-  //         WidgetType.recentTransactions,
-  //         WidgetType.exchangeRateCard,
-  //       ],
-  //     };
-
-  // /// Cap declarado en el spec § Defaults — se aplica POST-dedupe pero
-  // /// PRE-prepend de `quickUse`. `quickUse` cuenta hacia el cap (decisión
-  // /// registrada en `tasks.md` § Decisiones tomadas).
-  // static const int _maxWidgets = 8;
 
   /// Los 4 widgets fijos que se muestran siempre en el dashboard,
   /// independientemente de los goals del onboarding.
@@ -102,34 +55,6 @@ class DashboardLayoutDefaults {
   /// (`onboarding.dart::_applyChoices`).
   // ignore: avoid-unused-parameters
   static DashboardLayout fromGoals(Set<String> goals) {
-    // ── COMENTADO: lógica original basada en goals ──────────────────────
-    //
-    // if (goals.isEmpty) return fallback();
-    //
-    // final ordered = <WidgetType>[];
-    // final seen = <WidgetType>{};
-    // for (final goal in goals) {
-    //   final list = _goalToWidgets[goal];
-    //   if (list == null) continue;
-    //   for (final type in list) {
-    //     if (seen.add(type)) ordered.add(type);
-    //   }
-    // }
-    //
-    // final withQuickUse = _ensureQuickUseFirst(ordered);
-    // final withCore = _ensureAccountCarouselSecond(withQuickUse);
-    //
-    // final capped = withCore.length > _maxWidgets
-    //     ? withCore.sublist(0, _maxWidgets)
-    //     : withCore;
-    //
-    // return DashboardLayout(
-    //   schemaVersion: DashboardLayout.currentSchemaVersion,
-    //   widgets: List<WidgetDescriptor>.unmodifiable(
-    //     _buildDescriptors(capped),
-    //   ),
-    // );
-
     return _buildFixedLayout();
   }
 
@@ -139,25 +64,6 @@ class DashboardLayoutDefaults {
   ///
   /// SIMPLIFICADO: devuelve los mismos 4 widgets fijos que [fromGoals].
   static DashboardLayout fallback() {
-    // ── COMENTADO: layout fallback original más rico ────────────────────
-    //
-    // final types = <WidgetType>[
-    //   WidgetType.quickUse,
-    //   WidgetType.totalBalanceSummary,
-    //   WidgetType.accountCarousel,
-    //   WidgetType.incomeExpensePeriod,
-    //   WidgetType.recentTransactions,
-    //   WidgetType.exchangeRateCard,
-    //   WidgetType.pendingImportsAlert,
-    // ];
-    //
-    // return DashboardLayout(
-    //   schemaVersion: DashboardLayout.currentSchemaVersion,
-    //   widgets: List<WidgetDescriptor>.unmodifiable(
-    //     _buildDescriptors(types),
-    //   ),
-    // );
-
     return _buildFixedLayout();
   }
 
@@ -173,51 +79,6 @@ class DashboardLayoutDefaults {
       ),
     );
   }
-
-  // ── COMENTADO: helpers de reordenamiento (ya no necesarios) ───────────
-  //
-  // static List<WidgetType> _ensureQuickUseFirst(
-  //   List<WidgetType> input,
-  // ) {
-  //   if (input.isEmpty) return <WidgetType>[WidgetType.quickUse];
-  //   if (input.first == WidgetType.quickUse) return input;
-  //   final out = <WidgetType>[WidgetType.quickUse];
-  //   for (final t in input) {
-  //     if (t != WidgetType.quickUse) out.add(t);
-  //   }
-  //   return out;
-  // }
-  //
-  // static List<WidgetType> _ensureAccountCarouselSecond(
-  //   List<WidgetType> input,
-  // ) {
-  //   final out = <WidgetType>[];
-  //   var inserted = false;
-  //   for (var i = 0; i < input.length; i++) {
-  //     final t = input[i];
-  //     out.add(t);
-  //     if (i == 0 && t == WidgetType.quickUse) {
-  //       out.add(WidgetType.accountCarousel);
-  //       inserted = true;
-  //     }
-  //   }
-  //   if (!inserted) {
-  //     if (!out.contains(WidgetType.accountCarousel)) {
-  //       out.add(WidgetType.accountCarousel);
-  //     }
-  //     return out;
-  //   }
-  //   final deduped = <WidgetType>[];
-  //   var seenAccountCarousel = false;
-  //   for (final t in out) {
-  //     if (t == WidgetType.accountCarousel) {
-  //       if (seenAccountCarousel) continue;
-  //       seenAccountCarousel = true;
-  //     }
-  //     deduped.add(t);
-  //   }
-  //   return deduped;
-  // }
 
   /// Construye los descriptores a partir de una lista de tipos.
   /// Para `quickUse`, aplica el config fijo con solo 3 chips.

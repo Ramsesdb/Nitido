@@ -3,9 +3,11 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:rxdart/rxdart.dart';
+import 'package:nitido/app/home/dashboard_widgets/defaults.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/migrator.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
+import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/utils/debouncer.dart';
 import 'package:nitido/core/utils/logger.dart';
@@ -71,6 +73,11 @@ class DashboardLayoutService {
   /// on the next [resetToFallback] / explicit user edit.
   bool _persistenceLocked = false;
 
+  /// The stored value that [current] comes from, or that it was saved as.
+  String? _syncedRaw;
+
+  StreamSubscription<String?>? _storedLayoutSubscription;
+
   final BehaviorSubject<DashboardLayout> _controller =
       BehaviorSubject<DashboardLayout>.seeded(DashboardLayout.empty());
 
@@ -101,7 +108,16 @@ class DashboardLayoutService {
   ///     dropped → emits cleaned layout AND schedules a debounced save so
   ///     storage converges.
   Future<void> load() async {
+    _watchStoredLayout();
+
+    // The stored layout replaces whatever was in memory
+    _saveDebouncer.cancel();
+    _hasPendingSave = false;
+    _persistenceLocked = false;
+
     final raw = appStateSettings[SettingKey.dashboardLayout];
+    _syncedRaw = raw;
+
     if (raw == null || raw.isEmpty || raw == '[]') {
       _controller.add(DashboardLayout.empty());
       return;
@@ -144,6 +160,47 @@ class DashboardLayoutService {
     }
   }
 
+  /// Same as [load], but the users that finished the onboarding never get an
+  /// empty dashboard (spec `dashboard-layout` § Fallback).
+  Future<void> loadOrFallback() async {
+    await load();
+
+    if (current.isEmpty &&
+        !isFutureVersion &&
+        appStateData[AppDataKey.introSeen] == '1') {
+      save(DashboardLayoutDefaults.fallback());
+      await flush();
+    }
+  }
+
+  /// Loads again the layout when something else changes it: a restored backup
+  /// or a download from the cloud. Otherwise, the next edit would overwrite it
+  /// with the old one.
+  void _watchStoredLayout() {
+    if (_writerOverride != null || _storedLayoutSubscription != null) return;
+
+    // In the root zone, because it lives as long as the app
+    Zone.root.run(() {
+      _storedLayoutSubscription = _userSettingService
+          .getSettingFromDB(SettingKey.dashboardLayout)
+          .listen(
+            (_) {
+              // The edits that are not saved yet go first. The stream can also
+              // be late, so compare with the current value instead of its one.
+              if (_hasPendingSave ||
+                  appStateSettings[SettingKey.dashboardLayout] == _syncedRaw) {
+                return;
+              }
+
+              unawaited(loadOrFallback());
+            },
+            onError: (Object e) => Logger.printDebug(
+              '[DashboardLayoutService] Error watching the layout: $e',
+            ),
+          );
+    });
+  }
+
   /// Replace the current layout and schedule a debounced write to disk.
   ///
   /// Most callers do NOT call [save] directly: the mutation helpers
@@ -162,6 +219,7 @@ class DashboardLayoutService {
   /// Used on edit-mode exit, sheet close, and `AppLifecycleState.paused`.
   Future<void> flush() async {
     if (!_hasPendingSave) return;
+    _saveDebouncer.cancel();
     _hasPendingSave = false;
     await _writeNow();
   }
@@ -191,6 +249,7 @@ class DashboardLayoutService {
         await writer(encoded);
         return;
       }
+      _syncedRaw = encoded;
       await _userSettingService.setItem(
         SettingKey.dashboardLayout,
         encoded,
@@ -262,7 +321,7 @@ class DashboardLayoutService {
   /// Replace the entire layout with [layout] and schedule a save. This is
   /// the building block used by the higher-level "Restablecer según mis
   /// objetivos" action — that action lives in the UI (Phase 4) and calls
-  /// this method with `DashboardLayoutDefaults.fromGoals(currentGoals)`.
+  /// this method with `DashboardLayoutDefaults.fallback()`.
   void resetToFallback(DashboardLayout layout) {
     _persistenceLocked = false;
     _controller.add(layout);
@@ -274,6 +333,7 @@ class DashboardLayoutService {
   @visibleForTesting
   Future<void> dispose() async {
     await flush();
+    await _storedLayoutSubscription?.cancel();
     await _controller.close();
   }
 }
