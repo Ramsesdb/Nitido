@@ -183,6 +183,9 @@ class TranslationsUiActionsEn {
 
 	/// en: 'Share'
 	String get share => 'Share';
+
+	/// en: 'Done'
+	String get done => 'Done';
 }
 
 // Path: general
@@ -258,6 +261,15 @@ class TranslationsGeneralEn {
 	late final TranslationsGeneralTimeEn time = TranslationsGeneralTimeEn.internal(_root);
 	late final TranslationsGeneralTransactionOrderEn transaction_order = TranslationsGeneralTransactionOrderEn.internal(_root);
 	late final TranslationsGeneralValidationsEn validations = TranslationsGeneralValidationsEn.internal(_root);
+
+	/// en: 'Up'
+	String get trend_up => 'Up';
+
+	/// en: 'Down'
+	String get trend_down => 'Down';
+
+	/// en: 'No change'
+	String get trend_flat => 'No change';
 }
 
 // Path: shared
@@ -289,8 +301,8 @@ class TranslationsHomeEn {
 	/// en: 'Good morning,'
 	String get hello_day => 'Good morning,';
 
-	/// en: 'Good night,'
-	String get hello_night => 'Good night,';
+	/// en: 'Good evening,'
+	String get hello_night => 'Good evening,';
 
 	/// en: 'Total balance'
 	String get total_balance => 'Total balance';
@@ -321,6 +333,17 @@ class TranslationsHomeEn {
 
 	/// en: 'Thanks for trusting us ❤️'
 	String get thanks_for_trusting => 'Thanks for trusting us ❤️';
+
+	late final TranslationsHomePeriodsEn periods = TranslationsHomePeriodsEn.internal(_root);
+
+	/// en: 'vs prev.'
+	String get vs_previous => 'vs prev.';
+
+	/// en: 'Balance history'
+	String get balance_history => 'Balance history';
+
+	/// en: 'Good afternoon,'
+	String get hello_afternoon => 'Good afternoon,';
 }
 
 // Path: calculator
@@ -1075,6 +1098,9 @@ class TranslationsCurrenciesEn {
 
 	/// en: 'There is no exchange rate for: {{currencies}}'
 	String missing_rate({required Object currencies}) => 'There is no exchange rate for: ${currencies}';
+
+	/// en: 'Avg.'
+	String get average_short => 'Avg.';
 }
 
 // Path: tags
@@ -1780,6 +1806,9 @@ class TranslationsHomeDashboardWidgetsEn {
 	late final TranslationsHomeDashboardWidgetsExchangeRateCardEn exchange_rate_card = TranslationsHomeDashboardWidgetsExchangeRateCardEn.internal(_root);
 	late final TranslationsHomeDashboardWidgetsQuickUseEn quick_use = TranslationsHomeDashboardWidgetsQuickUseEn.internal(_root);
 	late final TranslationsHomeDashboardWidgetsPendingImportsAlertEn pending_imports_alert = TranslationsHomeDashboardWidgetsPendingImportsAlertEn.internal(_root);
+
+	/// en: 'This widget will appear when it has data'
+	String get empty_placeholder => 'This widget will appear when it has data';
 }
 
 // Path: home.quick_actions
@@ -1825,6 +1854,33 @@ class TranslationsHomeQuickActionsEn {
 
 	/// en: 'Calculator'
 	String get go_to_calculator => 'Calculator';
+}
+
+// Path: home.periods
+class TranslationsHomePeriodsEn {
+	TranslationsHomePeriodsEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: '1W'
+	String get week => '1W';
+
+	/// en: '1M'
+	String get month => '1M';
+
+	/// en: '6M'
+	String get half_year => '6M';
+
+	/// en: '1Y'
+	String get year => '1Y';
+
+	/// en: 'MAX'
+	String get max => 'MAX';
+
+	/// en: 'Other period'
+	String get other => 'Other period';
 }
 
 // Path: calculator.swap
@@ -4903,6 +4959,12 @@ class TranslationsHomeDashboardWidgetsAccountCarouselEn {
 
 	/// en: 'Quick access to each of your accounts.'
 	String get description => 'Quick access to each of your accounts.';
+
+	/// en: 'List'
+	String get list => 'List';
+
+	/// en: 'Carousel'
+	String get carousel => 'Carousel';
 }
 
 // Path: home.dashboard_widgets.income_expense_period
@@ -4957,6 +5019,21 @@ class TranslationsHomeDashboardWidgetsExchangeRateCardEn {
 
 	/// en: '1 unit of each currency = N units of the chosen currency.'
 	String get pivot_help => '1 unit of each currency = N units of the chosen currency.';
+
+	/// en: 'Set up currencies'
+	String get configure => 'Set up currencies';
+
+	/// en: 'Shown'
+	String get shown => 'Shown';
+
+	/// en: 'No currencies selected.'
+	String get none_shown => 'No currencies selected.';
+
+	/// en: 'Add currency'
+	String get add_currency => 'Add currency';
+
+	/// en: 'All the currencies are already shown.'
+	String get all_used => 'All the currencies are already shown.';
 }
 
 // Path: home.dashboard_widgets.quick_use
@@ -4972,6 +5049,30 @@ class TranslationsHomeDashboardWidgetsQuickUseEn {
 
 	/// en: 'One-tap shortcuts you choose.'
 	String get description => 'One-tap shortcuts you choose.';
+
+	/// en: 'Set up shortcuts'
+	String get configure => 'Set up shortcuts';
+
+	/// en: 'Shown'
+	String get shown => 'Shown';
+
+	/// en: 'Hidden'
+	String get hidden => 'Hidden';
+
+	/// en: 'Add shortcuts from the "Hidden" tab.'
+	String get none_shown => 'Add shortcuts from the "Hidden" tab.';
+
+	/// en: 'All the shortcuts are already in use.'
+	String get all_used => 'All the shortcuts are already in use.';
+
+	/// en: 'Switches'
+	String get toggles => 'Switches';
+
+	/// en: 'Shortcuts'
+	String get navigation => 'Shortcuts';
+
+	/// en: 'Quick actions'
+	String get quick_actions => 'Quick actions';
 }
 
 // Path: home.dashboard_widgets.pending_imports_alert
@@ -6159,6 +6260,7 @@ extension on Translations {
 			'ui_actions.discard' => 'Discard',
 			'ui_actions.refresh' => 'Refresh',
 			'ui_actions.share' => 'Share',
+			'ui_actions.done' => 'Done',
 			'general.or' => 'or',
 			'general.understood' => 'Understood',
 			'general.unspecified' => 'Unspecified',
@@ -6240,11 +6342,14 @@ extension on Translations {
 			'general.validations.positive' => 'Should be positive',
 			'general.validations.min_number' => ({required Object x}) => 'Should be greater than ${x}',
 			'general.validations.max_number' => ({required Object x}) => 'Should be less than ${x}',
+			'general.trend_up' => 'Up',
+			'general.trend_down' => 'Down',
+			'general.trend_flat' => 'No change',
 			'shared.app_tagline' => '100% open, 100% free',
 			'home.title' => 'Dashboard',
 			'home.filter_transactions' => 'Filter transactions',
 			'home.hello_day' => 'Good morning,',
-			'home.hello_night' => 'Good night,',
+			'home.hello_night' => 'Good evening,',
 			'home.total_balance' => 'Total balance',
 			'home.my_accounts' => 'My accounts',
 			'home.active_accounts' => 'Active accounts',
@@ -6270,6 +6375,8 @@ extension on Translations {
 			'home.dashboard_widgets.total_balance_summary.description' => 'Your overall balance with currency conversion.',
 			'home.dashboard_widgets.account_carousel.name' => 'My accounts',
 			'home.dashboard_widgets.account_carousel.description' => 'Quick access to each of your accounts.',
+			'home.dashboard_widgets.account_carousel.list' => 'List',
+			'home.dashboard_widgets.account_carousel.carousel' => 'Carousel',
 			'home.dashboard_widgets.income_expense_period.name' => 'Income & expenses',
 			'home.dashboard_widgets.income_expense_period.description' => 'Net income and expenses for the active period.',
 			'home.dashboard_widgets.recent_transactions.name' => 'Recent transactions',
@@ -6279,13 +6386,27 @@ extension on Translations {
 			'home.dashboard_widgets.exchange_rate_card.pivot_label' => 'Show rates in',
 			'home.dashboard_widgets.exchange_rate_card.pivot_auto' => 'Automatic',
 			'home.dashboard_widgets.exchange_rate_card.pivot_help' => '1 unit of each currency = N units of the chosen currency.',
+			'home.dashboard_widgets.exchange_rate_card.configure' => 'Set up currencies',
+			'home.dashboard_widgets.exchange_rate_card.shown' => 'Shown',
+			'home.dashboard_widgets.exchange_rate_card.none_shown' => 'No currencies selected.',
+			'home.dashboard_widgets.exchange_rate_card.add_currency' => 'Add currency',
+			'home.dashboard_widgets.exchange_rate_card.all_used' => 'All the currencies are already shown.',
 			'home.dashboard_widgets.quick_use.name' => 'Quick actions',
 			'home.dashboard_widgets.quick_use.description' => 'One-tap shortcuts you choose.',
+			'home.dashboard_widgets.quick_use.configure' => 'Set up shortcuts',
+			'home.dashboard_widgets.quick_use.shown' => 'Shown',
+			'home.dashboard_widgets.quick_use.hidden' => 'Hidden',
+			'home.dashboard_widgets.quick_use.none_shown' => 'Add shortcuts from the "Hidden" tab.',
+			'home.dashboard_widgets.quick_use.all_used' => 'All the shortcuts are already in use.',
+			'home.dashboard_widgets.quick_use.toggles' => 'Switches',
+			'home.dashboard_widgets.quick_use.navigation' => 'Shortcuts',
+			'home.dashboard_widgets.quick_use.quick_actions' => 'Quick actions',
 			'home.dashboard_widgets.pending_imports_alert.name' => 'Pending imports',
 			'home.dashboard_widgets.pending_imports_alert.description' => 'Movements waiting for your review.',
 			'home.dashboard_widgets.pending_imports_alert.to_review' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} transaction to review', other: '${n} transactions to review', ), 
 			'home.dashboard_widgets.pending_imports_alert.tap_to_confirm' => 'Captured automatically · tap to confirm',
 			'home.dashboard_widgets.pending_imports_alert.hidden_placeholder' => 'It will appear when you have transactions to review',
+			'home.dashboard_widgets.empty_placeholder' => 'This widget will appear when it has data',
 			'home.quick_actions.toggle_private_mode' => 'Private mode',
 			'home.quick_actions.toggle_hidden_mode' => 'Hidden mode',
 			'home.quick_actions.toggle_preferred_currency' => 'Currency',
@@ -6299,6 +6420,15 @@ extension on Translations {
 			'home.quick_actions.open_exchange_rates' => 'Exchange rates',
 			'home.quick_actions.go_to_calculator' => 'Calculator',
 			'home.thanks_for_trusting' => 'Thanks for trusting us ❤️',
+			'home.periods.week' => '1W',
+			'home.periods.month' => '1M',
+			'home.periods.half_year' => '6M',
+			'home.periods.year' => '1Y',
+			'home.periods.max' => 'MAX',
+			'home.periods.other' => 'Other period',
+			'home.vs_previous' => 'vs prev.',
+			'home.balance_history' => 'Balance history',
+			'home.hello_afternoon' => 'Good afternoon,',
 			'calculator.title' => 'Calculator',
 			'calculator.settings_subtitle' => 'Quick converter USD/EUR/USDT to VES',
 			'calculator.swap.a11y' => 'Invert conversion',
@@ -6607,6 +6737,8 @@ extension on Translations {
 			'nitido_ai.chat_disabled' => 'AI chat is disabled in settings.',
 			'nitido_ai.chat_welcome_message' => 'Hi! I\'m Niti 🎯, total clarity for your finances. How can I help today?',
 			'nitido_ai.ai_error_missing_key' => 'There is no API key for the active AI provider. Add it in Settings > AI.',
+			_ => null,
+		} ?? switch (path) {
 			'nitido_ai.ai_error_wrong_key' => 'The AI provider rejected the API key: it is invalid or does not have permission. Check it in Settings > AI.',
 			'nitido_ai.ai_error_quota' => 'The quota of your AI provider is used up, or there were too many requests. Try again later.',
 			'nitido_ai.ai_error_timeout' => 'The AI provider took too long to answer. Try again.',
@@ -6636,8 +6768,6 @@ extension on Translations {
 			'transfer.transfer_to' => ({required Object account}) => 'Transfer to ${account}',
 			'transfer.create' => 'New Transfer',
 			'transfer.need_two_accounts_warning_header' => 'Ops!',
-			_ => null,
-		} ?? switch (path) {
 			'transfer.need_two_accounts_warning_message' => 'At least two accounts are needed to perform this action. If you need to adjust or edit the current balance of this account, click the edit button',
 			'transfer.form.from' => 'Origin account',
 			'transfer.form.to' => 'Destination account',
@@ -6781,6 +6911,7 @@ extension on Translations {
 			'currencies.search' => 'Search by name or by currency code',
 			'currencies.missing_rates_hint' => ({required Object currencies}) => 'No exchange rate for ${currencies}: that money is not in the total. Tap to add it',
 			'currencies.missing_rate' => ({required Object currencies}) => 'There is no exchange rate for: ${currencies}',
+			'currencies.average_short' => 'Avg.',
 			'tags.display' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Label', other: 'Tags', ), 
 			'tags.form.name' => 'Tag name',
 			'tags.form.description' => 'Description',
@@ -7120,6 +7251,8 @@ extension on Translations {
 			'settings.general.language.descr' => 'Language in which the texts will be displayed in the app',
 			'settings.general.language.help' => 'If you want to collaborate with the translations of this app, you can consult <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>our guide</a>',
 			'settings.general.locale.title' => 'Region',
+			_ => null,
+		} ?? switch (path) {
 			'settings.general.locale.auto' => 'System',
 			'settings.general.locale.descr' => 'Set the format to use for dates, numbers...',
 			'settings.general.locale.warn' => 'When changing region the app will update',
@@ -7150,8 +7283,6 @@ extension on Translations {
 			'settings.hidden_mode.pin.confirm_title' => 'Confirm your PIN',
 			'settings.hidden_mode.pin.unlock_title' => 'Enter your PIN',
 			'settings.hidden_mode.pin.change_old_title' => 'Enter your current PIN',
-			_ => null,
-		} ?? switch (path) {
 			'settings.hidden_mode.pin.change_new_title' => 'Create a new PIN',
 			'settings.hidden_mode.pin.change_confirm_title' => 'Confirm the new PIN',
 			'settings.hidden_mode.pin.disable_title' => 'Confirm your PIN to disable Hidden Mode',

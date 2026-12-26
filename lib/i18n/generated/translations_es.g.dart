@@ -112,6 +112,7 @@ class _TranslationsUiActionsEs extends TranslationsUiActionsEn {
 	@override String get discard => 'Descartar';
 	@override String get refresh => 'Actualizar';
 	@override String get share => 'Compartir';
+	@override String get done => 'Listo';
 }
 
 // Path: general
@@ -146,6 +147,9 @@ class _TranslationsGeneralEs extends TranslationsGeneralEn {
 	@override late final _TranslationsGeneralTimeEs time = _TranslationsGeneralTimeEs._(_root);
 	@override late final _TranslationsGeneralTransactionOrderEs transaction_order = _TranslationsGeneralTransactionOrderEs._(_root);
 	@override late final _TranslationsGeneralValidationsEs validations = _TranslationsGeneralValidationsEs._(_root);
+	@override String get trend_up => 'Subió';
+	@override String get trend_down => 'Bajó';
+	@override String get trend_flat => 'Sin cambios';
 }
 
 // Path: shared
@@ -172,14 +176,18 @@ class _TranslationsHomeEs extends TranslationsHomeEn {
 	@override String get total_balance => 'Saldo total';
 	@override String get my_accounts => 'Mis cuentas';
 	@override String get active_accounts => 'Cuentas activas';
-	@override String get no_accounts => 'Aun no hay cuentas creadas';
-	@override String get no_accounts_descr => 'Empieza a usar toda la magia de NITIDO. Crea al menos una cuenta para empezar a añadir tranacciones';
+	@override String get no_accounts => 'Aún no hay cuentas creadas';
+	@override String get no_accounts_descr => 'Empieza a usar toda la magia de NITIDO. Crea al menos una cuenta para empezar a añadir transacciones';
 	@override String get last_transactions => 'Últimas transacciones';
 	@override String get should_create_account_header => 'Ops!';
 	@override String get should_create_account_message => 'Debes tener al menos una cuenta no archivada que no sea de ahorros antes de empezar a crear transacciones';
 	@override late final _TranslationsHomeDashboardWidgetsEs dashboard_widgets = _TranslationsHomeDashboardWidgetsEs._(_root);
 	@override late final _TranslationsHomeQuickActionsEs quick_actions = _TranslationsHomeQuickActionsEs._(_root);
 	@override String get thanks_for_trusting => 'Gracias por confiar en nosotros ❤️';
+	@override late final _TranslationsHomePeriodsEs periods = _TranslationsHomePeriodsEs._(_root);
+	@override String get vs_previous => 'vs ant.';
+	@override String get balance_history => 'Historial del saldo';
+	@override String get hello_afternoon => 'Buenas tardes,';
 }
 
 // Path: calculator
@@ -520,6 +528,7 @@ class _TranslationsCurrenciesEs extends TranslationsCurrenciesEn {
 	@override String get search => 'Busca por nombre o por código de la divisa';
 	@override String missing_rates_hint({required Object currencies}) => 'Sin tasa de cambio para ${currencies}: ese dinero no está en el total. Toca para añadirla';
 	@override String missing_rate({required Object currencies}) => 'No hay tasa de cambio para: ${currencies}';
+	@override String get average_short => 'Prom.';
 }
 
 // Path: tags
@@ -929,6 +938,7 @@ class _TranslationsHomeDashboardWidgetsEs extends TranslationsHomeDashboardWidge
 	@override late final _TranslationsHomeDashboardWidgetsExchangeRateCardEs exchange_rate_card = _TranslationsHomeDashboardWidgetsExchangeRateCardEs._(_root);
 	@override late final _TranslationsHomeDashboardWidgetsQuickUseEs quick_use = _TranslationsHomeDashboardWidgetsQuickUseEs._(_root);
 	@override late final _TranslationsHomeDashboardWidgetsPendingImportsAlertEs pending_imports_alert = _TranslationsHomeDashboardWidgetsPendingImportsAlertEs._(_root);
+	@override String get empty_placeholder => 'Este widget aparecerá cuando tenga datos';
 }
 
 // Path: home.quick_actions
@@ -950,6 +960,21 @@ class _TranslationsHomeQuickActionsEs extends TranslationsHomeQuickActionsEn {
 	@override String get open_transactions => 'Transacciones';
 	@override String get open_exchange_rates => 'Tasas de cambio';
 	@override String get go_to_calculator => 'Calculadora';
+}
+
+// Path: home.periods
+class _TranslationsHomePeriodsEs extends TranslationsHomePeriodsEn {
+	_TranslationsHomePeriodsEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get week => '1S';
+	@override String get month => '1M';
+	@override String get half_year => '6M';
+	@override String get year => '1A';
+	@override String get max => 'MAX';
+	@override String get other => 'Otro periodo';
 }
 
 // Path: calculator.swap
@@ -2631,6 +2656,8 @@ class _TranslationsHomeDashboardWidgetsAccountCarouselEs extends TranslationsHom
 	// Translations
 	@override String get name => 'Mis cuentas';
 	@override String get description => 'Acceso rápido a cada una de tus cuentas.';
+	@override String get list => 'Lista';
+	@override String get carousel => 'Carrusel';
 }
 
 // Path: home.dashboard_widgets.income_expense_period
@@ -2667,6 +2694,11 @@ class _TranslationsHomeDashboardWidgetsExchangeRateCardEs extends TranslationsHo
 	@override String get pivot_label => 'Mostrar tasas en';
 	@override String get pivot_auto => 'Automático';
 	@override String get pivot_help => '1 unidad de cada divisa = N unidades de la divisa elegida.';
+	@override String get configure => 'Configurar divisas';
+	@override String get shown => 'Mostradas';
+	@override String get none_shown => 'No hay divisas seleccionadas.';
+	@override String get add_currency => 'Agregar divisa';
+	@override String get all_used => 'Todas las divisas disponibles ya están en uso.';
 }
 
 // Path: home.dashboard_widgets.quick_use
@@ -2678,6 +2710,14 @@ class _TranslationsHomeDashboardWidgetsQuickUseEs extends TranslationsHomeDashbo
 	// Translations
 	@override String get name => 'Atajos rápidos';
 	@override String get description => 'Atajos de un toque que tú eliges.';
+	@override String get configure => 'Configurar atajos';
+	@override String get shown => 'Mostrados';
+	@override String get hidden => 'Ocultos';
+	@override String get none_shown => 'Añade atajos desde la pestaña "Ocultos".';
+	@override String get all_used => 'Todos los atajos disponibles ya están en uso.';
+	@override String get toggles => 'Interruptores';
+	@override String get navigation => 'Atajos';
+	@override String get quick_actions => 'Acciones rápidas';
 }
 
 // Path: home.dashboard_widgets.pending_imports_alert
@@ -3383,6 +3423,7 @@ extension on TranslationsEs {
 			'ui_actions.discard' => 'Descartar',
 			'ui_actions.refresh' => 'Actualizar',
 			'ui_actions.share' => 'Compartir',
+			'ui_actions.done' => 'Listo',
 			'general.or' => 'o',
 			'general.understood' => 'Entendido',
 			'general.unspecified' => 'Sin especificar',
@@ -3464,6 +3505,9 @@ extension on TranslationsEs {
 			'general.validations.positive' => 'Debe ser positivo',
 			'general.validations.min_number' => ({required Object x}) => 'Debe ser mayor que ${x}',
 			'general.validations.max_number' => ({required Object x}) => 'Debe ser menor que ${x}',
+			'general.trend_up' => 'Subió',
+			'general.trend_down' => 'Bajó',
+			'general.trend_flat' => 'Sin cambios',
 			'shared.app_tagline' => '100% libre, 100% gratis',
 			'home.title' => 'Inicio',
 			'home.filter_transactions' => 'Filtrar transacciones',
@@ -3472,8 +3516,8 @@ extension on TranslationsEs {
 			'home.total_balance' => 'Saldo total',
 			'home.my_accounts' => 'Mis cuentas',
 			'home.active_accounts' => 'Cuentas activas',
-			'home.no_accounts' => 'Aun no hay cuentas creadas',
-			'home.no_accounts_descr' => 'Empieza a usar toda la magia de NITIDO. Crea al menos una cuenta para empezar a añadir tranacciones',
+			'home.no_accounts' => 'Aún no hay cuentas creadas',
+			'home.no_accounts_descr' => 'Empieza a usar toda la magia de NITIDO. Crea al menos una cuenta para empezar a añadir transacciones',
 			'home.last_transactions' => 'Últimas transacciones',
 			'home.should_create_account_header' => 'Ops!',
 			'home.should_create_account_message' => 'Debes tener al menos una cuenta no archivada que no sea de ahorros antes de empezar a crear transacciones',
@@ -3494,6 +3538,8 @@ extension on TranslationsEs {
 			'home.dashboard_widgets.total_balance_summary.description' => 'Tu saldo total convertido a tu moneda preferida.',
 			'home.dashboard_widgets.account_carousel.name' => 'Mis cuentas',
 			'home.dashboard_widgets.account_carousel.description' => 'Acceso rápido a cada una de tus cuentas.',
+			'home.dashboard_widgets.account_carousel.list' => 'Lista',
+			'home.dashboard_widgets.account_carousel.carousel' => 'Carrusel',
 			'home.dashboard_widgets.income_expense_period.name' => 'Ingresos y gastos',
 			'home.dashboard_widgets.income_expense_period.description' => 'Ingresos y gastos del período activo.',
 			'home.dashboard_widgets.recent_transactions.name' => 'Movimientos recientes',
@@ -3503,13 +3549,27 @@ extension on TranslationsEs {
 			'home.dashboard_widgets.exchange_rate_card.pivot_label' => 'Mostrar tasas en',
 			'home.dashboard_widgets.exchange_rate_card.pivot_auto' => 'Automático',
 			'home.dashboard_widgets.exchange_rate_card.pivot_help' => '1 unidad de cada divisa = N unidades de la divisa elegida.',
+			'home.dashboard_widgets.exchange_rate_card.configure' => 'Configurar divisas',
+			'home.dashboard_widgets.exchange_rate_card.shown' => 'Mostradas',
+			'home.dashboard_widgets.exchange_rate_card.none_shown' => 'No hay divisas seleccionadas.',
+			'home.dashboard_widgets.exchange_rate_card.add_currency' => 'Agregar divisa',
+			'home.dashboard_widgets.exchange_rate_card.all_used' => 'Todas las divisas disponibles ya están en uso.',
 			'home.dashboard_widgets.quick_use.name' => 'Atajos rápidos',
 			'home.dashboard_widgets.quick_use.description' => 'Atajos de un toque que tú eliges.',
+			'home.dashboard_widgets.quick_use.configure' => 'Configurar atajos',
+			'home.dashboard_widgets.quick_use.shown' => 'Mostrados',
+			'home.dashboard_widgets.quick_use.hidden' => 'Ocultos',
+			'home.dashboard_widgets.quick_use.none_shown' => 'Añade atajos desde la pestaña "Ocultos".',
+			'home.dashboard_widgets.quick_use.all_used' => 'Todos los atajos disponibles ya están en uso.',
+			'home.dashboard_widgets.quick_use.toggles' => 'Interruptores',
+			'home.dashboard_widgets.quick_use.navigation' => 'Atajos',
+			'home.dashboard_widgets.quick_use.quick_actions' => 'Acciones rápidas',
 			'home.dashboard_widgets.pending_imports_alert.name' => 'Movimientos por revisar',
 			'home.dashboard_widgets.pending_imports_alert.description' => 'Movimientos pendientes de revisión.',
 			'home.dashboard_widgets.pending_imports_alert.to_review' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} movimiento por revisar', other: '${n} movimientos por revisar', ), 
 			'home.dashboard_widgets.pending_imports_alert.tap_to_confirm' => 'Capturados automáticamente · toca para confirmar',
 			'home.dashboard_widgets.pending_imports_alert.hidden_placeholder' => 'Aparecerá cuando tengas movimientos por revisar',
+			'home.dashboard_widgets.empty_placeholder' => 'Este widget aparecerá cuando tenga datos',
 			'home.quick_actions.toggle_private_mode' => 'Modo privado',
 			'home.quick_actions.toggle_hidden_mode' => 'Modo oculto',
 			'home.quick_actions.toggle_preferred_currency' => 'Moneda',
@@ -3523,6 +3583,15 @@ extension on TranslationsEs {
 			'home.quick_actions.open_exchange_rates' => 'Tasas de cambio',
 			'home.quick_actions.go_to_calculator' => 'Calculadora',
 			'home.thanks_for_trusting' => 'Gracias por confiar en nosotros ❤️',
+			'home.periods.week' => '1S',
+			'home.periods.month' => '1M',
+			'home.periods.half_year' => '6M',
+			'home.periods.year' => '1A',
+			'home.periods.max' => 'MAX',
+			'home.periods.other' => 'Otro periodo',
+			'home.vs_previous' => 'vs ant.',
+			'home.balance_history' => 'Historial del saldo',
+			'home.hello_afternoon' => 'Buenas tardes,',
 			'calculator.title' => 'Calculadora',
 			'calculator.settings_subtitle' => 'Conversor rápido USD/EUR/USDT a VES',
 			'calculator.swap.a11y' => 'Invertir conversión',
@@ -3831,6 +3900,8 @@ extension on TranslationsEs {
 			'nitido_ai.chat_disabled' => 'El chat de IA está deshabilitado en configuración.',
 			'nitido_ai.chat_welcome_message' => '¡Hola! Soy Niti 🎯, claridad total para tus finanzas. ¿En qué te ayudo hoy?',
 			'nitido_ai.ai_error_missing_key' => 'El proveedor de IA activo no tiene API key. Agrégala en Ajustes > IA.',
+			_ => null,
+		} ?? switch (path) {
 			'nitido_ai.ai_error_wrong_key' => 'El proveedor de IA rechazó la API key: es inválida o no tiene permiso. Revísala en Ajustes > IA.',
 			'nitido_ai.ai_error_quota' => 'Se agotó la cuota de tu proveedor de IA, o hubo demasiadas peticiones. Inténtalo más tarde.',
 			'nitido_ai.ai_error_timeout' => 'El proveedor de IA tardó demasiado en responder. Inténtalo de nuevo.',
@@ -3860,8 +3931,6 @@ extension on TranslationsEs {
 			'transfer.transfer_to' => ({required Object account}) => 'Transferencia hacia ${account}',
 			'transfer.create' => 'Nueva transferencia',
 			'transfer.need_two_accounts_warning_header' => 'Ops!',
-			_ => null,
-		} ?? switch (path) {
 			'transfer.need_two_accounts_warning_message' => 'Se necesitan al menos dos cuentas para realizar esta acción. Si lo que necesitas es ajustar o editar el balance actual de esta cuenta pulsa el botón de editar',
 			'transfer.form.from' => 'Cuenta origen',
 			'transfer.form.to' => 'Cuenta destino',
@@ -4005,6 +4074,7 @@ extension on TranslationsEs {
 			'currencies.search' => 'Busca por nombre o por código de la divisa',
 			'currencies.missing_rates_hint' => ({required Object currencies}) => 'Sin tasa de cambio para ${currencies}: ese dinero no está en el total. Toca para añadirla',
 			'currencies.missing_rate' => ({required Object currencies}) => 'No hay tasa de cambio para: ${currencies}',
+			'currencies.average_short' => 'Prom.',
 			'tags.display' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Etiqueta', other: 'Etiquetas', ), 
 			'tags.form.name' => 'Nombre de la etiqueta',
 			'tags.form.description' => 'Descripción',
@@ -4344,6 +4414,8 @@ extension on TranslationsEs {
 			'settings.general.language.descr' => 'Idioma en el que se mostrarán los textos en la aplicación',
 			'settings.general.language.help' => 'Si quieres colaborar con las traducciones de esta app puedes consultar <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>nuestra guía</a> ',
 			'settings.general.locale.title' => 'Región',
+			_ => null,
+		} ?? switch (path) {
 			'settings.general.locale.auto' => 'Sistema',
 			'settings.general.locale.descr' => 'Establecer el formato a utilizar para fechas, números...',
 			'settings.general.locale.warn' => 'Al cambiar la región, la aplicación se actualizará',
@@ -4374,8 +4446,6 @@ extension on TranslationsEs {
 			'settings.hidden_mode.pin.confirm_title' => 'Confirma tu PIN',
 			'settings.hidden_mode.pin.unlock_title' => 'Ingresa tu PIN',
 			'settings.hidden_mode.pin.change_old_title' => 'Ingresa tu PIN actual',
-			_ => null,
-		} ?? switch (path) {
 			'settings.hidden_mode.pin.change_new_title' => 'Crea un PIN nuevo',
 			'settings.hidden_mode.pin.change_confirm_title' => 'Confirma el PIN nuevo',
 			'settings.hidden_mode.pin.disable_title' => 'Confirma tu PIN para desactivar el Modo Oculto',
