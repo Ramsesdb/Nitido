@@ -5,6 +5,7 @@ import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/presentation/widgets/modal_container.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/visible_filters_builder.dart';
+import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -88,8 +89,10 @@ class _TransactionSelectorModalState extends State<TransactionSelectorModal> {
                     listPadding: EdgeInsets.only(
                       bottom: MediaQuery.of(context).padding.bottom + 20,
                     ),
-                    onEmptyList: const Center(
-                      child: Text('No transactions found'),
+                    onEmptyList: NoResults(
+                      showIllustration: false,
+                      icon: Icons.search_off_rounded,
+                      description: t.transaction.list.searcher_no_results,
                     ),
                     tileBuilder: (transaction) {
                       return TransactionListTile(

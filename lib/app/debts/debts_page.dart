@@ -6,9 +6,11 @@ import 'package:nitido/app/debts/components/debt_list.dart';
 import 'package:nitido/app/layout/page_context.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/core/database/services/debts/debt_service.dart';
+import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/models/debt/debt.dart';
 import 'package:nitido/core/models/debt/debt_direction.enum.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:rxdart/rxdart.dart';
@@ -123,31 +125,28 @@ class DebtsView extends StatelessWidget {
             .toList();
 
         return SingleChildScrollView(
+          // Space for the button at the end of the page
+          padding: const EdgeInsets.fromLTRB(
+            16,
+            12,
+            16,
+            88,
+          ).withSafeBottom(context),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
             children: [
-              if (lentDebts.isNotEmpty) ...[
-                _SectionHeader(direction: DebtDirection.lent),
-                DebtList(
+              if (lentDebts.isNotEmpty)
+                _DebtsSection(
+                  direction: DebtDirection.lent,
                   debts: lentDebts,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
                   showOverdueWarning: isActive,
                 ),
-              ],
-              if (lentDebts.isNotEmpty && borrowedDebts.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Divider(height: 8, indent: 12, endIndent: 12),
-              ],
-              if (borrowedDebts.isNotEmpty) ...[
-                _SectionHeader(direction: DebtDirection.borrowed),
-                DebtList(
+              if (borrowedDebts.isNotEmpty)
+                _DebtsSection(
+                  direction: DebtDirection.borrowed,
                   debts: borrowedDebts,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
                   showOverdueWarning: isActive,
                 ),
-              ],
             ],
           ),
         );
@@ -156,36 +155,64 @@ class DebtsView extends StatelessWidget {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.direction});
+/// The debts of one direction, in a card
+class _DebtsSection extends StatelessWidget {
+  const _DebtsSection({
+    required this.direction,
+    required this.debts,
+    required this.showOverdueWarning,
+  });
 
   final DebtDirection direction;
+  final List<Debt> debts;
+  final bool showOverdueWarning;
 
   @override
   Widget build(BuildContext context) {
     final color = direction.color(context);
+    final decoration = cardSurfaceDecoration(context);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Row(
-        spacing: 8,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
+    return DecoratedBox(
+      decoration: decoration,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: decoration.borderRadius,
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: Row(
+                spacing: 8,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(direction.icon(), size: 16, color: color),
+                  ),
+                  Text(
+                    direction.title(context),
+                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Icon(direction.icon(), size: 14, color: color),
-          ),
-          Text(
-            direction.title(context),
-            style: Theme.of(context).textTheme.titleSmall!.copyWith(
-              color: color,
-              fontWeight: FontWeight.bold,
+            DebtList(
+              debts: debts,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              showOverdueWarning: showOverdueWarning,
             ),
-          ),
-        ],
+            const SizedBox(height: 4),
+          ],
+        ),
       ),
     );
   }
