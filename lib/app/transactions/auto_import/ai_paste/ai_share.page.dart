@@ -13,6 +13,7 @@ import 'package:nitido/core/services/auto_import/ai_paste/ai_catalog.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_choices.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_share.dart';
 import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
+import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/core/utils/sensitive_clipboard.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -345,6 +346,9 @@ class _AiSharePageState extends State<AiSharePage> {
       message = e.problem == MailboxProblem.unreachable
           ? t.ai_mailbox.sharing.not_sent
           : mailboxProblemText(t, e.problem);
+    } catch (e, stack) {
+      Logger.recordError(e, stack, reason: 'Mailbox: share failed');
+      message = t.ai_mailbox.errors.failed;
     }
     messenger.showSnackBar(SnackBar(content: Text(message)));
     navigator.pop();
