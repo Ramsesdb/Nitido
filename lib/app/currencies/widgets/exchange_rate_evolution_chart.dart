@@ -121,7 +121,7 @@ class ExchangeRateEvolutionChart extends StatelessWidget {
               : AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    reservedSize: 46,
+                    reservedSize: axisTitlesSize(context, 46),
                     getTitlesWidget: (value, meta) {
                       if (value == meta.max || value == meta.min) {
                         return Container();

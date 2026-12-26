@@ -1,14 +1,18 @@
 import 'dart:io';
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/stats/stats_page.dart';
+import 'package:nitido/app/stats/widgets/balance_bar_chart.dart';
 import 'package:nitido/app/stats/widgets/movements_distribution/category_stats_modal.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/models/category/category.dart';
+import 'package:nitido/core/models/date-utils/date_period.dart';
+import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 
@@ -122,6 +126,44 @@ void main() {
 
     expect(_splitWords(tester, find.byType(StatsPage)), isEmpty);
     expect(_splitWords(tester, find.byType(CategoryStatsModal)), isEmpty);
+    await unmount(tester);
+  });
+
+  testWidgets('big text does not split the amounts of the chart axis', (
+    tester,
+  ) async {
+    await _seed(tester, subcategories: 0);
+    await tester.runAsync(() => _spend('t', 610000000, 'home'));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      wrapWithApp(
+        const BalanceBarChart(
+          dateRange: DatePeriodState(datePeriod: DatePeriod.allTime()),
+        ),
+        textScale: 1.3,
+      ),
+    );
+    await settle(tester, 20);
+
+    final labels = find.descendant(
+      of: find.byType(BarChart),
+      matching: find.byType(RichText),
+    );
+    expect(textOf(tester, find.byType(BarChart)), contains('600M'));
+    for (final element in labels.evaluate()) {
+      final paragraph = element.renderObject! as RenderParagraph;
+      final text = paragraph.text.toPlainText();
+      final lines = paragraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: 0, extentOffset: text.length),
+          )
+          .map((box) => box.top.round())
+          .toSet();
+      expect(lines, hasLength(1), reason: text);
+    }
     await unmount(tester);
   });
 

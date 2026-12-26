@@ -387,7 +387,7 @@ class _FundEvolutionLineChartState extends State<FundEvolutionLineChart> {
                           leftTitles: AxisTitles(
                             sideTitles: SideTitles(
                               showTitles: snapshot.hasData,
-                              reservedSize: 28,
+                              reservedSize: axisTitlesSize(context, 28),
                               getTitlesWidget: (value, meta) {
                                 if (value == meta.max || value == meta.min) {
                                   return Container();

@@ -261,6 +261,7 @@ class _IncomeStackedBarChartState extends State<IncomeStackedBarChart> {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
+              reservedSize: axisTitlesSize(context, 22),
               getTitlesWidget: (value, meta) {
                 final idx = value.toInt();
                 if (idx < 0 || idx >= shortTitles.length) {
@@ -293,7 +294,7 @@ class _IncomeStackedBarChartState extends State<IncomeStackedBarChart> {
                   ),
                 );
               },
-              reservedSize: 42,
+              reservedSize: axisTitlesSize(context, 42),
             ),
           ),
           rightTitles: noAxisTitles,

@@ -308,6 +308,7 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
                       bottomTitles: AxisTitles(
                         sideTitles: SideTitles(
                           showTitles: true,
+                          reservedSize: axisTitlesSize(context, 22),
                           getTitlesWidget: (value, meta) {
                             return SideTitleWidget(
                               meta: meta,
@@ -337,7 +338,7 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
                               ),
                             );
                           },
-                          reservedSize: 42,
+                          reservedSize: axisTitlesSize(context, 42),
                         ),
                       ),
                       rightTitles: noAxisTitles,
