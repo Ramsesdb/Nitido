@@ -52,9 +52,18 @@ class BdvNotifProfile implements BankProfile {
     '($amountPattern)',
   );
 
-  /// The amount that comes right after is not the one of the movement
-  static final _otherAmountRegex = RegExp(
-    r'(?:saldo|disp\.?|disponible|comisi[oó]n)[^\d]*$',
+  /// The amount that comes right after is the balance of the account
+  static final _balanceRegex = RegExp(
+    r'\b(?:nuevo saldo|saldo\s+(?:disponible|actual|final|restante|total|es|'
+    r'queda)|disp\.?|disponible)'
+    r'(?:\s+(?:actual|final|es|de|queda|en|tu|su|cuenta))*[\s:]*$',
+    caseSensitive: false,
+  );
+
+  /// The amount that comes after may be a balance or a commission
+  static final _doubtfulAmountRegex = RegExp(
+    r'\b(?:saldo|comisi[oó]n)(?:\s+(?:es|de|queda|en|tu|su|cuenta))*[\s:]*$|'
+    r'\bsaldo\s+disponible\b[^\d]*$',
     caseSensitive: false,
   );
 
@@ -68,6 +77,12 @@ class BdvNotifProfile implements BankProfile {
 
   static final _expenseKeywords = RegExp(
     r'realizad[oa]|realizaste|pago sin contacto|punto de venta|consumo|pago en linea',
+    caseSensitive: false,
+  );
+
+  /// Only tell that something moved, not its direction
+  static final _otherMovementKeywords = RegExp(
+    r'\bcobr(?:o|ad[oa]|amos)\b|\brecarga|d[eé]bit(?:o|ad[oa])',
     caseSensitive: false,
   );
 
@@ -152,11 +167,23 @@ class BdvNotifProfile implements BankProfile {
     }
 
     // The dollar sign is the most specific one
-    var amount = _findAmount(_amountUsdRegex, fullText);
-    final currencyId = amount != null ? 'USD' : 'VES';
-    amount ??= _findAmount(_amountVesRegex, fullText);
+    var found =
+        _findAmount(_amountUsdRegex, 'USD', fullText) ??
+        _findAmount(_amountVesRegex, 'VES', fullText);
+    final isAmountKnown = found != null;
 
-    if (amount == null || amount <= 0) {
+    final hasIncome = _incomeKeywords.hasMatch(fullText);
+    final hasExpense = _expenseKeywords.hasMatch(fullText);
+
+    // Something moved, so it is better to ask the user than to say nothing
+    if (hasIncome || hasExpense || _otherMovementKeywords.hasMatch(fullText)) {
+      found ??=
+          _findAmount(_amountUsdRegex, 'USD', fullText, allowDoubtful: true) ??
+          _findAmount(_amountVesRegex, 'VES', fullText, allowDoubtful: true);
+    }
+    final amount = found?.amount;
+
+    if (found == null || amount == null || amount <= 0) {
       final onlyBalance = fullText.toLowerCase().contains('saldo');
       return ParseResult.failed(
         onlyBalance
@@ -167,8 +194,6 @@ class BdvNotifProfile implements BankProfile {
     }
 
     final isReversal = _reversalKeywords.hasMatch(fullText);
-    final hasIncome = _incomeKeywords.hasMatch(fullText);
-    final hasExpense = _expenseKeywords.hasMatch(fullText);
 
     // What is reversed is normally a payment, so the money comes back
     final type = isReversal || (hasIncome && !hasExpense)
@@ -191,7 +216,7 @@ class BdvNotifProfile implements BankProfile {
         : null;
 
     final double confidence;
-    if (isReversal) {
+    if (isReversal || !isAmountKnown) {
       confidence = 0.50;
     } else if (!isTypeKnown) {
       confidence = 0.70;
@@ -203,7 +228,7 @@ class BdvNotifProfile implements BankProfile {
       TransactionProposal.newProposal(
         accountId: accountId,
         amount: amount,
-        currencyId: currencyId,
+        currencyId: found.currency,
         date: date ?? event.receivedAt,
         type: type,
         counterpartyName: counterpartyName,
@@ -217,11 +242,18 @@ class BdvNotifProfile implements BankProfile {
     );
   }
 
-  double? _findAmount(RegExp regex, String text) {
+  ({double? amount, String currency})? _findAmount(
+    RegExp regex,
+    String currency,
+    String text, {
+    bool allowDoubtful = false,
+  }) {
     for (final match in regex.allMatches(text)) {
-      if (!_otherAmountRegex.hasMatch(text.substring(0, match.start))) {
-        return parseAmount(match[1]!);
-      }
+      final before = text.substring(0, match.start);
+      if (_balanceRegex.hasMatch(before)) continue;
+      if (!allowDoubtful && _doubtfulAmountRegex.hasMatch(before)) continue;
+
+      return (amount: parseAmount(match[1]!), currency: currency);
     }
     return null;
   }

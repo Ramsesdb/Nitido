@@ -320,6 +320,56 @@ void main() {
       expect(proposal?.amount, 100);
     });
 
+    test('a word before the amount does not hide the movement', () async {
+      for (final (body, type) in [
+        (
+          'Recarga de saldo realizada por Bs. 500,00 Ref: 123456789',
+          TransactionType.expense,
+        ),
+        (
+          'Pago sin contacto realizado con tu dispositivo por Bs. 500,00',
+          TransactionType.expense,
+        ),
+        (
+          'Se acredito en tu saldo la suma de Bs. 500,00',
+          TransactionType.income,
+        ),
+        ('Cobro de comision realizado por Bs. 500,00', TransactionType.expense),
+      ]) {
+        final proposal = await parse(body);
+        expect((proposal?.amount, proposal?.type), (500, type), reason: body);
+        expect(proposal!.confidence, greaterThan(0.8), reason: body);
+      }
+    });
+
+    test('an amount that may be another one has to be reviewed', () async {
+      for (final body in [
+        'Cobro de comision Bs. 500,00',
+        'Recarga de saldo: Bs. 500,00',
+        'Con tu saldo disponible realizaste un pago por Bs. 500,00',
+      ]) {
+        final proposal = await parse(body);
+        expect(proposal?.amount, 500, reason: body);
+        expect(proposal!.confidence, 0.5, reason: body);
+      }
+
+      // There is a better one
+      final proposal = await parse(
+        'Comision: Bs. 5,00. Pago realizado por Bs. 100,00',
+      );
+      expect((proposal?.amount, proposal?.confidence), (100, 0.85));
+    });
+
+    test('a balance without the amount of the movement is nothing', () async {
+      for (final body in [
+        'Pago sin contacto realizado. Saldo disponible: Bs. 9.000,00',
+        'Pago sin contacto realizado, disp. Bs. 9.000,00',
+        'Pago recibido. Tu nuevo saldo es de Bs. 9.000,00',
+      ]) {
+        expect(await parse(body), isNull, reason: body);
+      }
+    });
+
     test('a guessed type never gets a high confidence', () async {
       final proposal = await parse('Operacion por Bs. 500,00 Ref: 99');
       expect(proposal!.confidence, lessThanOrEqualTo(0.70));
