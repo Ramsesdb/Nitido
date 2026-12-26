@@ -62,7 +62,7 @@ class DirectoryBackupFolder implements BackupFolder {
   final String directory;
 
   @override
-  Future<String> displayName() async => path.basename(directory);
+  Future<String> displayName() async => directory;
 
   @override
   Future<bool> isAvailable() => Directory(directory).exists();

@@ -1,10 +1,10 @@
-﻿import 'dart:io';
+import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
+import 'package:nitido/core/database/backup/backup_folder.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/presentation/animations/animated_expanded.dart';
@@ -14,6 +14,7 @@ import 'package:nitido/core/presentation/widgets/persistent_footer_button.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_sheet_modal.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
+import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:share_plus/share_plus.dart';
@@ -97,28 +98,27 @@ class _ExportDataPageState extends State<ExportDataPage> {
     });
 
     try {
-      String? path;
+      String? location;
 
       try {
-        path = await FilePicker.platform.getDirectoryPath();
+        location = await BackupFolder.pick(remember: false);
       } catch (e) {
+        if (Platform.isAndroid) rethrow;
+
         // Platform doesn't support directory picker,
         // use documents directory as fallback
-        path = (await getApplicationDocumentsDirectory()).path;
+        location = (await getApplicationDocumentsDirectory()).path;
       }
 
-      if (path == null) {
+      if (location == null) {
         NitidoSnackbar.info(SnackbarParams(t.backup.no_directory_selected));
         return;
       }
 
       try {
-        final file = await _generateExportFile(path);
-        NitidoSnackbar.success(
-          SnackbarParams(t.backup.export.success(x: file.parent.path)),
-        );
+        await _saveIn(BackupFolder(location));
       } on FileSystemException catch (_) {
-        // Android scoped storage blocks external dirs.
+        // The folder can not be written
         await _shareExport();
       }
     } catch (err) {
@@ -132,25 +132,66 @@ class _ExportDataPageState extends State<ExportDataPage> {
     }
   }
 
+  /// Copies the export to [folder]. In Android it can only be written through
+  /// the Storage Access Framework.
+  Future<void> _saveIn(BackupFolder folder) => _withExportFile((file) async {
+    final saved = await folder.write(
+      file,
+      path.basename(file.path),
+      mimeType: _mimeType,
+    );
+
+    if (saved.size != await file.length()) {
+      // It must not look like a copy of the data
+      await folder.delete(saved);
+      _showErrorSnackBar(t.backup.auto.errors.incomplete);
+      return;
+    }
+
+    NitidoSnackbar.success(
+      SnackbarParams(t.backup.export.success(x: await folder.displayName())),
+    );
+    await _recordBackup();
+  });
+
   /// Exports to a temporary file and shares it.
-  Future<void> _shareExport() async {
+  Future<void> _shareExport() => _withExportFile((file) async {
+    final title = selectedExportFormat == _ExportFormats.csv
+        ? t.backup.export.transactions
+        : t.backup.export.all;
+
+    final result = await SharePlus.instance.share(
+      ShareParams(
+        title: title,
+        subject: title,
+        files: [XFile(file.path, mimeType: _mimeType)],
+      ),
+    );
+
+    if (result.status == ShareResultStatus.success) await _recordBackup();
+  });
+
+  String get _mimeType => selectedExportFormat == _ExportFormats.csv
+      ? 'text/csv'
+      : 'application/zip';
+
+  /// Calls [action] with the exported file, that is deleted afterwards: it has
+  /// all the data of the user.
+  Future<void> _withExportFile(Future<void> Function(File file) action) async {
     final directory = await getTemporaryDirectory();
     final file = await _generateExportFile(directory.path);
 
     try {
-      final (title, mimeType) = selectedExportFormat == _ExportFormats.csv
-          ? (t.backup.export.transactions, 'text/csv')
-          : (t.backup.export.all, 'application/zip');
-
-      await SharePlus.instance.share(
-        ShareParams(
-          title: title,
-          subject: title,
-          files: [XFile(file.path, mimeType: mimeType)],
-        ),
-      );
+      await action(file);
     } finally {
       await file.delete();
+    }
+  }
+
+  /// The complete exports count as a backup for the reminder of the dashboard
+  Future<void> _recordBackup() async {
+    if (selectedExportFormat == _ExportFormats.db) {
+      await BackupDatabaseService().recordBackupDone();
     }
   }
 
