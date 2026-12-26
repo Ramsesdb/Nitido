@@ -4,6 +4,7 @@ import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
@@ -100,7 +101,8 @@ class BatchReview {
       for (final a in await (_db.select(
         _db.accounts,
       )..where((a) => a.closingDate.isNull())).get())
-        a.id: a,
+        // What can not be shown now is not saved without looking
+        if (!HiddenModeService.instance.isHidden(a)) a.id: a,
     };
 
     final ready = <PlannedImport>[];

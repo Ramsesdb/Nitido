@@ -2,7 +2,9 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
@@ -11,6 +13,7 @@ import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
 
 import '../support/app_database.dart';
+import '../support/hidden_mode.dart';
 import 'support/catch_up.dart';
 import 'support/pipeline.dart' show withFakeAi;
 
@@ -175,6 +178,19 @@ void main() {
     await TransactionService.instance.deleteTransaction(transaction.id);
 
     expect(await learned('Tienda'), isNull);
+  });
+
+  test('does not propose an account while it is hidden', () async {
+    await HiddenModeService.instance.init(); // Off: nothing is hidden
+    await addAccount('savings', type: AccountType.saving);
+    await confirmed('Tienda', 'food', account: 'savings');
+    expect((await learned('Tienda'))?.accountId, 'savings');
+
+    await enableHiddenMode();
+    addTearDown(() => HiddenModeService.instance.disableHiddenMode('123456'));
+
+    final choice = await learned('Tienda');
+    expect((choice?.categoryId, choice?.accountId), ('food', null));
   });
 
   group('in the next capture', () {

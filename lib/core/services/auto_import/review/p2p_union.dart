@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
@@ -107,7 +108,19 @@ class P2pUnion {
       return const [];
     }
 
-    return found.sortedBy((c) => c.date.difference(c.order.date).abs());
+    // What is saved in an account that can not be shown now is not offered
+    final hidden = {
+      for (final a in await _db.select(_db.accounts).get())
+        if (HiddenModeService.instance.isHidden(a)) a.id,
+    };
+
+    return found
+        .where(
+          (c) =>
+              !hidden.contains(c.saved?.accountID) &&
+              !hidden.contains(c.saved?.receivingAccountID),
+        )
+        .sortedBy((c) => c.date.difference(c.order.date).abs());
   }
 
   /// The ids of [proposals] that can be united with something.

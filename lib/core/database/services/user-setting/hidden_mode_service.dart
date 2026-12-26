@@ -121,7 +121,7 @@ class HiddenModeService with WidgetsBindingObserver {
   }
 
   /// Whether [account] can not be shown now.
-  bool isHidden(Account account) =>
+  bool isHidden(AccountInDB account) =>
       isLocked && account.type == AccountType.saving;
 
   /// Like [AccountService.getAccounts], without the accounts that are hidden

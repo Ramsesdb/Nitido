@@ -2,6 +2,8 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
+import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
@@ -10,6 +12,7 @@ import 'package:nitido/core/services/auto_import/review/batch_review.dart';
 import 'package:nitido/core/services/auto_import/review/p2p_union.dart';
 
 import '../support/app_database.dart';
+import '../support/hidden_mode.dart';
 import 'support/catch_up.dart';
 
 const bank = 'Banco de Venezuela';
@@ -472,5 +475,26 @@ void main() {
 
     expect(plan.ready, isEmpty);
     expect(plan.skipped, {SkipReason.p2p: 2});
+  });
+
+  test('does not offer what is saved in a hidden account', () async {
+    await HiddenModeService.instance.init(); // Off: nothing is hidden
+    await addAccount('savings', currency: 'VES', type: AccountType.saving);
+    await addTransaction(
+      'hand',
+      10,
+      account: coins,
+      to: 'savings',
+      valueInDestiny: 5000,
+      date: bankTime,
+    );
+    await captureP2pOrder(catchUpCapture(), 'O1', at: orderTime);
+    final order = await orderRow();
+    expect(await union.candidatesFor(order), hasLength(1));
+
+    await enableHiddenMode();
+    addTearDown(() => HiddenModeService.instance.disableHiddenMode('123456'));
+
+    expect(await union.candidatesFor(order), isEmpty);
   });
 }

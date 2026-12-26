@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/category/category.dart';
@@ -121,7 +122,8 @@ class LearnedChoices {
         for (final a in await (db.select(
           db.accounts,
         )..where((a) => a.closingDate.isNull())).get())
-          a.id: a.currencyId,
+          // The ones that can not be shown now are not proposed
+          if (!HiddenModeService.instance.isHidden(a)) a.id: a.currencyId,
       },
     );
   }
@@ -171,7 +173,7 @@ class LearnedIndex {
   /// The type of every category.
   final Map<String, CategoryType> categories;
 
-  /// The currency of every open account.
+  /// The currency of every open account that can be shown.
   final Map<String, String> accounts;
 
   /// What to propose for a captured movement, or null if nothing is reliable.

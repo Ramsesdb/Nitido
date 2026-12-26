@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
+import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
@@ -7,6 +9,7 @@ import 'package:nitido/core/services/auto_import/binance/binance_sync_state.dart
 import 'package:nitido/core/services/auto_import/review/batch_review.dart';
 
 import '../support/app_database.dart';
+import '../support/hidden_mode.dart';
 import 'support/catch_up.dart';
 
 final batch = BatchReview.instance;
@@ -291,5 +294,18 @@ void main() {
     expect(saved.single.transaction.receivingAccountID, 'bank');
     expect(await balanceOf('bank'), 10500);
     expect(await balanceOf('Binance'), 90);
+  });
+
+  test('does not save blind into an account that is hidden', () async {
+    await HiddenModeService.instance.init(); // Off: nothing is hidden
+    await addAccount('savings', type: AccountType.saving);
+    await addCaptured(account: 'savings', ref: 'A');
+    await enableHiddenMode();
+    addTearDown(() => HiddenModeService.instance.disableHiddenMode('123456'));
+
+    expect((await planAll()).skipped, {SkipReason.noAccount: 1});
+
+    HiddenModeService.instance.unlockWithBiometric();
+    expect((await planAll()).ready, hasLength(1));
   });
 }
