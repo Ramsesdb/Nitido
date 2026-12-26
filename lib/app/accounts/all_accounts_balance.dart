@@ -1,24 +1,28 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/accounts/account_form.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/account/account.dart';
+import 'package:nitido/core/models/currency/currency.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/presentation/widgets/animated_progress_bar.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
-import 'package:skeletonizer/skeletonizer.dart';
 
-import '../../core/database/services/currency/currency_service.dart';
 import '../../core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 
 class AccountWithMoney {
-  final double moneyConverted;
+  /// The money in the preferred currency, or `null` without an exchange rate.
+  final double? moneyConverted;
+
+  /// The money in the currency of the account.
   final double moneyNative;
   final Account account;
 
@@ -27,25 +31,28 @@ class AccountWithMoney {
     required this.moneyNative,
     required this.account,
   });
-
-  bool get isConverted {
-    final preferredCurrency =
-        appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
-
-    if (account.currencyId == preferredCurrency) return true;
-
-    return !(moneyConverted == 0 && moneyNative != 0);
-  }
-
-  double get effectiveMoney => isConverted ? moneyConverted : moneyNative;
 }
 
 class CurrencyWithMoney {
-  double money;
-  final String currencyCode;
+  /// The money in the preferred currency, or `null` without an exchange rate.
+  final double? moneyConverted;
 
-  CurrencyWithMoney({required this.money, required this.currencyCode});
+  /// The money in this currency.
+  final double moneyNative;
+  final CurrencyInDB currency;
+
+  CurrencyWithMoney({
+    required this.moneyConverted,
+    required this.moneyNative,
+    required this.currency,
+  });
 }
+
+/// The ones that have more money first, and then the ones that can not be
+/// compared because their exchange rate is unknown.
+int _compareMoney(double? a, double? b) => a == null || b == null
+    ? (a == null ? 1 : 0) - (b == null ? 1 : 0)
+    : b.compareTo(a);
 
 class AllAccountBalancePage extends StatefulWidget {
   const AllAccountBalancePage({
@@ -72,69 +79,73 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
           !element.isClosed || element.closingDate!.compareTo(date) >= 0,
     );
 
-    final balances = accounts.map((account) async {
-      final converted = await AccountService.instance
-          .getAccountMoney(
-            account: account,
-            trFilters: filters,
-            convertToPreferredCurrency: true,
-            date: date,
-          )
-          .first;
+    final rates = await ExchangeRateService.instance.watchRates().first;
+    final preferredCurrency =
+        appStateSettings[SettingKey.preferredCurrency] ??
+        ExchangeRateTable.baseCurrency;
 
-      final native = await AccountService.instance
-          .getAccountMoney(
-            account: account,
-            trFilters: filters,
-            convertToPreferredCurrency: false,
-            date: date,
-          )
-          .first;
+    final toReturn = await Future.wait(
+      accounts.map((account) async {
+        final money = await AccountService.instance
+            .getAccountMoney(account: account, trFilters: filters, date: date)
+            .first;
 
-      return AccountWithMoney(
-        moneyConverted: converted,
-        moneyNative: native,
-        account: account,
-      );
-    });
+        return AccountWithMoney(
+          moneyNative: money,
+          // Without money, there is nothing to convert
+          moneyConverted: money == 0
+              ? 0
+              : rates.convert(
+                  money,
+                  from: account.currencyId,
+                  to: preferredCurrency,
+                  date: date,
+                  source: appStateSettings[SettingKey.preferredRateSource],
+                  oldestIfMissing: true,
+                ),
+          account: account,
+        );
+      }),
+    );
 
-    final toReturn = await Future.wait(balances);
-    toReturn.sort((a, b) => b.effectiveMoney.compareTo(a.effectiveMoney));
-
-    return toReturn;
+    return toReturn.sorted(
+      (a, b) => _compareMoney(a.moneyConverted, b.moneyConverted),
+    );
   }
 
   List<CurrencyWithMoney> getCurrenciesWithMoney(
     List<AccountWithMoney> accountsWithMoney,
-  ) {
-    final toReturn = <CurrencyWithMoney>[];
-    final preferredCurrency =
-        appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
+  ) => accountsWithMoney
+      .groupListsBy((account) => account.account.currencyId)
+      .values
+      .map((accounts) {
+        final converted = accounts.map((a) => a.moneyConverted);
 
-    for (final account in accountsWithMoney) {
-      final displayCurrencyCode = account.isConverted
-          ? preferredCurrency
-          : account.account.currency.code;
-
-      final currencyToPush = toReturn.firstWhereOrNull(
-        (e) => e.currencyCode == displayCurrencyCode,
-      );
-
-      if (currencyToPush != null) {
-        currencyToPush.money += account.effectiveMoney;
-      } else {
-        toReturn.add(
-          CurrencyWithMoney(
-            money: account.effectiveMoney,
-            currencyCode: displayCurrencyCode,
-          ),
+        return CurrencyWithMoney(
+          currency: accounts.first.account.currency,
+          moneyNative: accounts.map((a) => a.moneyNative).sum,
+          moneyConverted: converted.contains(null)
+              ? null
+              : converted.nonNulls.sum,
         );
-      }
+      })
+      .sorted((a, b) => _compareMoney(a.moneyConverted, b.moneyConverted));
+
+  /// The part of the total that some money is. Without its exchange rate they
+  /// can not be compared.
+  Widget _buildShare(double? money, double totalMoney) {
+    if (money == null) {
+      return Text(
+        t.currencies.exchange_rate_not_available,
+        style: Theme.of(context).textTheme.labelSmall!.copyWith(
+          color: Theme.of(context).colorScheme.error,
+        ),
+      );
     }
 
-    toReturn.sort((a, b) => b.money.compareTo(a.money));
-
-    return toReturn;
+    return AnimatedProgressBar(
+      value: (money / (totalMoney == 0 ? 1 : totalMoney)).clamp(0, 1),
+    );
   }
 
   Widget emptyAccountsIndicator() {
@@ -156,7 +167,7 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
         }
         final accounts = snapshot.data!;
 
-        final totalMoney = accounts.map((e) => e.effectiveMoney).sum;
+        final totalMoney = accounts.map((e) => e.moneyConverted).nonNulls.sum;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,22 +209,18 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
                                   const SizedBox(width: 6),
                                   CurrencyDisplayer(
                                     amountToConvert:
-                                        accountWithMoney.effectiveMoney,
-                                    currency: accountWithMoney.isConverted
-                                        ? null
-                                        : accountWithMoney.account.currency,
+                                        accountWithMoney.moneyConverted ??
+                                        accountWithMoney.moneyNative,
+                                    currency:
+                                        accountWithMoney.moneyConverted == null
+                                        ? accountWithMoney.account.currency
+                                        : null,
                                   ),
                                 ],
                               ),
-                              AnimatedProgressBar(
-                                value: min(
-                                  max(
-                                    accountWithMoney.effectiveMoney /
-                                        (totalMoney == 0 ? 1 : totalMoney),
-                                    0,
-                                  ),
-                                  1,
-                                ),
+                              _buildShare(
+                                accountWithMoney.moneyConverted,
+                                totalMoney,
                               ),
                             ],
                           ),
@@ -244,72 +251,65 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
                     itemBuilder: (context, index) {
                       final currencyWithMoney = currenciesWithMoney[index];
 
+                      final currency = currencyWithMoney.currency;
+                      final converted = currencyWithMoney.moneyConverted;
+
                       return ListTile(
                         titleAlignment: ListTileTitleAlignment.bottom,
                         minTileHeight: 56,
-                        leading: StreamBuilder(
-                          stream: CurrencyService.instance.getCurrencyByCode(
-                            currencyWithMoney.currencyCode,
-                          ),
-                          builder: (context, snapshot) {
-                            final currency = snapshot.data;
-
-                            return Skeletonizer(
-                              enabled: currency == null,
-                              child: ClipRRect(
-                                clipBehavior: Clip.hardEdge,
-                                borderRadius: BorderRadius.circular(100),
-                                child: currency == null
-                                    ? Bone.square(size: 32)
-                                    : currency.displayFlagIcon(size: 32),
-                              ),
-                            );
-                          },
+                        leading: ClipRRect(
+                          clipBehavior: Clip.hardEdge,
+                          borderRadius: BorderRadius.circular(100),
+                          child: Currency.fromDB(
+                            currencyInDB: currency,
+                          ).displayFlagIcon(size: 32),
                         ),
                         title: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            StreamBuilder(
-                              stream: CurrencyService.instance
-                                  .getCurrencyByCode(
-                                    currencyWithMoney.currencyCode,
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    currency.name,
+                                    softWrap: false,
+                                    overflow: TextOverflow.fade,
                                   ),
-                              builder: (context, currencySnapshot) {
-                                final currency = currencySnapshot.data;
-
-                                return Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                ),
+                                const SizedBox(width: 6),
+                                CurrencyDisplayer(
+                                  amountToConvert:
+                                      currencyWithMoney.moneyNative,
+                                  currency: currency,
+                                ),
+                              ],
+                            ),
+                            if (converted != null &&
+                                currency.code !=
+                                    appStateSettings[SettingKey
+                                        .preferredCurrency])
+                              Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Flexible(
-                                      child: Skeletonizer(
-                                        enabled: currency == null,
-                                        child: Text(
-                                          currency?.name ?? BoneMock.name,
-                                          softWrap: false,
-                                          overflow: TextOverflow.fade,
-                                        ),
-                                      ),
+                                    Text(
+                                      '≈ ',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.labelMedium,
                                     ),
-                                    const SizedBox(width: 6),
                                     CurrencyDisplayer(
-                                      amountToConvert: currencyWithMoney.money,
-                                      currency: currency,
+                                      amountToConvert: converted,
+                                      integerStyle: Theme.of(
+                                        context,
+                                      ).textTheme.labelMedium!,
                                     ),
                                   ],
-                                );
-                              },
-                            ),
-                            AnimatedProgressBar(
-                              value: min(
-                                max(
-                                  currencyWithMoney.money /
-                                      (totalMoney == 0 ? 1 : totalMoney),
-                                  0,
                                 ),
-                                1,
                               ),
-                            ),
+                            _buildShare(converted, totalMoney),
                           ],
                         ),
                       );

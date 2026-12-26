@@ -22,7 +22,7 @@ import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_d
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 
 import '../../support/app_database.dart';
-import '../../support/widgets.dart';
+import '../../support/stats_widgets.dart';
 
 class _SelectCounter extends QueryInterceptor {
   int selects = 0;

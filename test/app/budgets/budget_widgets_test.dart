@@ -15,7 +15,7 @@ import 'package:nitido/core/presentation/widgets/targets/financial_target_card.d
 import 'package:nitido/core/presentation/widgets/targets/target_status_card.dart';
 
 import '../../support/app_database.dart';
-import '../../support/widgets.dart';
+import '../../support/stats_widgets.dart';
 
 void main() {
   useAppDatabase();
