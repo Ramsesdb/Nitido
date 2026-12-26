@@ -16,6 +16,7 @@ import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/widgets/choice_pills.dart';
 import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
+import 'package:nitido/core/presentation/widgets/title_and_amount.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:rxdart/rxdart.dart';
@@ -157,7 +158,15 @@ class _RecurrentTransactionPageState extends State<RecurrentTransactionPage> {
           //
           // --------**---------- FOOTER ----------**---------
           //
-          _buildTotalCard(context, t, total, currenciesWithoutRate),
+          // With big texts it scrolls, to leave room for the list
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+            ),
+            child: SingleChildScrollView(
+              child: _buildTotalCard(context, t, total, currenciesWithoutRate),
+            ),
+          ),
         ],
       ),
     );
@@ -195,7 +204,6 @@ class _RecurrentTransactionPageState extends State<RecurrentTransactionPage> {
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
                 spacing: 12,
                 children: [
                   Expanded(
@@ -203,16 +211,68 @@ class _RecurrentTransactionPageState extends State<RecurrentTransactionPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 4,
                       children: [
-                        Text(
-                          switch (type) {
-                            TransactionType.expense =>
-                              t.recurrent_transactions.total_expense_title,
-                            TransactionType.income =>
-                              t.recurrent_transactions.total_income_title,
-                            _ => t.recurrent_transactions.total_balance_title,
-                          },
-                          style: textTheme.titleMedium!.copyWith(
-                            fontWeight: FontWeight.w700,
+                        // With big texts the amount goes below the title
+                        TitleAndAmount(
+                          titleShare: 1,
+                          spacing: 12,
+                          title: Text(
+                            switch (type) {
+                              TransactionType.expense =>
+                                t.recurrent_transactions.total_expense_title,
+                              TransactionType.income =>
+                                t.recurrent_transactions.total_income_title,
+                              _ => t.recurrent_transactions.total_balance_title,
+                            },
+                            style: textTheme.titleMedium!.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          amount: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            spacing: 2,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 6,
+                                children: [
+                                  CurrencyDisplayer(
+                                    amountToConvert: total,
+                                    compactView:
+                                        total > 10000000000 ||
+                                        !BreakPoint.of(
+                                          context,
+                                        ).isLargerOrEqualTo(BreakpointID.xl),
+                                    integerStyle: textTheme.titleLarge!
+                                        .copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  if (currenciesWithoutRate.isNotEmpty)
+                                    Tooltip(
+                                      message: t.currencies.missing_rate(
+                                        currencies: currenciesWithoutRate.join(
+                                          ', ',
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.info_outline,
+                                        size: 16,
+                                        color: colors.error,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              Text(
+                                t.general.time.ranges.each_range(
+                                  n: 1,
+                                  range: periodicity
+                                      .periodText(context, isPlural: false)
+                                      .toLowerCase(),
+                                ),
+                                style: textTheme.labelSmall!.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         Text(
@@ -224,50 +284,6 @@ class _RecurrentTransactionPageState extends State<RecurrentTransactionPage> {
                         ),
                       ],
                     ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    spacing: 2,
-                    children: [
-                      Row(
-                        spacing: 6,
-                        children: [
-                          CurrencyDisplayer(
-                            amountToConvert: total,
-                            compactView:
-                                total > 10000000000 ||
-                                !BreakPoint.of(
-                                  context,
-                                ).isLargerOrEqualTo(BreakpointID.xl),
-                            integerStyle: textTheme.titleLarge!.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          if (currenciesWithoutRate.isNotEmpty)
-                            Tooltip(
-                              message: t.currencies.missing_rate(
-                                currencies: currenciesWithoutRate.join(', '),
-                              ),
-                              child: Icon(
-                                Icons.info_outline,
-                                size: 16,
-                                color: colors.error,
-                              ),
-                            ),
-                        ],
-                      ),
-                      Text(
-                        t.general.time.ranges.each_range(
-                          n: 1,
-                          range: periodicity
-                              .periodText(context, isPlural: false)
-                              .toLowerCase(),
-                        ),
-                        style: textTheme.labelSmall!.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
                   ),
                   Icon(Icons.swap_vert_rounded, color: colors.primary),
                 ],
