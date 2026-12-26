@@ -30,6 +30,7 @@ class BalanceCard extends StatelessWidget {
             CurrencyDisplayer(
               amountToConvert: payload.total,
               currency: payload.currency,
+              shrinkToFit: true,
               currencyStyle: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
@@ -94,6 +95,7 @@ class _BreakdownCol extends StatelessWidget {
         CurrencyDisplayer(
           amountToConvert: row.amount,
           currency: row.currency,
+          shrinkToFit: true,
           integerStyle: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,

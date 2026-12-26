@@ -26,6 +26,7 @@ class CurrencyDisplayer extends StatelessWidget {
     this.currencyStyle,
     this.followPrivateMode = true,
     this.compactView = false,
+    this.shrinkToFit = false,
   });
 
   final double amountToConvert;
@@ -54,11 +55,15 @@ class CurrencyDisplayer extends StatelessWidget {
   final bool showDecimals;
   final bool compactView;
 
+  /// If `true`, the amount gets smaller when it does not fit, instead of being
+  /// cut. The blur of the private mode does not shrink with it.
+  final bool shrinkToFit;
+
   Widget _amountDisplayer(
     BuildContext context, {
     required CurrencyInDB currency,
   }) {
-    return UINumberFormatter.currency(
+    final text = UINumberFormatter.currency(
       amountToConvert: amountToConvert,
       currency: currency,
       showDecimals: showDecimals,
@@ -67,6 +72,14 @@ class CurrencyDisplayer extends StatelessWidget {
       currencyStyle: currencyStyle,
       compactView: compactView,
     ).getTextWidget(context);
+
+    if (!shrinkToFit) return text;
+
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: text,
+    );
   }
 
   @override

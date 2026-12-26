@@ -31,42 +31,39 @@ class ExpenseCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        payload.kickerLabel.toUpperCase(),
-                        style: tokens.cardKicker,
-                      ),
-                      const SizedBox(height: 4),
-                      CurrencyDisplayer(
-                        amountToConvert: payload.total,
-                        currency: payload.currency,
-                        currencyStyle: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.accent,
-                        ),
-                        integerStyle: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: tokens.text,
-                          letterSpacing: -0.8,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                        decimalsStyle: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.text.withValues(alpha: 0.5),
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    payload.kickerLabel.toUpperCase(),
+                    style: tokens.cardKicker,
                   ),
                 ),
                 if (payload.deltaPct != null)
                   _DeltaPill(deltaPct: payload.deltaPct!, tokens: tokens),
               ],
+            ),
+            const SizedBox(height: 4),
+            // In its own line, to have the whole width
+            CurrencyDisplayer(
+              amountToConvert: payload.total,
+              currency: payload.currency,
+              shrinkToFit: true,
+              currencyStyle: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: tokens.accent,
+              ),
+              integerStyle: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: tokens.text,
+                letterSpacing: -0.8,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+              decimalsStyle: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: tokens.text.withValues(alpha: 0.5),
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
             const SizedBox(height: 14),
             _StackedBar(rows: rows),
@@ -179,6 +176,39 @@ class _CategoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // With big text the amount goes under the name, to leave room for both
+    final stacked = MediaQuery.textScalerOf(context).scale(10) > 11;
+
+    final name = Text(
+      row.label,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: tokens.text,
+      ),
+    );
+    final amount = CurrencyDisplayer(
+      amountToConvert: row.amount,
+      currency: currency,
+      shrinkToFit: true,
+      integerStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w800,
+        color: tokens.text,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    final percent = Text(
+      '${(row.percent * 100).round()}%',
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: tokens.muted,
+      ),
+    );
+
     return Row(
       children: [
         Container(
@@ -190,37 +220,28 @@ class _CategoryRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            row.label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: tokens.text,
+        if (stacked)
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                name,
+                Row(
+                  children: [
+                    Flexible(child: amount),
+                    const SizedBox(width: 8),
+                    percent,
+                  ],
+                ),
+              ],
             ),
-          ),
-        ),
-        CurrencyDisplayer(
-          amountToConvert: row.amount,
-          currency: currency,
-          integerStyle: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            color: tokens.text,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          '${(row.percent * 100).round()}%',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: tokens.muted,
-          ),
-        ),
+          )
+        else ...[
+          Expanded(child: name),
+          amount,
+          const SizedBox(width: 8),
+          percent,
+        ],
       ],
     );
   }

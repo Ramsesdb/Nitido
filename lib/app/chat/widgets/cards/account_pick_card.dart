@@ -4,6 +4,7 @@ import 'package:nitido/app/chat/models/chat_card_payload.dart';
 import 'package:nitido/app/chat/theme/nitido_ai_tokens.dart';
 import 'package:nitido/app/chat/widgets/hex_tile.dart';
 import 'package:nitido/core/presentation/styles/card_surface.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 
 class AccountPickCard extends StatelessWidget {
   const AccountPickCard(this.payload, {super.key, required this.onTap});
@@ -15,18 +16,20 @@ class AccountPickCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = NitidoAiTokens.of(context);
     final width = MediaQuery.of(context).size.width;
+    // With big text there is no room for two accounts side by side
+    final perRow = MediaQuery.textScalerOf(context).scale(10) > 11 ? 1 : 2;
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: width * 0.88),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: cardSurfaceDecoration(context),
-        // Two per row, as tall as their names need
+        // As tall as their names need
         child: Column(
           mainAxisSize: MainAxisSize.min,
           spacing: 10,
           children: [
-            for (final pair in payload.accounts.slices(2))
+            for (final pair in payload.accounts.slices(perRow))
               IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,7 +43,7 @@ class AccountPickCard extends StatelessWidget {
                           onTap: () => onTap(item.id),
                         ),
                       ),
-                    if (pair.length == 1) const Spacer(),
+                    if (pair.length < perRow) const Spacer(),
                   ],
                 ),
               ),
@@ -80,6 +83,8 @@ class _AccountTile extends StatelessWidget {
                 fill: item.tileColor,
                 child: Text(
                   item.initial,
+                  // It has to stay inside the hexagon
+                  textScaler: TextScaler.noScaling,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -104,15 +109,20 @@ class _AccountTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      _formatBalance(item.balance, item.currencyCode),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: tokens.text,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    // Never cut, a part of an amount reads as another one
+                    BlurBasedOnPrivateMode(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _formatBalance(item.balance, item.currencyCode),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: tokens.text,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
                       ),
                     ),
                   ],
