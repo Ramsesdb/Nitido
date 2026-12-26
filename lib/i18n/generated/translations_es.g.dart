@@ -383,15 +383,10 @@ class _TranslationsNitidoAiEs extends TranslationsNitidoAiEn {
 	@override String get chat_tool_create_transaction_expense => 'Crear gasto';
 	@override String get chat_tool_create_transaction_income => 'Registrar ingreso';
 	@override String get chat_tool_create_transfer => 'Crear transferencia';
-	@override String get chat_tool_generic_confirm => 'Confirmar acción';
 	@override String get chat_tool_review_subtitle => 'Revisa los datos antes de confirmar.';
-	@override String get chat_tool_no_details => 'Sin detalles disponibles.';
 	@override String get chat_tool_cta_approve => 'Aprobar y ejecutar';
 	@override String get chat_tool_cta_cancel => 'Cancelar';
 	@override String get chat_tool_field_amount => 'Monto';
-	@override String get chat_tool_field_type => 'Tipo';
-	@override String get chat_tool_field_type_income => 'Ingreso';
-	@override String get chat_tool_field_type_expense => 'Gasto';
 	@override String get chat_tool_field_description => 'Descripción';
 	@override String get chat_tool_field_category => 'Categoría';
 	@override String get chat_tool_field_account => 'Cuenta';
@@ -400,9 +395,33 @@ class _TranslationsNitidoAiEs extends TranslationsNitidoAiEn {
 	@override String get chat_tool_field_to_account => 'Hacia';
 	@override String get chat_tool_field_value_in_destiny => 'Monto destino';
 	@override String get chat_header => 'Niti';
-	@override String get chat_boot_loading => 'Cargando contexto financiero...';
 	@override String get chat_disabled => 'El chat de IA está deshabilitado en configuración.';
 	@override String get chat_welcome_message => '¡Hola! Soy Niti 🎯, claridad total para tus finanzas. ¿En qué te ayudo hoy?';
+	@override String get ai_error_missing_key => 'El proveedor de IA activo no tiene API key. Agrégala en Ajustes > IA.';
+	@override String get ai_error_wrong_key => 'El proveedor de IA rechazó la API key: es inválida o no tiene permiso. Revísala en Ajustes > IA.';
+	@override String get ai_error_quota => 'Se agotó la cuota de tu proveedor de IA, o hubo demasiadas peticiones. Inténtalo más tarde.';
+	@override String get ai_error_timeout => 'El proveedor de IA tardó demasiado en responder. Inténtalo de nuevo.';
+	@override String get ai_error_network => 'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
+	@override String ai_error_http({required Object status}) => 'El proveedor de IA devolvió un error (HTTP ${status}).';
+	@override String get chat_saved => 'Lo que aprobaste ya está guardado.';
+	@override String get chat_save_failed => 'Algo no se pudo guardar. Revisa tus últimas transacciones antes de intentarlo de nuevo.';
+	@override String get chat_card_no_rate => 'Sin tasa: no está en el total';
+	@override String get chat_tool_field_said_amount => 'Dijiste';
+	@override String get chat_tool_field_notes => 'Notas';
+	@override String voice_review_converted({required Object said, required Object currency, required Object amount}) => 'Dijiste ${said} y la cuenta es en ${currency}: se guardarán ${amount}.';
+	@override String voice_review_no_rate({required Object said, required Object currency}) => 'Dijiste ${said} y no hay tasa para convertirlo a ${currency}. Agrega la tasa o elige una cuenta en la moneda que dijiste.';
+	@override String budget_prediction_pace({required Object percent}) => 'A tu ritmo actual, usarás el ${percent}% del presupuesto.';
+	@override String budget_prediction_history({required Object percent}) => 'Si sigues gastando como en los periodos anteriores, usarás el ${percent}% del presupuesto.';
+	@override String get wizard_key_privacy => 'Tu API key se guarda cifrada en tu dispositivo, y solo se envía al proveedor que elijas.';
+	@override String get wizard_choose_features => 'Elige qué activar. Puedes cambiarlo después en Ajustes.';
+	@override String get wizard_feature_ai => 'Usar la IA';
+	@override String wizard_feature_ai_hint({required Object provider}) => 'Las funciones que actives envían a ${provider} los datos que necesitan. Incluye la voz y los recibos, que se pueden apagar en Ajustes.';
+	@override String get wizard_feature_categorization => 'Categorización automática';
+	@override String get wizard_feature_categorization_hint => 'Sugiere la categoría de lo que importas';
+	@override String get wizard_feature_chat => 'Chat de finanzas';
+	@override String get wizard_feature_chat_hint => 'Responde preguntas sobre tus cuentas y gastos';
+	@override String get chat_tool_field_status => 'Estado';
+	@override String get chat_tool_pending => 'Pendiente: no cambiará tu saldo hasta que la confirmes.';
 }
 
 // Path: transfer
@@ -646,6 +665,7 @@ class _TranslationsBackupEs extends TranslationsBackupEn {
 	@override late final _TranslationsBackupExportEs export = _TranslationsBackupExportEs._(_root);
 	@override late final _TranslationsBackupImportEs import = _TranslationsBackupImportEs._(_root);
 	@override late final _TranslationsBackupAboutEs about = _TranslationsBackupAboutEs._(_root);
+	@override late final _TranslationsBackupRepairEs repair = _TranslationsBackupRepairEs._(_root);
 }
 
 // Path: profile
@@ -691,7 +711,7 @@ class _TranslationsStatementImportEs extends TranslationsStatementImportEn {
 	// Translations
 	@override String get title => 'Importar estado de cuenta';
 	@override String get subtitle => 'Procesaremos los movimientos con IA';
-	@override String get ai_badge => 'La imagen se envía al servidor de Nexus (api.ramsesdb.tech) para leerla';
+	@override String get ai_badge => 'La imagen se envía al proveedor de IA que elegiste para leerla';
 	@override late final _TranslationsStatementImportCaptureEs capture = _TranslationsStatementImportCaptureEs._(_root);
 	@override late final _TranslationsStatementImportProcessingEs processing = _TranslationsStatementImportProcessingEs._(_root);
 	@override late final _TranslationsStatementImportReviewEs review = _TranslationsStatementImportReviewEs._(_root);
@@ -701,7 +721,7 @@ class _TranslationsStatementImportEs extends TranslationsStatementImportEn {
 	@override late final _TranslationsStatementImportUndoEs undo = _TranslationsStatementImportUndoEs._(_root);
 	@override late final _TranslationsStatementImportPreFreshEs pre_fresh = _TranslationsStatementImportPreFreshEs._(_root);
 	@override String get entry_point => 'Importar estado de cuenta';
-	@override String get ai_unavailable => 'Para leer estados de cuenta necesitas activar la IA y configurar una clave de Nexus. No se ha enviado nada.';
+	@override String get ai_unavailable => 'Para leer estados de cuenta necesitas activar la IA y configurar la clave de tu proveedor. No se ha enviado nada.';
 	@override String get ai_settings_cta => 'Abrir ajustes de IA';
 }
 
@@ -732,6 +752,7 @@ class _TranslationsOnboardingEs extends TranslationsOnboardingEn {
 
 	// Translations
 	@override late final _TranslationsOnboardingRestrictedSettingsEs restricted_settings = _TranslationsOnboardingRestrictedSettingsEs._(_root);
+	@override late final _TranslationsOnboardingSeedingErrorEs seeding_error = _TranslationsOnboardingSeedingErrorEs._(_root);
 }
 
 // Path: startup_error
@@ -1719,7 +1740,7 @@ class _TranslationsBackupExportEs extends TranslationsBackupExportEn {
 	@override String get type_of_export => 'Tipo de exportación';
 	@override String get other_options => 'Opciones';
 	@override String get all => 'Respaldo total';
-	@override String get all_descr => 'Exporta todos tus datos (cuentas, transacciones, presupuestos, ajustes...). Importalos de nuevo en cualquier momento para no perder nada.';
+	@override String get all_descr => 'Exporta todos tus datos (cuentas, transacciones, presupuestos, ajustes, fotos de recibos...). Impórtalos de nuevo en cualquier momento para no perder nada.';
 	@override String get transactions => 'Respaldo de transacciones';
 	@override String get transactions_descr => 'Exporta tus transacciones en CSV para que puedas analizarlas mas facilmente en otros programas o aplicaciones.';
 	@override String transactions_to_export({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
@@ -1753,6 +1774,12 @@ class _TranslationsBackupImportEs extends TranslationsBackupImportEn {
 	@override String get success => 'Importación realizada con exito';
 	@override String get error => 'Error al importar el archivo. Por favor contacte con el desarrollador via ramsesdb.dev@gmail.com';
 	@override String get cancelled => 'La importación fue cancelada por el usuario';
+	@override String get invalid_file => 'Este archivo no es una copia de Nitido o está dañado. Tus datos no han cambiado.';
+	@override String get newer_version => 'Esta copia se hizo con una versión más nueva de Nitido. Actualiza la app e inténtalo de nuevo. Tus datos no han cambiado.';
+	@override String get undo_restore => 'Deshacer la última restauración';
+	@override String get undo_restore_descr => 'Vuelve a los datos que tenías antes de restaurar una copia';
+	@override String get undo_restore_warn => 'Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer.';
+	@override String get copy_failed => 'No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.';
 }
 
 // Path: backup.about
@@ -1767,6 +1794,18 @@ class _TranslationsBackupAboutEs extends TranslationsBackupAboutEn {
 	@override String get modify_date => 'Última modificación';
 	@override String get last_backup => 'Última copia de seguridad';
 	@override String get size => 'Tamaño';
+}
+
+// Path: backup.repair
+class _TranslationsBackupRepairEs extends TranslationsBackupRepairEn {
+	_TranslationsBackupRepairEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsBackupRepairOrphansEs orphans = _TranslationsBackupRepairOrphansEs._(_root);
+	@override String restored({required Object x}) => '${x} categorías creadas de nuevo';
+	@override String get nothing_missing => 'No faltaba ninguna categoría';
 }
 
 // Path: settings.general
@@ -2157,6 +2196,18 @@ class _TranslationsOnboardingRestrictedSettingsEs extends TranslationsOnboarding
 	@override String get cta_done => 'Listo, continuar';
 	@override String get still_blocked_hint => 'Si ya lo activaste, vuelve a abrir la información de la app.';
 	@override String get success_toast => 'Listo, configuración desbloqueada';
+}
+
+// Path: onboarding.seeding_error
+class _TranslationsOnboardingSeedingErrorEs extends TranslationsOnboardingSeedingErrorEn {
+	_TranslationsOnboardingSeedingErrorEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'No pudimos preparar tus cuentas';
+	@override String get message => 'No se guardó nada. Puedes intentarlo de nuevo, o continuar y crear tus cuentas después.';
+	@override String get retry => 'Reintentar';
 }
 
 // Path: general.time.ranges
@@ -2694,6 +2745,30 @@ class _TranslationsBackupImportManualImportEs extends TranslationsBackupImportMa
 		'Especifica las columnas para otros atributos optativos de las transacciones',
 	];
 	@override String success({required Object x}) => 'Se han importado correctamente ${x} transacciones';
+	@override String get currency_column => 'Columna para la moneda';
+	@override String get currency_column_none => 'Si no eliges ninguna, los montos están en la moneda de cada cuenta';
+	@override String get decimal_separator => 'Separador decimal';
+	@override String get decimal_separator_point => 'Punto (1,234.56)';
+	@override String get decimal_separator_comma => 'Coma (1.234,56)';
+	@override String decimal_separator_ask({required Object x}) => 'No podemos saber si montos como ${x} tienen decimales. Elígelo antes de continuar.';
+	@override String get date_format => 'Formato de la fecha';
+	@override String get note_column => 'Columna para la nota';
+	@override String get title_column => 'Columna para el título';
+	@override String skipped_duplicates({required Object x}) => '${x} ya estaban en la app y se omitieron.';
+	@override String skipped_transfers({required Object x}) => 'Se omitieron ${x} filas de transferencias porque falta la otra cuenta.';
+	@override late final _TranslationsBackupImportManualImportErrorsEs errors = _TranslationsBackupImportManualImportErrorsEs._(_root);
+	@override late final _TranslationsBackupImportManualImportPossibleDuplicatesEs possible_duplicates = _TranslationsBackupImportManualImportPossibleDuplicatesEs._(_root);
+}
+
+// Path: backup.repair.orphans
+class _TranslationsBackupRepairOrphansEs extends TranslationsBackupRepairOrphansEn {
+	_TranslationsBackupRepairOrphansEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '¿Borrar archivos sin usar?';
+	@override String get descr => 'Las fotos y archivos que no estén unidos a ningún movimiento se borrarán para siempre. Si restauraste una copia antigua, eso incluye los recibos que agregaste después.';
 }
 
 // Path: settings.general.language
@@ -2882,6 +2957,35 @@ class _TranslationsGeneralTimeRangesTypesEs extends TranslationsGeneralTimeRange
 	@override String last_days_form({required Object x}) => '${x} días anteriores';
 	@override String get all => 'Siempre';
 	@override String get date_range => 'Rango personalizado';
+}
+
+// Path: backup.import.manual_import.errors
+class _TranslationsBackupImportManualImportErrorsEs extends TranslationsBackupImportManualImportErrorsEn {
+	_TranslationsBackupImportManualImportErrorsEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get empty => 'El archivo no tiene filas para importar';
+	@override String amount({required Object row, required Object x}) => 'Fila ${row}: "${x}" no es un monto válido';
+	@override String date({required Object row, required Object x, required Object format}) => 'Fila ${row}: "${x}" no es una fecha con el formato ${format}';
+	@override String currency({required Object row, required Object x}) => 'Fila ${row}: la moneda "${x}" no existe';
+	@override String currency_mismatch({required Object row, required Object x, required Object account, required Object y}) => 'Fila ${row}: el monto está en ${x}, pero la cuenta "${account}" está en ${y}';
+	@override String get nothing_saved => 'No se importó nada';
+	@override String columns({required Object row}) => 'La fila ${row} tiene más columnas que la primera. Si los montos llevan comas (1,234.56), deben ir entre comillas o el archivo debe usar otro separador.';
+}
+
+// Path: backup.import.manual_import.possible_duplicates
+class _TranslationsBackupImportManualImportPossibleDuplicatesEs extends TranslationsBackupImportManualImportPossibleDuplicatesEn {
+	_TranslationsBackupImportManualImportPossibleDuplicatesEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Posibles movimientos repetidos';
+	@override String descr({required Object x}) => '${x} movimientos del archivo tienen el mismo día, cuenta y monto que otros que ya tienes, y el archivo no trae una descripción para distinguirlos. ¿Qué quieres hacer con ellos?';
+	@override String get skip => 'Omitirlos';
+	@override String get import_all => 'Importarlos';
 }
 
 /// The flat map containing all translations for locale <es>.
@@ -3358,15 +3462,10 @@ extension on TranslationsEs {
 			'nitido_ai.chat_tool_create_transaction_expense' => 'Crear gasto',
 			'nitido_ai.chat_tool_create_transaction_income' => 'Registrar ingreso',
 			'nitido_ai.chat_tool_create_transfer' => 'Crear transferencia',
-			'nitido_ai.chat_tool_generic_confirm' => 'Confirmar acción',
 			'nitido_ai.chat_tool_review_subtitle' => 'Revisa los datos antes de confirmar.',
-			'nitido_ai.chat_tool_no_details' => 'Sin detalles disponibles.',
 			'nitido_ai.chat_tool_cta_approve' => 'Aprobar y ejecutar',
 			'nitido_ai.chat_tool_cta_cancel' => 'Cancelar',
 			'nitido_ai.chat_tool_field_amount' => 'Monto',
-			'nitido_ai.chat_tool_field_type' => 'Tipo',
-			'nitido_ai.chat_tool_field_type_income' => 'Ingreso',
-			'nitido_ai.chat_tool_field_type_expense' => 'Gasto',
 			'nitido_ai.chat_tool_field_description' => 'Descripción',
 			'nitido_ai.chat_tool_field_category' => 'Categoría',
 			'nitido_ai.chat_tool_field_account' => 'Cuenta',
@@ -3375,9 +3474,33 @@ extension on TranslationsEs {
 			'nitido_ai.chat_tool_field_to_account' => 'Hacia',
 			'nitido_ai.chat_tool_field_value_in_destiny' => 'Monto destino',
 			'nitido_ai.chat_header' => 'Niti',
-			'nitido_ai.chat_boot_loading' => 'Cargando contexto financiero...',
 			'nitido_ai.chat_disabled' => 'El chat de IA está deshabilitado en configuración.',
 			'nitido_ai.chat_welcome_message' => '¡Hola! Soy Niti 🎯, claridad total para tus finanzas. ¿En qué te ayudo hoy?',
+			'nitido_ai.ai_error_missing_key' => 'El proveedor de IA activo no tiene API key. Agrégala en Ajustes > IA.',
+			'nitido_ai.ai_error_wrong_key' => 'El proveedor de IA rechazó la API key: es inválida o no tiene permiso. Revísala en Ajustes > IA.',
+			'nitido_ai.ai_error_quota' => 'Se agotó la cuota de tu proveedor de IA, o hubo demasiadas peticiones. Inténtalo más tarde.',
+			'nitido_ai.ai_error_timeout' => 'El proveedor de IA tardó demasiado en responder. Inténtalo de nuevo.',
+			'nitido_ai.ai_error_network' => 'Sin conexión. Revisa tu internet e inténtalo de nuevo.',
+			'nitido_ai.ai_error_http' => ({required Object status}) => 'El proveedor de IA devolvió un error (HTTP ${status}).',
+			'nitido_ai.chat_saved' => 'Lo que aprobaste ya está guardado.',
+			'nitido_ai.chat_save_failed' => 'Algo no se pudo guardar. Revisa tus últimas transacciones antes de intentarlo de nuevo.',
+			'nitido_ai.chat_card_no_rate' => 'Sin tasa: no está en el total',
+			'nitido_ai.chat_tool_field_said_amount' => 'Dijiste',
+			'nitido_ai.chat_tool_field_notes' => 'Notas',
+			'nitido_ai.voice_review_converted' => ({required Object said, required Object currency, required Object amount}) => 'Dijiste ${said} y la cuenta es en ${currency}: se guardarán ${amount}.',
+			'nitido_ai.voice_review_no_rate' => ({required Object said, required Object currency}) => 'Dijiste ${said} y no hay tasa para convertirlo a ${currency}. Agrega la tasa o elige una cuenta en la moneda que dijiste.',
+			'nitido_ai.budget_prediction_pace' => ({required Object percent}) => 'A tu ritmo actual, usarás el ${percent}% del presupuesto.',
+			'nitido_ai.budget_prediction_history' => ({required Object percent}) => 'Si sigues gastando como en los periodos anteriores, usarás el ${percent}% del presupuesto.',
+			'nitido_ai.wizard_key_privacy' => 'Tu API key se guarda cifrada en tu dispositivo, y solo se envía al proveedor que elijas.',
+			'nitido_ai.wizard_choose_features' => 'Elige qué activar. Puedes cambiarlo después en Ajustes.',
+			'nitido_ai.wizard_feature_ai' => 'Usar la IA',
+			'nitido_ai.wizard_feature_ai_hint' => ({required Object provider}) => 'Las funciones que actives envían a ${provider} los datos que necesitan. Incluye la voz y los recibos, que se pueden apagar en Ajustes.',
+			'nitido_ai.wizard_feature_categorization' => 'Categorización automática',
+			'nitido_ai.wizard_feature_categorization_hint' => 'Sugiere la categoría de lo que importas',
+			'nitido_ai.wizard_feature_chat' => 'Chat de finanzas',
+			'nitido_ai.wizard_feature_chat_hint' => 'Responde preguntas sobre tus cuentas y gastos',
+			'nitido_ai.chat_tool_field_status' => 'Estado',
+			'nitido_ai.chat_tool_pending' => 'Pendiente: no cambiará tu saldo hasta que la confirmes.',
 			'transfer.display' => 'Transferencia',
 			'transfer.transfers' => 'Transferencias',
 			'transfer.transfer_to' => ({required Object account}) => 'Transferencia hacia ${account}',
@@ -3385,6 +3508,8 @@ extension on TranslationsEs {
 			'transfer.need_two_accounts_warning_header' => 'Ops!',
 			'transfer.need_two_accounts_warning_message' => 'Se necesitan al menos dos cuentas para realizar esta acción. Si lo que necesitas es ajustar o editar el balance actual de esta cuenta pulsa el botón de editar',
 			'transfer.form.from' => 'Cuenta origen',
+			_ => null,
+		} ?? switch (path) {
 			'transfer.form.to' => 'Cuenta destino',
 			'transfer.form.received_amount' => 'Recibido',
 			'transfer.form.value_in_destiny.title' => 'Cantidad transferida en destino',
@@ -3404,8 +3529,6 @@ extension on TranslationsEs {
 			'recurrent_transactions.status.coming_in' => ({required Object x}) => 'En ${x} días',
 			'account.details' => 'Detalles de la cuenta',
 			'account.date' => 'Fecha de apertura',
-			_ => null,
-		} ?? switch (path) {
 			'account.close_date' => 'Fecha de cierre',
 			'account.reopen' => 'Reabrir cuenta',
 			'account.reopen_short' => 'Reabrir',
@@ -3694,7 +3817,7 @@ extension on TranslationsEs {
 			'backup.export.type_of_export' => 'Tipo de exportación',
 			'backup.export.other_options' => 'Opciones',
 			'backup.export.all' => 'Respaldo total',
-			'backup.export.all_descr' => 'Exporta todos tus datos (cuentas, transacciones, presupuestos, ajustes...). Importalos de nuevo en cualquier momento para no perder nada.',
+			'backup.export.all_descr' => 'Exporta todos tus datos (cuentas, transacciones, presupuestos, ajustes, fotos de recibos...). Impórtalos de nuevo en cualquier momento para no perder nada.',
 			'backup.export.transactions' => 'Respaldo de transacciones',
 			'backup.export.transactions_descr' => 'Exporta tus transacciones en CSV para que puedas analizarlas mas facilmente en otros programas o aplicaciones.',
 			'backup.export.transactions_to_export' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '1 transacción para exportar', other: '${n} transacciones para exportar', ), 
@@ -3731,14 +3854,46 @@ extension on TranslationsEs {
 			'backup.import.manual_import.steps_descr.4' => 'Selecciona la columna donde se especifica la fecha de cada transacción. En caso de no especificarse, se crearan transacciones con la fecha actual',
 			'backup.import.manual_import.steps_descr.5' => 'Especifica las columnas para otros atributos optativos de las transacciones',
 			'backup.import.manual_import.success' => ({required Object x}) => 'Se han importado correctamente ${x} transacciones',
+			'backup.import.manual_import.currency_column' => 'Columna para la moneda',
+			'backup.import.manual_import.currency_column_none' => 'Si no eliges ninguna, los montos están en la moneda de cada cuenta',
+			'backup.import.manual_import.decimal_separator' => 'Separador decimal',
+			'backup.import.manual_import.decimal_separator_point' => 'Punto (1,234.56)',
+			'backup.import.manual_import.decimal_separator_comma' => 'Coma (1.234,56)',
+			'backup.import.manual_import.decimal_separator_ask' => ({required Object x}) => 'No podemos saber si montos como ${x} tienen decimales. Elígelo antes de continuar.',
+			'backup.import.manual_import.date_format' => 'Formato de la fecha',
+			'backup.import.manual_import.note_column' => 'Columna para la nota',
+			'backup.import.manual_import.title_column' => 'Columna para el título',
+			'backup.import.manual_import.skipped_duplicates' => ({required Object x}) => '${x} ya estaban en la app y se omitieron.',
+			'backup.import.manual_import.skipped_transfers' => ({required Object x}) => 'Se omitieron ${x} filas de transferencias porque falta la otra cuenta.',
+			'backup.import.manual_import.errors.empty' => 'El archivo no tiene filas para importar',
+			'backup.import.manual_import.errors.amount' => ({required Object row, required Object x}) => 'Fila ${row}: "${x}" no es un monto válido',
+			'backup.import.manual_import.errors.date' => ({required Object row, required Object x, required Object format}) => 'Fila ${row}: "${x}" no es una fecha con el formato ${format}',
+			'backup.import.manual_import.errors.currency' => ({required Object row, required Object x}) => 'Fila ${row}: la moneda "${x}" no existe',
+			'backup.import.manual_import.errors.currency_mismatch' => ({required Object row, required Object x, required Object account, required Object y}) => 'Fila ${row}: el monto está en ${x}, pero la cuenta "${account}" está en ${y}',
+			'backup.import.manual_import.errors.nothing_saved' => 'No se importó nada',
+			'backup.import.manual_import.errors.columns' => ({required Object row}) => 'La fila ${row} tiene más columnas que la primera. Si los montos llevan comas (1,234.56), deben ir entre comillas o el archivo debe usar otro separador.',
+			'backup.import.manual_import.possible_duplicates.title' => 'Posibles movimientos repetidos',
+			'backup.import.manual_import.possible_duplicates.descr' => ({required Object x}) => '${x} movimientos del archivo tienen el mismo día, cuenta y monto que otros que ya tienes, y el archivo no trae una descripción para distinguirlos. ¿Qué quieres hacer con ellos?',
+			'backup.import.manual_import.possible_duplicates.skip' => 'Omitirlos',
+			'backup.import.manual_import.possible_duplicates.import_all' => 'Importarlos',
 			'backup.import.success' => 'Importación realizada con exito',
 			'backup.import.error' => 'Error al importar el archivo. Por favor contacte con el desarrollador via ramsesdb.dev@gmail.com',
 			'backup.import.cancelled' => 'La importación fue cancelada por el usuario',
+			'backup.import.invalid_file' => 'Este archivo no es una copia de Nitido o está dañado. Tus datos no han cambiado.',
+			'backup.import.newer_version' => 'Esta copia se hizo con una versión más nueva de Nitido. Actualiza la app e inténtalo de nuevo. Tus datos no han cambiado.',
+			'backup.import.undo_restore' => 'Deshacer la última restauración',
+			'backup.import.undo_restore_descr' => 'Vuelve a los datos que tenías antes de restaurar una copia',
+			'backup.import.undo_restore_warn' => 'Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer.',
+			'backup.import.copy_failed' => 'No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.',
 			'backup.about.title' => 'Información sobre tu base de datos',
 			'backup.about.create_date' => 'Fecha de creación',
 			'backup.about.modify_date' => 'Última modificación',
 			'backup.about.last_backup' => 'Última copia de seguridad',
 			'backup.about.size' => 'Tamaño',
+			'backup.repair.orphans.title' => '¿Borrar archivos sin usar?',
+			'backup.repair.orphans.descr' => 'Las fotos y archivos que no estén unidos a ningún movimiento se borrarán para siempre. Si restauraste una copia antigua, eso incluye los recibos que agregaste después.',
+			'backup.repair.restored' => ({required Object x}) => '${x} categorías creadas de nuevo',
+			'backup.repair.nothing_missing' => 'No faltaba ninguna categoría',
 			'profile.your_avatar' => 'Tu avatar',
 			'profile.upload_photo' => 'Subir foto',
 			'profile.replace_photo' => 'Reemplazar',
@@ -3851,7 +4006,7 @@ extension on TranslationsEs {
 			'settings.appearance.font_platform' => 'Plataforma',
 			'statement_import.title' => 'Importar estado de cuenta',
 			'statement_import.subtitle' => 'Procesaremos los movimientos con IA',
-			'statement_import.ai_badge' => 'La imagen se envía al servidor de Nexus (api.ramsesdb.tech) para leerla',
+			'statement_import.ai_badge' => 'La imagen se envía al proveedor de IA que elegiste para leerla',
 			'statement_import.capture.cta_camera' => 'Tomar foto',
 			'statement_import.capture.cta_file' => 'Subir PDF o imagen',
 			'statement_import.capture.pdf_warning_title' => 'PDF de varias páginas',
@@ -3867,6 +4022,8 @@ extension on TranslationsEs {
 			'statement_import.capture.missing_pivot_all_today' => 'Usar hoy para todas',
 			'statement_import.capture.missing_pivot_continue' => 'Continuar',
 			'statement_import.capture.missing_pivot_select' => 'Selecciona una fecha',
+			_ => null,
+		} ?? switch (path) {
 			'statement_import.capture.missing_pivot_image_label' => ({required Object n}) => 'Imagen ${n}',
 			'statement_import.processing.title' => 'Leyendo estado de cuenta…',
 			'statement_import.processing.analyzing' => 'Analizando…',
@@ -3918,8 +4075,6 @@ extension on TranslationsEs {
 			'statement_import.confirm.error' => 'No se pudo guardar. Reintenta.',
 			'statement_import.confirm.existing_warning' => ({required Object n}) => '${n} de estos movimientos parecen estar ya en la app. Si los importas, quedarán duplicados.',
 			'statement_import.confirm.before_opening_title' => 'Movimientos anteriores a la cuenta',
-			_ => null,
-		} ?? switch (path) {
 			'statement_import.confirm.before_opening_body' => ({required Object n, required Object date, required Object balance}) => '${n} movimientos son anteriores a la apertura de la cuenta (${date}). ¿El saldo actual (${balance}) ya los incluye?',
 			'statement_import.confirm.before_opening_new_balance' => ({required Object balance}) => 'Si no los incluye, el saldo pasará a ser ${balance}.',
 			'statement_import.confirm.before_opening_yes' => 'Sí, ya los incluye',
@@ -3938,7 +4093,7 @@ extension on TranslationsEs {
 			'statement_import.pre_fresh.auto_adjust_title' => 'Ajustar fecha de seguimiento',
 			'statement_import.pre_fresh.auto_adjust_body' => ({required Object date}) => 'Estos movimientos son anteriores a tu fecha de seguimiento. ¿Mover el inicio de tracking a ${date}?',
 			'statement_import.entry_point' => 'Importar estado de cuenta',
-			'statement_import.ai_unavailable' => 'Para leer estados de cuenta necesitas activar la IA y configurar una clave de Nexus. No se ha enviado nada.',
+			'statement_import.ai_unavailable' => 'Para leer estados de cuenta necesitas activar la IA y configurar la clave de tu proveedor. No se ha enviado nada.',
 			'statement_import.ai_settings_cta' => 'Abrir ajustes de IA',
 			'more.title' => 'Más',
 			'more.title_long' => 'Más acciones',
@@ -4006,6 +4161,9 @@ extension on TranslationsEs {
 			'onboarding.restricted_settings.cta_done' => 'Listo, continuar',
 			'onboarding.restricted_settings.still_blocked_hint' => 'Si ya lo activaste, vuelve a abrir la información de la app.',
 			'onboarding.restricted_settings.success_toast' => 'Listo, configuración desbloqueada',
+			'onboarding.seeding_error.title' => 'No pudimos preparar tus cuentas',
+			'onboarding.seeding_error.message' => 'No se guardó nada. Puedes intentarlo de nuevo, o continuar y crear tus cuentas después.',
+			'onboarding.seeding_error.retry' => 'Reintentar',
 			'startup_error.title' => 'Nitido no pudo abrir tus datos',
 			'startup_error.description' => 'Tus datos siguen en este dispositivo. No desinstales la aplicación: antes exporta una copia de la base de datos y guárdala en un lugar seguro.',
 			'startup_error.export' => 'Exportar base de datos',

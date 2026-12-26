@@ -1373,7 +1373,7 @@
   "STATEMENT_IMPORT": {
     "title": "Import account statement",
     "subtitle": "We will process the movements with AI",
-    "ai-badge": "The image is sent to the Nexus server (api.ramsesdb.tech) to read it",
+    "ai-badge": "The image is sent to the AI provider that you chose to read it",
     "capture": {
       "cta-camera": "Take a photo",
       "cta-file": "Upload PDF or image",
@@ -1474,7 +1474,7 @@
       "auto-adjust-body": "These movements are older than your tracking date. Move the tracking start to {{date}}?"
     },
     "entry-point": "Import account statement",
-    "ai-unavailable": "To read statements you need to turn on the AI and set up a Nexus key. Nothing has been sent.",
+    "ai-unavailable": "To read statements you need to turn on the AI and set up the key of your provider. Nothing has been sent.",
     "ai-settings-cta": "Open AI settings"
   },
   "MORE": {

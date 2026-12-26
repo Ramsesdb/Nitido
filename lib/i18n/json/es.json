@@ -1375,7 +1375,7 @@
   "STATEMENT_IMPORT": {
     "title": "Importar estado de cuenta",
     "subtitle": "Procesaremos los movimientos con IA",
-    "ai-badge": "La imagen se envía al servidor de Nexus (api.ramsesdb.tech) para leerla",
+    "ai-badge": "La imagen se envía al proveedor de IA que elegiste para leerla",
     "capture": {
       "cta-camera": "Tomar foto",
       "cta-file": "Subir PDF o imagen",
@@ -1476,7 +1476,7 @@
       "auto-adjust-body": "Estos movimientos son anteriores a tu fecha de seguimiento. ¿Mover el inicio de tracking a {{date}}?"
     },
     "entry-point": "Importar estado de cuenta",
-    "ai-unavailable": "Para leer estados de cuenta necesitas activar la IA y configurar una clave de Nexus. No se ha enviado nada.",
+    "ai-unavailable": "Para leer estados de cuenta necesitas activar la IA y configurar la clave de tu proveedor. No se ha enviado nada.",
     "ai-settings-cta": "Abrir ajustes de IA"
   },
   "MORE": {

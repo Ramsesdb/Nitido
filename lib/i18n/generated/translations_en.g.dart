@@ -763,14 +763,8 @@ class TranslationsNitidoAiEn {
 	/// en: 'Create transfer'
 	String get chat_tool_create_transfer => 'Create transfer';
 
-	/// en: 'Confirm action'
-	String get chat_tool_generic_confirm => 'Confirm action';
-
 	/// en: 'Check the details before confirming.'
 	String get chat_tool_review_subtitle => 'Check the details before confirming.';
-
-	/// en: 'No details available.'
-	String get chat_tool_no_details => 'No details available.';
 
 	/// en: 'Approve and run'
 	String get chat_tool_cta_approve => 'Approve and run';
@@ -780,15 +774,6 @@ class TranslationsNitidoAiEn {
 
 	/// en: 'Amount'
 	String get chat_tool_field_amount => 'Amount';
-
-	/// en: 'Type'
-	String get chat_tool_field_type => 'Type';
-
-	/// en: 'Income'
-	String get chat_tool_field_type_income => 'Income';
-
-	/// en: 'Expense'
-	String get chat_tool_field_type_expense => 'Expense';
 
 	/// en: 'Description'
 	String get chat_tool_field_description => 'Description';
@@ -814,14 +799,86 @@ class TranslationsNitidoAiEn {
 	/// en: 'Niti'
 	String get chat_header => 'Niti';
 
-	/// en: 'Loading financial context...'
-	String get chat_boot_loading => 'Loading financial context...';
-
 	/// en: 'AI chat is disabled in settings.'
 	String get chat_disabled => 'AI chat is disabled in settings.';
 
 	/// en: 'Hi! I'm Niti 🎯, total clarity for your finances. How can I help today?'
 	String get chat_welcome_message => 'Hi! I\'m Niti 🎯, total clarity for your finances. How can I help today?';
+
+	/// en: 'There is no API key for the active AI provider. Add it in Settings > AI.'
+	String get ai_error_missing_key => 'There is no API key for the active AI provider. Add it in Settings > AI.';
+
+	/// en: 'The AI provider rejected the API key: it is invalid or does not have permission. Check it in Settings > AI.'
+	String get ai_error_wrong_key => 'The AI provider rejected the API key: it is invalid or does not have permission. Check it in Settings > AI.';
+
+	/// en: 'The quota of your AI provider is used up, or there were too many requests. Try again later.'
+	String get ai_error_quota => 'The quota of your AI provider is used up, or there were too many requests. Try again later.';
+
+	/// en: 'The AI provider took too long to answer. Try again.'
+	String get ai_error_timeout => 'The AI provider took too long to answer. Try again.';
+
+	/// en: 'No connection. Check your internet and try again.'
+	String get ai_error_network => 'No connection. Check your internet and try again.';
+
+	/// en: 'The AI provider returned an error (HTTP {{status}}).'
+	String ai_error_http({required Object status}) => 'The AI provider returned an error (HTTP ${status}).';
+
+	/// en: 'What you approved is saved.'
+	String get chat_saved => 'What you approved is saved.';
+
+	/// en: 'Something could not be saved. Check your latest transactions before trying again.'
+	String get chat_save_failed => 'Something could not be saved. Check your latest transactions before trying again.';
+
+	/// en: 'No rate: not in the total'
+	String get chat_card_no_rate => 'No rate: not in the total';
+
+	/// en: 'You said'
+	String get chat_tool_field_said_amount => 'You said';
+
+	/// en: 'Notes'
+	String get chat_tool_field_notes => 'Notes';
+
+	/// en: 'You said {{said}}, and the account is in {{currency}}: {{amount}} will be saved.'
+	String voice_review_converted({required Object said, required Object currency, required Object amount}) => 'You said ${said}, and the account is in ${currency}: ${amount} will be saved.';
+
+	/// en: 'You said {{said}}, and there is no rate to convert it to {{currency}}. Add the rate, or choose an account in the currency you said.'
+	String voice_review_no_rate({required Object said, required Object currency}) => 'You said ${said}, and there is no rate to convert it to ${currency}. Add the rate, or choose an account in the currency you said.';
+
+	/// en: 'At your current pace, you will use {{percent}}% of the budget.'
+	String budget_prediction_pace({required Object percent}) => 'At your current pace, you will use ${percent}% of the budget.';
+
+	/// en: 'If you keep spending as in the previous periods, you will use {{percent}}% of the budget.'
+	String budget_prediction_history({required Object percent}) => 'If you keep spending as in the previous periods, you will use ${percent}% of the budget.';
+
+	/// en: 'Your API key is stored encrypted on your device, and it is only sent to the provider you choose.'
+	String get wizard_key_privacy => 'Your API key is stored encrypted on your device, and it is only sent to the provider you choose.';
+
+	/// en: 'Choose what to turn on. You can change it later in Settings.'
+	String get wizard_choose_features => 'Choose what to turn on. You can change it later in Settings.';
+
+	/// en: 'Use the AI'
+	String get wizard_feature_ai => 'Use the AI';
+
+	/// en: 'The features that you turn on send to {{provider}} the data they need. It includes the voice and the receipts, which can be turned off in Settings.'
+	String wizard_feature_ai_hint({required Object provider}) => 'The features that you turn on send to ${provider} the data they need. It includes the voice and the receipts, which can be turned off in Settings.';
+
+	/// en: 'Automatic categorization'
+	String get wizard_feature_categorization => 'Automatic categorization';
+
+	/// en: 'Suggests the category of what you import'
+	String get wizard_feature_categorization_hint => 'Suggests the category of what you import';
+
+	/// en: 'Finance chat'
+	String get wizard_feature_chat => 'Finance chat';
+
+	/// en: 'Answers questions about your accounts and expenses'
+	String get wizard_feature_chat_hint => 'Answers questions about your accounts and expenses';
+
+	/// en: 'Status'
+	String get chat_tool_field_status => 'Status';
+
+	/// en: 'Pending: it will not change your balance until you confirm it.'
+	String get chat_tool_pending => 'Pending: it will not change your balance until you confirm it.';
 }
 
 // Path: transfer
@@ -1282,6 +1339,7 @@ class TranslationsBackupEn {
 	late final TranslationsBackupExportEn export = TranslationsBackupExportEn.internal(_root);
 	late final TranslationsBackupImportEn import = TranslationsBackupImportEn.internal(_root);
 	late final TranslationsBackupAboutEn about = TranslationsBackupAboutEn.internal(_root);
+	late final TranslationsBackupRepairEn repair = TranslationsBackupRepairEn.internal(_root);
 }
 
 // Path: profile
@@ -1353,8 +1411,8 @@ class TranslationsStatementImportEn {
 	/// en: 'We will process the movements with AI'
 	String get subtitle => 'We will process the movements with AI';
 
-	/// en: 'The image is sent to the Nexus server (api.ramsesdb.tech) to read it'
-	String get ai_badge => 'The image is sent to the Nexus server (api.ramsesdb.tech) to read it';
+	/// en: 'The image is sent to the AI provider that you chose to read it'
+	String get ai_badge => 'The image is sent to the AI provider that you chose to read it';
 
 	late final TranslationsStatementImportCaptureEn capture = TranslationsStatementImportCaptureEn.internal(_root);
 	late final TranslationsStatementImportProcessingEn processing = TranslationsStatementImportProcessingEn.internal(_root);
@@ -1368,8 +1426,8 @@ class TranslationsStatementImportEn {
 	/// en: 'Import account statement'
 	String get entry_point => 'Import account statement';
 
-	/// en: 'To read statements you need to turn on the AI and set up a Nexus key. Nothing has been sent.'
-	String get ai_unavailable => 'To read statements you need to turn on the AI and set up a Nexus key. Nothing has been sent.';
+	/// en: 'To read statements you need to turn on the AI and set up the key of your provider. Nothing has been sent.'
+	String get ai_unavailable => 'To read statements you need to turn on the AI and set up the key of your provider. Nothing has been sent.';
 
 	/// en: 'Open AI settings'
 	String get ai_settings_cta => 'Open AI settings';
@@ -1407,6 +1465,7 @@ class TranslationsOnboardingEn {
 
 	// Translations
 	late final TranslationsOnboardingRestrictedSettingsEn restricted_settings = TranslationsOnboardingRestrictedSettingsEn.internal(_root);
+	late final TranslationsOnboardingSeedingErrorEn seeding_error = TranslationsOnboardingSeedingErrorEn.internal(_root);
 }
 
 // Path: startup_error
@@ -3067,8 +3126,8 @@ class TranslationsBackupExportEn {
 	/// en: 'Full backup'
 	String get all => 'Full backup';
 
-	/// en: 'Export all your data (accounts, transactions, budgets, settings...). Import them again at any time so you don't lose anything.'
-	String get all_descr => 'Export all your data (accounts, transactions, budgets, settings...). Import them again at any time so you don\'t lose anything.';
+	/// en: 'Export all your data (accounts, transactions, budgets, settings, receipt photos...). Import them again at any time so you don't lose anything.'
+	String get all_descr => 'Export all your data (accounts, transactions, budgets, settings, receipt photos...). Import them again at any time so you don\'t lose anything.';
 
 	/// en: 'Transactions backup'
 	String get transactions => 'Transactions backup';
@@ -3143,6 +3202,24 @@ class TranslationsBackupImportEn {
 
 	/// en: 'Import was cancelled by the user'
 	String get cancelled => 'Import was cancelled by the user';
+
+	/// en: 'This file is not a Nitido backup, or it is damaged. Your data has not changed.'
+	String get invalid_file => 'This file is not a Nitido backup, or it is damaged. Your data has not changed.';
+
+	/// en: 'This backup was made with a newer version of Nitido. Update the app and try again. Your data has not changed.'
+	String get newer_version => 'This backup was made with a newer version of Nitido. Update the app and try again. Your data has not changed.';
+
+	/// en: 'Undo the last restore'
+	String get undo_restore => 'Undo the last restore';
+
+	/// en: 'Go back to the data you had before restoring a backup'
+	String get undo_restore_descr => 'Go back to the data you had before restoring a backup';
+
+	/// en: 'The current data will be replaced by the data you had before the last restore. You can undo this too.'
+	String get undo_restore_warn => 'The current data will be replaced by the data you had before the last restore. You can undo this too.';
+
+	/// en: 'We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.'
+	String get copy_failed => 'We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.';
 }
 
 // Path: backup.about
@@ -3167,6 +3244,22 @@ class TranslationsBackupAboutEn {
 
 	/// en: 'Size'
 	String get size => 'Size';
+}
+
+// Path: backup.repair
+class TranslationsBackupRepairEn {
+	TranslationsBackupRepairEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	late final TranslationsBackupRepairOrphansEn orphans = TranslationsBackupRepairOrphansEn.internal(_root);
+
+	/// en: '{{x}} categories created again'
+	String restored({required Object x}) => '${x} categories created again';
+
+	/// en: 'No category was missing'
+	String get nothing_missing => 'No category was missing';
 }
 
 // Path: settings.general
@@ -3907,6 +4000,24 @@ class TranslationsOnboardingRestrictedSettingsEn {
 
 	/// en: 'Done, settings unlocked'
 	String get success_toast => 'Done, settings unlocked';
+}
+
+// Path: onboarding.seeding_error
+class TranslationsOnboardingSeedingErrorEn {
+	TranslationsOnboardingSeedingErrorEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'We could not prepare your accounts'
+	String get title => 'We could not prepare your accounts';
+
+	/// en: 'Nothing was saved. You can try again, or continue and create your accounts later.'
+	String get message => 'Nothing was saved. You can try again, or continue and create your accounts later.';
+
+	/// en: 'Try again'
+	String get retry => 'Try again';
 }
 
 // Path: general.time.ranges
@@ -4778,6 +4889,57 @@ class TranslationsBackupImportManualImportEn {
 
 	/// en: 'Successfully imported {{x}} transactions'
 	String success({required Object x}) => 'Successfully imported ${x} transactions';
+
+	/// en: 'Column for currency'
+	String get currency_column => 'Column for currency';
+
+	/// en: 'If you do not choose one, the amounts are in the currency of each account'
+	String get currency_column_none => 'If you do not choose one, the amounts are in the currency of each account';
+
+	/// en: 'Decimal separator'
+	String get decimal_separator => 'Decimal separator';
+
+	/// en: 'Point (1,234.56)'
+	String get decimal_separator_point => 'Point (1,234.56)';
+
+	/// en: 'Comma (1.234,56)'
+	String get decimal_separator_comma => 'Comma (1.234,56)';
+
+	/// en: 'We cannot tell if amounts such as {{x}} have decimals. Choose it before continuing.'
+	String decimal_separator_ask({required Object x}) => 'We cannot tell if amounts such as ${x} have decimals. Choose it before continuing.';
+
+	/// en: 'Date format'
+	String get date_format => 'Date format';
+
+	/// en: 'Note column'
+	String get note_column => 'Note column';
+
+	/// en: 'Title column'
+	String get title_column => 'Title column';
+
+	/// en: '{{x}} were already in the app and were skipped.'
+	String skipped_duplicates({required Object x}) => '${x} were already in the app and were skipped.';
+
+	/// en: '{{x}} transfer rows were skipped because the other account is missing.'
+	String skipped_transfers({required Object x}) => '${x} transfer rows were skipped because the other account is missing.';
+
+	late final TranslationsBackupImportManualImportErrorsEn errors = TranslationsBackupImportManualImportErrorsEn.internal(_root);
+	late final TranslationsBackupImportManualImportPossibleDuplicatesEn possible_duplicates = TranslationsBackupImportManualImportPossibleDuplicatesEn.internal(_root);
+}
+
+// Path: backup.repair.orphans
+class TranslationsBackupRepairOrphansEn {
+	TranslationsBackupRepairOrphansEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Delete unused files?'
+	String get title => 'Delete unused files?';
+
+	/// en: 'The photos and files that are not linked to any transaction will be deleted forever. If you restored an old backup, this includes the receipts that you added later.'
+	String get descr => 'The photos and files that are not linked to any transaction will be deleted forever. If you restored an old backup, this includes the receipts that you added later.';
 }
 
 // Path: settings.general.language
@@ -5126,6 +5288,57 @@ class TranslationsGeneralTimeRangesTypesEn {
 
 	/// en: 'Custom range'
 	String get date_range => 'Custom range';
+}
+
+// Path: backup.import.manual_import.errors
+class TranslationsBackupImportManualImportErrorsEn {
+	TranslationsBackupImportManualImportErrorsEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'The file has no rows to import'
+	String get empty => 'The file has no rows to import';
+
+	/// en: 'Row {{row}}: "{{x}}" is not a valid amount'
+	String amount({required Object row, required Object x}) => 'Row ${row}: "${x}" is not a valid amount';
+
+	/// en: 'Row {{row}}: "{{x}}" is not a date with the format {{format}}'
+	String date({required Object row, required Object x, required Object format}) => 'Row ${row}: "${x}" is not a date with the format ${format}';
+
+	/// en: 'Row {{row}}: the currency "{{x}}" does not exist'
+	String currency({required Object row, required Object x}) => 'Row ${row}: the currency "${x}" does not exist';
+
+	/// en: 'Row {{row}}: the amount is in {{x}}, but the account "{{account}}" is in {{y}}'
+	String currency_mismatch({required Object row, required Object x, required Object account, required Object y}) => 'Row ${row}: the amount is in ${x}, but the account "${account}" is in ${y}';
+
+	/// en: 'Nothing was imported'
+	String get nothing_saved => 'Nothing was imported';
+
+	/// en: 'Row {{row}} has more columns than the first row. If the amounts have commas (1,234.56), they must be in quotes, or the file must use another separator.'
+	String columns({required Object row}) => 'Row ${row} has more columns than the first row. If the amounts have commas (1,234.56), they must be in quotes, or the file must use another separator.';
+}
+
+// Path: backup.import.manual_import.possible_duplicates
+class TranslationsBackupImportManualImportPossibleDuplicatesEn {
+	TranslationsBackupImportManualImportPossibleDuplicatesEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Possible repeated movements'
+	String get title => 'Possible repeated movements';
+
+	/// en: '{{x}} movements of the file have the same day, account and amount as others that you already have, and the file has no description to tell them apart. What do you want to do with them?'
+	String descr({required Object x}) => '${x} movements of the file have the same day, account and amount as others that you already have, and the file has no description to tell them apart. What do you want to do with them?';
+
+	/// en: 'Skip them'
+	String get skip => 'Skip them';
+
+	/// en: 'Import them'
+	String get import_all => 'Import them';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -5602,15 +5815,10 @@ extension on Translations {
 			'nitido_ai.chat_tool_create_transaction_expense' => 'Create expense',
 			'nitido_ai.chat_tool_create_transaction_income' => 'Register income',
 			'nitido_ai.chat_tool_create_transfer' => 'Create transfer',
-			'nitido_ai.chat_tool_generic_confirm' => 'Confirm action',
 			'nitido_ai.chat_tool_review_subtitle' => 'Check the details before confirming.',
-			'nitido_ai.chat_tool_no_details' => 'No details available.',
 			'nitido_ai.chat_tool_cta_approve' => 'Approve and run',
 			'nitido_ai.chat_tool_cta_cancel' => 'Cancel',
 			'nitido_ai.chat_tool_field_amount' => 'Amount',
-			'nitido_ai.chat_tool_field_type' => 'Type',
-			'nitido_ai.chat_tool_field_type_income' => 'Income',
-			'nitido_ai.chat_tool_field_type_expense' => 'Expense',
 			'nitido_ai.chat_tool_field_description' => 'Description',
 			'nitido_ai.chat_tool_field_category' => 'Category',
 			'nitido_ai.chat_tool_field_account' => 'Account',
@@ -5619,9 +5827,33 @@ extension on Translations {
 			'nitido_ai.chat_tool_field_to_account' => 'To',
 			'nitido_ai.chat_tool_field_value_in_destiny' => 'Destination amount',
 			'nitido_ai.chat_header' => 'Niti',
-			'nitido_ai.chat_boot_loading' => 'Loading financial context...',
 			'nitido_ai.chat_disabled' => 'AI chat is disabled in settings.',
 			'nitido_ai.chat_welcome_message' => 'Hi! I\'m Niti 🎯, total clarity for your finances. How can I help today?',
+			'nitido_ai.ai_error_missing_key' => 'There is no API key for the active AI provider. Add it in Settings > AI.',
+			'nitido_ai.ai_error_wrong_key' => 'The AI provider rejected the API key: it is invalid or does not have permission. Check it in Settings > AI.',
+			'nitido_ai.ai_error_quota' => 'The quota of your AI provider is used up, or there were too many requests. Try again later.',
+			'nitido_ai.ai_error_timeout' => 'The AI provider took too long to answer. Try again.',
+			'nitido_ai.ai_error_network' => 'No connection. Check your internet and try again.',
+			'nitido_ai.ai_error_http' => ({required Object status}) => 'The AI provider returned an error (HTTP ${status}).',
+			'nitido_ai.chat_saved' => 'What you approved is saved.',
+			'nitido_ai.chat_save_failed' => 'Something could not be saved. Check your latest transactions before trying again.',
+			'nitido_ai.chat_card_no_rate' => 'No rate: not in the total',
+			'nitido_ai.chat_tool_field_said_amount' => 'You said',
+			'nitido_ai.chat_tool_field_notes' => 'Notes',
+			'nitido_ai.voice_review_converted' => ({required Object said, required Object currency, required Object amount}) => 'You said ${said}, and the account is in ${currency}: ${amount} will be saved.',
+			'nitido_ai.voice_review_no_rate' => ({required Object said, required Object currency}) => 'You said ${said}, and there is no rate to convert it to ${currency}. Add the rate, or choose an account in the currency you said.',
+			'nitido_ai.budget_prediction_pace' => ({required Object percent}) => 'At your current pace, you will use ${percent}% of the budget.',
+			'nitido_ai.budget_prediction_history' => ({required Object percent}) => 'If you keep spending as in the previous periods, you will use ${percent}% of the budget.',
+			'nitido_ai.wizard_key_privacy' => 'Your API key is stored encrypted on your device, and it is only sent to the provider you choose.',
+			'nitido_ai.wizard_choose_features' => 'Choose what to turn on. You can change it later in Settings.',
+			'nitido_ai.wizard_feature_ai' => 'Use the AI',
+			'nitido_ai.wizard_feature_ai_hint' => ({required Object provider}) => 'The features that you turn on send to ${provider} the data they need. It includes the voice and the receipts, which can be turned off in Settings.',
+			'nitido_ai.wizard_feature_categorization' => 'Automatic categorization',
+			'nitido_ai.wizard_feature_categorization_hint' => 'Suggests the category of what you import',
+			'nitido_ai.wizard_feature_chat' => 'Finance chat',
+			'nitido_ai.wizard_feature_chat_hint' => 'Answers questions about your accounts and expenses',
+			'nitido_ai.chat_tool_field_status' => 'Status',
+			'nitido_ai.chat_tool_pending' => 'Pending: it will not change your balance until you confirm it.',
 			'transfer.display' => 'Transfer',
 			'transfer.transfers' => 'Transfers',
 			'transfer.transfer_to' => ({required Object account}) => 'Transfer to ${account}',
@@ -5629,6 +5861,8 @@ extension on Translations {
 			'transfer.need_two_accounts_warning_header' => 'Ops!',
 			'transfer.need_two_accounts_warning_message' => 'At least two accounts are needed to perform this action. If you need to adjust or edit the current balance of this account, click the edit button',
 			'transfer.form.from' => 'Origin account',
+			_ => null,
+		} ?? switch (path) {
 			'transfer.form.to' => 'Destination account',
 			'transfer.form.received_amount' => 'Received',
 			'transfer.form.value_in_destiny.title' => 'Amount transferred at destination',
@@ -5648,8 +5882,6 @@ extension on Translations {
 			'recurrent_transactions.status.coming_in' => ({required Object x}) => 'In ${x} days',
 			'account.details' => 'Account details',
 			'account.date' => 'Opening date',
-			_ => null,
-		} ?? switch (path) {
 			'account.close_date' => 'Closing date',
 			'account.reopen' => 'Re-open account',
 			'account.reopen_short' => 'Re-open',
@@ -5938,7 +6170,7 @@ extension on Translations {
 			'backup.export.type_of_export' => 'Type of export',
 			'backup.export.other_options' => 'Options',
 			'backup.export.all' => 'Full backup',
-			'backup.export.all_descr' => 'Export all your data (accounts, transactions, budgets, settings...). Import them again at any time so you don\'t lose anything.',
+			'backup.export.all_descr' => 'Export all your data (accounts, transactions, budgets, settings, receipt photos...). Import them again at any time so you don\'t lose anything.',
 			'backup.export.transactions' => 'Transactions backup',
 			'backup.export.transactions_descr' => 'Export your transactions in CSV so you can more easily analyze them in other programs or applications.',
 			'backup.export.transactions_to_export' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '1 transaction to export', other: '${n} transactions to export', ), 
@@ -5975,14 +6207,46 @@ extension on Translations {
 			'backup.import.manual_import.steps_descr.4' => 'Select the column where the date of each transaction is specified. If not specified, transactions will be created with the current date',
 			'backup.import.manual_import.steps_descr.5' => 'Specifies the columns for other optional transaction attributes',
 			'backup.import.manual_import.success' => ({required Object x}) => 'Successfully imported ${x} transactions',
+			'backup.import.manual_import.currency_column' => 'Column for currency',
+			'backup.import.manual_import.currency_column_none' => 'If you do not choose one, the amounts are in the currency of each account',
+			'backup.import.manual_import.decimal_separator' => 'Decimal separator',
+			'backup.import.manual_import.decimal_separator_point' => 'Point (1,234.56)',
+			'backup.import.manual_import.decimal_separator_comma' => 'Comma (1.234,56)',
+			'backup.import.manual_import.decimal_separator_ask' => ({required Object x}) => 'We cannot tell if amounts such as ${x} have decimals. Choose it before continuing.',
+			'backup.import.manual_import.date_format' => 'Date format',
+			'backup.import.manual_import.note_column' => 'Note column',
+			'backup.import.manual_import.title_column' => 'Title column',
+			'backup.import.manual_import.skipped_duplicates' => ({required Object x}) => '${x} were already in the app and were skipped.',
+			'backup.import.manual_import.skipped_transfers' => ({required Object x}) => '${x} transfer rows were skipped because the other account is missing.',
+			'backup.import.manual_import.errors.empty' => 'The file has no rows to import',
+			'backup.import.manual_import.errors.amount' => ({required Object row, required Object x}) => 'Row ${row}: "${x}" is not a valid amount',
+			'backup.import.manual_import.errors.date' => ({required Object row, required Object x, required Object format}) => 'Row ${row}: "${x}" is not a date with the format ${format}',
+			'backup.import.manual_import.errors.currency' => ({required Object row, required Object x}) => 'Row ${row}: the currency "${x}" does not exist',
+			'backup.import.manual_import.errors.currency_mismatch' => ({required Object row, required Object x, required Object account, required Object y}) => 'Row ${row}: the amount is in ${x}, but the account "${account}" is in ${y}',
+			'backup.import.manual_import.errors.nothing_saved' => 'Nothing was imported',
+			'backup.import.manual_import.errors.columns' => ({required Object row}) => 'Row ${row} has more columns than the first row. If the amounts have commas (1,234.56), they must be in quotes, or the file must use another separator.',
+			'backup.import.manual_import.possible_duplicates.title' => 'Possible repeated movements',
+			'backup.import.manual_import.possible_duplicates.descr' => ({required Object x}) => '${x} movements of the file have the same day, account and amount as others that you already have, and the file has no description to tell them apart. What do you want to do with them?',
+			'backup.import.manual_import.possible_duplicates.skip' => 'Skip them',
+			'backup.import.manual_import.possible_duplicates.import_all' => 'Import them',
 			'backup.import.success' => 'Import performed successfully',
 			'backup.import.error' => 'Error importing file. Please contact developer via ramsesdb.dev@gmail.com',
 			'backup.import.cancelled' => 'Import was cancelled by the user',
+			'backup.import.invalid_file' => 'This file is not a Nitido backup, or it is damaged. Your data has not changed.',
+			'backup.import.newer_version' => 'This backup was made with a newer version of Nitido. Update the app and try again. Your data has not changed.',
+			'backup.import.undo_restore' => 'Undo the last restore',
+			'backup.import.undo_restore_descr' => 'Go back to the data you had before restoring a backup',
+			'backup.import.undo_restore_warn' => 'The current data will be replaced by the data you had before the last restore. You can undo this too.',
+			'backup.import.copy_failed' => 'We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.',
 			'backup.about.title' => 'Information about your database',
 			'backup.about.create_date' => 'Creation date',
 			'backup.about.modify_date' => 'Last modified',
 			'backup.about.last_backup' => 'Last backup',
 			'backup.about.size' => 'Size',
+			'backup.repair.orphans.title' => 'Delete unused files?',
+			'backup.repair.orphans.descr' => 'The photos and files that are not linked to any transaction will be deleted forever. If you restored an old backup, this includes the receipts that you added later.',
+			'backup.repair.restored' => ({required Object x}) => '${x} categories created again',
+			'backup.repair.nothing_missing' => 'No category was missing',
 			'profile.your_avatar' => 'Your avatar',
 			'profile.upload_photo' => 'Upload photo',
 			'profile.replace_photo' => 'Replace',
@@ -6095,7 +6359,7 @@ extension on Translations {
 			'settings.appearance.font_platform' => 'Platform',
 			'statement_import.title' => 'Import account statement',
 			'statement_import.subtitle' => 'We will process the movements with AI',
-			'statement_import.ai_badge' => 'The image is sent to the Nexus server (api.ramsesdb.tech) to read it',
+			'statement_import.ai_badge' => 'The image is sent to the AI provider that you chose to read it',
 			'statement_import.capture.cta_camera' => 'Take a photo',
 			'statement_import.capture.cta_file' => 'Upload PDF or image',
 			'statement_import.capture.pdf_warning_title' => 'Multi-page PDF',
@@ -6111,6 +6375,8 @@ extension on Translations {
 			'statement_import.capture.missing_pivot_all_today' => 'Use today for all',
 			'statement_import.capture.missing_pivot_continue' => 'Continue',
 			'statement_import.capture.missing_pivot_select' => 'Select a date',
+			_ => null,
+		} ?? switch (path) {
 			'statement_import.capture.missing_pivot_image_label' => ({required Object n}) => 'Image ${n}',
 			'statement_import.processing.title' => 'Reading account statement…',
 			'statement_import.processing.analyzing' => 'Analyzing…',
@@ -6162,8 +6428,6 @@ extension on Translations {
 			'statement_import.confirm.error' => 'Could not save. Try again.',
 			'statement_import.confirm.existing_warning' => ({required Object n}) => '${n} of these movements seem to be in the app already. If you import them, they will be duplicated.',
 			'statement_import.confirm.before_opening_title' => 'Movements before the account',
-			_ => null,
-		} ?? switch (path) {
 			'statement_import.confirm.before_opening_body' => ({required Object n, required Object date, required Object balance}) => '${n} movements are from before the account was opened (${date}). Does the current balance (${balance}) already include them?',
 			'statement_import.confirm.before_opening_new_balance' => ({required Object balance}) => 'If it does not, the balance will become ${balance}.',
 			'statement_import.confirm.before_opening_yes' => 'Yes, it includes them',
@@ -6182,7 +6446,7 @@ extension on Translations {
 			'statement_import.pre_fresh.auto_adjust_title' => 'Adjust tracking date',
 			'statement_import.pre_fresh.auto_adjust_body' => ({required Object date}) => 'These movements are older than your tracking date. Move the tracking start to ${date}?',
 			'statement_import.entry_point' => 'Import account statement',
-			'statement_import.ai_unavailable' => 'To read statements you need to turn on the AI and set up a Nexus key. Nothing has been sent.',
+			'statement_import.ai_unavailable' => 'To read statements you need to turn on the AI and set up the key of your provider. Nothing has been sent.',
 			'statement_import.ai_settings_cta' => 'Open AI settings',
 			'more.title' => 'More',
 			'more.title_long' => 'More actions',
@@ -6250,6 +6514,9 @@ extension on Translations {
 			'onboarding.restricted_settings.cta_done' => 'Done, continue',
 			'onboarding.restricted_settings.still_blocked_hint' => 'If you already enabled it, open app info again.',
 			'onboarding.restricted_settings.success_toast' => 'Done, settings unlocked',
+			'onboarding.seeding_error.title' => 'We could not prepare your accounts',
+			'onboarding.seeding_error.message' => 'Nothing was saved. You can try again, or continue and create your accounts later.',
+			'onboarding.seeding_error.retry' => 'Try again',
 			'startup_error.title' => 'Nitido could not open your data',
 			'startup_error.description' => 'Your data is still on this device. Do not uninstall the app: first export a copy of the database and keep it in a safe place.',
 			'startup_error.export' => 'Export database',

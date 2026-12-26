@@ -5,8 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart' show debugPrint, listEquals;
 import 'package:flutter/material.dart' show DateUtils;
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
-import 'package:nitido/core/services/ai/ai_credentials_store.dart';
-import 'package:nitido/core/services/ai/ai_provider_type.dart';
+import 'package:nitido/core/services/ai/ai_service.dart';
 import 'package:nitido/core/services/ai/nexus_ai_service.dart';
 import 'package:nitido/core/services/statement_import/models/extracted_row.dart';
 import 'package:nitido/core/utils/printed_values.dart';
@@ -86,13 +85,7 @@ class StatementExtractorService {
 
   /// Whether the AI is on and has what it needs to read a statement
   static Future<bool> isAvailable() async {
-    if (!_isAiEnabled) return false;
-
-    final credentials = await AiCredentialsStore.instance.loadCredentials(
-      AiProviderType.nexus,
-    );
-
-    return credentials != null && credentials.apiKey.isNotEmpty;
+    return _isAiEnabled && await AiService.instance.isConfigured();
   }
 
   /// Sends the image to the AI and returns the movements that it has.

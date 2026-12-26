@@ -135,10 +135,7 @@ class _MissingPivotSheetState extends State<_MissingPivotSheet> {
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (ctx, idx) {
                   final p = _items[idx];
-                  return _PivotRow(
-                    pending: p,
-                    onTap: () => _pickFor(p),
-                  );
+                  return _PivotRow(pending: p, onTap: () => _pickFor(p));
                 },
               ),
             ),
@@ -200,17 +197,13 @@ class _PivotRow extends StatelessWidget {
                     t.statement_import.capture.missing_pivot_image_label(
                       n: pending.index + 1,
                     ),
-                    style: tt.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     label,
                     style: tt.bodySmall?.copyWith(
-                      color: picked == null
-                          ? cs.error
-                          : cs.onSurfaceVariant,
+                      color: picked == null ? cs.error : cs.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
