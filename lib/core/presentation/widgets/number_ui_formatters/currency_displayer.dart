@@ -122,12 +122,9 @@ class BlurBasedOnPrivateMode extends StatelessWidget {
       stream: PrivateModeService.instance.privateModeStream,
       initialData: appStateSettings[SettingKey.privateModeAtLaunch] == '1',
       builder: (context, snapshot) {
-        final isInPrivateMode = snapshot.data ?? false;
-
-        final double sigma = isInPrivateMode ? 7.5 : 0;
-
         return ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+          enabled: snapshot.data ?? false,
+          imageFilter: ImageFilter.blur(sigmaX: 7.5, sigmaY: 7.5),
           child: child,
         );
       },
