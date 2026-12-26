@@ -9,6 +9,7 @@ class MainActivity: FlutterFragmentActivity() {
         // Tanda 3: OEM-specific deep-links for autostart settings.
         DeviceQuirksChannel.register(applicationContext, flutterEngine)
         AppLockChannel.register(this, flutterEngine)
+        ClipboardChannel.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         CaptureChannel.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
     }
 

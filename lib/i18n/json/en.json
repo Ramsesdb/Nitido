@@ -1904,6 +1904,77 @@
   "AI_PASTE": {
     "added_by_ai": "Added by AI",
     "unknown_origin": "Other source",
-    "currency_mismatch": "The AI named {{account}}, which is in {{currency}}, but the amount is in {{amountCurrency}}. Check the currency and the amount."
+    "currency_mismatch": "The AI named {{account}}, which is in {{currency}}, but the amount is in {{amountCurrency}}. Check the currency and the amount.",
+    "paste": "Paste from AI",
+    "instructions": "Instructions for my AI",
+    "summary": "Copy a summary for my AI",
+    "instructions_help": "Copy them once into a Claude project or a Gemini Gem. When the AI gives you the block, use \"Copy\" (never \"Share\", which creates a public link) and tap \"Paste from AI\".",
+    "summary_help": "Paste it in the chat to ask about your accounts. It has totals and balances, without merchants, notes or references.",
+    "accounts": "Accounts",
+    "accounts_help": "Only the checked ones are included, with the name you write here.",
+    "categories": "Categories",
+    "categories_selected": "{{n}} of {{total}} checked",
+    "name_taken": "Another account already has this name",
+    "preview": "Preview",
+    "copy": "Copy",
+    "copied": "Copied. Paste it in your AI.",
+    "period": {
+      "this_month": "This month",
+      "last_month": "Last month",
+      "last_30_days": "Last 30 days",
+      "custom": "Other dates"
+    },
+    "result_title": "Pasted from AI",
+    "found": {
+      "one": "{{n}} movement found.",
+      "other": "{{n}} movements found."
+    },
+    "already": {
+      "one": "{{n}} had already been pasted.",
+      "other": "{{n}} had already been pasted."
+    },
+    "rejected": {
+      "one": "{{n}} can not be added:",
+      "other": "{{n}} can not be added:"
+    },
+    "review_later": "Review later",
+    "unnamed": "No description",
+    "error_title": "Nothing was pasted",
+    "errors": {
+      "empty": "The clipboard is empty. First copy the block in the chat of the AI.",
+      "too_big": "The text is too long. Copy only the block of the AI.",
+      "not_found": "There is no block of movements in what you copied. With \"Instructions for my AI\", the AI will know how to write it.",
+      "cut_off": "The block is cut: a part is missing. Copy all of it, or ask the AI for shorter blocks.",
+      "invalid": "The block has a format error. Ask the AI to write it again.",
+      "several_blocks": "There are several blocks. Copy and paste one at a time.",
+      "unknown_version": "The block has a format that this version does not know. Copy the instructions for your AI again.",
+      "no_rows": "The block has no movements.",
+      "too_many_rows": "The block has more than 100 movements. Ask the AI to split them."
+    },
+    "rejection": {
+      "type": "it does not say whether it is an expense, an income or a transfer",
+      "amount": "invalid amount",
+      "currency": "unknown currency",
+      "date": "invalid date",
+      "future_date": "date in the future",
+      "closed_account": "the account is closed"
+    },
+    "prompt": {
+      "intro": "You are going to write down my money movements for the Nitido app. When I tell you what I spent, earned or moved from one account to another, or send you a photo of a receipt, answer with a block like this one, inside a code block so that I can copy it. Keep the field names and the values of \"tipo\" as they are, in Spanish, and change only the rest:",
+      "rules": "Rules:\n- tipo: \"gasto\" (expense), \"ingreso\" (income) or \"transferencia\" (between two accounts of mine).\n- importe: greater than zero, with a decimal point and no thousands separator.\n- moneda: the code of the currency it was paid in (USD, VES, USDT...). Do not convert.\n- fecha: the day of the movement, as YYYY-MM-DD. If I do not say it, it is today; if you do not know what day is today, ask me. Never a date in the future.\n- concepto: short, what for or to whom.\n- cuenta and categoria: an exact name of the lists below, or null. Do not make them up.\n- In a transfer, cuenta is where the money leaves and cuenta_destino where it arrives. If their currencies differ, importe_destino is what arrived.\n- Up to 100 movements in a block, and only the new ones: do not repeat those of earlier blocks.\n- You do not save or delete anything: I review and confirm in the app.",
+      "accounts": "My accounts:",
+      "expense_categories": "Expense categories:",
+      "income_categories": "Income categories:",
+      "copied_on": "(Copied on {{date}}. If my accounts change, I will copy it to you again.)"
+    },
+    "summary_text": {
+      "title": "Summary of my accounts in Nitido, from {{from}} to {{to}}.",
+      "accounts": "Accounts:",
+      "account": "{{name}} ({{currency}}): income {{income}}, expenses {{expense}}, sent to other accounts {{sent}}, received from other accounts {{received}}. Balance on {{date}}: {{balance}}.",
+      "expenses": "Expenses by category:",
+      "incomes": "Income by category:",
+      "other_categories": "Others",
+      "only_totals": "Totals only: no merchants, notes or references."
+    }
   }
 }

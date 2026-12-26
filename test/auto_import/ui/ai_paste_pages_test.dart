@@ -1,0 +1,319 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
+import 'package:nitido/app/transactions/auto_import/ai_paste/ai_share.page.dart';
+import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
+import 'package:nitido/app/transactions/auto_import/proposal_review.page.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
+import 'package:nitido/core/models/account/account.dart';
+import 'package:nitido/core/models/auto_import/capture_channel.dart';
+import 'package:nitido/core/models/category/category.dart';
+import 'package:nitido/core/services/auto_import/ai_paste/ai_block.dart';
+import 'package:nitido/core/services/auto_import/ai_paste/ai_paste_import.dart';
+
+import '../../support/app_database.dart';
+import '../../support/hidden_mode.dart';
+import '../support/catch_up.dart';
+import '../support/review_app.dart';
+
+String get yesterday => DateFormat(
+  'yyyy-MM-dd',
+).format(DateTime.now().subtract(const Duration(days: 1)));
+
+String block(List<Map<String, Object?>> rows) =>
+    'Listo:\n```json\n${jsonEncode({'v': 1, 'movimientos': rows})}\n```';
+
+Map<String, Object?> expense(
+  double amount, {
+  String currency = 'USD',
+  String? account = 'Efectivo',
+}) => {
+  'tipo': 'gasto',
+  'importe': amount,
+  'moneda': currency,
+  'fecha': yesterday,
+  'concepto': 'Panaderia Uno',
+  'cuenta': account,
+  'categoria': 'Comida',
+};
+
+/// The clipboard of the phone: what it has, what was copied to it as sensitive,
+/// and how many times it was read.
+class FakeClipboard {
+  FakeClipboard(WidgetTester tester) {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method != 'Clipboard.getData') return null;
+      reads++;
+      return {'text': text};
+    });
+    const sensitive = MethodChannel('com.nitido.app/clipboard');
+    messenger.setMockMethodCallHandler(sensitive, (call) async {
+      copied = call.arguments as String;
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      messenger.setMockMethodCallHandler(sensitive, null);
+    });
+  }
+
+  String text = '';
+  String? copied;
+  int reads = 0;
+}
+
+void main() {
+  useReviewApp();
+
+  setUp(() async {
+    await addAccount('Efectivo', iniValue: 100);
+    await addAccount('Banco de Venezuela', currency: 'VES', iniValue: 90000);
+    await addCategory('Comida', type: CategoryType.E);
+  });
+
+  bool shows(String text) => find.textContaining(text).evaluate().isNotEmpty;
+
+  /// The database is asked one thing after another: waits until [answer] is
+  /// shown.
+  Future<void> waitFor(WidgetTester tester, String answer) async {
+    for (var i = 0; i < 300 && !shows(answer); i++) {
+      await settle(tester, 1);
+    }
+    await settle(tester, 4);
+  }
+
+  /// Waits until what is shown can be copied, and returns what was.
+  Future<String> copy(WidgetTester tester, FakeClipboard clipboard) async {
+    bool isReady() => find
+        .widgetWithText(FilledButton, 'Copy')
+        .evaluate()
+        .any((e) => (e.widget as FilledButton).enabled);
+    for (var i = 0; i < 300 && !isReady(); i++) {
+      await settle(tester, 1);
+    }
+    clipboard.copied = null;
+    await tester.tap(find.widgetWithText(FilledButton, 'Copy'));
+    await settle(tester);
+    return clipboard.copied!;
+  }
+
+  Future<void> paste(WidgetTester tester, String answer) async {
+    await tester.tap(find.text('Paste from AI'));
+    await waitFor(tester, answer);
+  }
+
+  testWidgets('what is pasted is told, and saved only if the user says', (
+    tester,
+  ) async {
+    final clipboard = FakeClipboard(tester)
+      ..text = block([expense(5), expense(5), expense(-1)]);
+    await openPages(tester, [const PendingImportsPage()]);
+    final readsBefore = clipboard.reads;
+
+    await paste(tester, 'movements found');
+    final found = shows('3 movements found.');
+    final rejected = shows('1 can not be added:');
+    final why = shows('Panaderia Uno: invalid amount');
+    final waiting = await transactions(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save 2'));
+    await waitFor(tester, '2 movements saved');
+    final saved = await transactions(tester);
+
+    await paste(tester, 'already been pasted');
+    final again = shows('2 had already been pasted.');
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+    await closeApp(tester);
+
+    expect((readsBefore, clipboard.reads), (0, 2));
+    expect((found, rejected, why, again), (true, true, true, true));
+    expect(waiting, isEmpty);
+    expect(saved.map((t) => t.value), [-5, -5]);
+  });
+
+  testWidgets('a block that is cut is told, and nothing is added', (
+    tester,
+  ) async {
+    final text = block([expense(5), expense(6)]);
+    FakeClipboard(tester).text = text.substring(0, text.length - 60);
+    await openPages(tester, [const PendingImportsPage()]);
+
+    await paste(tester, 'The block is cut');
+    final isTold = shows('The block is cut');
+    final rows = await onDb(tester, proposals);
+    await closeApp(tester);
+
+    expect(isTold, isTrue);
+    expect(rows, isEmpty);
+  });
+
+  testWidgets('before the account was opened, it is not saved', (tester) async {
+    final today = DateTime.now();
+    await onDb(
+      tester,
+      () => addAccount(
+        'Nueva',
+        date: DateTime(today.year, today.month, today.day),
+      ),
+    );
+    final pending = await onDb(tester, () async {
+      final result = await AiPasteImport.instance.import(
+        block([expense(5, account: 'Nueva')]),
+      );
+      return proposalById(result.added.single);
+    });
+
+    await openPages(tester, [ProposalReviewPage(pendingImport: pending)]);
+    await tester.tap(find.text('Confirmar y guardar'));
+    await settle(tester);
+    final isTold = shows('Nueva was opened on');
+    final saved = await transactions(tester);
+    await closeApp(tester);
+
+    expect(isTold, isTrue);
+    expect(saved, isEmpty);
+  });
+
+  testWidgets('tells why the account that the AI named is not chosen', (
+    tester,
+  ) async {
+    final pending = await onDb(tester, () async {
+      final result = await AiPasteImport.instance.import(
+        block([expense(5, account: 'Banco de Venezuela')]),
+      );
+      return proposalById(result.added.single);
+    });
+
+    await openPages(tester, [ProposalReviewPage(pendingImport: pending)]);
+    final isTold = shows(
+      'The AI named Banco de Venezuela, which is in VES, but the amount is '
+      'in USD.',
+    );
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await settle(tester);
+    await tester.tap(find.text('VES').last);
+    await settle(tester);
+    // What was told in dollars is not the same number in bolivars
+    final amount = tester
+        .widget<TextFormField>(find.widgetWithText(TextFormField, 'Monto'))
+        .controller!
+        .text;
+    await closeApp(tester);
+
+    expect(pending.channel, CaptureChannel.ai.dbValue);
+    expect(isTold, isTrue);
+    expect(amount, isEmpty);
+  });
+
+  group('the instructions for the AI', () {
+    setUp(() async {
+      await addAccount('Tarjeta *1234 ana@example.com');
+      await addAccount('Secreta', type: AccountType.saving);
+    });
+
+    testWidgets('have only the accounts and names that are checked', (
+      tester,
+    ) async {
+      await onDb(tester, enableHiddenMode);
+      addTearDown(() => HiddenModeService.instance.disableHiddenMode('123456'));
+      final clipboard = FakeClipboard(tester);
+      await openPages(tester, [const AiSharePage()]);
+
+      // Without its numbers and its email
+      var text = await copy(tester, clipboard);
+      final isClean =
+          text.contains('- Tarjeta (USD)') && !text.contains('1234');
+      final hasNoEmail = !text.contains('example.com');
+      final hasNoHidden = !text.contains('Secreta');
+
+      // Without the account of bolivars
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(Row, 'Banco de Venezuela (VES)'),
+          matching: find.byType(Checkbox),
+        ),
+      );
+      await settle(tester);
+      text = await copy(tester, clipboard);
+      final isExcluded = !text.contains('Banco de Venezuela');
+      await closeApp(tester);
+
+      expect(
+        (isClean, hasNoEmail, hasNoHidden, isExcluded),
+        (true, true, true, true),
+      );
+      expect(text, matches(RegExp('Expense categories: .*Comida')));
+      // Pasting them adds nothing
+      expect(AiBlock.parse(text).rows, hasLength(1));
+      final imported = await onDb(
+        tester,
+        () => AiPasteImport.instance.import(text),
+      );
+      expect((imported.added.length, imported.rejected.length), (0, 1));
+
+      // The AI is told the names that the user chose
+      final answered = await onDb(tester, () async {
+        final result = await AiPasteImport.instance.import(
+          block([expense(5, account: 'Tarjeta (USD)')]),
+        );
+        return proposalById(result.added.single);
+      });
+      expect(answered.accountId, 'Tarjeta *1234 ana@example.com');
+    });
+
+    testWidgets('do not let two accounts have the same name', (tester) async {
+      final clipboard = FakeClipboard(tester);
+      await openPages(tester, [const AiSharePage()]);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Efectivo (USD)'),
+        'banco de venezuela',
+      );
+      await settle(tester);
+      final isTold = shows('Another account already has this name');
+      final canCopy = tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Copy'))
+          .enabled;
+      await closeApp(tester);
+
+      expect((isTold, canCopy, clipboard.copied), (true, false, null));
+    });
+  });
+
+  testWidgets('the summary has totals, without payees or notes', (
+    tester,
+  ) async {
+    await onDb(tester, () async {
+      await addAccount('Ahorro', type: AccountType.saving, iniValue: 500);
+      await addTransaction('a', -30, account: 'Efectivo');
+      await addTransaction('b', 12, account: 'Efectivo');
+      // Transfers are saved as positive
+      await addTransaction('c', 7, account: 'Efectivo', to: 'Ahorro');
+    });
+    final clipboard = FakeClipboard(tester);
+    await openPages(tester, [const AiSharePage(isSummary: true)]);
+    await tester.tap(find.text('Last 30 days'));
+    await tester.pump();
+
+    final text = await copy(tester, clipboard);
+    await closeApp(tester);
+
+    final today = DateFormat('dd/MM/yyyy').format(DateTime.now());
+    expect(
+      text,
+      contains(
+        'Efectivo (USD): income 12.00 USD, expenses 30.00 USD, sent to other '
+        'accounts 7.00 USD, received from other accounts 0.00 USD. Balance on '
+        '$today: 75.00 USD.',
+      ),
+    );
+    expect(text, contains('Ahorro (USD): income 0.00 USD'));
+    expect(text, contains('Balance on $today: 507.00 USD.'));
+    expect(text, contains('Expenses by category:\n- category: 30.00 USD'));
+    expect(text, contains('Income by category:\n- category: 12.00 USD'));
+  });
+}

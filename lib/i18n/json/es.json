@@ -1906,6 +1906,77 @@
   "AI_PASTE": {
     "added_by_ai": "Añadido por IA",
     "unknown_origin": "Otro origen",
-    "currency_mismatch": "La IA nombró {{account}}, que está en {{currency}}, pero el monto está en {{amountCurrency}}. Revisa la moneda y el monto."
+    "currency_mismatch": "La IA nombró {{account}}, que está en {{currency}}, pero el monto está en {{amountCurrency}}. Revisa la moneda y el monto.",
+    "paste": "Pegar de la IA",
+    "instructions": "Instrucciones para mi IA",
+    "summary": "Copiar resumen para mi IA",
+    "instructions_help": "Cópialas una vez en un proyecto de Claude o en un Gem de Gemini. Cuando la IA te dé el bloque, usa «Copiar» (nunca «Compartir», que crea un enlace público) y toca «Pegar de la IA».",
+    "summary_help": "Pégalo en el chat para preguntar por tus cuentas. Lleva totales y saldos, sin comercios, notas ni referencias.",
+    "accounts": "Cuentas",
+    "accounts_help": "Solo se incluyen las marcadas, con el nombre que escribas aquí.",
+    "categories": "Categorías",
+    "categories_selected": "{{n}} de {{total}} marcadas",
+    "name_taken": "Otra cuenta ya usa este nombre",
+    "preview": "Vista previa",
+    "copy": "Copiar",
+    "copied": "Copiado. Pégalo en tu IA.",
+    "period": {
+      "this_month": "Este mes",
+      "last_month": "Mes pasado",
+      "last_30_days": "Últimos 30 días",
+      "custom": "Otras fechas"
+    },
+    "result_title": "Pegado de la IA",
+    "found": {
+      "one": "{{n}} movimiento encontrado.",
+      "other": "{{n}} movimientos encontrados."
+    },
+    "already": {
+      "one": "{{n}} ya se había pegado antes.",
+      "other": "{{n}} ya se habían pegado antes."
+    },
+    "rejected": {
+      "one": "{{n}} no se puede añadir:",
+      "other": "{{n}} no se pueden añadir:"
+    },
+    "review_later": "Revisar luego",
+    "unnamed": "Sin concepto",
+    "error_title": "No se pudo pegar",
+    "errors": {
+      "empty": "El portapapeles está vacío. Copia primero el bloque en el chat de la IA.",
+      "too_big": "El texto es demasiado largo. Copia solo el bloque de la IA.",
+      "not_found": "No hay ningún bloque de movimientos en lo que copiaste. Con «Instrucciones para mi IA», la IA sabrá cómo escribirlo.",
+      "cut_off": "El bloque está cortado: falta una parte. Cópialo entero o pide a la IA bloques más cortos.",
+      "invalid": "El bloque tiene un error de formato. Pide a la IA que lo escriba otra vez.",
+      "several_blocks": "Hay varios bloques. Copia y pega uno a la vez.",
+      "unknown_version": "El bloque tiene un formato que esta versión no conoce. Copia de nuevo las instrucciones para tu IA.",
+      "no_rows": "El bloque no tiene movimientos.",
+      "too_many_rows": "El bloque tiene más de 100 movimientos. Pide a la IA que los reparta en varios."
+    },
+    "rejection": {
+      "type": "no dice si es gasto, ingreso o transferencia",
+      "amount": "monto inválido",
+      "currency": "moneda desconocida",
+      "date": "fecha inválida",
+      "future_date": "fecha futura",
+      "closed_account": "la cuenta está cerrada"
+    },
+    "prompt": {
+      "intro": "Vas a anotar mis movimientos de dinero para la app Nitido. Cuando te cuente lo que gasté, cobré o pasé de una cuenta a otra, o te mande la foto de un recibo, respóndeme con un bloque como este, dentro de un bloque de código para que pueda copiarlo. Cambia solo los valores:",
+      "rules": "Reglas:\n- tipo: \"gasto\", \"ingreso\" o \"transferencia\" (entre dos cuentas mías).\n- importe: mayor que cero, con punto decimal y sin separador de miles.\n- moneda: el código de la moneda en que se pagó (USD, VES, USDT...). No conviertas.\n- fecha: el día del movimiento, como AAAA-MM-DD. Si no lo digo, es hoy; si no sabes qué día es hoy, pregúntame. Nunca una fecha futura.\n- concepto: corto, en qué o a quién.\n- cuenta y categoria: un nombre exacto de las listas de abajo, o null. No inventes.\n- En una transferencia, cuenta es de donde sale y cuenta_destino a donde llega. Si son de monedas distintas, importe_destino es lo que llegó.\n- Hasta 100 movimientos por bloque, y solo los nuevos: no repitas los de bloques anteriores.\n- Tú no guardas ni borras nada: yo reviso y confirmo en la app.",
+      "accounts": "Mis cuentas:",
+      "expense_categories": "Categorías de gasto:",
+      "income_categories": "Categorías de ingreso:",
+      "copied_on": "(Copiado el {{date}}. Si cambian mis cuentas, te lo copiaré de nuevo.)"
+    },
+    "summary_text": {
+      "title": "Resumen de mis cuentas en Nitido, del {{from}} al {{to}}.",
+      "accounts": "Cuentas:",
+      "account": "{{name}} ({{currency}}): ingresos {{income}}, gastos {{expense}}, enviado a otras cuentas {{sent}}, recibido de otras cuentas {{received}}. Saldo al {{date}}: {{balance}}.",
+      "expenses": "Gastos por categoría:",
+      "incomes": "Ingresos por categoría:",
+      "other_categories": "Otras",
+      "only_totals": "Solo totales: sin comercios, notas ni referencias."
+    }
   }
 }

@@ -1,0 +1,353 @@
+import 'package:flutter/material.dart';
+import 'package:nitido/core/models/account/account.dart';
+import 'package:nitido/core/models/category/category.dart';
+import 'package:nitido/core/models/transaction/transaction.dart';
+import 'package:nitido/core/services/auto_import/ai_paste/ai_catalog.dart';
+import 'package:nitido/core/services/auto_import/ai_paste/ai_choices.dart';
+import 'package:nitido/core/services/auto_import/ai_paste/ai_share.dart';
+import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
+import 'package:nitido/core/utils/sensitive_clipboard.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
+
+enum _Period { thisMonth, lastMonth, last30Days, custom }
+
+/// What the user takes to their AI by the clipboard: the instructions to write
+/// the blocks of "Paste from AI", or a summary to ask about their accounts.
+/// Only what is checked here is in it, and it is shown before copying.
+class AiSharePage extends StatefulWidget {
+  const AiSharePage({super.key, this.isSummary = false});
+
+  final bool isSummary;
+
+  @override
+  State<AiSharePage> createState() => _AiSharePageState();
+}
+
+class _AiSharePageState extends State<AiSharePage> {
+  /// Null until it is loaded.
+  AiCatalog? _catalog;
+  AiChoices _saved = const AiChoices();
+
+  final _excludedAccounts = <String>{};
+  final _excludedCategories = <String>{};
+  final _nicknames = <String, TextEditingController>{};
+
+  var _period = _Period.thisMonth;
+  DateTimeRange? _customRange;
+
+  String? _preview;
+  var _previewRequest = 0;
+
+  /// While the preview does not have the last change, it is not copied.
+  var _isUpdating = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _nicknames.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final catalog = await AiCatalog.load();
+    final saved = await AiChoices.load();
+    if (!mounted) return;
+
+    _saved = saved;
+    _excludedAccounts.addAll(saved.excludedAccounts);
+    _excludedCategories.addAll(saved.excludedCategories);
+    for (final account in catalog.accounts) {
+      // The numbers of the accounts are not told, unless the user writes them
+      final clean = shareableName(account.name);
+      _nicknames[account.id] = TextEditingController(
+        text:
+            saved.nicknames[account.id] ??
+            (clean == account.name.trim() ? '' : clean),
+      );
+    }
+    setState(() => _catalog = catalog);
+    await _updatePreview();
+  }
+
+  String _nameOf(Account account) {
+    final nickname = _nicknames[account.id]!.text.trim();
+    return nickname.isEmpty ? account.name : nickname;
+  }
+
+  /// Two accounts with the same name could not be told apart.
+  bool _isNameTaken(Account account) {
+    String key(String name) =>
+        LearnedChoices.normalizedPayee(name) ?? name.trim().toLowerCase();
+
+    if (_excludedAccounts.contains(account.id)) return false;
+    final name = key(_nameOf(account));
+    return _catalog!.accounts.any(
+      (other) =>
+          other.id != account.id &&
+          (key(other.name) == name ||
+              !_excludedAccounts.contains(other.id) &&
+                  key(_nameOf(other)) == name),
+    );
+  }
+
+  String _categoryName(Category category) => shareableName(
+    [?category.parentCategory?.name, category.name].join(' > '),
+  );
+
+  (DateTime, DateTime) get _range {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    return switch (_period) {
+      _Period.thisMonth => (DateTime(now.year, now.month), today),
+      _Period.lastMonth => (
+        DateTime(now.year, now.month - 1),
+        DateTime(now.year, now.month, 0),
+      ),
+      _Period.last30Days => (
+        DateTime(now.year, now.month, now.day - 29),
+        today,
+      ),
+      _Period.custom => (_customRange!.start, _customRange!.end),
+    };
+  }
+
+  Future<void> _updatePreview() async {
+    final request = ++_previewRequest;
+    _isUpdating = true;
+    final t = Translations.of(context);
+    final catalog = _catalog!;
+    final accounts = [
+      for (final account in catalog.accounts)
+        if (!_excludedAccounts.contains(account.id))
+          (account: account, name: _nameOf(account)),
+    ];
+
+    List<String> categoryNames(bool Function(CategoryType) isOfType) => [
+      for (final category in catalog.categories)
+        if (!_excludedCategories.contains(category.id) &&
+            isOfType(category.type))
+          _categoryName(category),
+    ];
+
+    final String preview;
+    if (widget.isSummary) {
+      final (from, to) = _range;
+      preview = await aiSummary(
+        t,
+        accounts: accounts,
+        from: from,
+        to: to,
+        categoryName: (MoneyTransaction transaction) {
+          final category = transaction.category;
+          return category == null || _excludedCategories.contains(category.id)
+              ? t.ai_paste.summary_text.other_categories
+              : _categoryName(category);
+        },
+        now: DateTime.now(),
+      );
+    } else {
+      preview = aiInstructions(
+        t,
+        accounts: accounts,
+        expenseCategories: categoryNames((type) => type.isExpense),
+        incomeCategories: categoryNames((type) => type.isIncome),
+        now: DateTime.now(),
+      );
+    }
+
+    if (mounted && request == _previewRequest) {
+      setState(() {
+        _preview = preview;
+        _isUpdating = false;
+      });
+    }
+  }
+
+  void _change(VoidCallback change) {
+    setState(change);
+    _updatePreview();
+  }
+
+  Future<void> _setPeriod(_Period period) async {
+    if (period == _Period.custom) {
+      final picked = await showDateRangePicker(
+        context: context,
+        firstDate: DateTime(2000),
+        lastDate: DateTime.now(),
+        initialDateRange: _customRange,
+      );
+      if (picked == null || !mounted) return;
+      _customRange = picked;
+    }
+    _change(() => _period = period);
+  }
+
+  Future<void> _copy() async {
+    final catalog = _catalog!;
+    final texts = Translations.of(context).ai_paste;
+    final messenger = ScaffoldMessenger.of(context);
+    final shown = {for (final account in catalog.accounts) account.id};
+
+    await AiChoices(
+      excludedAccounts: _excludedAccounts,
+      excludedCategories: _excludedCategories,
+      nicknames: {
+        // Also the ones of the accounts that can not be shown now
+        for (final MapEntry(:key, :value) in _saved.nicknames.entries)
+          if (!shown.contains(key)) key: value,
+        for (final account in catalog.accounts)
+          if (_nameOf(account) != account.name) account.id: _nameOf(account),
+      },
+    ).save();
+    await copySensitive(_preview!);
+
+    messenger.showSnackBar(SnackBar(content: Text(texts.copied)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Translations.of(context).ai_paste;
+    final textTheme = Theme.of(context).textTheme;
+    final catalog = _catalog;
+
+    final canCopy =
+        catalog != null && !_isUpdating && !catalog.accounts.any(_isNameTaken);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.isSummary ? texts.summary : texts.instructions),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: FilledButton.icon(
+            onPressed: canCopy ? _copy : null,
+            icon: const Icon(Icons.copy),
+            label: Text(texts.copy),
+          ),
+        ),
+      ),
+      body: catalog == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  widget.isSummary
+                      ? texts.summary_help
+                      : texts.instructions_help,
+                ),
+                if (widget.isSummary) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final period in _Period.values)
+                        ChoiceChip(
+                          label: Text(switch (period) {
+                            _Period.thisMonth => texts.period.this_month,
+                            _Period.lastMonth => texts.period.last_month,
+                            _Period.last30Days => texts.period.last_30_days,
+                            _Period.custom => texts.period.custom,
+                          }),
+                          selected: _period == period,
+                          onSelected: (_) => _setPeriod(period),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 20),
+                Text(texts.accounts, style: textTheme.titleSmall),
+                Text(texts.accounts_help, style: textTheme.bodySmall),
+                for (final account in catalog.accounts) _accountRow(account),
+                const SizedBox(height: 8),
+                _categories(catalog.categories),
+                const SizedBox(height: 8),
+                Text(texts.preview, style: textTheme.titleSmall),
+                const SizedBox(height: 8),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: SelectableText(
+                      _preview ?? '',
+                      style: textTheme.bodySmall,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _accountRow(Account account) {
+    final isIncluded = !_excludedAccounts.contains(account.id);
+
+    return Row(
+      children: [
+        Checkbox(
+          value: isIncluded,
+          onChanged: (_) => _change(
+            () => isIncluded
+                ? _excludedAccounts.add(account.id)
+                : _excludedAccounts.remove(account.id),
+          ),
+        ),
+        Expanded(
+          child: TextField(
+            controller: _nicknames[account.id],
+            enabled: isIncluded,
+            decoration: InputDecoration(
+              labelText: '${account.name} (${account.currency.code})',
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+              hintText: account.name,
+              errorText: _isNameTaken(account)
+                  ? Translations.of(context).ai_paste.name_taken
+                  : null,
+            ),
+            onChanged: (_) => _change(() {}),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _categories(List<Category> categories) {
+    final texts = Translations.of(context).ai_paste;
+    final checked = categories
+        .where((c) => !_excludedCategories.contains(c.id))
+        .length;
+
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: Text(texts.categories),
+      subtitle: Text(
+        texts.categories_selected(n: checked, total: categories.length),
+      ),
+      children: [
+        for (final category in categories)
+          CheckboxListTile(
+            dense: true,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(
+              [?category.parentCategory?.name, category.name].join(' > '),
+            ),
+            value: !_excludedCategories.contains(category.id),
+            onChanged: (isChecked) => _change(
+              () => isChecked!
+                  ? _excludedCategories.remove(category.id)
+                  : _excludedCategories.add(category.id),
+            ),
+          ),
+      ],
+    );
+  }
+}

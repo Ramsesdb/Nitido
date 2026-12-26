@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:nitido/app/transactions/auto_import/ai_paste/ai_paste_result.dart';
+import 'package:nitido/app/transactions/auto_import/ai_paste/ai_share.page.dart';
 import 'package:nitido/app/transactions/auto_import/proposal_review.page.dart';
 import 'package:nitido/app/transactions/auto_import/widgets/batch_summary_dialog.dart';
 import 'package:nitido/app/transactions/auto_import/widgets/pending_import_tile.dart';
@@ -7,6 +10,8 @@ import 'package:nitido/core/database/services/pending_import/pending_import_serv
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/app/settings/pages/auto_import/auto_import_settings.page.dart';
 import 'package:nitido/core/routes/route_utils.dart';
+import 'package:nitido/core/services/auto_import/ai_paste/ai_block.dart';
+import 'package:nitido/core/services/auto_import/ai_paste/ai_paste_import.dart';
 import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrator.dart';
 import 'package:nitido/core/services/auto_import/review/batch_review.dart';
 import 'package:nitido/core/utils/logger.dart';
@@ -146,14 +151,43 @@ class _PendingImportsPageState extends State<PendingImportsPage>
       context: context,
       builder: (_) => BatchSummaryDialog(plan: plan),
     );
-    if (isConfirmed != true) return;
+    if (isConfirmed == true) await _confirm(plan.ready);
+  });
 
-    final saved = await BatchReview.instance.confirm(plan.ready);
+  Future<void> _confirm(List<PlannedImport> ready) async {
+    final saved = await BatchReview.instance.confirm(ready);
     _stopSelecting();
     _showUndo(
       t.pending_imports.saved(n: saved.length),
       () => BatchReview.instance.undoConfirm(saved),
     );
+  }
+
+  /// The clipboard is only read now, because the user asked. What is pasted
+  /// waits in the inbox, and what needs no decision can be confirmed at once.
+  Future<void> _pasteFromAi() => _run(() async {
+    final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
+
+    final AiPasteResult result;
+    try {
+      result = await AiPasteImport.instance.import(clipboard?.text ?? '');
+    } on AiBlockException catch (e) {
+      if (mounted) await showAiPasteError(context, e.error);
+      return;
+    }
+    final plan = await BatchReview.instance.plan(result.added);
+    if (!mounted) return;
+
+    final isConfirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => BatchSummaryDialog(
+        plan: plan,
+        title: t.ai_paste.result_title,
+        intro: AiPasteIntro(result: result),
+        cancelLabel: t.ai_paste.review_later,
+      ),
+    );
+    if (isConfirmed == true) await _confirm(plan.ready);
   });
 
   Future<void> _discard(Iterable<String> ids) =>
@@ -263,14 +297,22 @@ class _PendingImportsPageState extends State<PendingImportsPage>
               ? null
               : const NeverScrollableScrollPhysics(),
           children: [
-            _PendingList(
-              statusFilter: _toReview,
-              emptyMessage:
-                  'No hay movimientos por revisar.\nLas capturas apareceran aqui.',
-              onRefresh: _onRefresh,
-              selected: selected,
-              onToggle: _toggle,
-              onLongPress: _startSelecting,
+            Column(
+              children: [
+                if (selected == null) _buildAiButtons(),
+                Expanded(
+                  child: _PendingList(
+                    statusFilter: _toReview,
+                    emptyMessage:
+                        'No hay movimientos por revisar.\n'
+                        'Las capturas apareceran aqui.',
+                    onRefresh: _onRefresh,
+                    selected: selected,
+                    onToggle: _toggle,
+                    onLongPress: _startSelecting,
+                  ),
+                ),
+              ],
             ),
             _PendingList(
               statusFilter: const [
@@ -319,6 +361,11 @@ class _PendingImportsPageState extends State<PendingImportsPage>
               onTap: _adjustBinanceBalance,
               child: const Text('Ajustar al saldo de Binance'),
             ),
+            PopupMenuItem(
+              onTap: () =>
+                  RouteUtils.pushRoute(const AiSharePage(isSummary: true)),
+              child: Text(t.ai_paste.summary),
+            ),
           ],
         ),
       ],
@@ -327,6 +374,29 @@ class _PendingImportsPageState extends State<PendingImportsPage>
         tabs: const [
           Tab(text: 'Por revisar'),
           Tab(text: 'Historial'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAiButtons() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        alignment: WrapAlignment.center,
+        children: [
+          FilledButton.tonalIcon(
+            onPressed: _isBusy ? null : _pasteFromAi,
+            icon: const Icon(Icons.content_paste),
+            label: Text(t.ai_paste.paste),
+          ),
+          TextButton.icon(
+            onPressed: () => RouteUtils.pushRoute(const AiSharePage()),
+            icon: const Icon(Icons.auto_awesome),
+            label: Text(t.ai_paste.instructions),
+          ),
         ],
       ),
     );
