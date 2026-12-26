@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/stats/widgets/movements_distribution/tr_distribution_chart_item.dart';
 import 'package:nitido/core/database/services/tags/tags_service.dart';
+import 'package:nitido/core/database/services/transaction/balance_changes.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/models/tags/tag.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
@@ -36,7 +37,9 @@ class TagStats extends StatelessWidget {
     final t = Translations.of(context);
 
     return StreamBuilder(
-      stream: TransactionService.instance.getTransactions(filters: filters),
+      stream: TransactionService.instance.getTransactions(
+        filters: filters.onlyCounted,
+      ),
       builder: (context, trSnapshot) {
         if (!trSnapshot.hasData) {
           return const LinearProgressIndicator();

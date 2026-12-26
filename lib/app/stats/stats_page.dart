@@ -68,16 +68,12 @@ class _StatsPageState extends State<StatsPage>
   }
 
   /// Intersects the user-selected [base.accountsIDs] with the Hidden Mode
-  /// [visibleIds] stream snapshot. When the stream hasn't emitted yet
-  /// ([visibleIds] is null) we fall back to [base] so the first frame isn't
-  /// blank while subscription completes. When the user hadn't set an account
-  /// filter we just forward the visible ids.
+  /// [visibleIds]. When the user hadn't set an account filter we just forward
+  /// the visible ids.
   TransactionFilterSet _applyVisibleAccountsFilter(
     TransactionFilterSet base,
-    List<String>? visibleIds,
+    List<String> visibleIds,
   ) {
-    if (visibleIds == null) return base;
-
     final baseIds = base.accountsIDs;
     final Iterable<String> merged = baseIds == null
         ? visibleIds
@@ -152,10 +148,10 @@ class _StatsPageState extends State<StatsPage>
         controller: _tabController,
         tabs: [
           Tab(text: t.financial_health.display),
-          const Tab(
-            text: 'Ingresos',
-            icon: Icon(Icons.trending_up, size: 18),
-          ), // TODO: i18n
+          Tab(
+            text: t.stats.income,
+            icon: const Icon(Icons.trending_up, size: 18),
+          ),
           Tab(text: t.stats.distribution),
           Tab(text: t.stats.balance),
           Tab(text: t.stats.cash_flow),
@@ -206,6 +202,15 @@ class _StatsPageState extends State<StatsPage>
               stream: HiddenModeService.instance.visibleAccountIdsStream,
               builder: (context, snapshot) {
                 final visibleIds = snapshot.data;
+
+                // Nothing can be shown before knowing what has to be hidden
+                if (visibleIds == null) {
+                  return const Align(
+                    alignment: Alignment.topCenter,
+                    child: LinearProgressIndicator(),
+                  );
+                }
+
                 final effectiveFilters = _applyVisibleAccountsFilter(
                   filters,
                   visibleIds,

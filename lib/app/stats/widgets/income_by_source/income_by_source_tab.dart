@@ -2,8 +2,10 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/stats/widgets/income_by_source/income_breakdown_table.dart';
 import 'package:nitido/app/stats/widgets/income_by_source/income_pie_chart.dart';
+import 'package:nitido/app/stats/widgets/income_by_source/income_source.dart';
 import 'package:nitido/app/stats/widgets/income_by_source/income_stacked_bar_chart.dart';
 import 'package:nitido/app/stats/widgets/income_by_source/source_dimension_toggle.dart';
+import 'package:nitido/core/database/services/transaction/balance_changes.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
@@ -11,6 +13,7 @@ import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Main widget for the "Ingresos" (Income) tab in StatsPage.
 /// Shows a scrollable composition of KPI, stacked bar chart, pie chart,
@@ -32,67 +35,91 @@ class IncomeBySourceTab extends StatefulWidget {
 class _IncomeBySourceTabState extends State<IncomeBySourceTab> {
   BreakdownDimension _dimension = BreakdownDimension.tag;
 
-  TransactionFilterSet get _incomeFilters => widget.filters.copyWith(
-    transactionTypes: [TransactionType.income],
-    minDate: widget.dateRangeService.startDate,
-    maxDate: widget.dateRangeService.endDate,
-  );
+  /// Shared by all the cards, to read the transactions only once
+  late Stream<List<MoneyTransaction>> _transactions;
+
+  static TransactionFilterSet _incomeFilters(IncomeBySourceTab widget) =>
+      widget.filters.onlyCounted.copyWith(
+        transactionTypes: [TransactionType.income],
+        minDate: widget.dateRangeService.startDate,
+        maxDate: widget.dateRangeService.endDate,
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTransactions();
+  }
+
+  @override
+  void didUpdateWidget(covariant IncomeBySourceTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (_incomeFilters(oldWidget) != _incomeFilters(widget)) {
+      _loadTransactions();
+    }
+  }
+
+  void _loadTransactions() {
+    _transactions = TransactionService.instance.getTransactions(
+      filters: _incomeFilters(widget),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final incomeFilters = _incomeFilters;
+    final t = Translations.of(context);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Toggle Tag / Categoría
-          Center(
-            child: SourceDimensionToggle(
-              value: _dimension,
-              onChanged: (d) => setState(() => _dimension = d),
-            ),
-          ),
-          const SizedBox(height: 16),
+      child: StreamBuilder(
+        stream: _transactions,
+        builder: (context, snapshot) {
+          final transactions = snapshot.data;
+          final sources = transactions == null
+              ? null
+              : groupIncomeBySource(transactions, _dimension);
 
-          // Total ingresos del periodo (KPI)
-          CardWithHeader(
-            title: 'Total ingresos del periodo', // TODO: i18n
-            body: _TotalIncomeKPI(filters: incomeFilters),
-          ),
-          const SizedBox(height: 16),
-
-          // Stacked bar chart — evolution by period
-          CardWithHeader(
-            title: 'Evolución por periodo', // TODO: i18n
-            bodyPadding: const EdgeInsets.only(bottom: 12, top: 16, right: 16),
-            body: IncomeStackedBarChart(
-              filters: incomeFilters,
-              dimension: _dimension,
-              dateRange: widget.dateRangeService,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Pie chart — total breakdown
-          CardWithHeader(
-            title: _dimension == BreakdownDimension.tag
-                ? 'Distribución por Tag' // TODO: i18n
-                : 'Distribución por Categoría', // TODO: i18n
-            body: IncomePieChart(filters: incomeFilters, dimension: _dimension),
-          ),
-          const SizedBox(height: 16),
-
-          // Detailed breakdown table
-          CardWithHeader(
-            title: 'Desglose detallado', // TODO: i18n
-            body: IncomeBreakdownTable(
-              filters: incomeFilters,
-              dimension: _dimension,
-            ),
-          ),
-        ],
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 16,
+            children: [
+              Center(
+                child: SourceDimensionToggle(
+                  value: _dimension,
+                  onChanged: (d) => setState(() => _dimension = d),
+                ),
+              ),
+              CardWithHeader(
+                title: t.stats.income_total,
+                body: _TotalIncomeKPI(transactions: transactions),
+              ),
+              CardWithHeader(
+                title: t.stats.income_evolution,
+                bodyPadding: const EdgeInsets.only(
+                  bottom: 12,
+                  top: 16,
+                  right: 16,
+                ),
+                body: IncomeStackedBarChart(
+                  transactions: transactions,
+                  dimension: _dimension,
+                  dateRange: widget.dateRangeService,
+                ),
+              ),
+              CardWithHeader(
+                title: _dimension == BreakdownDimension.tag
+                    ? t.stats.by_tags
+                    : t.stats.by_categories,
+                body: IncomePieChart(sources: sources),
+              ),
+              CardWithHeader(
+                title: t.stats.income_breakdown,
+                body: IncomeBreakdownTable(sources: sources),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -100,40 +127,35 @@ class _IncomeBySourceTabState extends State<IncomeBySourceTab> {
 
 /// Displays the total income amount for the filtered period as a prominent KPI.
 class _TotalIncomeKPI extends StatelessWidget {
-  const _TotalIncomeKPI({required this.filters});
+  const _TotalIncomeKPI({required this.transactions});
 
-  final TransactionFilterSet filters;
+  /// Null while loading
+  final List<MoneyTransaction>? transactions;
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<MoneyTransaction>>(
-      stream: TransactionService.instance.getTransactions(filters: filters),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          return const Padding(
-            padding: EdgeInsets.all(16),
-            child: LinearProgressIndicator(),
-          );
-        }
+    final transactions = this.transactions;
 
-        final total = snapshot.data!
-            .map((tx) => tx.currentValueInPreferredCurrency ?? 0.0)
-            .sum;
+    if (transactions == null) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: LinearProgressIndicator(),
+      );
+    }
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-          child: Center(
-            child: CurrencyDisplayer(
-              amountToConvert: total,
-              integerStyle: Theme.of(context).textTheme.headlineMedium!
-                  .copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-            ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+      child: Center(
+        child: CurrencyDisplayer(
+          amountToConvert: transactions
+              .map((tx) => tx.currentValueInPreferredCurrency ?? 0.0)
+              .sum,
+          integerStyle: Theme.of(context).textTheme.headlineMedium!.copyWith(
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.primary,
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

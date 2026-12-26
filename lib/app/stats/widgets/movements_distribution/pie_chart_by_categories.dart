@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/stats/widgets/movements_distribution/category_stats_modal.dart';
 import 'package:nitido/app/stats/widgets/movements_distribution/tr_distribution_chart_item.dart';
-import 'package:nitido/core/database/services/category/category_service.dart';
+import 'package:nitido/core/database/services/transaction/balance_changes.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/extensions/lists.extensions.dart';
@@ -12,7 +12,6 @@ import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
-import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
@@ -47,11 +46,27 @@ class _PieChartByCategoriesState extends State<PieChartByCategories> {
 
   final centerRadius = 35;
 
+  late TransactionFilterSet _filters;
+
+  /// Saved here to not query again each time that the chart is touched
+  late Stream<List<TrDistributionChartItem<Category>>> _dataStream;
+
+  void _loadData() {
+    _filters = _getTransactionFilters();
+    _dataStream = TransactionService.instance
+        .getTransactions(filters: _filters)
+        .map(getEvolutionData);
+  }
+
+  @override
+  void didUpdateWidget(covariant PieChartByCategories oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (_filters != _getTransactionFilters()) _loadData();
+  }
+
   TransactionFilterSet _getTransactionFilters() {
-    return widget.filters.copyWith(
-      status: TransactionStatus.getStatusThatCountsForStats(
-        widget.filters.status,
-      ),
+    return widget.filters.onlyCounted.copyWith(
       transactionTypes: [
         transactionsType,
       ].intersectionWithNullable(widget.filters.transactionTypes).toList(),
@@ -60,9 +75,9 @@ class _PieChartByCategoriesState extends State<PieChartByCategories> {
     );
   }
 
-  Future<List<TrDistributionChartItem<Category>>> getEvolutionData(
+  List<TrDistributionChartItem<Category>> getEvolutionData(
     List<MoneyTransaction> transactions,
-  ) async {
+  ) {
     final data = <TrDistributionChartItem<Category>>[];
 
     for (final transaction in transactions) {
@@ -82,11 +97,8 @@ class _PieChartByCategoriesState extends State<PieChartByCategories> {
       } else {
         data.add(
           TrDistributionChartItem(
-            category: transaction.category!.parentCategoryID == null
-                ? Category.fromDB(transaction.category!, null)
-                : (await CategoryService.instance
-                      .getCategoryById(transaction.category!.parentCategoryID!)
-                      .first)!,
+            category:
+                transaction.category!.parentCategory ?? transaction.category!,
             transactions: [transaction],
             value: trValue,
           ),
@@ -209,6 +221,8 @@ class _PieChartByCategoriesState extends State<PieChartByCategories> {
     if (transactionsType.isTransfer) {
       throw 'Can not draw the categories pie chart of transfers';
     }
+
+    _loadData();
   }
 
   @override
@@ -216,9 +230,7 @@ class _PieChartByCategoriesState extends State<PieChartByCategories> {
     final t = Translations.of(context);
 
     return StreamBuilder(
-      stream: TransactionService.instance
-          .getTransactions(filters: _getTransactionFilters())
-          .asyncMap((data) => getEvolutionData(data)),
+      stream: _dataStream,
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return const LinearProgressIndicator();
@@ -246,6 +258,7 @@ class _PieChartByCategoriesState extends State<PieChartByCategories> {
                 onSelectionChanged: (newSelection) {
                   setState(() {
                     transactionsType = newSelection.first;
+                    _loadData();
                   });
                 },
               ),

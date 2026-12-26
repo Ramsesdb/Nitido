@@ -1,60 +1,35 @@
 import 'package:collection/collection.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:nitido/app/stats/utils/common_axis_titles.dart';
+import 'package:nitido/app/stats/widgets/income_by_source/income_source.dart';
 import 'package:nitido/app/stats/widgets/income_by_source/source_dimension_toggle.dart';
-import 'package:nitido/core/database/services/category/category_service.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
-import 'package:nitido/core/database/services/tags/tags_service.dart';
-import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
+import 'package:nitido/core/extensions/date.extensions.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
+import 'package:nitido/core/models/date-utils/date_range_buckets.dart';
 import 'package:nitido/core/models/date-utils/period_type.dart';
-import 'package:nitido/core/models/date-utils/periodicity.dart';
-import 'package:nitido/core/models/tags/tag.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/presentation/theme.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
-import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
-
-/// A bucket of transactions grouped by a time period for the stacked bar chart.
-class _TimeBucket {
-  final DateTime start;
-  final DateTime end;
-  final String shortTitle;
-  final String longTitle;
-  final List<MoneyTransaction> transactions;
-
-  _TimeBucket({
-    required this.start,
-    required this.end,
-    required this.shortTitle,
-    required this.longTitle,
-    required this.transactions,
-  });
-}
-
-/// A source slice within a stacked bar (a tag or category contribution).
-class _SourceSlice {
-  final String name;
-  final Color color;
-  final double amount;
-
-  _SourceSlice({required this.name, required this.color, required this.amount});
-}
+import 'package:nitido/core/presentation/widgets/private_mode_builder.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Stacked bar chart that shows income evolution by time period,
 /// with segments colored by tag or category.
 class IncomeStackedBarChart extends StatefulWidget {
   const IncomeStackedBarChart({
     super.key,
-    required this.filters,
+    required this.transactions,
     required this.dimension,
     required this.dateRange,
   });
 
-  final TransactionFilterSet filters;
+  /// Null while loading
+  final List<MoneyTransaction>? transactions;
   final BreakdownDimension dimension;
   final DatePeriodState dateRange;
 
@@ -65,422 +40,99 @@ class IncomeStackedBarChart extends StatefulWidget {
 class _IncomeStackedBarChartState extends State<IncomeStackedBarChart> {
   int touchedBarGroupIndex = -1;
 
-  /// Determine time buckets based on the date period configuration.
-  /// Follows the same bucketing logic as `BalanceBarChart`.
-  List<_TimeBucket> _buildTimeBuckets(List<MoneyTransaction> allTransactions) {
-    final startDate = widget.dateRange.startDate;
-    final endDate = widget.dateRange.endDate;
-    final buckets = <_TimeBucket>[];
+  final _currencyStream = CurrencyService.instance
+      .ensureAndGetPreferredCurrency();
 
-    if (startDate == null || endDate == null) {
-      // All time: bucket by year
-      if (allTransactions.isEmpty) return buckets;
+  List<PeriodBucket> _getBuckets(List<MoneyTransaction> transactions) {
+    // Without the date of an end, use the ones of the transactions
+    final dates = transactions
+        .map((e) => e.date)
+        .sorted((a, b) => a.compareTo(b));
+    final isAllTime =
+        widget.dateRange.datePeriod.periodType == PeriodType.allTime;
 
-      final years = allTransactions.map((t) => t.date.year).toSet().toList()
-        ..sort();
-      if (years.isEmpty) return buckets;
+    final buckets = splitPeriod(
+      widget.dateRange,
+      start:
+          widget.dateRange.startDate ??
+          (isAllTime ? DateTime(dates.first.year) : dates.first.justDay()),
+      end:
+          widget.dateRange.endDate ??
+          (isAllTime
+              ? DateTime(dates.last.year + 1)
+              : dates.last.justDay(dayOffset: 1)),
+    );
 
-      for (final year in years) {
-        final start = DateTime(year);
-        final end = DateTime(year + 1);
-        buckets.add(
-          _TimeBucket(
-            start: start,
-            end: end,
-            shortTitle: DateFormat.y().format(start),
-            longTitle: DateFormat.y().format(start),
-            transactions: allTransactions
-                .where((t) => !t.date.isBefore(start) && t.date.isBefore(end))
-                .toList(),
-          ),
-        );
-      }
-      return buckets;
-    }
-
-    final periodType = widget.dateRange.datePeriod.periodType;
-    final periodicity = widget.dateRange.datePeriod.periodicity;
-
-    if (periodType == PeriodType.cycle) {
-      switch (periodicity) {
-        case Periodicity.day:
-          // Single day: just one aggregated bar
-          buckets.add(
-            _TimeBucket(
-              start: startDate,
-              end: endDate,
-              shortTitle: DateFormat.MMMd().format(startDate),
-              longTitle: DateFormat.yMMMEd().format(startDate),
-              transactions: allTransactions,
-            ),
-          );
-          break;
-
-        case Periodicity.week:
-          for (var i = 0; i < DateTime.daysPerWeek; i++) {
-            final start = startDate.add(Duration(days: i));
-            final end = start.add(const Duration(days: 1));
-            buckets.add(
-              _TimeBucket(
-                start: start,
-                end: end,
-                shortTitle: DateFormat.E().format(start),
-                longTitle: DateFormat.yMMMEd().format(start),
-                transactions: allTransactions
-                    .where(
-                      (t) => !t.date.isBefore(start) && t.date.isBefore(end),
-                    )
-                    .toList(),
-              ),
-            );
-          }
-          break;
-
-        case Periodicity.month:
-          // Split month into ~5 ranges (same as BalanceBarChart)
-          final ranges = [
-            [1, 6],
-            [6, 10],
-            [10, 15],
-            [15, 20],
-            [20, 25],
-            [25, null],
-          ];
-          for (final r in ranges) {
-            final start = DateTime(startDate.year, startDate.month, r[0]!);
-            final end = DateTime(
-              start.year,
-              r[1] == null ? start.month + 1 : start.month,
-              r[1] ?? 1,
-            );
-            buckets.add(
-              _TimeBucket(
-                start: start,
-                end: end,
-                shortTitle: '${r[0]}-${r[1] ?? ''}',
-                longTitle:
-                    '${DateFormat.MMMd().format(start)} - ${DateFormat.MMMd().format(end)}',
-                transactions: allTransactions
-                    .where(
-                      (t) => !t.date.isBefore(start) && t.date.isBefore(end),
-                    )
-                    .toList(),
-              ),
-            );
-          }
-          break;
-
-        case Periodicity.year:
-          for (
-            var i = startDate.month;
-            i <= endDate.subtract(const Duration(milliseconds: 1)).month;
-            i++
-          ) {
-            final start = DateTime(startDate.year, i);
-            final end = DateTime(start.year, i + 1);
-            buckets.add(
-              _TimeBucket(
-                start: start,
-                end: end,
-                shortTitle: DateFormat.MMM().format(start),
-                longTitle: DateFormat.MMMM().format(start),
-                transactions: allTransactions
-                    .where(
-                      (t) => !t.date.isBefore(start) && t.date.isBefore(end),
-                    )
-                    .toList(),
-              ),
-            );
-          }
-          break;
-      }
-    } else {
-      // dateRange, lastDays, allTime: infer periodicity from day span
-      final dayDiff = endDate.difference(startDate).inDays;
-
-      if (dayDiff <= 7) {
-        // Day-level buckets
-        for (var i = 0; i < dayDiff; i++) {
-          final start = startDate.add(Duration(days: i));
-          final end = start.add(const Duration(days: 1));
-          buckets.add(
-            _TimeBucket(
-              start: start,
-              end: end,
-              shortTitle: DateFormat.E().format(start),
-              longTitle: DateFormat.yMMMEd().format(start),
-              transactions: allTransactions
-                  .where((t) => !t.date.isBefore(start) && t.date.isBefore(end))
-                  .toList(),
-            ),
-          );
-        }
-      } else if (dayDiff <= 31) {
-        // Week-level buckets within the month
-        final ranges = [
-          [1, 6],
-          [6, 10],
-          [10, 15],
-          [15, 20],
-          [20, 25],
-          [25, null],
-        ];
-        for (final r in ranges) {
-          final start = DateTime(startDate.year, startDate.month, r[0]!);
-          final end = DateTime(
-            start.year,
-            r[1] == null ? start.month + 1 : start.month,
-            r[1] ?? 1,
-          );
-          if (end.isAfter(endDate.add(const Duration(days: 1)))) continue;
-          buckets.add(
-            _TimeBucket(
-              start: start,
-              end: end,
-              shortTitle: '${r[0]}-${r[1] ?? ''}',
-              longTitle:
-                  '${DateFormat.MMMd().format(start)} - ${DateFormat.MMMd().format(end)}',
-              transactions: allTransactions
-                  .where((t) => !t.date.isBefore(start) && t.date.isBefore(end))
-                  .toList(),
-            ),
-          );
-        }
-      } else if (dayDiff <= 365) {
-        // Month-level buckets
-        var current = DateTime(startDate.year, startDate.month);
-        while (current.isBefore(endDate)) {
-          final start = current;
-          final end = DateTime(current.year, current.month + 1);
-          buckets.add(
-            _TimeBucket(
-              start: start,
-              end: end,
-              shortTitle: DateFormat.MMM().format(start),
-              longTitle: DateFormat.MMMM().format(start),
-              transactions: allTransactions
-                  .where((t) => !t.date.isBefore(start) && t.date.isBefore(end))
-                  .toList(),
-            ),
-          );
-          current = end;
-        }
-      } else {
-        // Year-level buckets
-        for (var year = startDate.year; year <= endDate.year; year++) {
-          final start = DateTime(year);
-          final end = DateTime(year + 1);
-          buckets.add(
-            _TimeBucket(
-              start: start,
-              end: end,
-              shortTitle: DateFormat.y().format(start),
-              longTitle: DateFormat.y().format(start),
-              transactions: allTransactions
-                  .where((t) => !t.date.isBefore(start) && t.date.isBefore(end))
-                  .toList(),
-            ),
-          );
-        }
-      }
-    }
-
-    return buckets;
-  }
-
-  /// Build stacked slices for a single bucket by tag.
-  List<_SourceSlice> _slicesByTag(
-    List<MoneyTransaction> transactions,
-    List<Tag> tags,
-  ) {
-    final slices = <_SourceSlice>[];
-
-    for (final tag in tags) {
-      final tagTxs = transactions.where(
-        (tx) => tx.tags.any((t) => t.id == tag.id),
-      );
-      final amount = tagTxs
-          .map((e) => e.currentValueInPreferredCurrency ?? 0.0)
-          .sum;
-
-      if (amount > 0) {
-        slices.add(
-          _SourceSlice(name: tag.name, color: tag.colorData, amount: amount),
-        );
-      }
-    }
-
-    // Also handle transactions with no tags
-    final noTagTxs = transactions.where((tx) => tx.tags.isEmpty);
-    final noTagAmount = noTagTxs
-        .map((e) => e.currentValueInPreferredCurrency ?? 0.0)
-        .sum;
-    if (noTagAmount > 0) {
-      slices.add(
-        _SourceSlice(
-          name: 'Sin tag', // TODO: i18n
-          color: Colors.grey,
-          amount: noTagAmount,
-        ),
-      );
-    }
-
-    return slices;
-  }
-
-  /// Build stacked slices for a single bucket by category.
-  Future<List<_SourceSlice>> _slicesByCategory(
-    List<MoneyTransaction> transactions,
-  ) async {
-    final catMap = <String, _SourceSlice>{};
-
-    for (final tx in transactions) {
-      final trValue = tx.currentValueInPreferredCurrency ?? 0.0;
-      if (trValue <= 0) continue;
-
-      String catId;
-      String catName;
-      Color catColor;
-
-      if (tx.category != null) {
-        final parentId = tx.category!.parentCategoryID;
-        if (parentId != null) {
-          final parent = await CategoryService.instance
-              .getCategoryById(parentId)
-              .first;
-          catId = parent?.id ?? tx.category!.id;
-          catName = parent?.name ?? tx.category!.name;
-          catColor = ColorHex.get(parent?.color ?? tx.category!.color);
-        } else {
-          catId = tx.category!.id;
-          catName = tx.category!.name;
-          catColor = ColorHex.get(tx.category!.color);
-        }
-      } else {
-        catId = '_unknown';
-        catName = 'Sin categoría'; // TODO: i18n
-        catColor = Colors.grey;
-      }
-
-      if (catMap.containsKey(catId)) {
-        catMap[catId] = _SourceSlice(
-          name: catMap[catId]!.name,
-          color: catMap[catId]!.color,
-          amount: catMap[catId]!.amount + trValue,
-        );
-      } else {
-        catMap[catId] = _SourceSlice(
-          name: catName,
-          color: catColor,
-          amount: trValue,
-        );
-      }
-    }
-
-    return catMap.values.toList();
+    return isAllTime
+        ? buckets
+              .where((bucket) => dates.any((date) => bucket.contains(date)))
+              .toList()
+        : buckets;
   }
 
   @override
   Widget build(BuildContext context) {
+    final transactions = widget.transactions;
+
+    if (transactions == null || transactions.isEmpty) {
+      return SizedBox(
+        height: 300,
+        child: Center(
+          child: transactions == null
+              ? const CircularProgressIndicator()
+              : Text(
+                  Translations.of(context).general.insufficient_data,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+        ),
+      );
+    }
+
+    final buckets = _getBuckets(transactions);
+
+    // The same order in all the bars
+    final sourcesOrder = groupIncomeBySource(
+      transactions,
+      widget.dimension,
+    ).map((source) => source.id).toList();
+
     return SizedBox(
       height: 300,
-      child: StreamBuilder(
-        stream: CurrencyService.instance.ensureAndGetPreferredCurrency(),
-        builder: (context, currSnapshot) {
-          return StreamBuilder<List<MoneyTransaction>>(
-            stream: TransactionService.instance.getTransactions(
-              filters: widget.filters,
-            ),
-            builder: (context, trSnapshot) {
-              if (!trSnapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              if (trSnapshot.data!.isEmpty) {
-                return Center(
-                  child: Text(
-                    'Sin datos en este periodo', // TODO: i18n
-                    style: Theme.of(context).textTheme.bodyLarge,
+      child: PrivateModeBuilder(
+        builder: (context, isInPrivateMode) => StreamBuilder(
+          stream: _currencyStream,
+          builder: (context, currencySnapshot) => _buildChart(
+            barGroups: buckets
+                .mapIndexed(
+                  (index, bucket) => _buildBarGroup(
+                    index,
+                    groupIncomeBySource(
+                          transactions
+                              .where((tr) => bucket.contains(tr.date))
+                              .toList(),
+                          widget.dimension,
+                        )
+                        .where((source) => source.value > 0)
+                        .sortedBy<num>(
+                          (source) => sourcesOrder.indexOf(source.id),
+                        ),
+                    buckets.length,
                   ),
-                );
-              }
-
-              final buckets = _buildTimeBuckets(trSnapshot.data!);
-
-              if (widget.dimension == BreakdownDimension.tag) {
-                return StreamBuilder<List<Tag>>(
-                  stream: TagService.instance.getTags(),
-                  builder: (context, tagsSnapshot) {
-                    if (!tagsSnapshot.hasData) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-
-                    final barGroups = <BarChartGroupData>[];
-                    final shortTitles = <String>[];
-                    final longTitles = <String>[];
-
-                    for (var i = 0; i < buckets.length; i++) {
-                      final bucket = buckets[i];
-                      shortTitles.add(bucket.shortTitle);
-                      longTitles.add(bucket.longTitle);
-
-                      final slices = _slicesByTag(
-                        bucket.transactions,
-                        tagsSnapshot.data!,
-                      );
-
-                      barGroups.add(_buildBarGroup(i, slices, buckets.length));
-                    }
-
-                    return _buildChart(
-                      barGroups: barGroups,
-                      shortTitles: shortTitles,
-                      longTitles: longTitles,
-                      currency: currSnapshot.data,
-                    );
-                  },
-                );
-              }
-
-              // Category dimension — needs async resolution
-              return FutureBuilder<List<BarChartGroupData>>(
-                future: _buildCategoryBarGroups(buckets),
-                builder: (context, barSnapshot) {
-                  if (!barSnapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  return _buildChart(
-                    barGroups: barSnapshot.data!,
-                    shortTitles: buckets.map((b) => b.shortTitle).toList(),
-                    longTitles: buckets.map((b) => b.longTitle).toList(),
-                    currency: currSnapshot.data,
-                  );
-                },
-              );
-            },
-          );
-        },
+                )
+                .toList(),
+            shortTitles: buckets.map((b) => b.shortTitle).toList(),
+            longTitles: buckets.map((b) => b.longTitle).toList(),
+            currency: currencySnapshot.data,
+            isInPrivateMode: isInPrivateMode,
+          ),
+        ),
       ),
     );
   }
 
-  Future<List<BarChartGroupData>> _buildCategoryBarGroups(
-    List<_TimeBucket> buckets,
-  ) async {
-    final barGroups = <BarChartGroupData>[];
-
-    for (var i = 0; i < buckets.length; i++) {
-      final slices = await _slicesByCategory(buckets[i].transactions);
-      barGroups.add(_buildBarGroup(i, slices, buckets.length));
-    }
-
-    return barGroups;
-  }
-
   BarChartGroupData _buildBarGroup(
     int x,
-    List<_SourceSlice> slices,
+    List<IncomeSource> slices,
     int totalBuckets,
   ) {
     final isTouched = touchedBarGroupIndex == x;
@@ -506,11 +158,11 @@ class _IncomeStackedBarChartState extends State<IncomeStackedBarChart> {
       stackItems.add(
         BarChartRodStackItem(
           cumulative,
-          cumulative + slice.amount,
+          cumulative + slice.value,
           isTouched ? slice.color.lighten(0.2) : slice.color,
         ),
       );
-      cumulative += slice.amount;
+      cumulative += slice.value;
     }
 
     return BarChartGroupData(
@@ -534,7 +186,8 @@ class _IncomeStackedBarChartState extends State<IncomeStackedBarChart> {
     required List<BarChartGroupData> barGroups,
     required List<String> shortTitles,
     required List<String> longTitles,
-    dynamic currency,
+    required CurrencyInDB? currency,
+    required bool isInPrivateMode,
   }) {
     final ultraLightBorderColor = isAppInLightBrightness(context)
         ? Colors.black12
@@ -551,6 +204,8 @@ class _IncomeStackedBarChartState extends State<IncomeStackedBarChart> {
             fitInsideHorizontally: true,
             getTooltipColor: (spot) => Theme.of(context).colorScheme.surface,
             getTooltipItem: (group, groupIndex, rod, rodIndex) {
+              if (isInPrivateMode) return null;
+
               final title = groupIndex < longTitles.length
                   ? longTitles[groupIndex]
                   : '';
@@ -630,9 +285,11 @@ class _IncomeStackedBarChartState extends State<IncomeStackedBarChart> {
                 }
                 return SideTitleWidget(
                   meta: meta,
-                  child: Text(
-                    meta.formattedValue,
-                    style: smallAxisTitleStyle(context),
+                  child: BlurBasedOnPrivateMode(
+                    child: Text(
+                      meta.formattedValue,
+                      style: smallAxisTitleStyle(context),
+                    ),
                   ),
                 );
               },
