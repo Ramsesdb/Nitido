@@ -78,6 +78,9 @@ class BinanceApiCaptureSource implements CaptureSource {
   @override
   Future<bool> Function(RawCaptureEvent event)? onEvent;
 
+  @override
+  Future<void> Function(bool isAllDone)? onIdle;
+
   BinanceApiCaptureSource({
     AppDB? db,
     BinanceApiClient? client,
@@ -180,11 +183,12 @@ class BinanceApiCaptureSource implements CaptureSource {
   /// Returns the first error, or null if everything could be read and saved. If
   /// there is another poll running, it waits for that one.
   Future<Object?> poll() => _currentPoll ??= _poll()
-      .then((error) {
+      .then((error) async {
         _failures = error == null ? 0 : _failures + 1;
         final wait = Duration(minutes: 1 << (_failures - 1).clamp(0, 6));
         _notBefore = DateTime.now().add(wait);
         _schedule(error == null ? pollInterval : wait);
+        await onIdle?.call(error == null);
         return error;
       })
       .whenComplete(() => _currentPoll = null);

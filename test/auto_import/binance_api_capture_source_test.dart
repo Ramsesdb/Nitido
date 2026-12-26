@@ -236,6 +236,21 @@ void main() {
     expect(await sync(p), isNull);
   });
 
+  test('nothing is skipped while its profile is off', () async {
+    appStateSettings[SettingKey.binanceApiProfileEnabled] = '0';
+    FakeBinance.addP2p(
+      binance.p2p,
+      'OLD',
+      now.subtract(const Duration(days: 20)),
+    );
+    await sync(p);
+    expect(await refs(p), isEmpty);
+
+    appStateSettings[SettingKey.binanceApiProfileEnabled] = '1';
+    await sync(p);
+    expect(await refs(p), ['OLD']);
+  });
+
   test('every page is read', () async {
     for (var i = 0; i < 230; i++) {
       FakeBinance.addP2p(

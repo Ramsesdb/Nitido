@@ -24,6 +24,9 @@ import 'package:nitido/core/services/auto_import/parsing.dart';
 import 'package:nitido/core/services/auto_import/profiles/bank_profile.dart';
 import 'package:nitido/core/services/auto_import/profiles/bank_profiles_registry.dart';
 import 'package:nitido/core/services/auto_import/profiles/generic_llm_profile.dart';
+import 'package:nitido/core/services/auto_import/profiles/movement_text.dart';
+import 'package:nitido/core/services/auto_import/secret_codes.dart';
+import 'package:nitido/core/services/auto_import/supported_banks.dart';
 import 'package:nitido/core/services/ai/auto_categorization_service.dart';
 
 /// Central orchestrator that manages capture sources and dispatches events
@@ -63,10 +66,14 @@ class CaptureOrchestrator {
   /// from a known bank sender.
   final _genericLlmFallback = const GenericLlmProfile();
 
-  /// Callback invoked after each successful INSERT of a pending import with
-  /// status 'pending' (not duplicate). The int argument is the current count
-  /// of proposals to review.
+  /// Callback invoked once a source has delivered everything, if there are new
+  /// proposals with status 'pending' (not duplicate). The int argument is the
+  /// current count of proposals to review.
+  ///
+  /// Also with 0, when there is nothing left to review.
   Future<void> Function(int pendingCount)? onNewPendingImport;
+
+  bool _hasNewProposals = false;
 
   // Dependencies — lazily initialized for the singleton, injected for tests.
   AppDB? _db;
@@ -80,7 +87,11 @@ class CaptureOrchestrator {
 
   /// Register a capture source to be managed by this orchestrator.
   Future<void> registerSource(CaptureSource source) async {
-    source.onEvent = handleEvent;
+    // What was already waiting for its turn is not read if the user turns the
+    // source off. It is not done: it can be delivered again if it comes back.
+    source.onEvent = (event) =>
+        _enqueue(event, isActive: () => _sources.contains(source));
+    source.onIdle = _onSourceIdle;
     _sources.add(source);
   }
 
@@ -133,42 +144,73 @@ class CaptureOrchestrator {
     final registered = _sources.whereType<BinanceApiCaptureSource>();
     if (registered.isNotEmpty) return registered.first;
 
-    if (appStateSettings[SettingKey.autoImportEnabled] != '1' ||
-        appStateSettings[SettingKey.binanceApiEnabled] != '1' ||
-        !await BinanceCredentialsStore.instance.hasCredentials()) {
-      return null;
-    }
-    return BinanceApiCaptureSource(db: db)..onEvent = handleEvent;
+    if (!await _hasBinance) return null;
+
+    return BinanceApiCaptureSource(db: db)
+      ..onEvent = handleEvent
+      ..onIdle = _onSourceIdle;
   }
+
+  /// Without its profile, the movements would be read but not saved.
+  Future<bool> get _hasBinance async =>
+      appStateSettings[SettingKey.autoImportEnabled] == '1' &&
+      appStateSettings[SettingKey.binanceApiEnabled] == '1' &&
+      UserSettingService.instance.isProfileEnabled('binance_api') &&
+      await BinanceCredentialsStore.instance.hasCredentials();
 
   /// Leaves running only the sources that the user has turned on. The ones that
   /// were already running go on, and look for something new.
   ///
+  /// It does not wait for what they read: with the AI it can take minutes, and
+  /// the user may want to turn it off in the meantime. With [isNewBinanceKey],
+  /// Binance does not wait for its next turn.
+  ///
   /// The app calls it through `AutoImportController`.
-  Future<void> applySettings() async {
-    final isListening =
-        NativeCapture.isSupported &&
-        (allowedNotificationPackages().isNotEmpty ||
-            allowedSmsSenders().isNotEmpty);
-    final hasBinance =
-        appStateSettings[SettingKey.autoImportEnabled] == '1' &&
-        appStateSettings[SettingKey.binanceApiEnabled] == '1' &&
-        await BinanceCredentialsStore.instance.hasCredentials();
-
-    await _use(isListening, NotificationCaptureSource.new);
-    await _use(hasBinance, () => BinanceApiCaptureSource(db: db));
-
-    if (!isListening) {
-      await NativeCapture.instance.configure(packages: {}, smsSenders: {});
+  Future<void> applySettings({bool isNewBinanceKey = false}) async {
+    final packages = allowedNotificationPackages();
+    final smsSenders = allowedSmsSenders();
+    await _use(
+      NativeCapture.isSupported &&
+          (packages.isNotEmpty || smsSenders.isNotEmpty),
+      NotificationCaptureSource.new,
+    );
+    try {
+      await NativeCapture.instance.configure(
+        packages: packages,
+        smsSenders: smsSenders,
+      );
+    } catch (e) {
+      debugPrint('CaptureOrchestrator: error configuring the listener: $e');
     }
+
+    BinanceApiCaptureSource newBinance() => BinanceApiCaptureSource(db: db);
+    if (isNewBinanceKey) await _use(false, newBinance);
+    await _use(await _hasBinance, newBinance);
+
     for (final source in [..._sources]) {
-      try {
-        await source.start();
-      } catch (e) {
-        debugPrint(
-          'CaptureOrchestrator: error starting ${source.runtimeType}: $e',
-        );
+      unawaited(
+        source.start().catchError(
+          (Object e) => debugPrint(
+            'CaptureOrchestrator: error in ${source.runtimeType}: '
+            '${e.runtimeType}',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onSourceIdle(bool isAllDone) async {
+    try {
+      final hasNew = _hasNewProposals;
+      _hasNewProposals = false;
+
+      final count = await pendingImportService.countPending();
+      // The listener may have told about something that was not a movement
+      if (hasNew || (count == 0 && isAllDone)) {
+        await onNewPendingImport?.call(count);
       }
+    } catch (e) {
+      debugPrint('CaptureOrchestrator: onNewPendingImport error: $e');
     }
   }
 
@@ -190,8 +232,16 @@ class CaptureOrchestrator {
   /// Returns whether the event is done: its proposal is in the database, or
   /// there was nothing to save. With `false` it has to be delivered again later.
   /// It never throws.
-  Future<bool> handleEvent(RawCaptureEvent event) {
-    final result = _lastEvent.then((_) => _process(event));
+  Future<bool> handleEvent(RawCaptureEvent event) =>
+      _enqueue(event, isActive: () => true);
+
+  Future<bool> _enqueue(
+    RawCaptureEvent event, {
+    required bool Function() isActive,
+  }) {
+    final result = _lastEvent.then(
+      (_) async => isActive() && await _process(event),
+    );
     _lastEvent = result;
     return result;
   }
@@ -200,19 +250,53 @@ class CaptureOrchestrator {
     final diagnostic = _buildDiagnosticBase(event);
 
     try {
+      if (event.channel == CaptureChannel.api) {
+        return await _parse(event, diagnostic);
+      }
+
+      // The listener of Android has already done it, but what is in its queue
+      // may come from an older version
+      final text = withoutCodes(event.rawText);
+      if (text == null) {
+        _logDiagnostic(
+          diagnostic,
+          CaptureEventStatus.filteredOut,
+          'Es una clave o un código: no se guarda',
+        );
+        return true;
+      }
+      event = event.withText(text);
+
       if (event.channel != CaptureChannel.notification) {
         return await _parse(event, diagnostic);
       }
 
+      final registry = FingerprintRegistry.instance;
       final fingerprint = NotifFingerprint.from(event);
+      if (await registry.lookup(fingerprint) case final seen?
+          when event.nativeNotifId != null &&
+              event.nativeNotifPostTime != null) {
+        await registry.markSeen(fingerprint);
+        _logDiagnostic(
+          diagnostic,
+          CaptureEventStatus.duplicate,
+          'Repost exacto de notif previa (ocurrencias=${seen.occurrences + 1})'
+          ' · Primera vez: ${_relativeAgo(seen.firstSeen)}',
+        );
+        return true;
+      }
 
-      if (await _isRepost(event, fingerprint, diagnostic)) return true;
-
-      final isDone = await _parse(event, diagnostic);
+      final isDone = await _parse(
+        event,
+        diagnostic,
+        isRepeated:
+            _operationDetails.hasMatch(event.rawText) &&
+            await registry.hasSameContent(fingerprint),
+      );
 
       // Only now: a notification that could not be saved is read again when it
       // is posted again
-      if (isDone) await FingerprintRegistry.instance.markSeen(fingerprint);
+      if (isDone) await registry.markSeen(fingerprint);
 
       return isDone;
     } catch (e, stackTrace) {
@@ -230,44 +314,18 @@ class CaptureOrchestrator {
     }
   }
 
-  /// Something that only one operation has: a time or a long number that is not
-  /// a phone.
+  /// Something that only one operation should have: a time or a long number that
+  /// is not a phone. The same text again is probably the same movement. Without
+  /// them, the dedupe step decides.
   static final _operationDetails = RegExp(
     r'\b\d{1,2}:\d{2}\b|(?<!\d)(?!04\d{9}(?!\d))\d{8,}',
   );
 
-  /// Whether Android has posted again a notification that was already read.
-  Future<bool> _isRepost(
+  Future<bool> _parse(
     RawCaptureEvent event,
-    NotifFingerprint fingerprint,
-    CaptureEvent diagnostic,
-  ) async {
-    final registry = FingerprintRegistry.instance;
-    final seen = await registry.lookup(fingerprint);
-    if (seen == null) return false;
-
-    // With another id, the same text could be another payment of the same
-    // amount. The dedupe step decides about those.
-    final isSameNotification =
-        event.nativeNotifId != null &&
-        event.nativeNotifPostTime != null &&
-        seen.stable == fingerprint.stable;
-    if (!isSameNotification && !_operationDetails.hasMatch(event.rawText)) {
-      return false;
-    }
-
-    await registry.markSeen(fingerprint);
-    _logDiagnostic(
-      diagnostic,
-      CaptureEventStatus.duplicate,
-      '${isSameNotification ? 'Repost exacto de notif previa' : 'Contenido idéntico'} '
-      '(ocurrencias=${seen.occurrences + 1}) · '
-      'Primera vez: ${_relativeAgo(seen.firstSeen)}',
-    );
-    return true;
-  }
-
-  Future<bool> _parse(RawCaptureEvent event, CaptureEvent diagnostic) async {
+    CaptureEvent diagnostic, {
+    bool isRepeated = false,
+  }) async {
     // Binance reports the same movements in every poll
     if (event.channel != CaptureChannel.api) {
       _logDiagnostic(
@@ -299,7 +357,8 @@ class CaptureOrchestrator {
             ? '"${event.sender}" no tiene un perfil activo'
             : 'Perfil "${profiles.first.bankName}" está desactivado en ajustes',
       );
-      return true;
+      // Binance is read again from here if the user turns its profile on
+      return profiles.isEmpty || event.channel != CaptureChannel.api;
     }
 
     for (final profile in enabledProfiles) {
@@ -310,6 +369,7 @@ class CaptureOrchestrator {
           proposal,
           bankName: profile.accountMatchName,
           diagnostic: diagnostic.copyWith(matchedProfile: profile.bankName),
+          isRepeated: isRepeated,
         );
         return true;
       }
@@ -326,14 +386,31 @@ class CaptureOrchestrator {
     }
 
     // Only what no parser understood goes to the AI, if the user allows it
-    return !aiReadsSender ||
-        !canBeSentToAi(event.rawText) ||
-        await _parseWithAi(event, diagnostic);
+    if (!aiReadsSender) return true;
+    if (canBeSentToAi(event.rawText)) {
+      final isDone = await _parseWithAi(event, diagnostic, isRepeated);
+      if (isDone != null) return isDone;
+    }
+
+    if (MovementText.guess(event) case final guess?) {
+      await _save(
+        guess,
+        bankName:
+            enabledProfiles.firstOrNull?.accountMatchName ??
+            kPackageToDisplayName[event.sender] ??
+            '',
+        diagnostic: diagnostic,
+        isRepeated: isRepeated,
+      );
+    }
+    return true;
   }
 
-  Future<bool> _parseWithAi(
+  /// Returns null if the AI could not read the text and will not do it later.
+  Future<bool?> _parseWithAi(
     RawCaptureEvent event,
     CaptureEvent diagnostic,
+    bool isRepeated,
   ) async {
     final result = await _genericLlmFallback.tryParseWithDetails(
       event,
@@ -348,6 +425,7 @@ class CaptureOrchestrator {
         diagnostic: diagnostic.copyWith(
           matchedProfile: '$bankName (${_genericLlmFallback.bankName})',
         ),
+        isRepeated: isRepeated,
       );
       return true;
     }
@@ -357,7 +435,8 @@ class CaptureOrchestrator {
       CaptureEventStatus.parsedFailed,
       'IA: ${result.failureReason ?? 'no se pudo extraer transacción'}',
     );
-    return !result.canRetry;
+    if (result.understood) return true;
+    return result.canRetry && !event.isLastAttempt ? false : null;
   }
 
   /// Saves the proposal unless it is already in the app. It throws if it could
@@ -366,6 +445,7 @@ class CaptureOrchestrator {
     TransactionProposal parsed, {
     required String bankName,
     required CaptureEvent diagnostic,
+    required bool isRepeated,
   }) async {
     final proposal = parsed.copyWith(
       accountId: await _resolveAccountId(bankName, parsed.currencyId),
@@ -377,6 +457,13 @@ class CaptureOrchestrator {
 
     var dedupe = await dedupeChecker.check(proposal);
     var isSaved = false;
+
+    // It is another notification with the same text. Only a reference makes it
+    // the same movement for sure.
+    if (isRepeated &&
+        (dedupe == DedupeResult.unique || proposal.bankRef == null)) {
+      dedupe = DedupeResult.suspicious;
+    }
 
     if (dedupe != DedupeResult.duplicate) {
       final status = dedupe == DedupeResult.unique
@@ -429,13 +516,8 @@ class CaptureOrchestrator {
           : 'Parseada OK — propuesta creada',
     );
 
+    _hasNewProposals = true;
     unawaited(_suggestCategory(proposal));
-
-    try {
-      await onNewPendingImport?.call(await pendingImportService.countPending());
-    } catch (e) {
-      debugPrint('CaptureOrchestrator: onNewPendingImport error: $e');
-    }
   }
 
   /// Returns false if there is already a row with the same reference.

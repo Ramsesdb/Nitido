@@ -219,10 +219,13 @@ class _AutoImportSettingsPageState extends State<AutoImportSettingsPage> {
                         : 'Agregar credenciales',
                   ),
                   onPressed: () async {
+                    final store = BinanceCredentialsStore.instance;
+                    final old = await store.load();
                     await RouteUtils.pushRoute(const BinanceApiConfigPage());
                     await _checkBinance();
-                    // Reads it now with the new credentials
-                    await AutoImportController.instance.refresh();
+                    await AutoImportController.instance.refresh(
+                      isNewBinanceKey: await store.load() != old,
+                    );
                   },
                 ),
               ),

@@ -296,6 +296,31 @@ void main() {
       }
     });
 
+    test('who receives is not the one who pays', () async {
+      for (final (body, type) in [
+        (
+          'Recibiste una transferencia realizada por JUAN PRUEBA por Bs. 1,00',
+          TransactionType.income,
+        ),
+        (
+          'Recibiste un pago por punto de venta por Bs. 1,00',
+          TransactionType.income,
+        ),
+        ('Has recibido un pago realizado por Bs. 1,00', TransactionType.income),
+        (
+          'Pago realizado por Bs. 1,00, abonado al comercio',
+          TransactionType.expense,
+        ),
+        (
+          'Transferencia realizada y recibida por el comercio por Bs. 1,00',
+          TransactionType.expense,
+        ),
+        ('Transferencia enviada por Bs. 1,00', TransactionType.expense),
+      ]) {
+        expect((await parse(body))?.type, type, reason: body);
+      }
+    });
+
     test('a payment that failed is not a movement', () async {
       for (final body in [
         'Tu operacion por Bs. 500,00 fue RECHAZADA por saldo insuficiente',

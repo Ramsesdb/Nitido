@@ -6,6 +6,10 @@ abstract class CaptureSource {
   /// there was nothing to save), so it does not have to be delivered again.
   Future<bool> Function(RawCaptureEvent event)? onEvent;
 
+  /// Called when it has delivered everything that there was. `isAllDone` is false
+  /// if something has to be delivered again later.
+  Future<void> Function(bool isAllDone)? onIdle;
+
   /// Starts to deliver movements. It can be called again while it is running.
   Future<void> start();
 

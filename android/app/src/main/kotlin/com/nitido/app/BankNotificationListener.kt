@@ -53,7 +53,7 @@ class BankNotificationListener : NotificationListenerService() {
         for (sbn in notifications) {
             // A strange notification of any app cannot stop the rest
             try {
-                for (text in textsOf(sbn)) {
+                for (text in textsOf(sbn).mapNotNull(::withoutCodes)) {
                     if (CaptureQueue.get(this).add(text)) added += text
                 }
             } catch (e: Exception) {
@@ -77,8 +77,7 @@ class BankNotificationListener : NotificationListenerService() {
         if (sbn.packageName in settings.packages) {
             val extras = sbn.notification.extras
             val title = extras.text(Notification.EXTRA_TITLE)
-            val content = extras.text(Notification.EXTRA_TEXT)
-                .ifEmpty { extras.text(Notification.EXTRA_BIG_TEXT) }
+            val content = extras.content()
             if (content.isEmpty()) return emptyList()
 
             return listOf(
@@ -107,15 +106,25 @@ class BankNotificationListener : NotificationListenerService() {
             .orEmpty()
         if (messages.isNotEmpty()) return messages.map { sms(it.text("text"), it.getLong("time")) }
 
-        val content = extras.text(Notification.EXTRA_TEXT)
+        val content = extras.content()
         return if (content.isEmpty()) emptyList() else listOf(sms(content, sbn.postTime))
+    }
+
+    /** The title can say that the text is a code. */
+    private fun withoutCodes(text: CapturedText): CapturedText? {
+        val title = text.title.replace('\n', ' ')
+        val clean = SecretCodes.remove("$title\n${text.content}") ?: return null
+        return text.copy(title = clean.substringBefore('\n'), content = clean.substringAfter('\n'))
     }
 
     companion object {
         private const val TAG = "NitidoCapture"
 
-        /** An amount with decimals: the promotions do not deserve a notice. */
-        private val AMOUNT = Regex("""\d[.,]\d{2}(?!\d)""")
+        /** Without an amount, it does not deserve a notice. */
+        private val AMOUNT = Regex(
+            """(?:\bbs\.?s?|\$|\busd)\.?\s*\d|\d[.,]\d{2}(?!\d)""",
+            RegexOption.IGNORE_CASE,
+        )
 
         /** The running listener, or null if Android is not using it. */
         @Volatile
@@ -143,6 +152,11 @@ class BankNotificationListener : NotificationListenerService() {
             title.replace(Regex("""\s*\(\d+\)\s*$"""), "").filterNot { it in " -+\u200e\u202a\u202c" }
 
         private fun Bundle.text(key: String) = getCharSequence(key)?.toString()?.trim().orEmpty()
+
+        /** The short text can be the start of the long one, or a summary of it. */
+        private fun Bundle.content() =
+            listOf(text(Notification.EXTRA_TEXT), text(Notification.EXTRA_BIG_TEXT))
+                .maxBy { it.length }
 
         /** Only the class: the message could have the text of the notification. */
         private fun logError(e: Exception) = Log.w(TAG, e.javaClass.simpleName)

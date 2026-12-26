@@ -5,6 +5,7 @@ import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 
 import '../parsing.dart';
 import 'bank_profile.dart';
+import 'movement_text.dart';
 
 /// Bank profile for Banco de Venezuela (BDV) SMS messages.
 ///
@@ -12,8 +13,8 @@ import 'bank_profile.dart';
 /// Currently supports:
 /// - Pagomovil recibido (income)
 ///
-/// Messages that don't match any pattern (OTPs, verification codes, etc.)
-/// are silently rejected (returns `null`).
+/// Any other message with an amount is proposed with a low confidence. The ones
+/// without it, or with a code, are rejected (returns `null`).
 class BdvSmsProfile implements BankProfile {
   @override
   String get profileId => 'bdv_sms';
@@ -70,12 +71,14 @@ class BdvSmsProfile implements BankProfile {
       if (proposal != null) {
         return ParseResult.parsed(proposal);
       }
-      return ParseResult.failed(
-        'Patrón de Pagomóvil detectado pero monto o fecha inválidos',
-      );
     }
 
-    // No pattern matched — likely OTP / código / promoción
+    final guess = MovementText.guess(event);
+    if (guess != null) {
+      return ParseResult.parsed(guess.copyWith(accountId: accountId));
+    }
+
+    // Likely an OTP / código / promoción
     return ParseResult.failed(
       'SMS no coincide con ningún patrón conocido (OTP/código/promo)',
     );

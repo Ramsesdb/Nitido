@@ -51,13 +51,12 @@ object CaptureChannel {
             "configure" -> {
                 val packages = call.argument<List<String>>("packages").orEmpty().toSet()
                 val smsSenders = call.argument<List<String>>("smsSenders").orEmpty().toSet()
-                val settings = CaptureSettings(context)
-                val isNew = packages != settings.packages || smsSenders != settings.smsSenders
 
-                settings.save(packages, smsSenders)
+                CaptureSettings(context).save(packages, smsSenders)
                 if (packages.isEmpty() && smsSenders.isEmpty()) {
                     queue.clearPending()
-                } else if (isNew) {
+                } else {
+                    // Also when nothing has changed: maybe one could not be saved
                     BankNotificationListener.current?.readActiveNotifications()
                 }
                 null
@@ -65,6 +64,10 @@ object CaptureChannel {
             "pending" -> queue.pending()
             "acknowledge" -> {
                 queue.acknowledge(call.argument<List<Number>>("ids").orEmpty().map { it.toLong() })
+                null
+            }
+            "failed" -> {
+                queue.markFailed(call.argument<List<Number>>("ids").orEmpty().map { it.toLong() })
                 null
             }
             "status" -> mapOf(

@@ -33,6 +33,9 @@ class RawCaptureEvent {
   /// Timestamp (epoch ms) when the native OS posted the notification.
   final int? nativeNotifPostTime;
 
+  /// The AI has not answered for days: the event cannot wait for it anymore.
+  final bool isLastAttempt;
+
   const RawCaptureEvent({
     required this.rawText,
     required this.sender,
@@ -40,7 +43,18 @@ class RawCaptureEvent {
     required this.channel,
     this.nativeNotifId,
     this.nativeNotifPostTime,
+    this.isLastAttempt = false,
   });
+
+  RawCaptureEvent withText(String rawText) => RawCaptureEvent(
+    rawText: rawText,
+    sender: sender,
+    receivedAt: receivedAt,
+    channel: channel,
+    nativeNotifId: nativeNotifId,
+    nativeNotifPostTime: nativeNotifPostTime,
+    isLastAttempt: isLastAttempt,
+  );
 
   /// Without the text, which can have codes: this may end in a log.
   @override

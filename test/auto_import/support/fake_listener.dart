@@ -33,8 +33,10 @@ class FakeListener {
     String sender = bdvPackage,
     bool isSms = false,
     Duration age = Duration.zero,
+    Duration? failedAgo,
   }) {
-    final time = DateTime.now().subtract(age).millisecondsSinceEpoch;
+    final now = DateTime.now();
+    final time = now.subtract(age).millisecondsSinceEpoch;
     queue.add({
       'id': ++_lastId,
       'sender': sender,
@@ -43,7 +45,9 @@ class FakeListener {
       'title': title,
       'content': content,
       'postTime': time,
-      'createdAt': time,
+      'failedAt': failedAgo == null
+          ? null
+          : now.subtract(failedAgo).millisecondsSinceEpoch,
     });
   }
 
@@ -70,11 +74,17 @@ class FakeListener {
         return [...queue];
       case 'acknowledge':
         queue.removeWhere((e) => (args!['ids'] as List).contains(e['id']));
+      case 'failed':
+        for (final event in queue) {
+          if ((args!['ids'] as List).contains(event['id'])) {
+            event['failedAt'] ??= DateTime.now().millisecondsSinceEpoch;
+          }
+        }
       case 'status':
         return {
           'isGranted': isGranted,
           'isConnected': isConnected,
-          'lastEventAt': queue.isEmpty ? null : queue.last['createdAt'],
+          'lastEventAt': queue.isEmpty ? null : queue.last['postTime'],
         };
       case 'reconnect':
         reconnections++;

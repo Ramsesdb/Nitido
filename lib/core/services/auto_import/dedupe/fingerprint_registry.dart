@@ -12,8 +12,8 @@ class SeenFingerprint {
   /// Full stable key (package + nativeId + postTime + contentHash).
   final String stable;
 
-  /// Weaker key (package + contentHash) used to detect reposts with a
-  /// different native id.
+  /// Weaker key (package + contentHash) used to detect the same text in another
+  /// notification.
   final String contentOnly;
 
   final DateTime firstSeen;
@@ -27,6 +27,12 @@ class SeenFingerprint {
     required this.lastSeen,
     required this.occurrences,
   });
+
+  /// When Android posted the notification. It is a part of [stable].
+  int get postTimeMs {
+    final parts = stable.split('|');
+    return parts.length < 3 ? 0 : int.tryParse(parts[parts.length - 2]) ?? 0;
+  }
 
   SeenFingerprint copyWith({
     String? stable,
@@ -82,15 +88,6 @@ class FingerprintRegistry {
   static const String _prefsKey = 'capture_fingerprint_registry_v1';
   static const int _softCap = 500;
 
-  /// Default window for [lookup] — beyond 7 days we stop matching even if
-  /// the fingerprint happens to still be in the store.
-  static const Duration _lookupWindow = Duration(days: 7);
-
-  /// Default window for `contentOnly` matching when the native id changed —
-  /// kept tighter than [_lookupWindow] because different id + old time is
-  /// very likely a distinct event.
-  static const Duration _contentOnlyWindow = Duration(hours: 24);
-
   static final FingerprintRegistry instance = FingerprintRegistry._();
 
   FingerprintRegistry._();
@@ -98,75 +95,53 @@ class FingerprintRegistry {
   /// Indexed by `stable` — newest wins on collision.
   final Map<String, SeenFingerprint> _byStable = {};
 
-  /// Indexed by `contentOnly` — newest wins on collision.
-  final Map<String, SeenFingerprint> _byContent = {};
-
-  bool _hydrated = false;
-  bool _hydrating = false;
-
   /// Mutex-lite — we only have one writer at a time on the capture hot path.
   Future<void>? _pendingPersist;
 
+  Future<void>? _hydration;
+
   /// Ensure the in-memory cache is loaded from disk. Safe to call multiple
-  /// times. `await`ing this once at start-of-day is enough; subsequent
-  /// callers hit the fast path.
-  Future<void> hydrate() async {
-    if (_hydrated || _hydrating) return;
-    _hydrating = true;
+  /// times: all the callers wait for the same load.
+  Future<void> hydrate() => _hydration ??= _load();
+
+  Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_prefsKey);
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw);
       if (decoded is! List) return;
-      _byStable.clear();
-      _byContent.clear();
       for (final entry in decoded) {
         if (entry is! Map) continue;
         final parsed = SeenFingerprint.fromJson(
           entry.map((k, v) => MapEntry(k.toString(), v)),
         );
-        if (parsed == null) continue;
-        if (parsed.stable.isNotEmpty) _byStable[parsed.stable] = parsed;
-        if (parsed.contentOnly.isNotEmpty) {
-          // Keep the newest entry under the contentOnly key.
-          final existing = _byContent[parsed.contentOnly];
-          if (existing == null || existing.lastSeen.isBefore(parsed.lastSeen)) {
-            _byContent[parsed.contentOnly] = parsed;
-          }
+        if (parsed != null && parsed.stable.isNotEmpty) {
+          _byStable[parsed.stable] = parsed;
         }
       }
     } catch (e) {
       debugPrint('FingerprintRegistry: hydrate error: $e');
-    } finally {
-      _hydrated = true;
-      _hydrating = false;
     }
   }
 
-  /// Look up a fingerprint.
-  ///
-  /// Strategy:
-  /// 1. Exact `stable` match within [_lookupWindow] → returns it as-is.
-  /// 2. Else `contentOnly` match within [_contentOnlyWindow] → returns it.
-  /// 3. Else `null`.
+  /// The very same notification, however long ago it was read.
   Future<SeenFingerprint?> lookup(NotifFingerprint fp) async {
     await hydrate();
-    final now = DateTime.now();
+    return _byStable[fp.stable];
+  }
 
-    final byStable = _byStable[fp.stable];
-    if (byStable != null &&
-        now.difference(byStable.lastSeen) <= _lookupWindow) {
-      return byStable;
-    }
-
-    final byContent = _byContent[fp.contentOnly];
-    if (byContent != null &&
-        now.difference(byContent.lastSeen) <= _contentOnlyWindow) {
-      return byContent;
-    }
-
-    return null;
+  /// Whether there was another notification with the same text, posted less than
+  /// a day before or after this one. When they were read does not matter: many
+  /// can be read together after a few days.
+  Future<bool> hasSameContent(NotifFingerprint fp) async {
+    await hydrate();
+    return _byStable.values.any(
+      (seen) =>
+          seen.contentOnly == fp.contentOnly &&
+          ((fp.postTimeMs ?? 0) - seen.postTimeMs).abs() <=
+              const Duration(days: 1).inMilliseconds,
+    );
   }
 
   /// Upsert a fingerprint.
@@ -176,7 +151,7 @@ class FingerprintRegistry {
   Future<void> markSeen(NotifFingerprint fp) async {
     await hydrate();
     final now = DateTime.now();
-    final existing = _byStable[fp.stable] ?? _byContent[fp.contentOnly];
+    final existing = _byStable[fp.stable];
 
     final SeenFingerprint upserted;
     if (existing == null) {
@@ -189,15 +164,12 @@ class FingerprintRegistry {
       );
     } else {
       upserted = existing.copyWith(
-        stable: fp.stable,
-        contentOnly: fp.contentOnly,
         lastSeen: now,
         occurrences: existing.occurrences + 1,
       );
     }
 
     _byStable[upserted.stable] = upserted;
-    _byContent[upserted.contentOnly] = upserted;
     _enforceSoftCap();
     _schedulePersist();
   }
@@ -209,15 +181,6 @@ class FingerprintRegistry {
     final cutoff = DateTime.now().subtract(age);
     final before = _byStable.length;
     _byStable.removeWhere((_, v) => v.lastSeen.isBefore(cutoff));
-    // Rebuild content index from the surviving set to avoid dangling keys.
-    _byContent.clear();
-    for (final v in _byStable.values) {
-      if (v.contentOnly.isEmpty) continue;
-      final existing = _byContent[v.contentOnly];
-      if (existing == null || existing.lastSeen.isBefore(v.lastSeen)) {
-        _byContent[v.contentOnly] = v;
-      }
-    }
     final after = _byStable.length;
     if (before != after) {
       _schedulePersist();
@@ -234,8 +197,7 @@ class FingerprintRegistry {
   /// Reset the in-memory + persisted state.
   Future<void> clear() async {
     _byStable.clear();
-    _byContent.clear();
-    _hydrated = true;
+    _hydration = Future.value();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_prefsKey);
@@ -249,12 +211,7 @@ class FingerprintRegistry {
       ..sort((a, b) => a.lastSeen.compareTo(b.lastSeen));
     final toRemove = _byStable.length - _softCap;
     for (int i = 0; i < toRemove; i++) {
-      final drop = sorted[i];
-      _byStable.remove(drop.stable);
-      final inContent = _byContent[drop.contentOnly];
-      if (inContent != null && inContent.stable == drop.stable) {
-        _byContent.remove(drop.contentOnly);
-      }
+      _byStable.remove(sorted[i].stable);
     }
   }
 

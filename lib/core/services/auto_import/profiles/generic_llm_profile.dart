@@ -145,7 +145,7 @@ Reglas:
     }
 
     if (json['isTransaction'] != true) {
-      return ParseResult.failed('no es transacción');
+      return ParseResult.failed('no es transacción', understood: true);
     }
 
     final amount = _readAmount(json['amount']);

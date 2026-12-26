@@ -18,6 +18,9 @@ class FakeCaptureSource implements CaptureSource {
   Future<bool> Function(RawCaptureEvent event)? onEvent;
 
   @override
+  Future<void> Function(bool isAllDone)? onIdle;
+
+  @override
   Future<void> start() async {}
 
   @override

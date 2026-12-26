@@ -54,6 +54,11 @@ class NativeCapture {
   Future<void> acknowledge(List<int> ids) =>
       channel.invokeMethod<void>('acknowledge', {'ids': ids});
 
+  /// These events could not be saved. They stay in the queue, with the date of the
+  /// first time as `failedAt`.
+  Future<void> markFailed(List<int> ids) =>
+      channel.invokeMethod<void>('failed', {'ids': ids});
+
   Future<ListenerStatus> status() async {
     final status = isSupported
         ? await channel.invokeMapMethod<String, Object?>('status')

@@ -92,15 +92,19 @@ class AutoImportController with WidgetsBindingObserver {
     await setEnabled(true);
   }
 
-  /// Applies the current settings and permissions, and reads what is new.
-  Future<void> refresh() => _last = _last.then((_) async {
-    try {
-      await CaptureOrchestrator.instance.applySettings();
-    } catch (e) {
-      debugPrint('AutoImportController: error applying the settings: $e');
-    }
-    await _updateState();
-  });
+  /// Applies the current settings and permissions, and starts to read what is
+  /// new. [isNewBinanceKey] when the user has changed the one that was used.
+  Future<void> refresh({bool isNewBinanceKey = false}) =>
+      _last = _last.then((_) async {
+        try {
+          await CaptureOrchestrator.instance.applySettings(
+            isNewBinanceKey: isNewBinanceKey,
+          );
+        } catch (e) {
+          debugPrint('AutoImportController: error applying the settings: $e');
+        }
+        await _updateState();
+      });
 
   Future<void> _updateState() async {
     try {

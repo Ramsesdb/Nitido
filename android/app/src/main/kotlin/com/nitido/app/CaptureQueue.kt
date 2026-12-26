@@ -22,10 +22,11 @@ data class CapturedText(
  * while the app is closed.
  *
  * Once Dart has saved one, only its hash stays, to recognize the notifications
- * that are still in the status bar the next time that they are read.
+ * that are still in the status bar the next time that they are read. Until then
+ * the text does not expire, however long the app is closed.
  */
 class CaptureQueue(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "nitido_capture.db", null, 1) {
+    SQLiteOpenHelper(context.applicationContext, "nitido_capture.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -40,13 +41,16 @@ class CaptureQueue(context: Context) :
                 content TEXT NOT NULL,
                 postTime INTEGER NOT NULL,
                 createdAt INTEGER NOT NULL,
-                isDone INTEGER NOT NULL DEFAULT 0
+                isDone INTEGER NOT NULL DEFAULT 0,
+                failedAt INTEGER
             )
             """,
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) db.execSQL("ALTER TABLE events ADD COLUMN failedAt INTEGER")
+    }
 
     /** Returns false if it was already here, or if it is too long to be a payment. */
     fun add(event: CapturedText): Boolean {
@@ -71,23 +75,25 @@ class CaptureQueue(context: Context) :
         )
         if (id == -1L) return false
 
-        db.delete("events", "createdAt < ?", arrayOf("${now - MAX_AGE_MS}"))
-        db.execSQL(
-            "DELETE FROM events WHERE id NOT IN " +
-                "(SELECT id FROM events ORDER BY id DESC LIMIT $MAX_EVENTS)",
-        )
+        db.delete("events", "isDone = 1 AND createdAt < ?", arrayOf("${now - MAX_AGE_MS}"))
+        keepNewest(db, isDone = 1, limit = MAX_DONE)
+        keepNewest(db, isDone = 0, limit = MAX_PENDING)
         return true
     }
 
+    private fun keepNewest(db: SQLiteDatabase, isDone: Int, limit: Int) = db.execSQL(
+        "DELETE FROM events WHERE isDone = $isDone AND id NOT IN " +
+            "(SELECT id FROM events WHERE isDone = $isDone ORDER BY id DESC LIMIT $limit)",
+    )
+
     /** What Dart has not saved yet, the oldest first, as the channel sends it. */
-    fun pending(): List<Map<String, Any>> {
-        val oldest = System.currentTimeMillis() - MAX_AGE_MS
-        val events = mutableListOf<Map<String, Any>>()
+    fun pending(): List<Map<String, Any?>> {
+        val events = mutableListOf<Map<String, Any?>>()
 
         readableDatabase.rawQuery(
-            "SELECT id, sender, isSms, notificationKey, title, content, postTime, createdAt " +
-                "FROM events WHERE isDone = 0 AND createdAt >= ? ORDER BY postTime, id",
-            arrayOf("$oldest"),
+            "SELECT id, sender, isSms, notificationKey, title, content, postTime, failedAt " +
+                "FROM events WHERE isDone = 0 ORDER BY postTime, id",
+            null,
         ).use {
             while (it.moveToNext()) {
                 events += mapOf(
@@ -98,7 +104,7 @@ class CaptureQueue(context: Context) :
                     "title" to it.getString(4),
                     "content" to it.getString(5),
                     "postTime" to it.getLong(6),
-                    "createdAt" to it.getLong(7),
+                    "failedAt" to if (it.isNull(7)) null else it.getLong(7),
                 )
             }
         }
@@ -113,6 +119,17 @@ class CaptureQueue(context: Context) :
                 "UPDATE events SET isDone = 1, notificationKey = '', title = '', content = '' " +
                     "WHERE id = ?",
                 arrayOf<Any>(id),
+            )
+        }
+    }
+
+    /** Dart could not save them: it needs to know since when it has been trying. */
+    fun markFailed(ids: List<Long>) {
+        val now = System.currentTimeMillis()
+        for (id in ids) {
+            writableDatabase.execSQL(
+                "UPDATE events SET failedAt = ? WHERE id = ? AND failedAt IS NULL",
+                arrayOf<Any>(now, id),
             )
         }
     }
@@ -142,7 +159,10 @@ class CaptureQueue(context: Context) :
             .joinToString("") { "%02x".format(it) }
 
     companion object {
-        const val MAX_EVENTS = 500
+        const val MAX_DONE = 500
+
+        /** Years of payments: only to not fill the phone if something goes wrong. */
+        const val MAX_PENDING = 5000
         const val MAX_LENGTH = 4096
         const val MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000
 

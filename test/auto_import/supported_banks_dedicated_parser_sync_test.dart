@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/services/auto_import/profiles/bank_profiles_registry.dart';
 import 'package:nitido/core/services/auto_import/supported_banks.dart';
 
@@ -39,5 +40,15 @@ void main() {
           'hasDedicatedParser=false so the GenericLlmProfile fallback is '
           'used honestly.',
     );
+  });
+
+  test('the notifications of every app of those banks are read', () {
+    for (final profile in bankProfilesRegistry) {
+      if (profile.channel != CaptureChannel.notification) continue;
+      final bank = kSupportedBanks.singleWhere(
+        (b) => b.profileId == profile.profileId,
+      );
+      expect(profile.knownSenders, unorderedEquals(bank.packageNames));
+    }
   });
 }
