@@ -134,7 +134,7 @@ export class Mailbox extends DurableObject<Env> {
 
   async appStatus(): Promise<
     | OverLimit
-    | { pending: number; catalog: StoredCatalog | null; lastAiUse: string | null }
+    | { pending: number; expired: number; catalog: StoredCatalog | null; lastAiUse: string | null }
   > {
     if (!this.useByApp()) return OVER_LIMIT;
     const lastUse = this.ctx.storage.sql
@@ -142,6 +142,7 @@ export class Mailbox extends DurableObject<Env> {
       .toArray()[0];
     return {
       pending: this.count("pendiente"),
+      expired: this.count("caducada"),
       catalog: this.storedCatalog(),
       lastAiUse: lastUse ? iso(lastUse.value) : null,
     };

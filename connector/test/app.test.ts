@@ -125,6 +125,7 @@ describe("state and disconnect", () => {
       v: 1,
       ia_configurada: true,
       pendientes: 0,
+      caducadas: 0,
       catalogo: null,
       ultimo_uso_ia: null,
       caducidad_dias: { propuestas: 30, catalogo: 30 },

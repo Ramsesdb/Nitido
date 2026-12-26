@@ -37,6 +37,8 @@ async function status(_: Request, env: Env): Promise<Response> {
     v: CONTRACT_VERSION,
     ia_configurada: configuredKey(env.CLAVE_IA) !== undefined,
     pendientes: result.pending,
+    // Lost because the app did not come in time: it has to say so
+    caducadas: result.expired,
     catalogo: catalog && {
       actualizado: catalog.updated,
       caduca: catalog.expires,

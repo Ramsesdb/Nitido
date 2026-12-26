@@ -122,5 +122,9 @@ describe("rows", () => {
     expect(movementOf(transfer({ cuenta_destino: "Ahorro" })).warnings).toEqual([]);
     const other = movementOf(transfer({ cuenta_destino: "ahorro", importe_destino: 180 }));
     expect(other).toMatchObject({ movement: { importe_destino: 180 }, warnings: [] });
+    // Two accounts whose names only differ in the case are two accounts
+    expect(errorsOf(transfer({ cuenta: "Ahorro", cuenta_destino: "ahorro" }))).toBe("");
+    const loose = transfer({ cuenta: "Caja", cuenta_destino: "caja " });
+    expect(errorsOf(loose, null)).toContain("otra cuenta");
   });
 });

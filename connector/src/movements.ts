@@ -189,9 +189,11 @@ export function checkMovement(row: unknown, catalog: Catalog | null, now: number
   }
 
   if (isTransfer) {
+    // With a catalog the names are already the exact ones of two accounts
+    const same = catalog ? (name: string) => name : nameKey;
     if (!movement.cuenta_destino) {
       warnings.push("sin cuenta_destino: habrá que elegirla en la app");
-    } else if (movement.cuenta && nameKey(movement.cuenta) === nameKey(movement.cuenta_destino)) {
+    } else if (movement.cuenta && same(movement.cuenta) === same(movement.cuenta_destino)) {
       errors.push("cuenta_destino debe ser otra cuenta");
     }
   }

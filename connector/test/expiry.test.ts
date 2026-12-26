@@ -25,6 +25,7 @@ describe("expiry", () => {
     expect((await stored()).proposals).toEqual([{ status: "caducada", data: null }]);
     const { data } = await tool(client, "ver_propuestas");
     expect(data).toMatchObject({ esperando_a_la_app: 0, caducadas: 1 });
+    expect(await appJson("/app/estado")).toMatchObject({ pendientes: 0, caducadas: 1 });
   });
 
   it("forgets the catalog after 30 days", async () => {
