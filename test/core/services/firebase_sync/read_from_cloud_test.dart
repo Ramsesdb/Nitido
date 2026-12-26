@@ -8,12 +8,13 @@ void main() {
       double rate, {
       String? base,
       String? preferredCurrency = 'USD',
+      String source = 'bcv',
     }) => repairExchangeRate({
       'id': 'id',
       'date': '2026-06-01T09:00:00.000',
       'currencyCode': currency,
       'exchangeRate': rate,
-      'source': 'bcv',
+      'source': source,
       'base': ?base,
     }, preferredCurrency: preferredCurrency)?['exchangeRate'];
 
@@ -32,20 +33,81 @@ void main() {
       expect(read('EUR', 1.2), 1.2);
       expect(read('VES', 0.002, preferredCurrency: null), 0.002);
 
-      // In bolivars, or without any meaning
-      expect(read('EUR', 600), isNull);
+      // In bolivars: it waits for the rate of the bolivar
+      expect(
+        repairExchangeRate({
+          'currencyCode': 'EUR',
+          'exchangeRate': 600.0,
+        }, preferredCurrency: 'USD')?['exchangeRateCurrency'],
+        'VES',
+      );
+      // Without any meaning
       expect(read('USD', 500), isNull);
       expect(read('VES', 0), isNull);
     });
 
+    test('of the previous versions are converted when it is the bolivar', () {
+      final dollar = repairExchangeRate({
+        'currencyCode': 'USD',
+        'exchangeRate': 500.0,
+        'source': 'bcv',
+      }, preferredCurrency: 'VES')!;
+      expect(dollar['currencyCode'], 'VES');
+      expect(dollar['exchangeRate'], 0.002);
+      expect(dollar['exchangeRateCurrency'], isNull);
+
+      // Still in bolivars: it waits for the rate of the bolivar
+      final euro = repairExchangeRate({
+        'currencyCode': 'EUR',
+        'exchangeRate': 600.0,
+        'source': 'bcv',
+      }, preferredCurrency: 'VES')!;
+      expect(euro['exchangeRate'], 600);
+      expect(euro['exchangeRateCurrency'], 'VES');
+
+      // From when the dollar was the preferred one
+      expect(read('VES', 0.002, preferredCurrency: 'VES'), 0.002);
+      expect(read('EUR', 1.1, preferredCurrency: 'VES'), 1.1);
+      expect(
+        read('GBP', 1.2, preferredCurrency: 'VES', source: 'auto_frankfurter'),
+        1.2,
+      );
+      // It could be in bolivars or in dollars
+      expect(
+        read('GBP', 635, preferredCurrency: 'VES', source: 'manual'),
+        isNull,
+      );
+    });
+
     test('of the previous versions are ignored when it is other one', () {
-      expect(read('EUR', 600, preferredCurrency: 'VES'), isNull);
-      expect(read('USD', 500, preferredCurrency: 'VES'), isNull);
       expect(read('GBP', 1.2, preferredCurrency: 'EUR'), isNull);
     });
   });
 
   group('the transactions of the cloud', () {
+    Map<String, dynamic> repair(
+      String type, {
+      required double value,
+      double? valueInDestiny,
+      double? rate,
+      String? source,
+      String accountCurrency = 'USD',
+      String preferredCurrency = 'USD',
+    }) => repairTransaction(
+      {
+        'id': 'id',
+        'date': '2026-06-01T09:00:00.000',
+        'accountID': 'account',
+        'type': type,
+        'value': value,
+        'valueInDestiny': valueInDestiny,
+        'exchangeRateApplied': rate,
+        'exchangeRateSource': source,
+      },
+      accountCurrency: accountCurrency,
+      preferredCurrency: preferredCurrency,
+    );
+
     ({double value, double? rate}) read(
       String type, {
       required double value,
@@ -54,16 +116,11 @@ void main() {
       String accountCurrency = 'USD',
       String preferredCurrency = 'USD',
     }) {
-      final transaction = repairTransaction(
-        {
-          'id': 'id',
-          'date': '2026-06-01T09:00:00.000',
-          'accountID': 'account',
-          'type': type,
-          'value': value,
-          'valueInDestiny': valueInDestiny,
-          'exchangeRateApplied': rate,
-        },
+      final transaction = repair(
+        type,
+        value: value,
+        valueInDestiny: valueInDestiny,
+        rate: rate,
         accountCurrency: accountCurrency,
         preferredCurrency: preferredCurrency,
       );
@@ -73,6 +130,35 @@ void main() {
         rate: transaction['exchangeRateApplied'],
       );
     }
+
+    test('say in which currency is the rate, when it is known', () {
+      Object? currency(
+        String accountCurrency,
+        double rate, {
+        String preferred = 'USD',
+        String? source = 'bcv',
+      }) => repair(
+        'expense',
+        value: -10,
+        rate: rate,
+        source: source,
+        accountCurrency: accountCurrency,
+        preferredCurrency: preferred,
+      )['exchangeRateCurrency'];
+
+      expect(currency('VES', 0.002), 'USD');
+      expect(currency('VES', 0.002, preferred: 'EUR'), 'EUR');
+      expect(currency('USD', 0.002, preferred: 'VES'), 'VES');
+      expect(currency('EUR', 0.002), isNull);
+      expect(currency('EUR', 1.25, source: 'manual'), isNull);
+    });
+
+    test('are turned around when they are a price of the bolivar', () {
+      expect(
+        read('expense', value: -10, rate: 0.002, preferredCurrency: 'VES'),
+        (value: -10, rate: 500),
+      );
+    });
 
     test('keep the rate that they have', () {
       expect(read('expense', value: -10, rate: 1.2, accountCurrency: 'EUR'), (

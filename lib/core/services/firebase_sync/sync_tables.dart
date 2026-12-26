@@ -183,27 +183,56 @@ Json? repairDocument(
   };
 }
 
-/// The rates of the previous versions depended on the [preferredCurrency]. They
-/// are only accepted if it is the dollar, since then they mean the same as now.
+/// 'DUAL' was saved by mistake as a currency. The app takes it as dollars.
+String _preferredOf(String? preferredCurrency) =>
+    preferredCurrency == null || preferredCurrency == 'DUAL'
+    ? ExchangeRateTable.baseCurrency
+    : preferredCurrency;
+
+/// The rates of the previous versions depended on the [preferredCurrency]. With
+/// the dollar they mean the same as now, and with the bolivar they are converted
+/// as the migration v30 does. The other ones are not accepted.
 Json? repairExchangeRate(Json data, {required String? preferredCurrency}) {
   const dollar = ExchangeRateTable.baseCurrency;
 
-  final currencyCode = data['currencyCode'] as String;
+  var currencyCode = data['currencyCode'] as String;
   var exchangeRate = (data['exchangeRate'] as num).toDouble();
+  if (exchangeRate <= 0) return null;
 
-  if (currencyCode == dollar || exchangeRate <= 0) return null;
-
-  if (data['base'] != dollar) {
-    if ((preferredCurrency ?? dollar) != dollar) return null;
-
-    // Some of them were in bolivars
-    if (currencyCode == 'EUR' && exchangeRate > 20) return null;
-    if (currencyCode == 'VES' && exchangeRate > 1) {
-      exchangeRate = 1 / exchangeRate;
-    }
+  if (data['base'] == dollar) {
+    return currencyCode == dollar ? null : data;
   }
 
-  return {...data, 'exchangeRate': exchangeRate};
+  final preferred = _preferredOf(preferredCurrency);
+  if (preferred != dollar && preferred != 'VES') return null;
+
+  // The ones of the internet never were in bolivars
+  final isFromInternet = data['source'] == 'auto_frankfurter';
+  String? rateCurrency;
+
+  if (currencyCode == dollar) {
+    // "1 USD = 500 VES"
+    if (preferred == dollar || isFromInternet) return null;
+    currencyCode = 'VES';
+    exchangeRate = 1 / exchangeRate;
+  }
+
+  if (currencyCode == 'VES') {
+    if (exchangeRate > 1) exchangeRate = 1 / exchangeRate;
+  } else if (currencyCode == 'EUR' && exchangeRate > 20) {
+    // It was in bolivars
+    rateCurrency = 'VES';
+  } else if (preferred == 'VES' && currencyCode != 'EUR' && !isFromInternet) {
+    // It may be in bolivars or in dollars: better not to guess
+    return null;
+  }
+
+  return {
+    ...data,
+    'currencyCode': currencyCode,
+    'exchangeRate': exchangeRate,
+    'exchangeRateCurrency': rateCurrency,
+  };
 }
 
 /// The transactions of the previous versions can have the same mistakes that
@@ -213,11 +242,10 @@ Json repairTransaction(
   required String? accountCurrency,
   required String? preferredCurrency,
 }) {
-  const dollar = ExchangeRateTable.baseCurrency;
-
   var value = (data['value'] as num).toDouble();
   final valueInDestiny = (data['valueInDestiny'] as num?)?.toDouble();
   var rateApplied = (data['exchangeRateApplied'] as num?)?.toDouble();
+  String? rateCurrency;
 
   if (data['type'] == TransactionType.transfer.name) {
     value = value.abs();
@@ -225,14 +253,42 @@ Json repairTransaction(
     if (valueInDestiny != null && value != 0) {
       rateApplied = valueInDestiny / value;
     }
-  } else if (rateApplied != null &&
-      rateApplied > 1 &&
-      accountCurrency == 'VES' &&
-      (preferredCurrency ?? dollar) == dollar) {
-    rateApplied = 1 / rateApplied;
+  } else if (rateApplied != null && rateApplied > 0) {
+    final preferred = _preferredOf(preferredCurrency);
+    final source = data['exchangeRateSource'] as String?;
+    final isMarket = source == 'bcv' || source == 'paralelo';
+
+    final isUpsideDown = switch (accountCurrency) {
+      // A bolivar is never worth more than a dollar or a euro
+      'VES' =>
+        rateApplied > 1 && const {'USD', 'EUR', 'VES'}.contains(preferred),
+      // And they are worth many bolivars
+      'USD' || 'EUR' =>
+        rateApplied < 1 &&
+            (rateApplied < 0.05 || preferred == 'VES') &&
+            (accountCurrency == 'USD'
+                ? !(isMarket && preferred == 'EUR')
+                : source == 'manual'),
+      _ => false,
+    };
+    if (isUpsideDown) rateApplied = 1 / rateApplied;
+
+    rateCurrency = switch (accountCurrency) {
+      'VES' when preferred == 'EUR' => 'EUR',
+      'VES' when preferred == 'VES' || isMarket => 'USD',
+      'VES' => preferred,
+      'USD' when rateApplied > 20 => 'VES',
+      'EUR' when rateApplied > 20 && !isMarket => 'VES',
+      _ => null,
+    };
   }
 
-  return {...data, 'value': value, 'exchangeRateApplied': rateApplied};
+  return {
+    ...data,
+    'value': value,
+    'exchangeRateApplied': rateApplied,
+    'exchangeRateCurrency': rateCurrency,
+  };
 }
 
 /// Settings that only make sense in this device: its permissions, its security
