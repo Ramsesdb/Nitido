@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:nitido/app/stats/widgets/label_value_row.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/extensions/lists.extensions.dart';
 import 'package:nitido/core/presentation/widgets/animated_progress_bar.dart';
@@ -134,21 +135,16 @@ class IncomeExpenseTile extends StatelessWidget {
         ),
         child: Icon(type.icon, size: 20, color: color),
       ),
-      title: Row(
-        spacing: 8,
-        children: [
-          Expanded(
-            child: Text(
-              type == TransactionType.expense
-                  ? t.transaction.types.expense(n: 1)
-                  : t.transaction.types.income(n: 1),
-            ),
-          ),
-          CurrencyDisplayer(
-            amountToConvert: value,
-            integerStyle: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-        ],
+      title: LabelValueRow(
+        label: Text(
+          type == TransactionType.expense
+              ? t.transaction.types.expense(n: 1)
+              : t.transaction.types.income(n: 1),
+        ),
+        value: CurrencyDisplayer(
+          amountToConvert: value,
+          integerStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
       ),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 4),

@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/stats/widgets/movements_distribution/tr_distribution_chart_item.dart';
+import 'package:nitido/app/stats/widgets/label_value_row.dart';
 import 'package:nitido/core/database/services/tags/tags_service.dart';
 import 'package:nitido/core/database/services/transaction/balance_changes.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
@@ -89,15 +90,18 @@ class TagStats extends StatelessWidget {
 
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(dataTag.category.name),
+                  title: LabelValueRow(
+                    label: Text(dataTag.category.name),
+                    value: CurrencyDisplayer(
+                      amountToConvert: dataTag.value,
+                      integerStyle: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                   subtitle: Text(
                     '${dataTag.transactions.length} ${t.transaction.display(n: dataTag.transactions.length)}'
                         .toLowerCase(),
-                  ),
-                  trailing: CurrencyDisplayer(
-                    amountToConvert: dataTag.value,
-                    integerStyle: Theme.of(context).textTheme.bodyLarge!
-                        .copyWith(fontWeight: FontWeight.w700),
                   ),
                   leading: dataTag.category.displayIcon(),
                 );

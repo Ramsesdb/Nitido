@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/stats/widgets/income_by_source/income_source.dart';
+import 'package:nitido/app/stats/widgets/label_value_row.dart';
 import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -41,31 +42,23 @@ class IncomeBreakdownTable extends StatelessWidget {
         return ListTile(
           contentPadding: EdgeInsets.zero,
           leading: source.icon(context, size: 20),
-          title: Row(
-            spacing: 8,
-            children: [
-              Expanded(child: Text(source.name)),
-              CurrencyDisplayer(
-                amountToConvert: source.value,
-                integerStyle: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ],
+          title: LabelValueRow(
+            label: Text(source.name),
+            value: CurrencyDisplayer(
+              amountToConvert: source.value,
+              integerStyle: const TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
-          subtitle: Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: Text(
-                  '${source.numberOfTransactions} ${t.transaction.display(n: source.numberOfTransactions)}'
-                      .toLowerCase(),
-                ),
-              ),
-              Text(
-                NumberFormat.decimalPercentPattern(
-                  decimalDigits: 1,
-                ).format(total > 0 ? source.value / total : 0),
-              ),
-            ],
+          subtitle: LabelValueRow(
+            label: Text(
+              '${source.numberOfTransactions} ${t.transaction.display(n: source.numberOfTransactions)}'
+                  .toLowerCase(),
+            ),
+            value: Text(
+              NumberFormat.decimalPercentPattern(
+                decimalDigits: 1,
+              ).format(total > 0 ? source.value / total : 0),
+            ),
           ),
         );
       },

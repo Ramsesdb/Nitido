@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/stats/widgets/movements_distribution/category_stats_modal.dart';
 import 'package:nitido/app/stats/widgets/movements_distribution/tr_distribution_chart_item.dart';
+import 'package:nitido/app/stats/widgets/label_value_row.dart';
 import 'package:nitido/core/database/services/transaction/balance_changes.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
@@ -342,38 +343,30 @@ class _PieChartByCategoriesState extends State<PieChartByCategories> {
 
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Row(
-                      spacing: 8,
-                      children: [
-                        Expanded(child: Text(dataCategory.category.name)),
-                        CurrencyDisplayer(
-                          amountToConvert: dataCategory.value,
-                          integerStyle: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                          ),
+                    title: LabelValueRow(
+                      label: Text(dataCategory.category.name),
+                      value: CurrencyDisplayer(
+                        amountToConvert: dataCategory.value,
+                        integerStyle: const TextStyle(
+                          fontWeight: FontWeight.w700,
                         ),
-                      ],
+                      ),
                     ),
-                    subtitle: Row(
-                      spacing: 8,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${dataCategory.transactions.length} ${t.transaction.display(n: dataCategory.transactions.length)}'
-                                .toLowerCase(),
+                    subtitle: LabelValueRow(
+                      label: Text(
+                        '${dataCategory.transactions.length} ${t.transaction.display(n: dataCategory.transactions.length)}'
+                            .toLowerCase(),
+                      ),
+                      value: Text(
+                        NumberFormat.decimalPercentPattern(
+                          decimalDigits: 2,
+                        ).format(
+                          getElementPercentageInTotal(
+                            dataCategory.value,
+                            snapshot.data!,
                           ),
                         ),
-                        Text(
-                          NumberFormat.decimalPercentPattern(
-                            decimalDigits: 2,
-                          ).format(
-                            getElementPercentageInTotal(
-                              dataCategory.value,
-                              snapshot.data!,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                     leading: IconDisplayer.fromCategory(
                       context,
@@ -384,6 +377,10 @@ class _PieChartByCategoriesState extends State<PieChartByCategories> {
                       showModalBottomSheet(
                         context: context,
                         isScrollControlled: true,
+                        // A long list fills the screen: keep a way to drag it
+                        // down
+                        showDragHandle: true,
+                        useSafeArea: true,
                         builder: (context) {
                           return CategoryStatsModal(
                             categoryData: dataCategory,
