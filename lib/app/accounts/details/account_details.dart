@@ -54,7 +54,7 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
   LabelValueInfoListItem buildCopyableTile(String title, String value) {
     return LabelValueInfoListItem(
       label: title,
-      value: Text(value, softWrap: false, overflow: TextOverflow.ellipsis),
+      value: Text(value),
       trailing: IconButton(
         onPressed: () {
           Clipboard.setData(ClipboardData(text: value))
@@ -78,6 +78,9 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
 
     return PageFramework(
       title: t.account.details,
+      // As the header below it, also when the page is scrolled
+      appBarBackgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBarScrolledUnderElevation: 0,
       body: StreamBuilder(
         stream: HiddenModeService.instance.isLockedStream.switchMap(
           (_) => AccountService.instance.getAccountById(widget.account.id),
@@ -117,13 +120,16 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
                 delegate: _AccountDetailHeader(
                   account: account,
                   accountIconHeroTag: widget.accountIconHeroTag,
+                  textScale: MediaQuery.textScalerOf(context).scale(14) / 14,
                 ),
               ),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 24,
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    16,
+                    16,
+                    24,
                   ).withSafeBottom(context),
                   child: Column(
                     children: [
@@ -258,119 +264,149 @@ class _AccountDetailHeader extends SliverPersistentHeaderDelegate {
   const _AccountDetailHeader({
     required this.account,
     required this.accountIconHeroTag,
+    required this.textScale,
   });
 
   final Account account;
   final Object? accountIconHeroTag;
 
+  /// The heights grow with the texts, so that they are not cut.
+  final double textScale;
+
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlap) {
     final shrinkPercent = shrinkOffset / maxExtent;
+    final theme = Theme.of(context);
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border(
-          bottom: BorderSide(width: 2, color: Theme.of(context).dividerColor),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: shrinkPercent > 0.5
-            ? CrossAxisAlignment.center
-            : CrossAxisAlignment.end,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: shrinkPercent > 0.5
-                ? MainAxisAlignment.center
-                : MainAxisAlignment.end,
-            children: [
-              Text(account.name),
-              StreamBuilder(
-                initialData: 0.0,
-                stream: AccountService.instance.getAccountMoney(
-                  account: account,
-                ),
-                builder: (context, snapshot) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AnimatedDefaultTextStyle(
-                        duration: const Duration(milliseconds: 100),
-                        style: Theme.of(context).textTheme.headlineMedium!
-                            .copyWith(
-                              fontSize:
-                                  32 - (1 - pow(1 - shrinkPercent, 4)) * 15,
-                            ),
-                        child: CurrencyDisplayer(
-                          amountToConvert: snapshot.data!,
-                          currency: account.currency,
-                        ),
-                      ),
-                      StreamBuilder<double?>(
-                        stream: ExchangeRateService.instance
-                            .calculateExchangeRateToPreferredCurrency(
-                              amount: snapshot.data!,
-                              fromCurrency: account.currency.code,
-                            ),
-                        builder: (context, currencySnapshot) {
-                          if (currencySnapshot.connectionState ==
-                                  ConnectionState.waiting ||
-                              currencySnapshot.data == null ||
-                              currencySnapshot.data == snapshot.data ||
-                              snapshot.data! == 0) {
-                            return Container();
-                          }
-
-                          return Row(
-                            children: [
-                              Text(
-                                String.fromCharCode(
-                                  Icons.currency_exchange_rounded.codePoint,
-                                ),
-                                style: TextStyle(
-                                  fontFamily: Icons
-                                      .currency_exchange_rounded
-                                      .fontFamily,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              CurrencyDisplayer(
-                                amountToConvert: currencySnapshot.data!,
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
-          Hero(
-            tag: accountIconHeroTag ?? UniqueKey(),
-            child: account.displayIcon(
-              context,
-              size: 48 - (1 - pow(1 - shrinkPercent, 4)) * 20,
+    // It has to fill the height that the header has
+    return SizedBox.expand(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        decoration: BoxDecoration(
+          color: theme.scaffoldBackgroundColor,
+          border: Border(
+            bottom: BorderSide(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
             ),
           ),
-        ],
+        ),
+        child: Row(
+          crossAxisAlignment: shrinkPercent > 0.5
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.end,
+          spacing: 16,
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                // Smaller when there is no space, and never cut
+                builder: (context, constraints) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SizedBox(
+                    width: constraints.maxWidth,
+                    child: _buildBalance(context, shrinkPercent),
+                  ),
+                ),
+              ),
+            ),
+            Hero(
+              tag: accountIconHeroTag ?? UniqueKey(),
+              child: account.displayIcon(
+                context,
+                size: 48 - (1 - pow(1 - shrinkPercent, 4)) * 20,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  @override
-  double get maxExtent => 120;
+  Widget _buildBalance(BuildContext context, double shrinkPercent) {
+    final theme = Theme.of(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          account.name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleSmall!.copyWith(
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        StreamBuilder(
+          initialData: 0.0,
+          stream: AccountService.instance.getAccountMoney(account: account),
+          builder: (context, snapshot) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 100),
+                    style: theme.textTheme.headlineMedium!.copyWith(
+                      fontSize: 34 - (1 - pow(1 - shrinkPercent, 4)) * 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    child: CurrencyDisplayer(
+                      amountToConvert: snapshot.data!,
+                      currency: account.currency,
+                    ),
+                  ),
+                ),
+                StreamBuilder<double?>(
+                  stream: ExchangeRateService.instance
+                      .calculateExchangeRateToPreferredCurrency(
+                        amount: snapshot.data!,
+                        fromCurrency: account.currency.code,
+                      ),
+                  builder: (context, currencySnapshot) {
+                    if (currencySnapshot.connectionState ==
+                            ConnectionState.waiting ||
+                        currencySnapshot.data == null ||
+                        currencySnapshot.data == snapshot.data ||
+                        snapshot.data! == 0) {
+                      return Container();
+                    }
+
+                    return Row(
+                      spacing: 4,
+                      children: [
+                        Icon(
+                          Icons.currency_exchange_rounded,
+                          size: 14,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        CurrencyDisplayer(
+                          amountToConvert: currencySnapshot.data!,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
 
   @override
-  double get minExtent => 80;
+  double get maxExtent => 120 * textScale;
+
+  @override
+  double get minExtent => 80 * textScale;
 
   @override
   bool shouldRebuild(covariant _AccountDetailHeader oldDelegate) =>
-      oldDelegate.account != account;
+      oldDelegate.account != account || oldDelegate.textScale != textScale;
 }
 
 class ArchiveWarnDialog extends StatefulWidget {

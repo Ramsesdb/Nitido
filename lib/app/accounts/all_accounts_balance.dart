@@ -148,6 +148,9 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
     );
   }
 
+  /// Of the name and the money of a row.
+  static const _rowStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+
   Widget emptyAccountsIndicator() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
@@ -202,8 +205,7 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
                                   Flexible(
                                     child: Text(
                                       accountWithMoney.account.name,
-                                      softWrap: false,
-                                      overflow: TextOverflow.fade,
+                                      style: _rowStyle,
                                     ),
                                   ),
                                   const SizedBox(width: 6),
@@ -215,6 +217,7 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
                                         accountWithMoney.moneyConverted == null
                                         ? accountWithMoney.account.currency
                                         : null,
+                                    integerStyle: _rowStyle,
                                   ),
                                 ],
                               ),
@@ -271,17 +274,14 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Flexible(
-                                  child: Text(
-                                    currency.name,
-                                    softWrap: false,
-                                    overflow: TextOverflow.fade,
-                                  ),
+                                  child: Text(currency.name, style: _rowStyle),
                                 ),
                                 const SizedBox(width: 6),
                                 CurrencyDisplayer(
                                   amountToConvert:
                                       currencyWithMoney.moneyNative,
                                   currency: currency,
+                                  integerStyle: _rowStyle,
                                 ),
                               ],
                             ),

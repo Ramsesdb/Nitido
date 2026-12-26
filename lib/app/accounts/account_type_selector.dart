@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:nitido/core/models/account/account.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 
 class AccountTypeSelector extends StatefulWidget {
   const AccountTypeSelector({
@@ -30,10 +31,12 @@ class _AccountTypeSelectorState extends State<AccountTypeSelector> {
   Widget build(BuildContext context) {
     return IntrinsicHeight(
       child: Row(
+        spacing: 8,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: List.generate(AccountType.values.length, (index) {
           final AccountType item = AccountType.values[index];
 
-          return Flexible(
+          return Expanded(
             child: NitidoFilterChip(
               accountType: item,
               onPressed: () {
@@ -66,51 +69,50 @@ class NitidoFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Card(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            width: 1.25,
-            color: isSelected
-                ? Theme.of(context).colorScheme.primary
-                : Colors.transparent,
-          ),
-        ),
-        clipBehavior: Clip.hardEdge,
-        child: InkWell(
-          onTap: onPressed.call,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  accountType.icon,
-                  size: 28,
-                  color: isSelected
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  accountType.title(context),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: isSelected
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
+    final colors = Theme.of(context).colorScheme;
+    final decoration = cardSurfaceDecoration(context);
+    final color = isSelected ? colors.primary : colors.onSurfaceVariant;
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: DecoratedBox(
+        decoration: isSelected
+            ? decoration.copyWith(
+                color: colors.primary.withValues(alpha: 0.1),
+                border: Border.all(color: colors.primary, width: 1.5),
+              )
+            : decoration,
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: decoration.borderRadius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed.call,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(accountType.icon, size: 28, color: color),
+                  const SizedBox(height: 12),
+                  Text(
+                    accountType.title(context),
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
                   ),
-                ),
-                Text(
-                  accountType.description(context),
-                  softWrap: true,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w300,
-                    fontSize: 14,
+                  const SizedBox(height: 4),
+                  Text(
+                    accountType.description(context),
+                    softWrap: true,
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

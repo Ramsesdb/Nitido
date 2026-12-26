@@ -18,21 +18,33 @@ class LabelValueInfoList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+
     return ListView.separated(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
       itemCount: items.length,
       separatorBuilder: (context, index) {
-        return const Divider(
-          thickness: 1, // Customize the thickness of the separator
+        return Divider(
+          thickness: 1,
           indent: 16,
           endIndent: 16,
+          color: colors.outlineVariant.withValues(alpha: 0.35),
         );
       },
       itemBuilder: (context, index) {
         final element = items[index];
+        // The label is small, and the value stands out
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          titleTextStyle: textTheme.labelMedium!.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+          subtitleTextStyle: textTheme.bodyLarge!.copyWith(
+            color: colors.onSurface,
+          ),
           title: Text(element.label),
           subtitle: element.value,
           trailing: element.trailing,

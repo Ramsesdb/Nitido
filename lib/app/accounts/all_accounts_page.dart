@@ -11,6 +11,7 @@ import 'package:nitido/core/database/services/user-setting/hidden_mode_service.d
 import 'package:nitido/core/extensions/string.extension.dart';
 import 'package:nitido/core/presentation/animations/animated_floating_button.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/widgets/column_with_reorderable_list_and_search.dart';
 import 'package:nitido/core/presentation/widgets/nitido_reorderable_list.dart';
 import 'package:nitido/core/routes/route_utils.dart';
@@ -109,44 +110,60 @@ class _AllAccountsPageState extends State<AllAccountsPage> {
               itemBuilder: (context, index, isOrdering) {
                 final account = accounts.elementAt(index);
 
-                return ReorderableListTileStyling(
-                  child: ListTile(
-                    onTap: () => RouteUtils.pushRoute(
-                      AccountDetailsPage(
-                        account: account,
-                        accountIconHeroTag:
-                            'all-accounts-page__account-icon-${account.id}',
+                final decoration = cardSurfaceDecoration(context);
+
+                return DecoratedBox(
+                  decoration: decoration,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    borderRadius: decoration.borderRadius,
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      onTap: () => RouteUtils.pushRoute(
+                        AccountDetailsPage(
+                          account: account,
+                          accountIconHeroTag:
+                              'all-accounts-page__account-icon-${account.id}',
+                        ),
+                      ),
+                      trailing: accounts.length > 1
+                          ? ReorderableDragIcon(
+                              index: index,
+                              enabled: isOrderEnabled,
+                            )
+                          : null,
+                      title: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              account.name,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          if (account.isClosed)
+                            const Icon(
+                              Icons.archive_outlined,
+                              color: Colors.amber,
+                              size: 16,
+                            ),
+                        ],
+                      ),
+                      leading: Hero(
+                        tag: 'all-accounts-page__account-icon-${account.id}',
+                        child: account.displayIcon(context),
+                      ),
+                      subtitle: Text(
+                        account.type.title(context),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                    trailing: accounts.length > 1
-                        ? ReorderableDragIcon(
-                            index: index,
-                            enabled: isOrderEnabled,
-                          )
-                        : null,
-                    title: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            account.name,
-                            softWrap: false,
-                            overflow: TextOverflow.fade,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        if (account.isClosed)
-                          const Icon(
-                            Icons.archive_outlined,
-                            color: Colors.amber,
-                            size: 16,
-                          ),
-                      ],
-                    ),
-                    leading: Hero(
-                      tag: 'all-accounts-page__account-icon-${account.id}',
-                      child: account.displayIcon(context),
-                    ),
-                    subtitle: Text(account.type.title(context)),
                   ),
                 );
               },
