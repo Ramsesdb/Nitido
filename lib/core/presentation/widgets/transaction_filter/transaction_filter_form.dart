@@ -106,10 +106,9 @@ class _TransactionFilterFormState extends State<TransactionFilterForm> {
         final newFilter = widget.filter.copyWith(
           transactionTypes: !isSelected
               ? (widget.filter.transactionTypes?.length ==
-                          TransactionType.values.length - 1
-                      ? null
-                      : widget.filter.transactionTypes ?? [type]
-                  ?..add(type))
+                        TransactionType.values.length - 1
+                    ? null
+                    : [...?widget.filter.transactionTypes, type])
               : (widget.filter.transactionTypes ?? TransactionType.values)
                     .where((element) => element.index != type.index)
                     .toList(),
@@ -430,11 +429,11 @@ class _TransactionFilterFormState extends State<TransactionFilterForm> {
                 );
               }
             } else if (value) {
-              newListToAssign.add(statusSelected);
+              newListToAssign = [...newListToAssign, statusSelected];
             } else {
-              newListToAssign.removeWhere(
-                (element) => element?.index == statusSelected?.index,
-              );
+              newListToAssign = newListToAssign
+                  .where((element) => element != statusSelected)
+                  .toList();
             }
 
             if (newListToAssign.length == TransactionStatus.values.length + 1) {

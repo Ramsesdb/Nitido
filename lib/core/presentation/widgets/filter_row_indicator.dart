@@ -170,12 +170,10 @@ class _FilterRowIndicatorState extends State<FilterRowIndicator> {
                             filters = filters.copyWith(
                               transactionTypes:
                                   filters.transactionTypes!.length == 1
-                                        ? null
-                                        : filters.transactionTypes!
-                                    ?..removeWhere(
-                                      (element) =>
-                                          element.index == trType.index,
-                                    ),
+                                  ? null
+                                  : filters.transactionTypes!
+                                        .where((element) => element != trType)
+                                        .toList(),
                             );
                             widget.onChange(filters);
                           },

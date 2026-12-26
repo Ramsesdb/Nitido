@@ -9,6 +9,7 @@ import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/date-utils/periodicity.dart';
+import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
@@ -116,6 +117,99 @@ void main() {
   });
 
   group('transactions page', () {
+    testWidgets('removing the chip of a type updates the list', (tester) async {
+      await real(tester, () async {
+        await addAccount('account');
+        await addTransaction('expense', -7, account: 'account');
+        await addTransaction('income', 100, account: 'account');
+      });
+      await pumpApp(
+        tester,
+        TransactionsPage(
+          filters: TransactionFilterSet(
+            transactionTypes: [TransactionType.expense, TransactionType.income],
+          ),
+        ),
+      );
+      await settleUntil(tester, () => displayed(tester).length == 2);
+      expect(displayed(tester), unorderedEquals(['expense', 'income']));
+
+      final chip = find.ancestor(
+        of: find.text(
+          TransactionType.income.displayName(
+            tester.element(find.byType(TransactionsPage)),
+            plural: true,
+          ),
+        ),
+        matching: find.byType(RawChip),
+      );
+      await tester.tap(
+        find.descendant(of: chip, matching: find.byType(Icon)).last,
+      );
+      await settle(tester, 30);
+      expect(displayed(tester), ['expense']);
+
+      await closeApp(tester);
+    });
+
+    testWidgets('the filters of the sheet update the list', (tester) async {
+      await real(tester, () async {
+        await addAccount('account');
+        await addTransaction('expense', -7, account: 'account');
+        await addTransaction('income', 100, account: 'account');
+        await addTransaction(
+          'voided',
+          -100,
+          account: 'account',
+          status: TransactionStatus.voided,
+        );
+      });
+      await pumpApp(tester, const TransactionsPage());
+      await settleUntil(tester, () => displayed(tester).length == 3);
+
+      final context = tester.element(find.byType(TransactionsPage));
+
+      Future<void> toggle(String label) async {
+        await tester.tap(find.byIcon(Icons.filter_alt_outlined).first);
+        await settle(tester);
+        final chip = find.ancestor(
+          of: find.text(label),
+          matching: find.byWidgetPredicate(
+            (w) => w is ChoiceChip || w is FilterChip,
+          ),
+        );
+        await tester.ensureVisible(chip);
+        await settle(tester, 4);
+        await tester.tap(chip);
+        await settle(tester, 4);
+        await tester.tap(find.text(t.ui_actions.apply));
+        await settle(tester, 30);
+      }
+
+      final income = TransactionType.income.displayName(context, plural: true);
+      final voided = TransactionStatus.voided.displayName(context);
+
+      await toggle(voided);
+      expect(displayed(tester), unorderedEquals(['expense', 'income']));
+      // From here on, there is already a list of statuses and of types
+      await toggle(TransactionStatus.reconciled.displayName(context));
+      expect(displayed(tester), isEmpty);
+      await toggle(TransactionStatus.reconciled.displayName(context));
+      expect(displayed(tester), unorderedEquals(['expense', 'income']));
+
+      final transfer = TransactionType.transfer.displayName(
+        context,
+        plural: true,
+      );
+      await toggle(transfer);
+      await toggle(income);
+      expect(displayed(tester), ['expense']);
+      await toggle(income);
+      expect(displayed(tester), unorderedEquals(['expense', 'income']));
+
+      await closeApp(tester);
+    });
+
     testWidgets('the search waits for the user to stop typing', (tester) async {
       await real(tester, () async {
         await addAccount('account');
