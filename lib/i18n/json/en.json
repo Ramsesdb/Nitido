@@ -1976,6 +1976,7 @@
       "other_categories": "Others",
       "only_totals": "Totals only: no merchants, notes or references."
     },
-    "unnamed_account": "Account"
+    "unnamed_account": "Account",
+    "closed_account": "Closed account"
   }
 }

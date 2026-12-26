@@ -84,7 +84,9 @@ class _AiSharePageState extends State<AiSharePage> {
       _excludedCategories.addAll(saved.excludedCategories);
     }
     final texts = Translations.of(context).ai_paste;
-    for (final (i, account) in catalog.accounts.indexed) {
+    // The closed ones go after the open ones, so these keep their numbers
+    final all = [...catalog.accounts, ...catalog.closedAccounts];
+    for (final (i, account) in all.indexed) {
       // The numbers of the accounts are only told if the user writes them
       final clean = shareableName(account.name);
       final name = clean.isEmpty ? '${texts.unnamed_account} ${i + 1}' : clean;
@@ -102,9 +104,28 @@ class _AiSharePageState extends State<AiSharePage> {
     await _updatePreview();
   }
 
+  /// The accounts that can be checked. The summary also has the ones closed
+  /// since its period started: what moved in them counts.
+  List<Account> get _accounts => [
+    ..._catalog!.accounts,
+    if (widget.isSummary)
+      for (final account in _catalog!.closedAccounts)
+        if (!account.closingDate!.isBefore(_range.$1)) account,
+  ];
+
   String _nameOf(Account account) {
     final nickname = _nicknames[account.id]!.text.trim();
     return nickname.isEmpty ? _defaultNames[account.id]! : nickname;
+  }
+
+  /// Whether the name that the AI is told can not be read from the account
+  /// later: the user wrote it, or it is the number given to one without a name.
+  bool _isNameToKeep(Account account) {
+    final name = _nameOf(account);
+    return name != account.name &&
+        (name != _defaultNames[account.id] ||
+            shareableName(account.name).isEmpty &&
+                !_excludedAccounts.contains(account.id));
   }
 
   /// Two accounts with the same name could not be told apart.
@@ -114,7 +135,7 @@ class _AiSharePageState extends State<AiSharePage> {
 
     if (_excludedAccounts.contains(account.id)) return false;
     final name = key(_nameOf(account));
-    return _catalog!.accounts.any(
+    return _accounts.any(
       (other) =>
           other.id != account.id &&
           (key(other.name) == name ||
@@ -126,6 +147,12 @@ class _AiSharePageState extends State<AiSharePage> {
   String _categoryName(Category category) => shareableName(
     [?category.parentCategory?.name, category.name].join(' > '),
   );
+
+  /// A category that is left out takes its subcategories with it: their names
+  /// say the one of their parent.
+  bool _isExcluded(Category category) =>
+      _excludedCategories.contains(category.id) ||
+      _excludedCategories.contains(category.parentCategory?.id);
 
   (DateTime, DateTime) get _range {
     final now = DateTime.now();
@@ -151,14 +178,14 @@ class _AiSharePageState extends State<AiSharePage> {
     final t = Translations.of(context);
     final catalog = _catalog!;
     final accounts = [
-      for (final account in catalog.accounts)
+      for (final account in _accounts)
         if (!_excludedAccounts.contains(account.id))
           (account: account, name: _nameOf(account)),
     ];
 
     List<String> categoryNames(bool Function(CategoryType) isOfType) => [
       for (final category in catalog.categories)
-        if (!_excludedCategories.contains(category.id) &&
+        if (!_isExcluded(category) &&
             isOfType(category.type) &&
             _categoryName(category).isNotEmpty)
           _categoryName(category),
@@ -174,8 +201,7 @@ class _AiSharePageState extends State<AiSharePage> {
         to: to,
         categoryName: (MoneyTransaction transaction) {
           final category = transaction.category;
-          final name =
-              category == null || _excludedCategories.contains(category.id)
+          final name = category == null || _isExcluded(category)
               ? ''
               : _categoryName(category);
           return name.isEmpty ? t.ai_paste.summary_text.other_categories : name;
@@ -220,10 +246,10 @@ class _AiSharePageState extends State<AiSharePage> {
   }
 
   Future<void> _copy() async {
-    final catalog = _catalog!;
     final texts = Translations.of(context).ai_paste;
     final messenger = ScaffoldMessenger.of(context);
-    final shown = {for (final account in catalog.accounts) account.id};
+    final accounts = _accounts;
+    final shown = {for (final account in accounts) account.id};
 
     await AiChoices(
       excludedAccounts: _excludedAccounts,
@@ -232,8 +258,8 @@ class _AiSharePageState extends State<AiSharePage> {
         // Also the ones of the accounts that can not be shown now
         for (final MapEntry(:key, :value) in _saved.nicknames.entries)
           if (!shown.contains(key)) key: value,
-        for (final account in catalog.accounts)
-          if (_nameOf(account) != account.name) account.id: _nameOf(account),
+        for (final account in accounts)
+          if (_isNameToKeep(account)) account.id: _nameOf(account),
       },
     ).save();
     await copySensitive(_preview!);
@@ -248,7 +274,7 @@ class _AiSharePageState extends State<AiSharePage> {
     final catalog = _catalog;
 
     final canCopy =
-        catalog != null && !_isUpdating && !catalog.accounts.any(_isNameTaken);
+        catalog != null && !_isUpdating && !_accounts.any(_isNameTaken);
 
     return Scaffold(
       appBar: AppBar(
@@ -296,7 +322,7 @@ class _AiSharePageState extends State<AiSharePage> {
                 const SizedBox(height: 20),
                 Text(texts.accounts, style: textTheme.titleSmall),
                 Text(texts.accounts_help, style: textTheme.bodySmall),
-                for (final account in catalog.accounts) _accountRow(account),
+                for (final account in _accounts) _accountRow(account),
                 const SizedBox(height: 8),
                 _categories(catalog.categories),
                 const SizedBox(height: 8),
@@ -338,6 +364,9 @@ class _AiSharePageState extends State<AiSharePage> {
               labelText: '${account.name} (${account.currency.code})',
               floatingLabelBehavior: FloatingLabelBehavior.always,
               hintText: _defaultNames[account.id],
+              helperText: account.isClosed
+                  ? Translations.of(context).ai_paste.closed_account
+                  : null,
               errorText: _isNameTaken(account)
                   ? Translations.of(context).ai_paste.name_taken
                   : null,
@@ -351,9 +380,7 @@ class _AiSharePageState extends State<AiSharePage> {
 
   Widget _categories(List<Category> categories) {
     final texts = Translations.of(context).ai_paste;
-    final checked = categories
-        .where((c) => !_excludedCategories.contains(c.id))
-        .length;
+    final checked = categories.where((c) => !_isExcluded(c)).length;
 
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
@@ -369,12 +396,15 @@ class _AiSharePageState extends State<AiSharePage> {
             title: Text(
               [?category.parentCategory?.name, category.name].join(' > '),
             ),
-            value: !_excludedCategories.contains(category.id),
-            onChanged: (isChecked) => _change(
-              () => isChecked!
-                  ? _excludedCategories.remove(category.id)
-                  : _excludedCategories.add(category.id),
-            ),
+            value: !_isExcluded(category),
+            // Not alone, while its parent is left out
+            onChanged: _excludedCategories.contains(category.parentCategory?.id)
+                ? null
+                : (isChecked) => _change(
+                    () => isChecked!
+                        ? _excludedCategories.remove(category.id)
+                        : _excludedCategories.add(category.id),
+                  ),
           ),
       ],
     );

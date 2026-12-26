@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,7 @@ import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_block.dart';
+import 'package:nitido/core/services/auto_import/ai_paste/ai_choices.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_paste_import.dart';
 
 import '../../support/app_database.dart';
@@ -105,6 +107,16 @@ void main() {
   Future<void> paste(WidgetTester tester, String answer) async {
     await tester.tap(find.text('Paste from AI'));
     await waitFor(tester, answer);
+  }
+
+  Future<void> uncheck(WidgetTester tester, String account) async {
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(Row, account),
+        matching: find.byType(Checkbox),
+      ),
+    );
+    await settle(tester);
   }
 
   Future<List<PendingImportInDB>> pasted(
@@ -345,6 +357,36 @@ void main() {
       expect(answered.single.accountId, '0102-0000-00-0000000001');
     });
 
+    testWidgets('do not give an account left out what is of another', (
+      tester,
+    ) async {
+      await onDb(tester, () async {
+        for (final name in [
+          'Banesco',
+          'Banesco 5678',
+          'BDV 0102',
+          'BDV 0134',
+        ]) {
+          await addAccount(name);
+        }
+      });
+      final clipboard = FakeClipboard(tester);
+      await openPages(tester, [const AiSharePage()]);
+      await uncheck(tester, 'Banesco 5678 (USD)');
+      await uncheck(tester, 'BDV 0134 (USD)');
+
+      await copy(tester, clipboard);
+      await closeApp(tester);
+
+      final rows = await pasted(tester, [
+        expense(5, account: 'Banesco'),
+        expense(6, account: 'BDV'),
+      ]);
+      expect(rows.map((p) => p.accountId), ['Banesco', 'BDV 0102']);
+      // The names without numbers are not kept: they are read from the accounts
+      expect((await onDb(tester, AiChoices.load)).nicknames, isEmpty);
+    });
+
     testWidgets('keep the numbers out also when the name is erased', (
       tester,
     ) async {
@@ -400,6 +442,74 @@ void main() {
 
       expect((isTold, canCopy, clipboard.copied), (true, false, null));
     });
+  });
+
+  testWidgets('a category left out takes its subcategories with it', (
+    tester,
+  ) async {
+    await onDb(tester, () async {
+      await addCategory('Salud mental', type: CategoryType.E);
+      await addCategory('Terapia', type: null, parent: 'Salud mental');
+      await addTransaction('a', -30, account: 'Efectivo');
+      await (db.update(db.transactions)..where((t) => t.id.equals('a'))).write(
+        const TransactionsCompanion(categoryID: Value('Terapia')),
+      );
+    });
+    final clipboard = FakeClipboard(tester);
+    await openPages(tester, [const AiSharePage()]);
+
+    await tester.tap(find.text('Categories'));
+    await settle(tester);
+    await tester.tap(
+      find.widgetWithText(CheckboxListTile, 'Salud mental').first,
+    );
+    await settle(tester);
+    final child = tester.widget<CheckboxListTile>(
+      find.widgetWithText(CheckboxListTile, 'Salud mental > Terapia'),
+    );
+    final instructions = await copy(tester, clipboard);
+    await closeApp(tester);
+
+    await openPages(tester, [const AiSharePage(isSummary: true)]);
+    final summary = await copy(tester, clipboard);
+    await closeApp(tester);
+
+    expect((child.value, child.onChanged), (false, null));
+    expect(instructions, isNot(contains('Salud mental')));
+    expect(summary, isNot(contains('Salud mental')));
+    expect(summary, contains('Expenses by category:\n- Others: 30.00 USD'));
+  });
+
+  testWidgets('the summary has the accounts closed since its period started', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final lastMonth = DateTime(now.year, now.month - 1, 15);
+    await onDb(tester, () async {
+      Future<void> close(String id, DateTime date) =>
+          (db.update(db.accounts)..where((a) => a.id.equals(id))).write(
+            AccountsCompanion(closingDate: Value(date)),
+          );
+      await addAccount('Vieja', iniValue: 500);
+      await addAccount('Antigua');
+      await addTransaction('a', -10, account: 'Efectivo', date: lastMonth);
+      await addTransaction('b', -200, account: 'Vieja', date: lastMonth);
+      await close('Vieja', DateTime(now.year, now.month));
+      await close('Antigua', DateTime(2021));
+    });
+    final clipboard = FakeClipboard(tester);
+    await openPages(tester, [const AiSharePage(isSummary: true)]);
+
+    await tester.tap(find.text('Last month'));
+    await settle(tester);
+    final isTold = shows('Closed account');
+    final text = await copy(tester, clipboard);
+    await closeApp(tester);
+
+    expect(isTold, isTrue);
+    expect(text, contains('- Vieja (USD): income 0.00 USD, expenses 200.00'));
+    expect(text, contains('Expenses by category:\n- category: 210.00 USD'));
+    expect(text, isNot(contains('Antigua')));
   });
 
   testWidgets('the summary has totals, without payees or notes', (
