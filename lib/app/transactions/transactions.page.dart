@@ -18,6 +18,7 @@ import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/presentation/animations/animated_expanded.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/widgets/filter_row_indicator.dart';
@@ -223,36 +224,36 @@ class TransactionsPageState extends State<TransactionsPage> {
                           final missingCurrencies =
                               stat?.missingRateCurrencies ?? const <String>{};
 
-                          const smallerTextStyle = TextStyle(
+                          final smallerTextStyle = TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w300,
+                            fontWeight: FontWeight.w400,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           );
 
                           return Skeletonizer(
                             enabled: trCountAndBalance == null,
-                            child: Card(
-                              elevation: 2,
-                              margin: const EdgeInsets.all(8),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(6),
+                            child: Container(
+                              margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                                horizontal: 16,
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                  horizontal: 14,
-                                ),
-                                child: DefaultTextStyle(
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium!,
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      if (trCountAndBalance == null)
-                                        const SizedBox.shrink(),
-                                      if (trCountAndBalance != null)
-                                        Text.rich(
+                              decoration: cardSurfaceDecoration(context),
+                              child: DefaultTextStyle(
+                                style: Theme.of(context).textTheme.titleMedium!
+                                    .copyWith(fontWeight: FontWeight.w700),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  spacing: 12,
+                                  children: [
+                                    if (trCountAndBalance == null)
+                                      const SizedBox.shrink(),
+                                    if (trCountAndBalance != null)
+                                      Flexible(
+                                        child: Text.rich(
                                           TextSpan(
                                             text:
                                                 selectedTransactions.isNotEmpty
@@ -278,63 +279,61 @@ class TransactionsPageState extends State<TransactionsPage> {
                                                           .count,
                                                     )
                                                     .toLowerCase(),
+                                                style: smallerTextStyle,
                                               ),
                                             ],
                                           ),
                                         ),
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          if (selectedTransactions
-                                              .isNotEmpty) ...[
-                                            CurrencyDisplayer(
-                                              amountToConvert: selectedTransactions
-                                                  .map(
-                                                    (e) =>
-                                                        e.getCurrentBalanceInPreferredCurrency() ??
-                                                        0.0,
-                                                  )
-                                                  .sum,
-                                              showDecimals: false,
-                                            ),
-                                            const Text(
-                                              " / ",
-                                              style: smallerTextStyle,
-                                            ),
-                                          ],
-                                          CurrencyDisplayer(
-                                            amountToConvert:
-                                                trCountAndBalance?.value ?? 0,
-                                            showDecimals:
-                                                selectedTransactions.isEmpty,
-                                            integerStyle:
-                                                selectedTransactions.isEmpty
-                                                ? const TextStyle(inherit: true)
-                                                : smallerTextStyle,
-                                          ),
-                                          if (hasMissingRates) ...[
-                                            const SizedBox(width: 6),
-                                            Tooltip(
-                                              message: t.currencies
-                                                  .missing_rate(
-                                                    currencies:
-                                                        missingCurrencies.join(
-                                                          ', ',
-                                                        ),
-                                                  ),
-                                              child: Icon(
-                                                Icons.info_outline,
-                                                size: 16,
-                                                color: Theme.of(
-                                                  context,
-                                                ).colorScheme.error,
-                                              ),
-                                            ),
-                                          ],
-                                        ],
                                       ),
-                                    ],
-                                  ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (selectedTransactions
+                                            .isNotEmpty) ...[
+                                          CurrencyDisplayer(
+                                            amountToConvert: selectedTransactions
+                                                .map(
+                                                  (e) =>
+                                                      e.getCurrentBalanceInPreferredCurrency() ??
+                                                      0.0,
+                                                )
+                                                .sum,
+                                            showDecimals: false,
+                                          ),
+                                          Text(" / ", style: smallerTextStyle),
+                                        ],
+                                        CurrencyDisplayer(
+                                          amountToConvert:
+                                              trCountAndBalance?.value ?? 0,
+                                          showDecimals:
+                                              selectedTransactions.isEmpty,
+                                          integerStyle:
+                                              selectedTransactions.isEmpty
+                                              ? const TextStyle(
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.w700,
+                                                )
+                                              : smallerTextStyle,
+                                        ),
+                                        if (hasMissingRates) ...[
+                                          const SizedBox(width: 6),
+                                          Tooltip(
+                                            message: t.currencies.missing_rate(
+                                              currencies: missingCurrencies
+                                                  .join(', '),
+                                            ),
+                                            child: Icon(
+                                              Icons.info_outline,
+                                              size: 16,
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.error,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -398,6 +397,10 @@ class TransactionsPageState extends State<TransactionsPage> {
 
   AppBar transactionsPageDefaultAppBar(Translations t, BuildContext context) {
     return AppBar(
+      // The list always starts scrolled, with the future ones above it, and
+      // the bar must not be tinted for it
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      scrolledUnderElevation: 0,
       leading: searchActive
           ? IconButton(onPressed: closeSearch, icon: const Icon(Icons.close))
           : null,

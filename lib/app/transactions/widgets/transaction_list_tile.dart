@@ -159,78 +159,103 @@ class TransactionListTile extends StatelessWidget {
       title: Row(
         mainAxisSize: MainAxisSize.max,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
         children: [
           Expanded(
             child: Row(
+              // The marks go next to the first line of a long name
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Flexible(
                   child: Text(
                     transaction.displayName(context),
-                    softWrap: false,
-                    overflow: TextOverflow.fade,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textWidthBasis: TextWidthBasis.longestLine,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 if (transaction.status case final status?
-                    when periodicityInfo == null) ...[
-                  const SizedBox(width: 4),
-                  Icon(status.icon, color: status.color.darken(0.1), size: 12),
-                ],
-                if (transaction.recurrentInfo.isRecurrent) ...[
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.repeat,
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 12,
-                  ),
-                ],
-                if (transaction.isReversed) ...[
-                  const SizedBox(width: 6),
-                  Icon(
-                    MoneyTransaction.reversedIcon,
-                    size: 12,
-                    color: AppColors.of(context).brand,
-                  ),
-                ],
-                if (transaction.account.isTrackingHistorical(
-                  transaction.date,
-                )) ...[
-                  const SizedBox(width: 4),
-                  Tooltip(
-                    message: t.account.badge.pre_tracking_tooltip,
-                    child: Icon(
-                      Icons.history,
+                    when periodicityInfo == null)
+                  _nameMark(
+                    Icon(
+                      status.icon,
+                      color: status.color.darken(0.1),
                       size: 12,
-                      color: Theme.of(context).disabledColor,
                     ),
                   ),
-                ],
+                if (transaction.recurrentInfo.isRecurrent)
+                  _nameMark(
+                    Icon(
+                      Icons.repeat,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 12,
+                    ),
+                  ),
+                if (transaction.isReversed)
+                  _nameMark(
+                    Icon(
+                      MoneyTransaction.reversedIcon,
+                      size: 12,
+                      color: AppColors.of(context).brand,
+                    ),
+                  ),
+                if (transaction.account.isTrackingHistorical(transaction.date))
+                  _nameMark(
+                    Tooltip(
+                      message: t.account.badge.pre_tracking_tooltip,
+                      child: Icon(
+                        Icons.history,
+                        size: 12,
+                        color: Theme.of(context).disabledColor,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
-          CurrencyDisplayer(
-            amountToConvert: periodicityInfo != null
-                ? transaction.getUnifiedMoneyForAPeriod(
-                    periodicity: periodicityInfo!,
-                  )
-                : transaction.value,
-            currency: transaction.account.currency,
-            integerStyle: TextStyle(
-              color: transaction.status == TransactionStatus.voided
-                  ? Colors.grey.shade400
-                  : transaction.isIncomeOrExpense
-                  ? transaction.type.color(context)
-                  : null,
-              decoration: transaction.status == TransactionStatus.voided
-                  ? TextDecoration.lineThrough
-                  : null,
-              fontWeight: FontWeight.bold,
+          // A big amount gets smaller instead of hiding the name
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.45,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: CurrencyDisplayer(
+                amountToConvert: periodicityInfo != null
+                    ? transaction.getUnifiedMoneyForAPeriod(
+                        periodicity: periodicityInfo!,
+                      )
+                    : transaction.value,
+                currency: transaction.account.currency,
+                integerStyle: TextStyle(
+                  color: transaction.status == TransactionStatus.voided
+                      ? Colors.grey.shade400
+                      : transaction.isIncomeOrExpense
+                      ? transaction.type.color(context)
+                      : null,
+                  decoration: transaction.status == TransactionStatus.voided
+                      ? TextDecoration.lineThrough
+                      : null,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ],
       ),
       isThreeLine: true,
+      // Without it, the ones of two lines can take the 88 of the three lines
+      minTileHeight: 64,
       subtitle: DefaultTextStyle(
-        style: Theme.of(context).textTheme.labelMedium!,
+        style: Theme.of(context).textTheme.labelMedium!.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.max,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -449,36 +474,37 @@ class TransactionListTile extends StatelessWidget {
     );
   }
 
+  /// A small icon after the name of the transaction.
+  Widget _nameMark(Widget icon) =>
+      Padding(padding: const EdgeInsets.only(left: 4, top: 4), child: icon);
+
   Widget buildNextPayStatusChip(BuildContext context) {
+    final color = transaction.nextPayStatus!.color(context);
+    // The amber of the ones coming soon can not be read on a light background
+    final textColor = isAppInDarkBrightness(context)
+        ? color
+        : color.darken(0.3);
+
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 8),
       margin: const EdgeInsets.only(left: 2),
       decoration: BoxDecoration(
-        color: transaction.nextPayStatus!
-            .color(context)
-            .withValues(alpha: 0.15),
-        border: Border.all(
-          color: transaction.nextPayStatus!.color(context),
-          width: 1,
-        ),
-        borderRadius: BorderRadius.circular(4),
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 4,
         children: [
-          Icon(
-            transaction.nextPayStatus!.icon,
-            size: 14,
-            color: transaction.nextPayStatus!.color(context),
-          ),
+          Icon(transaction.nextPayStatus!.icon, size: 14, color: textColor),
           Text(
             transaction.nextPayStatus!.displayDaysToPay(
               context,
               transaction.daysToPay(),
             ),
             style: Theme.of(context).textTheme.labelSmall!.copyWith(
-              color: transaction.nextPayStatus!.color(context),
+              color: textColor,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],

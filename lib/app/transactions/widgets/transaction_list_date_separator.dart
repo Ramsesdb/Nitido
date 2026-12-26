@@ -29,8 +29,9 @@ class TransactionListDateSeparator extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: Theme.of(context).dividerColor,
-              width: 0.5,
+              color: Theme.of(
+                context,
+              ).colorScheme.outlineVariant.withValues(alpha: 0.5),
             ),
           ),
         ),
@@ -60,7 +61,9 @@ class TransactionListDateSeparator extends StatelessWidget {
                                 : DateFormat.EEEE().format(date))
                             .toUpperCase(),
                         style: Theme.of(context).textTheme.labelSmall!.copyWith(
-                          fontWeight: FontWeight.w300,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       Text(DateFormat.yMMMM().format(date)),
@@ -83,7 +86,8 @@ class TransactionListDateSeparator extends StatelessWidget {
 
                   return CurrencyDisplayer(
                     amountToConvert: partialBalance,
-                    integerStyle: Theme.of(context).textTheme.labelLarge!,
+                    integerStyle: Theme.of(context).textTheme.labelLarge!
+                        .copyWith(fontWeight: FontWeight.w700),
                   );
                 },
               ),

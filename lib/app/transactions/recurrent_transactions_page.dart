@@ -12,6 +12,8 @@ import 'package:nitido/core/models/date-utils/periodicity.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
+import 'package:nitido/core/presentation/widgets/choice_pills.dart';
 import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
@@ -98,36 +100,35 @@ class _RecurrentTransactionPageState extends State<RecurrentTransactionPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: SegmentedButton<TransactionType?>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: null,
-                  label: Text(t.recurrent_transactions.all),
-                ),
-                ButtonSegment(
-                  value: TransactionType.expense,
-                  label: Text(t.transaction.types.expense(n: 10)),
-                ),
-                ButtonSegment(
-                  value: TransactionType.income,
-                  label: Text(t.transaction.types.income(n: 10)),
-                ),
-              ],
-              selected: {type},
-              onSelectionChanged: (selection) => setState(() {
-                type = selection.single;
-                _transactions = _getTransactions();
-              }),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Center(
+              child: ChoicePills<TransactionType?>(
+                framed: true,
+                options: [
+                  ChoicePill(null, t.recurrent_transactions.all),
+                  ChoicePill(
+                    TransactionType.expense,
+                    t.transaction.types.expense(n: 10),
+                  ),
+                  ChoicePill(
+                    TransactionType.income,
+                    t.transaction.types.income(n: 10),
+                  ),
+                ],
+                selected: type,
+                onSelected: (value) => setState(() {
+                  type = value;
+                  _transactions = _getTransactions();
+                }),
+              ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Text(
               '${transactions.length} '
               '${t.transaction.display(n: transactions.length)}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
             ),
           ),
           Expanded(
@@ -156,97 +157,124 @@ class _RecurrentTransactionPageState extends State<RecurrentTransactionPage> {
           //
           // --------**---------- FOOTER ----------**---------
           //
-          const Divider(endIndent: 16, indent: 16),
-          Padding(
-            padding: const EdgeInsets.all(16).withSafeBottom(context),
-            child: Card(
-              clipBehavior: Clip.hardEdge,
-              child: InkWell(
-                onTap: () {
-                  periodicity =
-                      Periodicity.values.firstWhereOrNull(
-                        (element) => element.index == periodicity.index + 1,
-                      ) ??
-                      Periodicity.day;
+          _buildTotalCard(context, t, total, currenciesWithoutRate),
+        ],
+      ),
+    );
+  }
 
-                  setState(() {});
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(switch (type) {
-                              TransactionType.expense =>
-                                t.recurrent_transactions.total_expense_title,
-                              TransactionType.income =>
-                                t.recurrent_transactions.total_income_title,
-                              _ => t.recurrent_transactions.total_balance_title,
-                            }, style: Theme.of(context).textTheme.titleMedium!),
-                            Text(
-                              t.recurrent_transactions.total_expense_descr,
-                              style: Theme.of(context).textTheme.labelSmall!
-                                  .copyWith(fontWeight: FontWeight.w300),
-                            ),
-                          ],
+  /// The total of the period. Tapping it changes the period.
+  Widget _buildTotalCard(
+    BuildContext context,
+    Translations t,
+    double total,
+    Set<String> currenciesWithoutRate,
+  ) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    final decoration = cardSurfaceDecoration(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16).withSafeBottom(context),
+      child: DecoratedBox(
+        decoration: decoration,
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: decoration.borderRadius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              periodicity =
+                  Periodicity.values.firstWhereOrNull(
+                    (element) => element.index == periodicity.index + 1,
+                  ) ??
+                  Periodicity.day;
+
+              setState(() {});
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                spacing: 12,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 4,
+                      children: [
+                        Text(
+                          switch (type) {
+                            TransactionType.expense =>
+                              t.recurrent_transactions.total_expense_title,
+                            TransactionType.income =>
+                              t.recurrent_transactions.total_income_title,
+                            _ => t.recurrent_transactions.total_balance_title,
+                          },
+                          style: textTheme.titleMedium!.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                        Text(
+                          t.recurrent_transactions.total_expense_descr,
+                          style: textTheme.labelSmall!.copyWith(
+                            fontWeight: FontWeight.w400,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    spacing: 2,
+                    children: [
+                      Row(
+                        spacing: 6,
                         children: [
-                          Row(
-                            spacing: 6,
-                            children: [
-                              CurrencyDisplayer(
-                                amountToConvert: total,
-                                compactView:
-                                    total > 10000000000 ||
-                                    !BreakPoint.of(
-                                      context,
-                                    ).isLargerOrEqualTo(BreakpointID.xl),
-                                integerStyle: Theme.of(
+                          CurrencyDisplayer(
+                            amountToConvert: total,
+                            compactView:
+                                total > 10000000000 ||
+                                !BreakPoint.of(
                                   context,
-                                ).textTheme.titleLarge!,
-                              ),
-                              if (currenciesWithoutRate.isNotEmpty)
-                                Tooltip(
-                                  message: t.currencies.missing_rate(
-                                    currencies: currenciesWithoutRate.join(
-                                      ', ',
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    Icons.info_outline,
-                                    size: 16,
-                                    color: Theme.of(context).colorScheme.error,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          Text(
-                            t.general.time.ranges.each_range(
-                              n: 1,
-                              range: periodicity
-                                  .periodText(context, isPlural: false)
-                                  .toLowerCase(),
+                                ).isLargerOrEqualTo(BreakpointID.xl),
+                            integerStyle: textTheme.titleLarge!.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
-                            style: Theme.of(context).textTheme.labelSmall,
                           ),
+                          if (currenciesWithoutRate.isNotEmpty)
+                            Tooltip(
+                              message: t.currencies.missing_rate(
+                                currencies: currenciesWithoutRate.join(', '),
+                              ),
+                              child: Icon(
+                                Icons.info_outline,
+                                size: 16,
+                                color: colors.error,
+                              ),
+                            ),
                         ],
                       ),
-                      const Icon(Icons.swap_vert_rounded),
+                      Text(
+                        t.general.time.ranges.each_range(
+                          n: 1,
+                          range: periodicity
+                              .periodText(context, isPlural: false)
+                              .toLowerCase(),
+                        ),
+                        style: textTheme.labelSmall!.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
                     ],
                   ),
-                ),
+                  Icon(Icons.swap_vert_rounded, color: colors.primary),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

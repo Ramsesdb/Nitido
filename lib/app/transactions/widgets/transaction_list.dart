@@ -4,6 +4,7 @@ import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
+import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -326,30 +327,34 @@ class _FutureTransactionsBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final arrowUpIcon = Icon(
       Icons.keyboard_arrow_up_rounded,
       size: 16,
-      color: Theme.of(context).colorScheme.primary,
+      color: colors.primary,
     );
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      margin: const EdgeInsets.only(top: 2),
-      color: Theme.of(
-        context,
-      ).colorScheme.primaryContainer.withValues(alpha: 0.3),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(getCardBorderRadius()),
+      ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 8,
         children: [
           arrowUpIcon,
-          const Spacer(),
-          Text(
-            Translations.of(context).transaction.list.upcoming(n: count),
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
+          Expanded(
+            child: Text(
+              Translations.of(context).transaction.list.upcoming(n: count),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-          const Spacer(),
           arrowUpIcon,
         ],
       ),
