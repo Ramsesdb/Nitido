@@ -1979,6 +1979,11 @@
       "only_totals": "Solo totales: sin comercios, notas ni referencias."
     },
     "unnamed_account": "Cuenta",
-    "closed_account": "Cuenta cerrada"
+    "closed_account": "Cuenta cerrada",
+    "add_again": "Son otros movimientos: añadirlos",
+    "added_again": {
+      "one": "{{n}} queda en «Por revisar», como posible duplicado.",
+      "other": "{{n}} quedan en «Por revisar», como posibles duplicados."
+    }
   }
 }

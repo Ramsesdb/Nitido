@@ -460,6 +460,31 @@ void main() {
       expect(again.alreadyThere, 1);
     });
 
+    test('another movement written like one there can be added', () async {
+      final first = await paste([row()]);
+      await batch.confirm((await batch.plan(first.added)).ready);
+      // A second lunch, told in the same words
+      final again = await paste([row()]);
+      expect(again.added, isEmpty);
+
+      await AiPasteImport.instance.addAgain(again.repeated);
+
+      final rows = await proposals();
+      expect(rows.map((p) => p.status), ['confirmed', 'duplicate']);
+      final copy = rows.last;
+      await confirmAs(copy, account: 'Efectivo', category: 'Comida');
+      expect(await balanceOf('Efectivo'), 100 - 25);
+      // The mark to tell them apart is not in the notes
+      final notes = (await savedTransactions()).map((t) => t.notes);
+      expect(notes.toSet(), hasLength(1));
+      // Also alone, the added one is known
+      await (db.delete(
+        db.pendingImports,
+      )..where((p) => p.id.equals(first.added.single))).go();
+      await db.delete(db.transactions).go();
+      expect((await paste([row()])).alreadyThere, 1);
+    });
+
     test('rewritten by the AI, what was there is only marked', () async {
       await paste([row()]);
 
@@ -563,6 +588,22 @@ void main() {
         (p) => p.channel == 'notification',
       );
       expect(captured.status, 'duplicate');
+    });
+
+    test('after the AI one comes from another device, it is marked', () async {
+      final pasted = await paste([payment()]);
+      await batch.confirm((await batch.plan(pasted.added)).ready);
+      // The other device only gets the transaction
+      await db.delete(db.pendingImports).go();
+
+      await captureBankPayment(
+        catchUpCapture(),
+        '200000000002',
+        at: morning,
+        amount: 42,
+      );
+
+      expect((await proposals()).single.status, 'duplicate');
     });
 
     test('of another day, it is not marked', () async {

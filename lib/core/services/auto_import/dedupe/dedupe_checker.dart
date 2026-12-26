@@ -80,7 +80,13 @@ class DedupeChecker {
 
   /// Whether the row [ref] of a block that an AI wrote is already in the app.
   Future<bool> hasAiRow(String ref) async {
-    if (await pendingImportService.findByBankRef(ref) != null) return true;
+    final waiting =
+        await (db.select(db.pendingImports)
+              // Also one that was added again
+              ..where((p) => p.bankRef.equals(ref) | p.bankRef.like('$ref@%'))
+              ..limit(1))
+            .get();
+    if (waiting.isNotEmpty) return true;
 
     final saved = await (db.select(
       db.transactions,
@@ -198,12 +204,17 @@ class DedupeChecker {
       );
       if (isThatDay(p.date) && sharesMoney(money)) return true;
     }
-    if (onlyFromAi) return false;
 
-    // Also what was written by hand
-    final transactions = await (db.select(
-      db.transactions,
-    )..where((t) => t.date.isBetweenValues(from, to))).get();
+    // Also what was written by hand. With [onlyFromAi], what an AI added in
+    // another device, which only gets the transaction
+    final transactions =
+        await (db.select(db.transactions)..where(
+              (t) => buildDriftExpr([
+                t.date.isBetweenValues(from, to),
+                if (onlyFromAi) t.notes.like('[auto:ai:%'),
+              ]),
+            ))
+            .get();
     return transactions.any(
       (t) =>
           isThatDay(t.date) &&

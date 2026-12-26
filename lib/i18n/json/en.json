@@ -1977,6 +1977,11 @@
       "only_totals": "Totals only: no merchants, notes or references."
     },
     "unnamed_account": "Account",
-    "closed_account": "Closed account"
+    "closed_account": "Closed account",
+    "add_again": "They are other movements: add them",
+    "added_again": {
+      "one": "{{n}} is in To review, as a possible duplicate.",
+      "other": "{{n}} are in To review, as possible duplicates."
+    }
   }
 }

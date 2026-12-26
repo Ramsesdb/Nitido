@@ -1,5 +1,6 @@
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
+import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_block.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_catalog.dart';
@@ -11,6 +12,7 @@ class AiPasteResult {
     required this.found,
     required this.added,
     required this.alreadyThere,
+    required this.repeated,
     required this.rejected,
   });
 
@@ -22,6 +24,9 @@ class AiPasteResult {
 
   /// Rows that were pasted before.
   final int alreadyThere;
+
+  /// Those of them that [AiPasteImport.addAgain] can add.
+  final List<TransactionProposal> repeated;
 
   final List<AiRejectedRow> rejected;
 }
@@ -41,18 +46,21 @@ class AiPasteImport {
 
     return AppDB.instance.transaction(() async {
       final added = <String>[];
+      final repeated = <TransactionProposal>[];
       final rejected = <AiRejectedRow>[];
       var alreadyThere = 0;
 
       for (final (i, row) in block.rows.indexed) {
         // The same block pasted again has the same references
         final ref = 'ai:${block.fingerprint}:$i';
+        final read = catalog.read(row, ref: ref, now: at);
         if (await DedupeChecker.instance.hasAiRow(ref)) {
           alreadyThere++;
+          if (read case AiValidRow(:final proposal)) repeated.add(proposal);
           continue;
         }
 
-        switch (catalog.read(row, ref: ref, now: at)) {
+        switch (read) {
           case AiRejectedRow rejection:
             rejected.add(rejection);
           case AiValidRow(:final proposal):
@@ -71,8 +79,25 @@ class AiPasteImport {
         found: block.rows.length,
         added: added,
         alreadyThere: alreadyThere,
+        repeated: repeated,
         rejected: rejected,
       );
     });
   }
+
+  /// Adds rows that were pasted before, because the user says that they are
+  /// other movements: a second coffee of a day is written as the first one. They
+  /// wait to be looked at, as possible duplicates.
+  Future<void> addAgain(List<TransactionProposal> repeated) =>
+      AppDB.instance.transaction(() async {
+        for (final proposal in repeated) {
+          // What follows the @ tells them apart, and the notes leave it out
+          final ref = '${proposal.bankRef}@${proposal.id}';
+          await PendingImportService.instance.insertPendingImport(
+            proposal
+                .copyWith(bankRef: ref)
+                .toCompanion(status: TransactionProposalStatus.duplicate),
+          );
+        }
+      });
 }

@@ -3,18 +3,49 @@ import 'package:nitido/core/services/auto_import/ai_paste/ai_block.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_catalog.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_paste_import.dart';
 import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
+import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Tells what a pasted block brought: how many movements, how many were there
 /// already, and which ones could not be added and why.
-class AiPasteIntro extends StatelessWidget {
+class AiPasteIntro extends StatefulWidget {
   const AiPasteIntro({super.key, required this.result});
 
   final AiPasteResult result;
 
   @override
+  State<AiPasteIntro> createState() => _AiPasteIntroState();
+}
+
+class _AiPasteIntroState extends State<AiPasteIntro> {
+  var _isAdding = false;
+  var _isAddedAgain = false;
+  var _hasFailed = false;
+
+  Future<void> _addAgain() async {
+    setState(() {
+      _isAdding = true;
+      _hasFailed = false;
+    });
+    try {
+      await AiPasteImport.instance.addAgain(widget.result.repeated);
+      if (mounted) setState(() => _isAddedAgain = true);
+    } catch (e, stack) {
+      Logger.recordError(e, stack, reason: 'Auto-import: adding again');
+      if (mounted) {
+        setState(() {
+          _isAdding = false;
+          _hasFailed = true;
+        });
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final texts = Translations.of(context).ai_paste;
+    final t = Translations.of(context);
+    final texts = t.ai_paste;
+    final result = widget.result;
 
     String reason(AiRowError error) => switch (error) {
       AiRowError.type => texts.rejection.type,
@@ -39,6 +70,14 @@ class AiPasteIntro extends StatelessWidget {
         Text(texts.found(n: result.found)),
         if (result.alreadyThere > 0)
           Text(texts.already(n: result.alreadyThere)),
+        if (_isAddedAgain)
+          Text(texts.added_again(n: result.repeated.length))
+        else if (result.repeated.isNotEmpty)
+          TextButton(
+            onPressed: _isAdding ? null : _addAgain,
+            child: Text(texts.add_again),
+          ),
+        if (_hasFailed) Text(t.pending_imports.failed),
         if (result.rejected.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(texts.rejected(n: result.rejected.length)),

@@ -156,6 +156,30 @@ void main() {
     expect(saved.map((t) => t.value), [-5, -5]);
   });
 
+  testWidgets('another movement written like one there can be added', (
+    tester,
+  ) async {
+    FakeClipboard(tester).text = block([expense(5)]);
+    await openPages(tester, [const PendingImportsPage()]);
+    await paste(tester, 'movement found');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save 1'));
+    await waitFor(tester, '1 movement saved');
+
+    await paste(tester, 'already been pasted');
+    await tester.tap(find.text('They are other movements: add them'));
+    await waitFor(tester, 'as a possible duplicate');
+    final isTold = shows('1 is in To review, as a possible duplicate.');
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+    final rows = await onDb(tester, proposals);
+    final saved = await transactions(tester);
+    await closeApp(tester);
+
+    expect(isTold, isTrue);
+    expect(rows.map((p) => p.status), ['confirmed', 'duplicate']);
+    expect(saved, hasLength(1));
+  });
+
   testWidgets('a block that is cut is told, and nothing is added', (
     tester,
   ) async {
