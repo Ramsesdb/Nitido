@@ -246,10 +246,11 @@ Cada herramienta responde con un texto JSON:
   `{ recibidos, repetidos, errores, filas, notas }`. Cada fila es
   `{ fila, estado, id?, avisos?, errores? }` con `estado` `recibido`, `repetido`
   o `error`.
-  - Una fila igual a otra recibida en las últimas 24 horas (mismo tipo,
-    importes, moneda, fecha, cuentas, categoría, concepto y nota, sin mirar
-    tildes ni mayúsculas) es un reintento: `repetido`. Dos filas iguales en la
-    misma llamada se guardan las dos. `son_nuevos: true` guarda aunque se
+  - Una fila igual a otra recibida en los últimos 10 minutos (mismo tipo,
+    importes, moneda, fecha, cuentas y categoría, y mismo concepto y nota sin
+    mirar tildes ni mayúsculas) es un reintento: `repetido`, aunque la app ya la
+    haya recogido. Pasado ese rato es un movimiento nuevo. Dos filas iguales en
+    la misma llamada se guardan las dos. `son_nuevos: true` guarda aunque se
     repitan.
   - Se comprueba tipo, importe positivo, moneda, fecha real, no futura y desde
     2000, nombres del catálogo (sirven sin tildes ni mayúsculas si solo hay uno

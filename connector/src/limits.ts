@@ -5,8 +5,11 @@ export const PROPOSAL_TTL_MS = 30 * DAY_MS;
 export const CATALOG_TTL_MS = 30 * DAY_MS;
 /** A mark without the data stays this long, to answer about the proposal */
 export const TOMBSTONE_TTL_MS = 7 * DAY_MS;
-/** The same row sent again within this time is taken for a retry */
-export const REPEAT_WINDOW_MS = DAY_MS;
+/**
+ * The same row sent again this soon is taken for a retry of the call. Later it is
+ * another movement, like a second coffee: the app marks it if it looks repeated.
+ */
+export const REPEAT_WINDOW_MS = 10 * 60_000;
 
 export const MAX_ROWS_PER_CALL = 100;
 export const MAX_PENDING = 500;

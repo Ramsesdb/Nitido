@@ -55,11 +55,22 @@ describe("expiry", () => {
     expect(await stored()).toEqual({ proposals: [], catalogs: 0, alarm: null });
   });
 
-  it("takes an equal row of another day for a new movement", async () => {
-    const client = await proposeOne();
-    const row = expense();
-    travel(1.1);
-    const { data } = await tool(client, "proponer_movimientos", { movimientos: [row] });
-    expect(data.recibidos).toBe(1);
+  it("takes an equal row for a retry only for a few minutes, even once collected", async () => {
+    const client = await connect();
+    const coffee = expense({ importe: 2, concepto: "Café" });
+    const send = () => tool(client, "proponer_movimientos", { movimientos: [coffee] });
+    await send();
+    const [{ id }] = (await appJson("/app/propuestas")).propuestas;
+    await appJson("/app/propuestas/recogidas", { method: "POST", body: { ids: [id] } });
+
+    travel(9 / 1440);
+    const retry = await send();
+    expect(retry.data).toMatchObject({ recibidos: 0, repetidos: 1 });
+    expect(retry.data.notas.join(" ")).toMatch(/10 minutos.*proponerlos de nuevo.*son_nuevos/);
+
+    // The second coffee of the day
+    travel(2 / 1440);
+    expect((await send()).data.recibidos).toBe(1);
+    expect((await appJson("/app/propuestas")).propuestas).toHaveLength(1);
   });
 });

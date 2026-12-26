@@ -57,8 +57,8 @@ export class Mailbox extends DurableObject<Env> {
   }
 
   /**
-   * Checks and keeps the rows. A row that is already in the mailbox is a retry,
-   * unless [areNew]: then they are different movements that look the same.
+   * Checks and keeps the rows. A row that arrived moments ago is a retry, unless
+   * [areNew]: then they are different movements that look the same.
    */
   async propose(
     rows: unknown[],

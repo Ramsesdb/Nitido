@@ -195,6 +195,24 @@ describe("proposing", () => {
     expect(await pendingApp()).toHaveLength(2);
   });
 
+  it("refuses a son_nuevos that is not true or false, instead of ignoring it", async () => {
+    const client = await connect();
+    for (const son_nuevos of ["true", 1]) {
+      const { data, isError } = await tool(client, "proponer_movimientos", {
+        movimientos: [expense()],
+        son_nuevos,
+      });
+      expect(isError).toBe(true);
+      expect(data).toContain("son_nuevos debe ser true o false");
+    }
+    expect(await pendingApp()).toHaveLength(0);
+    const empty = await tool(client, "proponer_movimientos", {
+      movimientos: [expense()],
+      son_nuevos: null,
+    });
+    expect(empty.data.recibidos).toBe(1);
+  });
+
   it("refuses an empty list and one of more than 100", async () => {
     const client = await connect();
     for (const movimientos of [[], Array.from({ length: 101 }, () => expense()), "gasto"]) {
