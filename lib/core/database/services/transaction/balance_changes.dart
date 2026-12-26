@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
@@ -67,8 +68,7 @@ Stream<List<BalanceChange>> watchBalanceChanges(TransactionFilterSet filters) {
             c,
             pc,
           ),
-        )
-        ..orderBy([OrderingTerm.asc(t.date)]);
+        );
 
   /// Whether the side of a transfer that belongs to the account counts
   bool accountCounts(TypedResult row, Accounts account) {
@@ -120,7 +120,8 @@ Stream<List<BalanceChange>> watchBalanceChanges(TransactionFilterSet filters) {
       }
     }
 
-    return changes;
+    // Not in SQL: the dates are texts there, and can have different time zones
+    return changes..sortBy((change) => change.date);
   });
 }
 

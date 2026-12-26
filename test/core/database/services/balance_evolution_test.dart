@@ -112,6 +112,33 @@ void main() {
     });
   }
 
+  test(
+    'the changes are sorted by moment, not by the text of the date',
+    () async {
+      await db.delete(db.transactions).go();
+      await addTransaction('later', 10, account: 'usd');
+      await addTransaction('earlier', 100, account: 'usd');
+      for (final (id, date) in [
+        ('later', '2025-05-11T00:30:00.000 -04:00'),
+        ('earlier', '2025-05-11T02:00:00.000Z'),
+      ]) {
+        await db.customStatement(
+          'UPDATE transactions SET date = ? WHERE id = ?',
+          [date, id],
+        );
+      }
+
+      final evolution = await watchBalanceEvolution(
+        accounts: (await AccountService.instance.getAccounts().first)
+            .where((account) => account.id == 'usd')
+            .toList(),
+        dates: [DateTime.utc(2025, 5, 11, 3), DateTime.utc(2025, 5, 12)],
+      ).first;
+
+      expect(evolution, [1100, 1110]);
+    },
+  );
+
   test('the changes add up to the balance of the transactions', () async {
     for (final filters in [
       const TransactionFilterSet(),
