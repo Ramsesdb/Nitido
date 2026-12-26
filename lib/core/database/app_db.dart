@@ -77,6 +77,11 @@ class AppDB extends _$AppDB {
   Future<String> get preRestoreBackupPath async =>
       join((await getApplicationDocumentsDirectory()).path, 'pre_restore.db');
 
+  /// Get the path where a restore keeps the data of before while it replaces
+  /// it, once that copy is complete
+  Future<String> get completeRestoreCopyPath async =>
+      '${await preRestoreBackupPath}.complete';
+
   /// Version numbers that are permanently skipped in the migration sequence.
   ///
   /// v10 — Introduced by upstream branch `feat/debts` (table `debts` +

@@ -13,7 +13,9 @@ import '../../../support/file_picker.dart';
 class _NoWayBack extends BackupDatabaseService {
   @override
   Future<void> replaceDatabase(String dbPath, String newPath) {
-    if (newPath.endsWith('.tmp')) throw const FileSystemException('No space');
+    if (newPath.endsWith('.complete')) {
+      throw const FileSystemException('No space');
+    }
     return super.replaceDatabase(dbPath, newPath);
   }
 }

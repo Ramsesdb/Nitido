@@ -18,6 +18,7 @@ import 'package:nitido/app/layout/window_bar.dart';
 import 'package:nitido/app/onboarding/onboarding.dart';
 import 'package:nitido/app/settings/pages/auto_import/capture_permissions.page.dart';
 import 'package:nitido/core/database/backup/auto_backup_service.dart';
+import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/shared/key_value_service.dart';
 import 'package:nitido/core/database/services/user-setting/app_lock_service.dart';
@@ -136,6 +137,9 @@ Future<void> _initializeApp() async {
     unawaited(HiddenModeService.instance.reloadIfChanged());
     unawaited(AppLockService.instance.updateRecentsProtection());
   };
+
+  // Before the database is used
+  await BackupDatabaseService.recoverInterruptedRestore();
 
   // Initialize settings first so we can check the sync flag
   await UserSettingService.instance.initializeGlobalStateMap();

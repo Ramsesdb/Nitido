@@ -40,8 +40,11 @@ Future<List<File>> rescueDatabase() async {
     ...await copyExisting({
       preMigrationPath: '$name-before-update.db',
       preRestorePath: '$name-before-restore.db',
-      // A restore that was cut in the middle leaves it with this name
+      // A restore that was cut in the middle leaves one of these, unless it was
+      // recovered at the start
       '$preRestorePath.tmp': '$name-before-restore-unfinished.db',
+      await AppDB.instance.completeRestoreCopyPath:
+          '$name-before-restore-cut.db',
     }),
   ];
 }

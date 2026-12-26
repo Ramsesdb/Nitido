@@ -248,6 +248,7 @@ Future<void> _deleteFiles() async {
     await AppDB.instance.preMigrationBackupPath,
     preRestoreBackup,
     '$preRestoreBackup.tmp',
+    await AppDB.instance.completeRestoreCopyPath,
   ]) {
     final backup = File(path);
     if (await backup.exists()) await backup.delete();

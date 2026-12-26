@@ -346,6 +346,20 @@ class BackupDatabaseService {
     return true;
   }
 
+  /// A restore cut in the middle, because the app was closed, leaves the data of
+  /// before in a complete copy. It is kept to undo it, as the one of any
+  /// restore. Call it before the database is used.
+  static Future<void> recoverInterruptedRestore() async {
+    try {
+      final copy = File(await AppDB.instance.completeRestoreCopyPath);
+      if (!await copy.exists()) return;
+
+      await copy.rename(await AppDB.instance.preRestoreBackupPath);
+    } catch (e, stack) {
+      Logger.recordError(e, stack, reason: 'Recovering a restore');
+    }
+  }
+
   /// The data as it was before the last restore, if there was any.
   Future<File?> getPreviousDatabase() async {
     final file = File(await db.preRestoreBackupPath);
@@ -474,13 +488,15 @@ class BackupDatabaseService {
 
     // Keep a copy of the current database, in case we have to go back to it. It
     // does not replace the one of the last restore until this one succeeds.
-    final previous = File('$previousPath.tmp');
+    var previous = File('$previousPath.tmp');
     try {
       if (await previous.exists()) await previous.delete();
       await previous.create();
       // Page by page and not with a `VACUUM INTO`, that fails if the current
       // database is damaged: that is when a backup is needed the most.
       await replaceDatabase(previous.path, dbPath);
+      // Complete: if the app is closed from now on, the next start keeps it
+      previous = await previous.rename(await db.completeRestoreCopyPath);
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Copying the current data failed');
       if (await previous.exists()) await previous.delete();
