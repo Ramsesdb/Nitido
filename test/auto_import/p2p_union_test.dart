@@ -89,6 +89,43 @@ void main() {
       expect(row.valueInDestiny, 10);
     });
 
+    test('as a possible duplicate if its money is already written', () async {
+      // The next day, too late to be offered as the other side
+      await addTransaction(
+        'hand',
+        5000,
+        account: bank,
+        date: orderTime.add(const Duration(hours: 15)),
+      );
+
+      await captureP2pOrder(catchUpCapture(), 'O1', at: orderTime);
+
+      final row = await orderRow();
+      expect(row.status, 'duplicate');
+      expect(await union.candidatesFor(row), isEmpty);
+    });
+
+    test('also when the account of the bank is not known', () async {
+      await addAccount('Mercantil', currency: 'VES');
+      // What paid a purchase, written by hand
+      await addTransaction(
+        'hand',
+        -5000,
+        account: 'Mercantil',
+        date: orderTime,
+      );
+
+      await captureP2pOrder(
+        catchUpCapture(),
+        'O1',
+        at: orderTime,
+        isSale: false,
+      );
+
+      expect((await orderRow()).accountId, isNull);
+      expect((await orderRow()).status, 'duplicate');
+    });
+
     test('not a duplicate of a transfer between other accounts', () async {
       await addAccount('A');
       await addAccount('B');
@@ -186,7 +223,8 @@ void main() {
 
       expect(await union.undo(join), isTrue);
       expect((await savedTransactions()).single, income);
-      expect((await orderRow()).status, 'pending');
+      // Its money is in the app, so the order alone would repeat it
+      expect((await orderRow()).status, 'duplicate');
       expect((await bankRows()).single.createdTransactionId, income.id);
     },
   );

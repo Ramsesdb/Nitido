@@ -61,7 +61,8 @@ class DedupeChecker {
 
     if (await _isInOtherChannel(proposal) ||
         await _isLikePendingImport(proposal) ||
-        await _isLikeTransaction(proposal)) {
+        await _isLikeTransaction(proposal) ||
+        await _hasMoneyOfOrder(proposal)) {
       return DedupeResult.suspicious;
     }
 
@@ -274,6 +275,42 @@ class DedupeChecker {
       final tolerance = isBinance && t.isIncomingTransfer ? 1.0 : 0.01;
       return (t.amount - proposal.amount).abs() < tolerance;
     });
+  }
+
+  /// The money of the bank of a P2P order may be saved already, by hand or from
+  /// its message: what a sale brings, or what pays a purchase.
+  Future<bool> _hasMoneyOfOrder(TransactionProposal proposal) async {
+    if (proposal.sender != kP2pSender) return false;
+    final order = P2pOrder.tryParse(proposal.rawText);
+    if (order == null) return false;
+
+    final known = order.isSale
+        ? proposal.receivingAccountId
+        : proposal.accountId;
+    // Without the account of the bank, any of its currency
+    final accountIds = known != null
+        ? [known]
+        : [
+            for (final a in await db.select(db.accounts).get())
+              if (a.currencyId == order.fiat) a.id,
+          ];
+
+    const window = Duration(hours: 24);
+    final rows =
+        await (db.select(db.transactions)..where(
+              (t) => t.date.isBetweenValues(
+                proposal.date.subtract(window),
+                proposal.date.add(window),
+              ),
+            ))
+            .get();
+
+    // What has the notes of Binance is of another movement of it
+    return rows.any(
+      (t) =>
+          !(t.notes ?? '').startsWith('[auto:api:') &&
+          _moves(t, order.isSale, accountIds, order.total),
+    );
   }
 
   /// The transactions that may already have the movement of [pending], for what
