@@ -57,6 +57,13 @@ class _IntervalSelectorPageState extends State<IntervalSelectorPage> {
     }
   }
 
+  /// A rule that repeats every 0 periods would never move forward.
+  String? _validateEach(String? value) =>
+      fieldValidator(value, validator: ValidatorType.int, isRequired: true) ??
+      (int.parse(value!) < 1
+          ? Translations.of(context).general.validations.min_number(x: 0)
+          : null);
+
   Widget buildRadioButton(RuleUntilMode item, Widget title) {
     return RadioListTile<RuleUntilMode>(value: item, title: title);
   }
@@ -138,14 +145,11 @@ class _IntervalSelectorPageState extends State<IntervalSelectorPage> {
                           decoration: InputDecoration(
                             labelText: '${t.general.time.each} *',
                             helperText: '',
+                            // The field is narrow
+                            errorMaxLines: 3,
                           ),
                           onChanged: (value) {
-                            if (fieldValidator(
-                                  value,
-                                  validator: ValidatorType.int,
-                                  isRequired: true,
-                                ) ==
-                                null) {
+                            if (_validateEach(value) == null) {
                               setState(() {
                                 intervalEach = int.parse(value);
                               });
@@ -155,11 +159,7 @@ class _IntervalSelectorPageState extends State<IntervalSelectorPage> {
                             FilteringTextInputFormatter.digitsOnly,
                           ],
                           keyboardType: TextInputType.number,
-                          validator: (value) => fieldValidator(
-                            value,
-                            validator: ValidatorType.int,
-                            isRequired: true,
-                          ),
+                          validator: _validateEach,
                           autovalidateMode: AutovalidateMode.onUserInteraction,
                         ),
                       ),

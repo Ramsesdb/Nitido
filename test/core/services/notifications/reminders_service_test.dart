@@ -199,6 +199,27 @@ void main() {
     });
   });
 
+  // The screen let it be typed, and computing its dates never ended
+  test('a rule every 0 months is treated as every month', () async {
+    await addTransaction(
+      'rent',
+      -500,
+      account: 'account',
+      date: at(2),
+      repeatEach: Periodicity.month,
+      // A count of payments, so that this fails instead of hanging
+      remainingTransactions: 1000,
+    );
+    await edit('rent', const TransactionsCompanion(intervalEach: Value(0)));
+
+    await service.sync();
+
+    expect(payments(), {
+      at(2): (dueOn(2), recurring),
+      at(33): (dueOn(33), recurring),
+    });
+  });
+
   test('the ones of 60 days, with a different id each one', () async {
     await addExpense('daily', date: at(0), repeatEach: Periodicity.day);
 

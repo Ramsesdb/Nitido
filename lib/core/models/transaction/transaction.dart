@@ -71,7 +71,9 @@ class MoneyTransaction extends TransactionInDB {
            : null,
        tags = tags.map((e) => Tag.fromTagInDB(e)).toList(),
        recurrentInfo = RecurrencyData(
-         intervalEach: intervalEach,
+         // "Every 0" could be saved before: its dates never moved forward, and
+         // computing them until a day never ended
+         intervalEach: intervalEach == null ? null : max(intervalEach, 1),
          intervalPeriod: intervalPeriod,
          ruleRecurrentLimit: intervalEach != null
              ? RecurrentRuleLimit(

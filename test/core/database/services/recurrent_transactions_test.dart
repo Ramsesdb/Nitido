@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
@@ -55,6 +56,26 @@ void main() {
         ]);
       },
     );
+
+    // The screen let it be typed, and the next date was always the same one
+    test('of a rule every 0 months are one month apart', () async {
+      await addTransaction(
+        'rule',
+        -1,
+        account: 'a',
+        date: DateTime(2026, 6, 5),
+        repeatEach: Periodicity.month,
+      );
+      await db
+          .update(db.transactions)
+          .write(const TransactionsCompanion(intervalEach: Value(0)));
+
+      expect((await read('rule'))!.getNextDatesOfRecurrency(limit: 3), [
+        DateTime(2026, 6, 5),
+        DateTime(2026, 7, 5),
+        DateTime(2026, 8, 5),
+      ]);
+    });
 
     test('keep the time', () async {
       expect(await next(DateTime(2026, 6, 5, 9, 30), Periodicity.week), [
