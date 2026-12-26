@@ -261,6 +261,8 @@ class _StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Chip(
       visualDensity: VisualDensity.compact,
+      // They are not tappable: no need for the extra space around them
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       backgroundColor: color.withValues(alpha: 0.10),
       side: BorderSide(color: color.withValues(alpha: 0.30)),
       avatar: Icon(icon, size: 16, color: color),

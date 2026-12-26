@@ -19,7 +19,7 @@ class AccountPickCard extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: width * 0.88),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         decoration: cardSurfaceDecoration(context),
         // Two per row, as tall as their names need
         child: Column(
@@ -71,7 +71,8 @@ class _AccountTile extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(NitidoAiTokens.innerCardRadius),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          // Little space at the sides, for the names not to be cut
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
           child: Row(
             children: [
               HexTile(
@@ -86,7 +87,7 @@ class _AccountTile extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
