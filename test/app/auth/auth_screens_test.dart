@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,7 @@ import 'package:nitido/app/auth/auth_widgets.dart';
 import 'package:nitido/app/auth/biometric_lock_screen.dart';
 import 'package:nitido/app/auth/restricted_settings_step.dart';
 import 'package:nitido/app/auth/returning_user_flow.dart';
+import 'package:nitido/app/auth/session_dialogs.dart';
 import 'package:nitido/app/auth/startup_error_screen.dart';
 import 'package:nitido/app/auth/welcome_screen.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
@@ -243,6 +245,37 @@ void main() {
       await tester.tap(retry);
       await frames(tester);
       expect(auth.prompts, 2);
+      await close(tester);
+    });
+
+    testWidgets('a question about the data shows what it is about', (
+      tester,
+    ) async {
+      shrink(tester);
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 48);
+      await tester.pumpWidget(app(home: const Scaffold()));
+      await frames(tester);
+      const message = 'Si empiezas limpio, se borrará para siempre.';
+
+      unawaited(
+        showDangerDialog(
+          tester.element(find.byType(Scaffold)),
+          title: 'Aquí ya hay datos',
+          message: message,
+          confirmText: 'Borrar',
+        ),
+      );
+      await frames(tester);
+
+      // Two lines of it at least, without scrolling
+      final view = find.ancestor(
+        of: find.text(message),
+        matching: find.byType(SingleChildScrollView),
+      );
+      final seen = tester
+          .getRect(find.text(message))
+          .intersect(tester.getRect(view.first));
+      expect(seen.height, greaterThan(70));
       await close(tester);
     });
 

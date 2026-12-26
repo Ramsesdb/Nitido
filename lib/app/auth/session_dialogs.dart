@@ -19,9 +19,14 @@ Future<T?> showChoiceDialog<T>(
 }) => showDialog<T>(
   context: context,
   builder: (context) => AlertDialog(
-    // With a large text, the title scrolls too instead of hiding the message
+    // With a large text, the title scrolls too instead of hiding the message,
+    // and grows no more than the one of an app bar: what is chosen here may
+    // delete the data, and what it does must be seen
     scrollable: true,
-    title: Text(title),
+    title: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.34,
+      child: Text(title),
+    ),
     content: Text(message),
     actions: [
       TextButton(
