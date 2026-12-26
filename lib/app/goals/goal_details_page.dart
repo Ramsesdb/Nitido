@@ -138,12 +138,7 @@ class _GoalDetailsPageState extends State<GoalDetailsPage>
           ],
           body: Column(
             children: [
-              // Use a header similar to budget card header
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                decoration: BoxDecoration(color: Theme.of(context).cardColor),
-                child: TargetHeader(target: goal),
-              ),
+              TargetHeaderCard(target: goal),
               Expanded(
                 child: TabBarView(
                   controller: _tabController,

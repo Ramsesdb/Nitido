@@ -148,11 +148,7 @@ class _BudgetDetailsPageState extends State<BudgetDetailsPage>
 
           body: Column(
             children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                decoration: BoxDecoration(color: Theme.of(context).cardColor),
-                child: TargetHeader(target: budget),
-              ),
+              TargetHeaderCard(target: budget),
               Expanded(
                 child: TabBarView(
                   controller: _tabController,

@@ -34,6 +34,11 @@ class AnimatedProgressBar extends StatefulWidget {
 
   final bool showPercentageText;
 
+  /// [width], or what the percentage inside needs with a bigger text.
+  double thickness(BuildContext context) => showPercentageText
+      ? MediaQuery.textScalerOf(context).scale(width)
+      : width;
+
   @override
   State<AnimatedProgressBar> createState() => _AnimatedProgressBarState();
 }
@@ -58,8 +63,8 @@ class _AnimatedProgressBarState extends State<AnimatedProgressBar> {
         return ClipRRect(
           borderRadius: barRadius,
           child: Container(
-            height: isHorizontal ? widget.width : double.infinity,
-            width: isHorizontal ? double.infinity : widget.width,
+            height: isHorizontal ? widget.thickness(context) : double.infinity,
+            width: isHorizontal ? double.infinity : widget.thickness(context),
             decoration: BoxDecoration(color: barColor.withValues(alpha: 0.12)),
             child: FractionallySizedBox(
               widthFactor: isHorizontal ? value : 1,
@@ -168,7 +173,7 @@ class AnimatedProgressBarWithIndicatorLabel extends StatelessWidget {
       return animatedProgressBar;
     }
 
-    final barWidth = animatedProgressBar.width;
+    final barWidth = animatedProgressBar.thickness(context);
     final labelColor =
         indicatorLabelOptions.indicatorColor ??
         Theme.of(context).colorScheme.tertiary;
@@ -201,9 +206,7 @@ class AnimatedProgressBarWithIndicatorLabel extends StatelessWidget {
                           0,
                           indicatorLabelOptions.isLabelBeforeBar
                               ? -1.0 * indicatorLabelOffset + 1
-                              : animatedProgressBar.width +
-                                    indicatorLabelOffset -
-                                    1,
+                              : barWidth + indicatorLabelOffset - 1,
                         ),
                         child: FractionalTranslation(
                           translation: Offset(
