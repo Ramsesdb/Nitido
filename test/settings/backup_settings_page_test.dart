@@ -195,6 +195,29 @@ void main() {
     await closeSnackbar(tester);
   });
 
+  testWidgets('shows the copy that a failed restore left, to undo it', (
+    tester,
+  ) async {
+    Future<File> previous() async => File(await db.preRestoreBackupPath);
+    await tester.runAsync(() async {
+      final file = await previous();
+      if (await file.exists()) await file.delete();
+    });
+    await open(tester, const BackupSettingsPage());
+    expect(find.text(t.backup.import.undo_restore), findsNothing);
+
+    // As a restore that could not go back, that keeps a copy
+    await tester.runAsync(() async {
+      await (await previous()).writeAsString('copy');
+      selectFile(null);
+    });
+    await tap(tester, t.backup.import.restore_backup);
+    await tap(tester, t.general.understood);
+
+    expect(find.text(t.backup.import.undo_restore), findsOneWidget);
+    await closeSnackbar(tester);
+  });
+
   Future<dynamic> openCsv(WidgetTester tester, String csv) async {
     await tester.runAsync(() async {
       final folder = File(await db.databasePath).parent;

@@ -473,9 +473,11 @@ class BackupDatabaseService {
         key: appStateSettings[key],
     };
 
+    var isCopied = false;
     try {
       db.dataGeneration++;
       await replaceDatabase(dbPath, selectedPath);
+      isCopied = true;
 
       await AppDataService.instance.initializeGlobalStateMap();
       final dbVersion = int.parse(appStateData[AppDataKey.dbVersion]!);
@@ -495,14 +497,16 @@ class BackupDatabaseService {
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Restoring a backup failed');
 
-      // Reset the DB as it was
-      try {
-        await replaceDatabase(dbPath, previous.path);
-      } catch (e, stack) {
-        Logger.recordError(e, stack, reason: 'Going back after it failed too');
-        // It may be all that is left of the data: "undo" brings it back
-        await previous.rename(previousPath);
-        throw InvalidBackupException(t.backup.import.rollback_failed);
+      // Reset the DB as it was. A copy that fails does not change it
+      if (isCopied) {
+        try {
+          await replaceDatabase(dbPath, previous.path);
+        } catch (e, stack) {
+          Logger.recordError(e, stack, reason: 'Going back failed too');
+          // It may be all that is left of the data: "undo" brings it back
+          await previous.rename(previousPath);
+          throw InvalidBackupException(t.backup.import.rollback_failed);
+        }
       }
       await previous.delete();
 

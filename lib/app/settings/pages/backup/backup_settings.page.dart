@@ -33,7 +33,7 @@ class BackupSettingsPage extends StatefulWidget {
 }
 
 class _BackupSettingsPageState extends State<BackupSettingsPage> {
-  final _previousDatabase = BackupDatabaseService().getPreviousDatabase();
+  var _previousDatabase = BackupDatabaseService().getPreviousDatabase();
 
   /// Runs an [action] that replaces the data, and returns whether it did.
   Future<void> _restore(Future<bool> Function(BuildContext) action) async {
@@ -42,7 +42,15 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
     // Nothing was collected from the mailbox of Claude meanwhile. Now it goes
     // to the data that the user keeps
     unawaited(AiMailbox.instance.collect());
-    if (!isReplaced) return;
+    if (!isReplaced) {
+      // A restore that failed may have left a copy to undo it
+      if (mounted) {
+        setState(() {
+          _previousDatabase = BackupDatabaseService().getPreviousDatabase();
+        });
+      }
+      return;
+    }
 
     RouteUtils.popAllRoutesExceptFirst();
     tabsPageKey.currentState?.changePage(AppMenuDestinationsID.dashboard);

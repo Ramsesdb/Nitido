@@ -18,8 +18,47 @@ class _NoWayBack extends BackupDatabaseService {
   }
 }
 
+/// Can not write in the database of the app anymore.
+class _FullPhone extends BackupDatabaseService {
+  @override
+  Future<void> replaceDatabase(String dbPath, String newPath) async {
+    if (dbPath == await db.databasePath) {
+      throw const FileSystemException('No space');
+    }
+    return super.replaceDatabase(dbPath, newPath);
+  }
+}
+
 void main() {
   useAppDatabase();
+
+  test('a copy that fails leaves the data and the copy to undo', () async {
+    final folder = (await getApplicationDocumentsDirectory()).path;
+    final backup = '$folder/backup.db';
+    await db.customStatement('VACUUM INTO ?', [backup]);
+    await addAccount('mine');
+    // Of an earlier restore
+    final earlier = File(await db.preRestoreBackupPath);
+    await earlier.writeAsString('earlier');
+
+    selectFile(backup);
+    await expectLater(
+      _FullPhone().importDatabase(),
+      throwsA(
+        isA<InvalidBackupException>().having(
+          (error) => error.message,
+          'message',
+          t.backup.import.invalid_file,
+        ),
+      ),
+    );
+
+    expect(await earlier.readAsString(), 'earlier');
+    expect(
+      [for (final account in await db.select(db.accounts).get()) account.id],
+      ['mine'],
+    );
+  });
 
   test('the data is kept if a failed restore can not be undone', () async {
     final folder = (await getApplicationDocumentsDirectory()).path;
