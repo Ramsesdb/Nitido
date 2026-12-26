@@ -17,6 +17,7 @@ import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart'
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
 import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/total_balance_summary_widget.dart';
+import 'package:nitido/app/home/widgets/backup_reminder_card.dart';
 import 'package:nitido/app/home/widgets/income_or_expense_card.dart';
 import 'package:nitido/app/home/widgets/new_transaction_fl_button.dart';
 
@@ -334,6 +335,8 @@ class _DashboardPageState extends State<DashboardPage>
                               key: ValueKey<String>('edit-banner-empty'),
                             ),
                     ),
+
+                    const BackupReminderCard(),
 
                     // ── Body dinámico desde DashboardLayoutService ──
                     StreamBuilder<DashboardLayout>(
