@@ -5,13 +5,8 @@ import 'package:nitido/core/database/app_db.dart';
 /// Tests for the atomicity of migration SQL execution via Drift's
 /// `transaction()` + `customStatement()` API.
 ///
-/// These tests do NOT exercise `migrateDB()` directly — that method
-/// depends on `rootBundle` (Flutter asset binding) and singleton
-/// `AppDataService`/`UserSettingService`, which require a full Flutter
-/// harness unavailable in unit tests (see `currency_mode_migration_test.dart`
-/// for the documented reasoning).
-///
-/// Instead, they verify the underlying guarantee that `migrateDB()` now
+/// These tests do NOT exercise `migrateDB()` directly: `migrations_test.dart`
+/// does it. They verify the underlying guarantee that `migrateDB()`
 /// relies on: Drift's `transaction()` rolls back *all* `customStatement()`
 /// calls within it if any one throws. This is the property that makes the
 /// per-version wrapping safe.
