@@ -534,7 +534,7 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
             ),
             const SizedBox(height: 16),
 
-            // Type toggle
+            // Type toggle. The words get smaller instead of breaking
             Text(
               'Tipo de transaccion',
               style: Theme.of(context).textTheme.labelLarge,
@@ -544,17 +544,26 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
               segments: const [
                 ButtonSegment(
                   value: TransactionType.income,
-                  label: Text('Ingreso'),
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Ingreso', softWrap: false),
+                  ),
                   icon: Icon(Icons.south_east_rounded),
                 ),
                 ButtonSegment(
                   value: TransactionType.expense,
-                  label: Text('Gasto'),
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Gasto', softWrap: false),
+                  ),
                   icon: Icon(Icons.north_east_rounded),
                 ),
                 ButtonSegment(
                   value: TransactionType.transfer,
-                  label: Text('Transfer.'),
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Transfer.', softWrap: false),
+                  ),
                   icon: Icon(Icons.swap_horiz),
                 ),
               ],
@@ -593,7 +602,10 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
                 ),
                 const SizedBox(width: 12),
                 SizedBox(
-                  width: 110,
+                  // With big texts the code of the currency needs more
+                  width: MediaQuery.textScalerOf(
+                    context,
+                  ).scale(110).clamp(110, 122),
                   child: DropdownButtonFormField<String>(
                     // ignore: deprecated_member_use
                     value: _currencyId,
