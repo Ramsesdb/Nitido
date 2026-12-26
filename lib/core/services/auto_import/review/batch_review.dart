@@ -37,6 +37,7 @@ class PlannedImport {
     required this.account,
     required this.amount,
     this.categoryId,
+    this.categoryName,
     this.destination,
     this.valueInDestiny,
   });
@@ -48,6 +49,7 @@ class PlannedImport {
   /// In the currency of the account.
   final double amount;
   final String? categoryId;
+  final String? categoryName;
 
   /// Where a transfer goes, and how much arrives there.
   final AccountInDB? destination;
@@ -103,6 +105,9 @@ class BatchReview {
       )..where((a) => a.closingDate.isNull())).get())
         // What can not be shown now is not saved without looking
         if (!HiddenModeService.instance.isHidden(a)) a.id: a,
+    };
+    final categoryNames = {
+      for (final c in await _db.select(_db.categories).get()) c.id: c.name,
     };
 
     final ready = <PlannedImport>[];
@@ -187,6 +192,7 @@ class BatchReview {
           account: account,
           amount: amount,
           categoryId: categoryId,
+          categoryName: categoryNames[categoryId],
           destination: destination,
           valueInDestiny: destination == null ? null : p.valueInDestiny,
         );

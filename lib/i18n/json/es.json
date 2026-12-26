@@ -1820,6 +1820,7 @@
       "separate": "Guardar aparte"
     },
     "transfer_tile": "Transferencia {{sent}} → {{received}}",
-    "transfer_tile_unknown": "Transferencia {{sent}}"
+    "transfer_tile_unknown": "Transferencia {{sent}}",
+    "batch_categories": "Categorías: {{list}}"
   }
 }

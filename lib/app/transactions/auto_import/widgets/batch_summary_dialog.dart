@@ -23,6 +23,11 @@ class BatchSummaryDialog extends StatelessWidget {
     final ready = plan.ready;
     final left = plan.skipped.values.sum;
 
+    final categories = groupBy(
+      ready.map((item) => item.categoryName).nonNulls,
+      (name) => name,
+    );
+
     // Totals by type and account, to see where each thing goes
     final totals = groupBy(
       ready,
@@ -64,6 +69,16 @@ class BatchSummaryDialog extends StatelessWidget {
                   '(${items.length}) · ${_accounts(items.first)}: '
                   '${formatImportMoney(items.map((i) => i.amount).sum, items.first.account.currencyId)}',
                   style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              if (categories.isNotEmpty)
+                Text(
+                  texts.batch_categories(
+                    list: [
+                      for (final MapEntry(key: name, value: items)
+                          in categories.entries)
+                        '$name (${items.length})',
+                    ].join(', '),
+                  ),
                 ),
               for (final item in ready.where((i) => i.isConverted))
                 Text(
