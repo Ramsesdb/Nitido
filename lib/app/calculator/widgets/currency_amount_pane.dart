@@ -125,35 +125,45 @@ class CurrencyAmountPane extends StatelessWidget {
       button: true,
       selected: isActive,
       label: '${currency.code} $displayValue',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          decoration: isActive
-              ? card.copyWith(
-                  color: colors.primaryContainer.withValues(alpha: 0.25),
-                  border: Border.all(color: colors.primary, width: 2),
-                )
-              : card,
-          child: Row(
-            children: [
-              _CurrencyPicker(
-                currency: currency,
-                availableCurrencies: availableCurrencies,
-                onChanged: onCurrencyChanged,
+      // The InkWell goes inside the card, or its background would hide the splash
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        decoration: isActive
+            ? card.copyWith(
+                color: colors.primaryContainer.withValues(alpha: 0.25),
+                border: Border.all(color: colors.primary, width: 2),
+              )
+            : card,
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: card.borderRadius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+              child: Row(
+                children: [
+                  _CurrencyPicker(
+                    currency: currency,
+                    availableCurrencies: availableCurrencies,
+                    onChanged: onCurrencyChanged,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      // Los montos en bolívares pueden ser muy largos
+                      child: FittedBox(fit: BoxFit.scaleDown, child: display),
+                    ),
+                  ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: 4),
+                    trailing!,
+                  ],
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  // Los montos en bolívares pueden ser muy largos
-                  child: FittedBox(fit: BoxFit.scaleDown, child: display),
-                ),
-              ),
-              if (trailing != null) ...[const SizedBox(width: 4), trailing!],
-            ],
+            ),
           ),
         ),
       ),

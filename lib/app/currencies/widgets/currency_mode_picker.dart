@@ -591,63 +591,76 @@ class _ModeOptionTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final card = cardSurfaceDecoration(context);
 
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-        padding: const EdgeInsets.all(14),
-        decoration: selected
-            ? card.copyWith(
-                color: colors.primary.withValues(alpha: 0.08),
-                border: Border.all(color: colors.primary, width: 2),
-              )
-            : card,
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              alignment: Alignment.center,
-              child: leadingIcon != null
-                  ? Icon(leadingIcon, color: colors.primary)
-                  : Text(
-                      leadingCode!,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: colors.primary,
+    // The InkWell goes inside the card, or its background would hide the splash
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+      decoration: selected
+          ? card.copyWith(
+              color: colors.primary.withValues(alpha: 0.08),
+              border: Border.all(color: colors.primary, width: 2),
+            )
+          : card,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: card.borderRadius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  alignment: Alignment.center,
+                  child: leadingIcon != null
+                      ? Icon(leadingIcon, color: colors.primary)
+                      // Smaller instead of broken with a big text
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            leadingCode!,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: colors.primary,
+                            ),
+                          ),
+                        ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
                       ),
-                    ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                  color: selected ? colors.primary : colors.outline,
+                ),
+              ],
             ),
-            Icon(
-              selected ? Icons.radio_button_checked : Icons.radio_button_off,
-              color: selected ? colors.primary : colors.outline,
-            ),
-          ],
+          ),
         ),
       ),
     );
