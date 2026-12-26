@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
@@ -7,6 +5,7 @@ import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/animations/shake_widget.dart';
 import 'package:nitido/core/presentation/styles/card_surface.dart';
+import 'package:nitido/core/presentation/widgets/fit_words.dart';
 import 'package:nitido/core/utils/focus.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -36,6 +35,55 @@ class TransactionAccountSelectorRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Translations.of(context);
     final decoration = cardSurfaceDecoration(context);
+    final dividerColor = Theme.of(
+      context,
+    ).colorScheme.outlineVariant.withValues(alpha: 0.5);
+
+    final from = _Selector(
+      title: t.general.account,
+      inputValue: fromAccount?.name,
+      icon:
+          fromAccount?.displayIcon(context) ??
+          IconDisplayer(
+            displayMode: IconDisplayMode.polygon,
+            icon: Icons.question_mark_rounded,
+            mainColor: Theme.of(context).colorScheme.primary,
+          ),
+      onClick: onFromAccountTap,
+    );
+
+    final to = transactionType.isTransfer
+        ? _Selector(
+            title: t.transfer.form.to,
+            inputValue: transferAccount?.name,
+            icon:
+                transferAccount?.displayIcon(context) ??
+                IconDisplayer(
+                  displayMode: IconDisplayMode.polygon,
+                  icon: Icons.question_mark_rounded,
+                  mainColor: Theme.of(context).colorScheme.primary,
+                ),
+            onClick: onTransferAccountTap,
+          )
+        : _Selector(
+            title: t.general.category,
+            inputValue: selectedCategory?.name,
+            icon: IconDisplayer.fromCategory(
+              context,
+              category:
+                  selectedCategory ?? Category.fromDB(Category.unkown(), null),
+              size: 22,
+            ),
+            onClick: onCategoryTap,
+          );
+
+    final shakingTo = ShakeWidget(
+      duration: const Duration(milliseconds: 200),
+      shakeCount: 1,
+      shakeOffset: 10,
+      key: shakeKey,
+      child: to,
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -45,65 +93,47 @@ class TransactionAccountSelectorRow extends StatelessWidget {
           type: MaterialType.transparency,
           borderRadius: decoration.borderRadius,
           clipBehavior: Clip.antiAlias,
-          child: Row(
-            children: [
-              Expanded(
-                child: _Selector(
-                  title: t.general.account,
-                  inputValue: fromAccount?.name,
-                  icon:
-                      fromAccount?.displayIcon(context) ??
-                      IconDisplayer(
-                        displayMode: IconDisplayMode.polygon,
-                        icon: Icons.question_mark_rounded,
-                        mainColor: Theme.of(context).colorScheme.primary,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // With a long name, each one takes a row instead of breaking it
+              final halfWidth = (constraints.maxWidth - 1) / 2;
+              if (!from.fitsIn(context, halfWidth) ||
+                  !to.fitsIn(context, halfWidth)) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    from,
+                    Divider(
+                      height: 1,
+                      indent: 10,
+                      endIndent: 10,
+                      color: dividerColor,
+                    ),
+                    shakingTo,
+                  ],
+                );
+              }
+
+              // Each half takes the taps in all the height of the card, also
+              // when the name of the other one takes two lines
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: from),
+                    Center(
+                      child: Container(
+                        width: 1,
+                        height: 40,
+                        color: dividerColor,
                       ),
-                  onClick: onFromAccountTap,
+                    ),
+                    Expanded(child: shakingTo),
+                  ],
                 ),
-              ),
-              Container(
-                width: 1,
-                height: 40,
-                color: Theme.of(
-                  context,
-                ).colorScheme.outlineVariant.withValues(alpha: 0.5),
-              ),
-              Expanded(
-                child: ShakeWidget(
-                  duration: const Duration(milliseconds: 200),
-                  shakeCount: 1,
-                  shakeOffset: 10,
-                  key: shakeKey,
-                  child: transactionType.isTransfer
-                      ? _Selector(
-                          title: t.transfer.form.to,
-                          inputValue: transferAccount?.name,
-                          icon:
-                              transferAccount?.displayIcon(context) ??
-                              IconDisplayer(
-                                displayMode: IconDisplayMode.polygon,
-                                icon: Icons.question_mark_rounded,
-                                mainColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary,
-                              ),
-                          onClick: onTransferAccountTap,
-                        )
-                      : _Selector(
-                          title: t.general.category,
-                          inputValue: selectedCategory?.name,
-                          icon: IconDisplayer.fromCategory(
-                            context,
-                            category:
-                                selectedCategory ??
-                                Category.fromDB(Category.unkown(), null),
-                            size: 22,
-                          ),
-                          onClick: onCategoryTap,
-                        ),
-                ),
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),
@@ -124,14 +154,35 @@ class _Selector extends StatelessWidget {
   final Widget icon;
   final VoidCallback onClick;
 
+  /// How much a name can shrink to fit its longest word in a line.
+  static const _minScale = 0.85;
+
+  String _name(BuildContext context) =>
+      inputValue ?? Translations.of(context).general.unspecified;
+
+  TextStyle _nameStyle(BuildContext context) => Theme.of(
+    context,
+  ).textTheme.titleSmall!.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
+
+  /// Whether no word of the name is broken in a selector of this [width].
+  bool fitsIn(BuildContext context, double width) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: _name(context),
+        style: DefaultTextStyle.of(context).style.merge(_nameStyle(context)),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final longestWord = painter.minIntrinsicWidth;
+    painter.dispose();
+
+    // Without the padding, the icon and the space after it
+    return longestWord * _minScale <= width - 20 - 38 - 8;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final t = Translations.of(context);
-    final name = inputValue ?? t.general.unspecified;
-    final nameStyle = Theme.of(
-      context,
-    ).textTheme.titleSmall!.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
-
     return InkWell(
       onTap: () {
         unfocusCurrentFocusedItem(context);
@@ -148,51 +199,32 @@ class _Selector extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  FitWords(
+                    minScale: _minScale,
+                    child: Text(
+                      title,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                  _wholeWords(context, name, nameStyle),
+                  FitWords(
+                    minScale: _minScale,
+                    child: Text(
+                      _name(context),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _nameStyle(context),
+                    ),
+                  ),
                 ],
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  /// Up to two lines of [text], smaller when one of its words does not fit,
-  /// instead of breaking the word.
-  Widget _wholeWords(BuildContext context, String text, TextStyle style) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final painter = TextPainter(
-          text: TextSpan(text: text, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-        )..layout();
-        final width = max(constraints.maxWidth, painter.minIntrinsicWidth);
-        painter.dispose();
-
-        return FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: SizedBox(
-            width: width,
-            child: Text(
-              text,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: style,
-            ),
-          ),
-        );
-      },
     );
   }
 }
