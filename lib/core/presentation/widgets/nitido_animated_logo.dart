@@ -252,7 +252,11 @@ class _NitidoAnimatedLogoState extends State<NitidoAnimatedLogo>
         ),
         if (widget.subtitle != null) ...[
           const SizedBox(height: 12),
-          Text(widget.subtitle!, style: subtitleStyle),
+          Text(
+            widget.subtitle!,
+            style: subtitleStyle,
+            textAlign: TextAlign.center,
+          ),
         ],
       ],
     );

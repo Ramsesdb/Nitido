@@ -223,7 +223,10 @@ class _ExportDataPageState extends State<ExportDataPage> {
                 icon: _isDownloading
                     ? buttonLoadingIndicator()
                     : const Icon(Icons.download_rounded),
-                label: Text(t.ui_actions.download),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(t.ui_actions.download),
+                ),
                 style: getBigButtonStyle(context),
                 onPressed: isDownloadingOrSharing ? null : () => downloadFile(),
               ),
@@ -235,7 +238,10 @@ class _ExportDataPageState extends State<ExportDataPage> {
                 icon: _isSharing
                     ? buttonLoadingIndicator()
                     : const Icon(Icons.share_rounded),
-                label: Text(t.ui_actions.share),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(t.ui_actions.share),
+                ),
                 style: getBigButtonStyle(context),
                 onPressed: isDownloadingOrSharing ? null : () => _shareFile(),
               ),

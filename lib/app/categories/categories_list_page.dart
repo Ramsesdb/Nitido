@@ -117,8 +117,8 @@ class _CategoriesListPageState extends State<CategoriesListPage> {
                         : null,
                     title: Text(
                       category.name,
-                      softWrap: false,
-                      overflow: TextOverflow.fade,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     leading: Hero(
                       tag: 'all-accounts-page__account-icon-${category.id}',

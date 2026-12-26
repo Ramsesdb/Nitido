@@ -183,12 +183,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               children: [
                 const Expanded(
                   child: Center(
-                    child: NitidoAnimatedLogo(
-                      showIcon: true,
-                      subtitle: 'Tus cuentas, por fin claras.',
-                      iconSize: 110,
-                      fontSize: 44,
-                      animateIn: true,
+                    child: Padding(
+                      // Away from the edges when the text takes two lines
+                      padding: EdgeInsets.symmetric(horizontal: 32),
+                      child: NitidoAnimatedLogo(
+                        showIcon: true,
+                        subtitle: 'Tus cuentas, por fin claras.',
+                        iconSize: 110,
+                        fontSize: 44,
+                        animateIn: true,
+                      ),
                     ),
                   ),
                 ),
