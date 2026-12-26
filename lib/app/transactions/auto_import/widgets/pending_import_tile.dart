@@ -4,26 +4,48 @@ import 'package:nitido/app/transactions/auto_import/widgets/proposal_status_chip
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
+import 'package:nitido/core/services/auto_import/review/p2p_order.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
+
+/// An amount of the auto-import, as the inbox writes it.
+String formatImportMoney(double amount, String currency) {
+  final formatted = NumberFormat('#,##0.00######', 'es_VE').format(amount);
+
+  if (currency == 'VES') return 'Bs. $formatted';
+  if (currency == 'USD') return '\$$formatted';
+  return '$formatted $currency';
+}
 
 /// A list tile representing a single pending import proposal.
 class PendingImportTile extends StatelessWidget {
-  const PendingImportTile({super.key, required this.pendingImport, this.onTap});
+  const PendingImportTile({
+    super.key,
+    required this.pendingImport,
+    this.onTap,
+    this.onLongPress,
+    this.isSelected,
+  });
 
   final PendingImportInDB pendingImport;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  /// Null when the user is not selecting several.
+  final bool? isSelected;
 
   @override
   Widget build(BuildContext context) {
     final status = TransactionProposalStatus.fromDbValue(pendingImport.status);
     final channel = CaptureChannel.fromDbValue(pendingImport.channel);
-    final isIncome = pendingImport.type == 'I';
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: ListTile(
-        leading: _buildChannelIcon(channel, context),
+        leading: isSelected == null
+            ? _buildChannelIcon(channel, context)
+            : Checkbox(value: isSelected, onChanged: (_) => onTap?.call()),
         title: Text(
-          _buildTitle(isIncome),
+          _buildTitle(context),
           style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
         ),
         subtitle: Text(
@@ -31,7 +53,9 @@ class PendingImportTile extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         trailing: ProposalStatusChip(status: status),
+        selected: isSelected ?? false,
         onTap: onTap,
+        onLongPress: onLongPress,
       ),
     );
   }
@@ -54,25 +78,29 @@ class PendingImportTile extends StatelessWidget {
     );
   }
 
-  String _buildTitle(bool isIncome) {
-    final verb = isIncome ? 'Recibiste' : 'Pagaste';
-    final formattedAmount = _formatAmount();
-    return '$verb $formattedAmount';
+  String _buildTitle(BuildContext context) {
+    final amount = formatImportMoney(
+      pendingImport.amount,
+      pendingImport.currencyId,
+    );
+    if (pendingImport.type != 'T') {
+      final verb = pendingImport.type == 'I' ? 'Recibiste' : 'Pagaste';
+      return '$verb $amount';
+    }
+
+    final t = Translations.of(context).pending_imports;
+    final received = _received();
+    return received == null
+        ? t.transfer_tile_unknown(sent: amount)
+        : t.transfer_tile(sent: amount, received: received);
   }
 
-  String _formatAmount() {
-    final currency = pendingImport.currencyId;
-    final amount = pendingImport.amount;
-
-    final formatter = NumberFormat('#,##0.00######', 'es_VE');
-    final formatted = formatter.format(amount);
-
-    if (currency == 'VES') {
-      return 'Bs. $formatted';
-    } else if (currency == 'USD') {
-      return '\$$formatted';
-    }
-    return '$formatted $currency';
+  /// What arrives of a transfer, when its currency is known.
+  String? _received() {
+    final value = pendingImport.valueInDestiny;
+    final order = P2pOrder.tryParse(pendingImport.rawText);
+    if (value == null || order == null) return null;
+    return formatImportMoney(value, order.isSale ? order.fiat : 'USD');
   }
 
   String _buildSubtitle() {

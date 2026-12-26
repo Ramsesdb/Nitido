@@ -1,0 +1,109 @@
+import 'package:collection/collection.dart';
+import 'package:flutter/material.dart';
+import 'package:nitido/app/transactions/auto_import/widgets/pending_import_tile.dart';
+import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/services/auto_import/review/batch_review.dart';
+import 'package:nitido/core/services/auto_import/review/captured_currency.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
+
+/// What confirming several proposals would save, and what is left out, before
+/// doing it. Pops true to save.
+class BatchSummaryDialog extends StatelessWidget {
+  const BatchSummaryDialog({super.key, required this.plan});
+
+  final BatchPlan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Translations.of(context);
+    final texts = t.pending_imports;
+    final ready = plan.ready;
+    final left = plan.skipped.values.sum;
+
+    // Totals by type and currency of the account
+    final totals = groupBy(
+      ready,
+      (item) => (item.type, item.account.currencyId),
+    );
+
+    String typeName(TransactionType type, int n) => switch (type) {
+      TransactionType.income => t.transaction.types.income(n: n),
+      TransactionType.expense => t.transaction.types.expense(n: n),
+      TransactionType.transfer => t.transaction.types.transfer(n: n),
+    };
+
+    String reasonName(SkipReason reason) => switch (reason) {
+      SkipReason.alreadyReviewed => texts.reasons.already_reviewed,
+      SkipReason.possibleDuplicate => texts.reasons.possible_duplicate,
+      SkipReason.p2p => texts.reasons.p2p,
+      SkipReason.noAmount => texts.reasons.no_amount,
+      SkipReason.noAccount => texts.reasons.no_account,
+      SkipReason.noCategory => texts.reasons.no_category,
+      SkipReason.noRate => texts.reasons.no_rate,
+      SkipReason.noDestination => texts.reasons.no_destination,
+    };
+
+    return AlertDialog(
+      title: Text(texts.batch_title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (ready.isEmpty)
+              Text(texts.batch_nothing)
+            else ...[
+              Text(texts.batch_ready(n: ready.length)),
+              const SizedBox(height: 8),
+              for (final MapEntry(key: (type, currency), value: items)
+                  in totals.entries)
+                Text(
+                  '${typeName(type, items.length)} (${items.length}): '
+                  '${formatImportMoney(items.map((i) => i.amount).sum, currency)}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              for (final item in ready.where((i) => i.isConverted))
+                Text(
+                  texts.converted(
+                    original: formatImportMoney(
+                      item.pending.amount,
+                      capturedCurrency(item.pending.currencyId),
+                    ),
+                    converted: formatImportMoney(
+                      item.amount,
+                      item.account.currencyId,
+                    ),
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
+            if (left > 0) ...[
+              const SizedBox(height: 16),
+              Text(texts.batch_left(n: left)),
+              for (final MapEntry(key: reason, value: count)
+                  in plan.skipped.entries)
+                Text('• ${reasonName(reason)}: $count'),
+            ],
+          ],
+        ),
+      ),
+      actions: ready.isEmpty
+          ? [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(t.ui_actions.close),
+              ),
+            ]
+          : [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(t.ui_actions.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(texts.save_n(n: ready.length)),
+              ),
+            ],
+    );
+  }
+}

@@ -1747,5 +1747,79 @@
     "description": "Tus datos siguen en este dispositivo. No desinstales la aplicación: antes exporta una copia de la base de datos y guárdala en un lugar seguro.",
     "export": "Exportar base de datos",
     "export_failed": "No se pudo exportar la base de datos"
+  },
+  "PENDING_IMPORTS": {
+    "select_many": "Seleccionar varios",
+    "selected": {
+      "one": "{{n}} seleccionado",
+      "other": "{{n}} seleccionados"
+    },
+    "discard_before": "Descartar anteriores a una fecha",
+    "discard_title": {
+      "one": "¿Descartar {{n}} propuesta?",
+      "other": "¿Descartar {{n}} propuestas?"
+    },
+    "discard_body": "No se registra nada, y no vuelven a aparecer en las próximas capturas.",
+    "discard_before_body": "Son las que tienen fecha anterior al {{date}}.",
+    "nothing_before": "No hay propuestas anteriores a esa fecha",
+    "discarded": {
+      "one": "{{n}} propuesta descartada",
+      "other": "{{n}} propuestas descartadas"
+    },
+    "batch_title": "Confirmar varios",
+    "batch_ready": {
+      "one": "Se va a guardar {{n}} movimiento:",
+      "other": "Se van a guardar {{n}} movimientos:"
+    },
+    "batch_nothing": "Ninguna de las seleccionadas se puede confirmar sin revisarla.",
+    "converted": "{{original}} se guarda como {{converted}}",
+    "batch_left": {
+      "one": "{{n}} queda por revisar:",
+      "other": "{{n}} quedan por revisar:"
+    },
+    "save_n": "Guardar {{n}}",
+    "saved": {
+      "one": "{{n}} movimiento guardado",
+      "other": "{{n}} movimientos guardados"
+    },
+    "undone": "Deshecho",
+    "failed": "No se pudo completar. No se cambió nada.",
+    "REASONS": {
+      "already_reviewed": "Ya revisada",
+      "possible_duplicate": "Posible duplicado",
+      "p2p": "Orden P2P, o movimiento que puede ser su otra parte",
+      "no_amount": "Sin un monto válido",
+      "no_account": "Sin cuenta",
+      "no_category": "Sin categoría",
+      "no_rate": "En otra moneda, sin tasa para convertirla",
+      "no_destination": "Transferencia sin cuenta destino"
+    },
+    "learned": "Como la última vez con esta contraparte",
+    "forget": "Olvidar",
+    "forgotten": "Ya no se propondrá para esta contraparte",
+    "UNION": {
+      "title": "¿Es el mismo dinero?",
+      "help": "Si lo es, únelos en una sola transferencia para no contarlo dos veces.",
+      "bank": "Movimiento del banco",
+      "sale": "Venta P2P",
+      "purchase": "Compra P2P",
+      "written": "Transferencia ya registrada",
+      "saved": "ya guardado",
+      "to_review": "por revisar",
+      "unite": "Unir",
+      "confirm_title": "Unir en una transferencia",
+      "confirm_result": "De {{from}} a {{to}}: {{sent}} → {{received}}",
+      "confirm_saved": "Lo que ya estaba guardado se convierte en esta transferencia, sin repetirse.",
+      "coins_account": "Cuenta de la cripto",
+      "bank_account": "Cuenta del banco",
+      "united": "Unidos en una transferencia",
+      "changed": "Algo cambió mientras tanto. Vuelve a abrirla.",
+      "undo_failed": "No se pudo deshacer: la transferencia cambió.",
+      "separate_title": "¿Guardar por separado?",
+      "separate_body": "Puede ser el mismo dinero que el movimiento de arriba. Si lo guardas aparte, se contará dos veces.",
+      "separate": "Guardar aparte"
+    },
+    "transfer_tile": "Transferencia {{sent}} → {{received}}",
+    "transfer_tile_unknown": "Transferencia {{sent}}"
   }
 }

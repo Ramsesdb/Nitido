@@ -1745,5 +1745,79 @@
     "description": "Your data is still on this device. Do not uninstall the app: first export a copy of the database and keep it in a safe place.",
     "export": "Export database",
     "export_failed": "The database could not be exported"
+  },
+  "PENDING_IMPORTS": {
+    "select_many": "Select several",
+    "selected": {
+      "one": "{{n}} selected",
+      "other": "{{n}} selected"
+    },
+    "discard_before": "Discard older than a date",
+    "discard_title": {
+      "one": "Discard {{n}} proposal?",
+      "other": "Discard {{n}} proposals?"
+    },
+    "discard_body": "Nothing is recorded, and they will not come back in future captures.",
+    "discard_before_body": "They are the ones dated before {{date}}.",
+    "nothing_before": "There are no proposals before that date",
+    "discarded": {
+      "one": "{{n}} proposal discarded",
+      "other": "{{n}} proposals discarded"
+    },
+    "batch_title": "Confirm several",
+    "batch_ready": {
+      "one": "{{n}} movement will be saved:",
+      "other": "{{n}} movements will be saved:"
+    },
+    "batch_nothing": "None of the selected ones can be confirmed without reviewing it.",
+    "converted": "{{original}} is saved as {{converted}}",
+    "batch_left": {
+      "one": "{{n}} is left to review:",
+      "other": "{{n}} are left to review:"
+    },
+    "save_n": "Save {{n}}",
+    "saved": {
+      "one": "{{n}} movement saved",
+      "other": "{{n}} movements saved"
+    },
+    "undone": "Undone",
+    "failed": "It could not be done. Nothing changed.",
+    "REASONS": {
+      "already_reviewed": "Already reviewed",
+      "possible_duplicate": "Possible duplicate",
+      "p2p": "P2P order, or a movement that may be its other side",
+      "no_amount": "No valid amount",
+      "no_account": "No account",
+      "no_category": "No category",
+      "no_rate": "Another currency, with no rate to convert it",
+      "no_destination": "Transfer without a destination account"
+    },
+    "learned": "As the last time with this payee",
+    "forget": "Forget",
+    "forgotten": "It will not be proposed for this payee anymore",
+    "UNION": {
+      "title": "Is it the same money?",
+      "help": "If it is, unite them into a single transfer so it is not counted twice.",
+      "bank": "Bank movement",
+      "sale": "P2P sale",
+      "purchase": "P2P purchase",
+      "written": "Transfer already recorded",
+      "saved": "already saved",
+      "to_review": "to review",
+      "unite": "Unite",
+      "confirm_title": "Unite into one transfer",
+      "confirm_result": "From {{from}} to {{to}}: {{sent}} → {{received}}",
+      "confirm_saved": "What was already saved becomes this transfer, without being added twice.",
+      "coins_account": "Crypto account",
+      "bank_account": "Bank account",
+      "united": "United into a transfer",
+      "changed": "Something changed in the meantime. Open it again.",
+      "undo_failed": "It could not be undone: the transfer changed.",
+      "separate_title": "Save separately?",
+      "separate_body": "It may be the same money as the movement above. Saved on its own, it would count twice.",
+      "separate": "Save separately"
+    },
+    "transfer_tile": "Transfer {{sent}} → {{received}}",
+    "transfer_tile_unknown": "Transfer {{sent}}"
   }
 }
