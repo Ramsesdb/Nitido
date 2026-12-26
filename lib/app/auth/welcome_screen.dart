@@ -260,10 +260,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       const SizedBox(height: V3Tokens.spaceXs),
 
                       TextButton(
-                        // Like the other two buttons of the page
-                        style: TextButton.styleFrom(
-                          foregroundColor: V3Tokens.accent,
-                        ),
                         onPressed: _isLoading
                             ? null
                             : () => _run(_restoreBackup),
