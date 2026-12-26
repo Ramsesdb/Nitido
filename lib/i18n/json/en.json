@@ -285,7 +285,8 @@
       "save_link": "Save as manual rate"
     },
     "warn": {
-      "no_rate": "No cached rate. Use manual mode or connect to the internet."
+      "no_rate": "No cached rate. Use manual mode or connect to the internet.",
+      "no_pair_rate": "There is no rate between {{from}} and {{to}}. Manual mode only converts bolivars."
     },
     "refresh": {
       "a11y": "Refresh rates",

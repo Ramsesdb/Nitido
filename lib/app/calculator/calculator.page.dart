@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:nitido/app/calculator/models/rate_source.dart';
+import 'package:nitido/app/calculator/utils/calculator_rates.dart';
 import 'package:nitido/app/calculator/utils/share_card_renderer.dart';
 import 'package:nitido/app/calculator/widgets/calculator_keypad.dart';
 import 'package:nitido/app/calculator/widgets/currency_amount_pane.dart';
@@ -11,6 +14,7 @@ import 'package:nitido/app/calculator/widgets/share_card.dart';
 import 'package:nitido/app/currencies/exchange_rate_form.dart';
 import 'package:nitido/app/transactions/form/dialogs/evaluate_expression.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
+import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/models/currency/currency.dart';
 import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/decimal_separator.dart';
@@ -20,17 +24,17 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Codes que la Calculadora siempre ofrece como pane currency, aunque el
 /// usuario no los tenga habilitados en `CurrencyManager`. USDT en v1 es alias
-/// de paralelo; el labeling lo resuelve `RateSourceChip` en Tanda 4.
+/// de paralelo (ver `_effectiveSource`).
 const List<String> _kCalculatorBaseCodes = ['USD', 'EUR', 'USDT', 'VES'];
 
 /// Calculadora FX standalone.
 ///
 /// Tanda 3 (Keypad + arithmetic): introduce el `CalculatorKeypad`, el buffer
-/// `_activeExpression` evaluado vía `evaluateExpression`, el helper
-/// `_effectiveRate(RateSource)` (lee de `DolarApiService.instance`) y la
-/// conversión sincrónica top↔bottom. Source chip + manual rate + refresh real
-/// + share pipeline llegan en tandas 4-5. Toda la wiring de estado vive aquí
-/// (per `design.md` § "Estado en el page, no en un service").
+/// `_activeExpression` evaluado vía `evaluateExpression` y la conversión
+/// sincrónica top↔bottom con las tasas de `CalculatorRates`. Source chip +
+/// manual rate + refresh real + share pipeline llegan en tandas 4-5. Toda la
+/// wiring de estado vive aquí (per `design.md` § "Estado en el page, no en un
+/// service").
 class CalculatorPage extends StatefulWidget {
   const CalculatorPage({super.key});
 
@@ -71,30 +75,31 @@ class _CalculatorPageState extends State<CalculatorPage> {
   /// `null`". Arranca en `1` coherente con `_activeExpression = '1'`.
   double _lastValidAmount = 1;
 
-  /// Flag que indica si `_activeExpression` aún es el default ephemeral
-  /// `'1'` (que solo está ahí para que el bottom pane muestre la tasa
-  /// preview al cold-start). Al primer keystroke real del usuario lo
-  /// limpiamos para que el dígito tipeado reemplace el `'1'` placeholder
-  /// — el usuario no quiere ver "15" cuando tipea "5". Resetea a `true`
-  /// al arrancar y al `clear` (ese vuelve a `'0'`, no a `'1'`, y a partir
-  /// de ahí ya es input "real" del user).
-  bool _isPristineDefault = true;
+  /// The active amount was not typed by the user: it is the initial `'1'`, the
+  /// result of `=` or the amount that was converted before a swap. The next
+  /// digit replaces it instead of being added to its end.
+  bool _replaceOnNextDigit = true;
 
   // ─── Rate source state (Tanda 4) ───────────────────────────────────────
   /// Source actualmente seleccionada. Default `paralelo` per spec scenario
-  /// "First launch with warm cache". Si en `initState` detectamos cold
-  /// offline (sin caché), `_bootstrapRateSource` lo flipea a `manual` y
-  /// expone el warning inline (per spec scenario "First launch offline").
+  /// "First launch with warm cache". Sin ninguna tasa pasa a `manual` (per
+  /// spec scenario "First launch offline"); ver `_pickDefaultSource`.
   RateSource _source = RateSource.paralelo;
+
+  /// Whether the user has chosen [_source], so the page must not change it.
+  bool _sourceTouched = false;
+
+  /// `null` until the stored rates have been read.
+  CalculatorRates? _rates;
+  StreamSubscription<void>? _ratesSubscription;
+
+  /// With it we know which rates can be saved from here.
+  Currency? _preferred;
 
   /// Tasa manual introducida por el usuario. Ephemeral — NO se persiste a
   /// `exchangeRates`. Se aplica a todas las conversiones de la sesión.
   /// `null` mientras el usuario no ingresa nada en el field manual.
   double? _manualRate;
-
-  /// Timestamp del último fetch exitoso. Lo mirroreamos del singleton al
-  /// `setState` para forzar re-render del chip cuando cambia.
-  DateTime? _lastFetched;
 
   /// Guard contra doble tap del refresh (per design "Refresh durante refresh
   /// (doble tap) → if (_refreshing) return;").
@@ -140,7 +145,20 @@ class _CalculatorPageState extends State<CalculatorPage> {
         setState(() {});
       });
     _bootstrapCurrencies();
-    _bootstrapRateSource();
+    _ratesSubscription = ExchangeRateService.instance.watchRates().listen((
+      rates,
+    ) {
+      setState(() {
+        _rates = CalculatorRates(rates);
+        _pickDefaultSource();
+      });
+    });
+
+    final api = DolarApiService.instance;
+    if (api.isStale ||
+        (api.eurOficialRate == null && api.eurParaleloRate == null)) {
+      unawaited(_fetchRates());
+    }
     // Cold-load animation: el primer paint pasa `0.0` a los counters
     // (vía `_animateInitialPaint = true`); 1 frame + 50ms después
     // flipeamos el flag y los counters reciben el value real → rolling
@@ -157,23 +175,22 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   @override
   void dispose() {
+    _ratesSubscription?.cancel();
     _manualRateFocusNode.dispose();
     _manualRateController.dispose();
     super.dispose();
   }
 
-  /// Cold-start handling per spec scenario "First launch offline with no
-  /// cache": si `DolarApiService` no tiene NI oficial NI paralelo cacheados,
-  /// arrancamos en `manual` para que el page renderice algo útil aún sin
-  /// network. Si hay caché tibia, mantenemos el default `paralelo` y
-  /// mirroreamos `lastFetchTime` al state para que el chip muestre la edad.
-  void _bootstrapRateSource() {
-    final api = DolarApiService.instance;
-    final hasAnyCache = api.oficialRate != null || api.paraleloRate != null;
-    if (!hasAnyCache) {
-      _source = RateSource.manual;
-    }
-    _lastFetched = api.lastFetchTime;
+  /// `paralelo` or, without it, the first source that has a rate. When there is
+  /// nothing the user has to type it.
+  void _pickDefaultSource() {
+    final rates = _rates;
+    if (rates == null || _sourceTouched || _isEditingManualRate) return;
+
+    _source = [RateSource.paralelo, RateSource.bcv].firstWhere(
+      (source) => rates.between('USD', 'VES', source) != null,
+      orElse: () => RateSource.manual,
+    );
   }
 
   /// Lee currencies desde la DB y arma el set disponible para los pickers.
@@ -184,6 +201,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
   Future<void> _bootstrapCurrencies() async {
     final dbCurrencies =
         await CurrencyService.instance.getAllCurrencies().first ?? const [];
+    final preferred = await CurrencyService.instance
+        .ensureAndGetPreferredCurrency()
+        .first;
 
     Currency findByCode(String code) {
       final fromDb = dbCurrencies.where((c) => c.code == code).firstOrNull;
@@ -208,6 +228,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       _availableCurrencies = [...baseCurrencies, ...extras];
       _topCurrency ??= findByCode('USD');
       _bottomCurrency ??= findByCode('VES');
+      _preferred = preferred;
     });
   }
 
@@ -235,69 +256,62 @@ class _CalculatorPageState extends State<CalculatorPage> {
     }
   }
 
-  /// Devuelve la tasa cacheada en `DolarApiService.instance` para el
-  /// `RateSource` recibido. `null` significa "no hay tasa disponible" — el
-  /// caller decide qué mostrar (Tanda 4 mostrará el warning offline).
+  bool get _hasUsdt =>
+      _topCurrency?.code == 'USDT' || _bottomCurrency?.code == 'USDT';
+
+  /// USDT is an alias of `paralelo`, so with it there is no other source than
+  /// that one and `manual`. [_source] is kept for when it is not there anymore.
+  RateSource get _effectiveSource =>
+      _hasUsdt && _source != RateSource.manual ? RateSource.paralelo : _source;
+
+  /// How many [to] units one [from] is worth. The date is `null` when the user
+  /// has typed the rate.
   ///
-  /// Importante:
-  ///   * `RateSource.bcv` mapea a `oficialRate` en DolarApi — el "BCV" del
-  ///     UI es la tasa oficial publicada por DolarApi como `fuente: oficial`.
-  ///   * `RateSource.promedio` requiere AMBAS rates en caché; si una falta,
-  ///     devuelve `null`.
-  ///   * `RateSource.manual` lee `_manualRate`.
-  double? _effectiveRate(RateSource source) {
-    final api = DolarApiService.instance;
-    switch (source) {
-      case RateSource.bcv:
-        return api.oficialRate?.promedio;
-      case RateSource.paralelo:
-        return api.paraleloRate?.promedio;
-      case RateSource.promedio:
-        final bcv = api.oficialRate?.promedio;
-        final par = api.paraleloRate?.promedio;
-        if (bcv == null || par == null) return null;
-        return (bcv + par) / 2;
-      case RateSource.manual:
-        return _manualRate;
+  /// Returns `null` when it is unknown, and then a placeholder is shown.
+  ({double value, DateTime? date})? _rateBetween(Currency from, Currency to) {
+    final source = _effectiveSource;
+
+    if (source != RateSource.manual) {
+      return _rates?.between(from.code, to.code, source);
     }
+
+    // The typed rate only says how many bolivars the other currency is worth
+    final rate = _manualRate;
+    if (rate == null || (from.code == 'VES') == (to.code == 'VES')) return null;
+
+    return (value: to.code == 'VES' ? rate : 1 / rate, date: null);
   }
 
-  /// Convierte `amount` (expresado en la currency activa) a la currency de
-  /// la pane convertida, usando la tasa efectiva del source actual.
-  ///
-  /// Modelo: la tasa siempre se interpreta como `1 USD = N VES` (DolarApi
-  /// retorna así). Para currencies USD/EUR/USDT, asumimos pareja USD↔VES y
-  /// reusamos la misma tasa — Tanda 4 cambiará el source a EUR cuando
-  /// aplique. Para v1 (MVP):
-  ///   * top non-VES → bottom VES   : multiplicar por rate
-  ///   * top VES     → bottom non-VES: dividir por rate
-  ///   * misma currency en ambos panes: rate efectiva = 1
-  ///
-  /// Si no hay rate disponible o la currency es desconocida, devuelve
-  /// `null` y el caller muestra el placeholder.
+  /// Convierte `amount` de una currency a otra, o devuelve `null` si no hay
+  /// tasa y el caller muestra el placeholder.
   double? _convertAmount({
     required double amount,
     required Currency from,
     required Currency to,
   }) {
     if (from.code == to.code) return amount;
-    final rate = _effectiveRate(_source);
-    if (rate == null || rate <= 0) return null;
 
-    final fromIsVes = from.code == 'VES';
-    final toIsVes = to.code == 'VES';
+    final rate = _rateBetween(from, to);
+    return rate == null ? null : amount * rate.value;
+  }
 
-    if (!fromIsVes && toIsVes) {
-      // USD/EUR/USDT → VES
-      return amount * rate;
-    }
-    if (fromIsVes && !toIsVes) {
-      // VES → USD/EUR/USDT
-      return amount / rate;
-    }
-    // Caso non-VES ↔ non-VES (ej. USD ↔ EUR): v1 no expone source EUR
-    // distinto, así que asumimos pareja vía VES.
-    return amount;
+  /// When the rate on screen was obtained.
+  DateTime? get _rateDate {
+    final top = _topCurrency;
+    final bottom = _bottomCurrency;
+
+    return top == null || bottom == null
+        ? null
+        : _rateBetween(top, bottom)?.date;
+  }
+
+  bool get _canConvert {
+    final top = _topCurrency;
+    final bottom = _bottomCurrency;
+
+    return top != null &&
+        bottom != null &&
+        _convertAmount(amount: 1, from: top, to: bottom) != null;
   }
 
   /// Formato locale-aware del monto en pane. Usa `NumberFormat` con la
@@ -369,41 +383,29 @@ class _CalculatorPageState extends State<CalculatorPage> {
   ///     operador con un `0` solitario tras el operador, reemplazamos; si
   ///     no, append.
   ///   * Decimal: append solo si la última "número-token" no contiene ya
-  ///     un separador. Usa `currentDecimalSep` para coincidir con el
-  ///     keypad render.
+  ///     un separador. Siempre con `.`, que es lo que entiende el engine.
   ///   * `+`/`-`: si el buffer termina en otro operador, reemplazamos ese
   ///     operador (evita "100+-"). Si está vacío, no se inserta operador.
   ///   * Backspace: remueve último char; si queda vacío, vuelve a `'0'`.
   ///   * Clear: reset a `'0'` y `_lastValidAmount = 0`.
-  ///   * Equals: re-evaluar y "colapsar" el buffer al resultado (para que
-  ///     siguientes digits empiecen una expresión nueva).
+  ///   * Equals: re-evaluar y "colapsar" el buffer al resultado.
+  ///   * Si el monto no lo escribió el usuario (`_replaceOnNextDigit`), el
+  ///     siguiente dígito, decimal o backspace empieza de cero.
   void _onKey(KeypadKey key) {
-    final sep = currentDecimalSep;
-
     // Si el field de tasa manual tiene foco, el keypad escribe ahí en vez
     // del buffer aritmético. Sub-handler dedicado para no inflar el switch
     // principal.
     if (_isEditingManualRate) {
-      _onKeyForManualRate(key, sep);
+      _onKeyForManualRate(key, currentDecimalSep);
       return;
     }
 
     setState(() {
-      // Polish: el `'1'` default es ephemeral; en cuanto el user toca una
-      // tecla "de input" (digit/decimal/operator) lo limpiamos a `'0'`
-      // para que el primer dígito tipeado lo reemplace via la regla
-      // existente de `_appendDigit("0")` → reemplazar. Backspace, clear y
-      // equals NO necesitan este reset (clear ya snapea a `'0'`,
-      // backspace sobre `'1'` cae a `'0'` natural, y equals con `'1'` da
-      // `1` y se sale del estado pristine).
-      if (_isPristineDefault &&
-          key != KeypadKey.clear &&
-          key != KeypadKey.backspace &&
-          key != KeypadKey.equals) {
+      final isOperator = key == KeypadKey.plus || key == KeypadKey.minus;
+      if (_replaceOnNextDigit && !isOperator && key != KeypadKey.equals) {
         _activeExpression = '0';
-        _lastValidAmount = 0;
       }
-      _isPristineDefault = false;
+      _replaceOnNextDigit = key == KeypadKey.equals;
 
       switch (key) {
         case KeypadKey.clear:
@@ -432,7 +434,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
           break;
 
         case KeypadKey.decimal:
-          _appendDecimal(sep);
+          _appendDecimal();
           break;
 
         case KeypadKey.equals:
@@ -467,6 +469,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   /// Cada cambio re-parsea a `double?` (normalizando `,`→`.`); si el parse
   /// falla, el `_manualRate` previo se mantiene.
   void _onKeyForManualRate(KeypadKey key, String sep) {
+    _sourceTouched = true;
     String text = _manualRateController.text;
 
     switch (key) {
@@ -504,6 +507,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       case KeypadKey.digit7:
       case KeypadKey.digit8:
       case KeypadKey.digit9:
+        if (text.length >= _maxDigits) return;
         text = '$text${_digitChar(key)}';
         break;
     }
@@ -556,6 +560,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
     }
   }
 
+  /// Whole digits that a number can have. With more, the converted amount would
+  /// not be exact.
+  static const _maxDigits = 12;
+
   void _appendDigit(String digit) {
     final expr = _activeExpression;
     // Si el buffer es solo "0" y entra un dígito → reemplazar (evita "07").
@@ -571,6 +579,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
       _activeExpression = '${expr.substring(0, expr.length - 1)}$digit';
       return;
     }
+    final lastNumber = _lastNumberOf(expr);
+    if (!lastNumber.contains('.') && lastNumber.length >= _maxDigits) return;
     _activeExpression = '$expr$digit';
   }
 
@@ -589,36 +599,35 @@ class _CalculatorPageState extends State<CalculatorPage> {
     _activeExpression = '$expr$op';
   }
 
-  void _appendDecimal(String sep) {
+  void _appendDecimal() {
     final expr = _activeExpression;
-    // Buscar el último número-token: chars desde el último operador (excl).
-    int startOfLastNumber = 0;
-    for (int i = expr.length - 1; i >= 0; i--) {
-      if (_isOperatorChar(expr[i])) {
-        startOfLastNumber = i + 1;
-        break;
-      }
-    }
-    final lastNumber = expr.substring(startOfLastNumber);
-    if (lastNumber.contains(sep) || lastNumber.contains('.')) return;
+    final lastNumber = _lastNumberOf(expr);
+    if (lastNumber.contains('.')) return;
     if (lastNumber.isEmpty) {
-      // Después de un operador y sin dígito aún → "0,"
-      _activeExpression = '${expr}0$sep';
+      // Después de un operador y sin dígito aún → "0."
+      _activeExpression = '${expr}0.';
       return;
     }
-    _activeExpression = '$expr$sep';
+    _activeExpression = '$expr.';
   }
+
+  /// Chars desde el último operador (excl).
+  String _lastNumberOf(String expr) =>
+      expr.substring(expr.lastIndexOf(RegExp('[-+×÷]')) + 1);
 
   bool _isOperatorChar(String c) =>
       c == '+' || c == '-' || c == '×' || c == '÷';
 
   /// Representación canónica (sin trailing zeros innecesarios) que
-  /// `evaluateExpression` puede re-parsear. Usa punto como decimal porque
-  /// el engine espera notación standard; el render UI sigue usando
-  /// `currentDecimalSep` vía `_formatAmount`.
+  /// `evaluateExpression` puede re-parsear: punto como decimal y nunca con
+  /// exponente, como hace `toString` con los números muy pequeños.
   String _canonicalNumber(double v) {
-    if (v == v.truncateToDouble()) return v.toInt().toString();
-    return v.toString();
+    final text = v.toStringAsFixed(10);
+    if (!text.contains('.')) return text;
+
+    return text
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
   }
 
   // ─── Pane handlers (Tanda 2) ───────────────────────────────────────────
@@ -647,17 +656,32 @@ class _CalculatorPageState extends State<CalculatorPage> {
     setState(() => _bottomCurrency = next);
   }
 
-  /// Swap top↔bottom currencies + alterna pane activa. La expresión activa
-  /// (Tanda 3) se mantiene en su pane: como el `_topIsActive` se invierte
-  /// junto con las currencies, el monto que el usuario tipeó queda
-  /// "viajando" con su pane original (per spec scenario "Swap inverts
-  /// conversion": "further keystrokes target the new top pane").
+  /// Swaps the currencies with their amounts. The keypad goes on with the new
+  /// top pane (per spec REQ-CALC-3), so its amount becomes the active one.
+  ///
+  /// It is not rounded to the decimals on screen: 1 Bs would become 0 USD.
   void _onSwap() {
+    final top = _topCurrency;
+    final bottom = _bottomCurrency;
+    if (top == null || bottom == null) return;
+
+    final newTopAmount = _numericValueFor(
+      top: false,
+      topCurrency: top,
+      bottomCurrency: bottom,
+    );
+
     setState(() {
-      final temp = _topCurrency;
-      _topCurrency = _bottomCurrency;
-      _bottomCurrency = temp;
-      _topIsActive = !_topIsActive;
+      _topCurrency = bottom;
+      _bottomCurrency = top;
+
+      if (!_topIsActive) {
+        // The amount that the user typed goes up with its pane
+        _topIsActive = true;
+      } else if (newTopAmount != null) {
+        _activeExpression = _canonicalNumber(newTopAmount);
+        _replaceOnNextDigit = true;
+      }
     });
   }
 
@@ -665,10 +689,15 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   /// Avanza al siguiente `RateSource` en el ciclo fijo
   /// `bcv → paralelo → promedio → manual → bcv …` (per spec REQ-CALC-4).
-  /// Sincrónico — no dispara red, solo lee de la caché del singleton.
+  /// Con USDT solo hay `paralelo ↔ manual`. Sincrónico — no dispara red.
   void _onCycleSource() {
     setState(() {
-      _source = _nextSource(_source);
+      _sourceTouched = true;
+      _source = _hasUsdt
+          ? (_source == RateSource.manual
+                ? RateSource.paralelo
+                : RateSource.manual)
+          : _nextSource(_source);
     });
     // Defensivo: si el cycle nos saca de `manual` mientras el field tenía
     // foco, soltarlo para que el keypad reanude escritura aritmética.
@@ -690,89 +719,99 @@ class _CalculatorPageState extends State<CalculatorPage> {
     }
   }
 
-  /// El chip muestra `Paralelo (USDT)` cuando la pane activa-USD es USDT y
-  /// el source es uno de los 3 cacheados (per spec scenario "USDT label").
-  /// Tomamos como referencia la pane activa: si el usuario tappea VES como
-  /// activa pero la otra es USDT, el modelo de tasa sigue siendo USDT/VES,
-  /// así que también aplicamos el label.
-  bool _shouldForceUsdtLabel() {
+  /// The manual rate as "1 `currency` = `rate` of the preferred currency", which
+  /// is what can be saved. `null` if none of the two currencies is the preferred
+  /// one, because then the typed rate says nothing about it.
+  ({Currency currency, double rate})? get _manualRateToSave {
+    final rate = _manualRate;
     final top = _topCurrency;
     final bottom = _bottomCurrency;
-    if (top == null || bottom == null) return false;
-    return top.code == 'USDT' || bottom.code == 'USDT';
+    final preferred = _preferred;
+
+    if (rate == null || rate <= 0) return null;
+    if (top == null || bottom == null || preferred == null) return null;
+    if ((top.code == 'VES') == (bottom.code == 'VES')) return null;
+
+    final (ves, other) = top.code == 'VES' ? (top, bottom) : (bottom, top);
+
+    if (preferred.code == 'VES') return (currency: other, rate: rate);
+
+    final isPreferred =
+        other.code == preferred.code ||
+        // USDT is an alias of the dollar
+        (other.code == 'USDT' && preferred.code == 'USD');
+
+    return isPreferred ? (currency: ves, rate: 1 / rate) : null;
   }
 
-  /// Abre el `ExchangeRateFormDialog` pre-fillado con `_manualRate` (per
-  /// spec REQ-CALC-5 scenario "Persist via existing dialog"). El diálogo usa
-  /// el flujo de persistencia existente — la calculadora NUNCA escribe
-  /// directamente a la DB.
+  /// Abre el diálogo de tasas pre-fillado con `_manualRate` (per spec
+  /// REQ-CALC-5 scenario "Persist via existing dialog"), que la guarda y avisa.
   Future<void> _onSaveManualRate() async {
-    final rate = _manualRate;
-    if (rate == null || rate <= 0) return;
+    final toSave = _manualRateToSave;
+    if (toSave == null) return;
 
     // Antes de abrir el dialog: soltamos el foco del manual rate field para
     // que el dialog no quede compitiendo con el keypad on-screen.
     if (_manualRateFocusNode.hasFocus) _manualRateFocusNode.unfocus();
 
-    // Pre-fill: pasamos la currency activa-no-VES (USD por default) para que
-    // el diálogo arranque con currency seleccionada coherente.
-    Currency? prefillCurrency;
-    final top = _topCurrency;
-    final bottom = _bottomCurrency;
-    if (top != null && top.code != 'VES') {
-      prefillCurrency = top;
-    } else if (bottom != null && bottom.code != 'VES') {
-      prefillCurrency = bottom;
-    }
-
-    await showExchangeRateFormDialog(
+    await addExchangeRate(
       context,
-      ExchangeRateFormDialog(currency: prefillCurrency, initialRate: rate),
+      currency: toSave.currency,
+      initialRate: toSave.rate,
     );
   }
 
-  /// Refresh real (per task 4.7 + spec REQ-CALC-6). Llama
-  /// `DolarApiService.fetchAll()` (USD + EUR), actualiza `_lastFetched` en
-  /// éxito, snackbar non-blocking en falla. Guard contra doble tap.
-  Future<void> _onRefresh() async {
-    if (_refreshing) return;
-    setState(() => _refreshing = true);
+  /// Downloads the dollar and euro rates, and returns whether it got them.
+  Future<bool> _fetchRates() async {
+    // `initState` also calls this, before there is anything to rebuild
+    _refreshing = true;
 
-    final api = DolarApiService.instance;
-    final beforeFetch = api.lastFetchTime;
+    final gotAll = await DolarApiService.instance.fetchAll();
 
-    try {
-      await api.fetchAll();
-    } catch (_) {
-      // El service ya hace catch internamente; este try es defensivo.
+    if (mounted) {
+      setState(() {
+        _refreshing = false;
+        _pickDefaultSource();
+      });
     }
 
-    final afterFetch = api.lastFetchTime;
-    final didUpdate = afterFetch != null && afterFetch != beforeFetch;
-
-    if (!mounted) return;
-    setState(() {
-      _lastFetched = afterFetch;
-      _refreshing = false;
-    });
-
-    if (!didUpdate) {
-      final messenger = ScaffoldMessenger.of(context);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(Translations.of(context).calculator.refresh.error),
-          duration: const Duration(seconds: 3),
-        ),
-      );
-    }
+    return gotAll;
   }
 
-  /// `true` cuando NO hay forma de mostrar una tasa: ningún source devuelve
-  /// algo (ni manual, ni caché). Disparado en cold-offline.
-  bool _shouldShowNoRateWarning() {
-    final api = DolarApiService.instance;
-    final hasAnyCache = api.oficialRate != null || api.paraleloRate != null;
-    return !hasAnyCache && _manualRate == null;
+  /// Refresh real (per task 4.7 + spec REQ-CALC-6), con snackbar non-blocking
+  /// en falla. Guard contra doble tap.
+  Future<void> _onRefresh() async {
+    if (_refreshing) return;
+    final fetching = _fetchRates();
+    setState(() {});
+
+    if (await fetching || !mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(Translations.of(context).calculator.refresh.error),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  /// What to tell the user when the amount can not be converted. `null` when it
+  /// can, or when it is enough with typing the manual rate.
+  String? _noRateWarning(Translations t, Currency top, Currency bottom) {
+    if (_canConvert) return null;
+
+    if (top.code != 'VES' && bottom.code != 'VES') {
+      return t.calculator.warn.no_pair_rate(from: top.code, to: bottom.code);
+    }
+
+    final hasOtherSource = [
+      RateSource.paralelo,
+      RateSource.bcv,
+    ].any((source) => _rates?.between(top.code, bottom.code, source) != null);
+
+    return _source == RateSource.manual && hasOtherSource
+        ? null
+        : t.calculator.warn.no_rate;
   }
 
   // ─── Copy bottom amount (polish) ───────────────────────────────────────
@@ -818,9 +857,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
   // ─── Share pipeline (Tanda 5) ──────────────────────────────────────────
 
   /// `GlobalKey` del `RepaintBoundary` que envuelve al `ShareCard`. El page
-  /// monta el card SIEMPRE en su árbol bajo `Offstage(offstage: true)` para
-  /// que el render layer esté caliente y la captura sea instantánea (per
-  /// design § "Render del share card off-screen").
+  /// monta el card SIEMPRE en su árbol, fuera de la pantalla, para que ya esté
+  /// pintado y la captura sea instantánea (per design § "Render del share card
+  /// off-screen").
   final GlobalKey _shareCardKey = GlobalKey();
 
   /// Guard contra doble tap del share button mientras el render asíncrono
@@ -831,7 +870,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   /// Reusa la lógica del chip (`Paralelo (USDT)` cuando aplique) — pero
   /// reimplementada acá para no acoplar el chip con el page.
   String _resolveSourceLabel(Translations t) {
-    if (_shouldForceUsdtLabel() && _source != RateSource.manual) {
+    if (_hasUsdt && _source != RateSource.manual) {
       return t.calculator.source.usdt_label;
     }
     switch (_source) {
@@ -850,10 +889,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
   /// card y el payload. Si no hay fetch aún, devuelve el placeholder
   /// estandarizado del chip (`—`).
   String _resolveTimestampLabel(Translations t) {
-    final fetched = _lastFetched;
+    final fetched = _rateDate;
     if (fetched == null) return t.calculator.source.updated_unknown;
     final formatter = DateFormat.yMd(Intl.defaultLocale).add_Hm();
-    return formatter.format(fetched);
+    return formatter.format(fetched.toLocal());
   }
 
   /// Construye el payload textual del share. Formato (per design §
@@ -958,7 +997,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     final topCurrency = _topCurrency;
     final bottomCurrency = _bottomCurrency;
-    final currenciesReady = topCurrency != null && bottomCurrency != null;
 
     return Scaffold(
       appBar: AppBar(
@@ -991,13 +1029,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
                     )
                   : const Icon(Icons.share_outlined),
               tooltip: t.calculator.share.action_a11y,
-              onPressed: (_sharing || !currenciesReady) ? null : _onShare,
+              onPressed: (_sharing || !_canConvert) ? null : _onShare,
             ),
           ),
         ],
       ),
       body: SafeArea(
-        child: !currenciesReady
+        child: topCurrency == null || bottomCurrency == null || _rates == null
             ? const Center(child: CircularProgressIndicator())
             : Stack(
                 children: [
@@ -1066,7 +1104,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                       size: 20,
                                     ),
                                     tooltip: t.calculator.copy.tooltip,
-                                    onPressed: _onCopyBottom,
+                                    onPressed: _canConvert
+                                        ? _onCopyBottom
+                                        : null,
                                   ),
                                 ),
                               ),
@@ -1075,17 +1115,16 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                 topCurrency: topCurrency,
                                 bottomCurrency: bottomCurrency,
                                 source: _source,
-                                effectiveRate: _effectiveRate(_source),
-                                lastFetched: _lastFetched,
+                                rateBetween: _rateBetween,
                                 formatAmount: _formatAmount,
                               ),
                               const SizedBox(height: 12),
                               Center(
                                 child: RateSourceChip(
-                                  source: _source,
-                                  lastFetched: _lastFetched,
+                                  source: _effectiveSource,
+                                  lastFetched: _rateDate,
                                   onTap: _onCycleSource,
-                                  forceUsdtLabel: _shouldForceUsdtLabel(),
+                                  forceUsdtLabel: _hasUsdt,
                                 ),
                               ),
                               if (_source == RateSource.manual) ...[
@@ -1114,18 +1153,17 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                       size: 18,
                                     ),
                                     label: Text(t.calculator.manual.save_link),
-                                    onPressed:
-                                        (_manualRate != null &&
-                                            _manualRate! > 0)
+                                    onPressed: _manualRateToSave != null
                                         ? _onSaveManualRate
                                         : null,
                                   ),
                                 ),
                               ],
-                              if (_shouldShowNoRateWarning()) ...[
+                              if (_noRateWarning(t, topCurrency, bottomCurrency)
+                                  case final warning?) ...[
                                 const SizedBox(height: 12),
                                 InlineInfoCard(
-                                  text: t.calculator.warn.no_rate,
+                                  text: warning,
                                   mode: InlineInfoCardMode.warn,
                                 ),
                               ],
@@ -1143,49 +1181,51 @@ class _CalculatorPageState extends State<CalculatorPage> {
                     ],
                   ),
                   // ShareCard montado off-screen (per design § "Render del
-                  // share card off-screen"): `Offstage` lo saca del layout
-                  // pero `RepaintBoundary` mantiene la layer pintada y lista
-                  // para captura via `_shareCardKey.currentContext`. Se
-                  // alimenta con los mismos derivados que el body normal
-                  // para que cualquier captura refleje el estado actual.
-                  Offstage(
-                    offstage: true,
-                    child: RepaintBoundary(
-                      key: _shareCardKey,
-                      child: Builder(
-                        builder: (ctx) {
-                          final fromCurrency = _topIsActive
-                              ? topCurrency
-                              : bottomCurrency;
-                          final toCurrency = _topIsActive
-                              ? bottomCurrency
-                              : topCurrency;
-                          final fromAmount = _activeAmount();
-                          final converted = _convertAmount(
-                            amount: fromAmount,
-                            from: fromCurrency,
-                            to: toCurrency,
-                          );
-                          return ShareCard(
-                            fromCurrency: fromCurrency,
-                            toCurrency: toCurrency,
-                            fromAmountText: _formatAmount(
-                              fromAmount,
-                              currency: fromCurrency,
-                            ),
-                            toAmountText: converted == null
-                                ? '—'
-                                : _formatAmount(
-                                    converted,
-                                    currency: toCurrency,
-                                  ),
-                            sourceLabel: _resolveSourceLabel(t),
-                            timestampLabel: _resolveTimestampLabel(t),
-                            equalsSeparator:
-                                t.calculator.share.equals_separator,
-                            footerText: t.calculator.share.footer,
-                          );
-                        },
+                  // share card off-screen"). No sirve `Offstage`: no pinta a
+                  // sus hijos y no habría nada que capturar. Se alimenta con
+                  // los mismos derivados que el body normal para que cualquier
+                  // captura refleje el estado actual.
+                  Positioned(
+                    left: -10000,
+                    top: 0,
+                    child: ExcludeSemantics(
+                      child: RepaintBoundary(
+                        key: _shareCardKey,
+                        child: Builder(
+                          builder: (ctx) {
+                            final fromCurrency = _topIsActive
+                                ? topCurrency
+                                : bottomCurrency;
+                            final toCurrency = _topIsActive
+                                ? bottomCurrency
+                                : topCurrency;
+                            final fromAmount = _activeAmount();
+                            final converted = _convertAmount(
+                              amount: fromAmount,
+                              from: fromCurrency,
+                              to: toCurrency,
+                            );
+                            return ShareCard(
+                              fromCurrency: fromCurrency,
+                              toCurrency: toCurrency,
+                              fromAmountText: _formatAmount(
+                                fromAmount,
+                                currency: fromCurrency,
+                              ),
+                              toAmountText: converted == null
+                                  ? '—'
+                                  : _formatAmount(
+                                      converted,
+                                      currency: toCurrency,
+                                    ),
+                              sourceLabel: _resolveSourceLabel(t),
+                              timestampLabel: _resolveTimestampLabel(t),
+                              equalsSeparator:
+                                  t.calculator.share.equals_separator,
+                              footerText: t.calculator.share.footer,
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -1296,7 +1336,7 @@ class _ManualRateField extends StatelessWidget {
 ///     la tasa siempre se modela como `1 USD = N VES` así que invertimos
 ///     para que el `1` quede en la pareja USD/EUR/USDT, no en el VES.
 ///   * Línea 2: timestamp largo (`Actualizado 27 abr. de 2026, 8:00 p. m.`)
-///     en `bodySmall` color `onSurfaceVariant`. Si `lastFetched == null`
+///     en `bodySmall` color `onSurfaceVariant`. Si no hay tasa
 ///     muestra el placeholder `timestamp_unknown`. Si `source == manual`
 ///     muestra `timestamp_manual`.
 ///
@@ -1306,16 +1346,15 @@ class _RateExplicitBlock extends StatelessWidget {
     required this.topCurrency,
     required this.bottomCurrency,
     required this.source,
-    required this.effectiveRate,
-    required this.lastFetched,
+    required this.rateBetween,
     required this.formatAmount,
   });
 
   final Currency topCurrency;
   final Currency bottomCurrency;
   final RateSource source;
-  final double? effectiveRate;
-  final DateTime? lastFetched;
+  final ({double value, DateTime? date})? Function(Currency from, Currency to)
+  rateBetween;
   final String Function(double value, {required Currency currency})
   formatAmount;
 
@@ -1346,17 +1385,23 @@ class _RateExplicitBlock extends StatelessWidget {
     // si symbol está vacío.
     String sym(Currency c) => c.symbol.isNotEmpty ? c.symbol : c.code;
 
+    var rate = from.code == to.code ? null : rateBetween(from, to);
+
+    // Dos monedas sin bolívares: "$ 1 = COP 4.000", no "COP 1 = $ 0,00"
+    if (rate != null && rate.value < 1 && to.code != 'VES') {
+      (from, to) = (to, from);
+      rate = rateBetween(from, to);
+    }
+
     final String line1Text;
-    if (effectiveRate == null ||
-        !effectiveRate!.isFinite ||
-        from.code == to.code) {
+    if (rate == null) {
       // Sin tasa o panes con misma currency: línea 1 cae al placeholder
       // estándar.
       line1Text = '${sym(from)} 1 = ${sym(to)} —';
     } else {
       // Usamos el `formatAmount` del page para mantener el mismo formato
       // locale-aware (decimal places, separators) que ya usan las panes.
-      final formatted = formatAmount(effectiveRate!, currency: to);
+      final formatted = formatAmount(rate.value, currency: to);
       line1Text = t.calculator.rate_explicit.format(
         from: sym(from),
         to: sym(to),
@@ -1367,12 +1412,12 @@ class _RateExplicitBlock extends StatelessWidget {
     final String line2Text;
     if (source == RateSource.manual) {
       line2Text = t.calculator.rate_explicit.timestamp_manual;
-    } else if (lastFetched == null) {
+    } else if (rate?.date == null) {
       line2Text = t.calculator.rate_explicit.timestamp_unknown;
     } else {
       final formatter = DateFormat.yMMMd(Intl.defaultLocale).add_jm();
       line2Text = t.calculator.rate_explicit.timestamp_long(
-        date: formatter.format(lastFetched!),
+        date: formatter.format(rate!.date!.toLocal()),
       );
     }
 

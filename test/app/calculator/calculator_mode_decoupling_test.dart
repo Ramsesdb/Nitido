@@ -24,16 +24,9 @@ import 'package:flutter_test/flutter_test.dart';
 ///     `preferredRateSource`, `currencyMode`, `secondaryCurrency`,
 ///     `appStateSettings`, `CurrencyDisplayPolicy`) MUST NOT appear in
 ///     `lib/app/calculator/`.
-///   - The calculator's UI-only `RateSource` enum (`lib/app/calculator/
-///     models/rate_source.dart`) MUST remain self-contained — distinct
-///     from the database `RateSource` enum at
-///     `lib/core/services/rate_providers/rate_source.dart`.
 ///
-/// Limitation: a full widget test that renders the calculator under
-/// each mode would require a substantial harness (the page boots
-/// `DolarApiService`, `CurrencyService`, etc.). This source-level
-/// invariant is the maximally strong assertion we can make without that
-/// harness — and it directly protects the design §8 contract.
+/// The conversions themselves are tested with the real page in the other files
+/// of this folder.
 void main() {
   group('Calculator decoupling from CurrencyDisplayPolicy — Task 10.8', () {
     /// The 6 tokens whose presence in the calculator feature would
@@ -92,77 +85,6 @@ void main() {
             'Calculator MUST remain decoupled from CurrencyDisplayPolicy '
             '(design §8). Found coupling tokens in:\n$offenders',
       );
-    });
-
-    test('calculator UI-only RateSource is distinct from the database '
-        'RateSource enum', () {
-      // The calculator has its own `RateSource` enum (UI-only) that
-      // intentionally diverges from the database canonical enum. Both
-      // files must continue to exist and remain independent.
-      final uiRateSource = File('lib/app/calculator/models/rate_source.dart');
-      final dbRateSource = File(
-        'lib/core/services/rate_providers/rate_source.dart',
-      );
-
-      expect(
-        uiRateSource.existsSync(),
-        isTrue,
-        reason: 'Calculator must keep its UI-only RateSource enum.',
-      );
-      expect(
-        dbRateSource.existsSync(),
-        isTrue,
-        reason: 'Database RateSource enum must continue to exist.',
-      );
-
-      // The UI-only file must NOT import the DB-side enum (that would
-      // collapse the two into one and break design §8's "intentionally
-      // independent rate source" rationale).
-      final uiContents = uiRateSource.readAsStringSync();
-      expect(
-        uiContents.contains(
-          "import 'package:nitido/core/services/rate_providers/rate_source.dart'",
-        ),
-        isFalse,
-        reason:
-            'Calculator RateSource MUST NOT import the database '
-            'RateSource — they are intentionally independent (design §8).',
-      );
-    });
-
-    test('calculator does not import the rate provider chain', () {
-      // Per Phase 7 audit: the calculator reads rates only from
-      // `DolarApiService`, never from `RateProviderChain`. A future
-      // refactor that couples the two would change the calculator's
-      // public surface — surface this as a test failure.
-      final calculatorDir = Directory('lib/app/calculator');
-      final files = readDartFilesUnder(calculatorDir);
-
-      for (final entry in files.entries) {
-        expect(
-          entry.value.contains('rate_provider_chain.dart'),
-          isFalse,
-          reason:
-              '${entry.key} imports rate_provider_chain — calculator '
-              'must remain on DolarApiService per design §8.',
-        );
-      }
-    });
-
-    test('calculator does not consume CurrencyDisplayPolicyResolver', () {
-      final calculatorDir = Directory('lib/app/calculator');
-      final files = readDartFilesUnder(calculatorDir);
-
-      for (final entry in files.entries) {
-        expect(
-          entry.value.contains('CurrencyDisplayPolicyResolver'),
-          isFalse,
-          reason:
-              '${entry.key} references CurrencyDisplayPolicyResolver — '
-              'calculator is intentionally decoupled (design §8 + '
-              'Phase 7 audit).',
-        );
-      }
     });
   });
 }

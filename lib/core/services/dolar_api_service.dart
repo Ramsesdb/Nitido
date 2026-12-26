@@ -181,9 +181,11 @@ class DolarApiService {
     return [];
   }
 
-  /// Fetch all rates (USD + EUR) in one call
-  Future<void> fetchAll() async {
-    await Future.wait([fetchAllRates(), fetchAllEurRates()]);
+  /// Fetch all rates (USD + EUR) in one call. Returns whether it got both.
+  Future<bool> fetchAll() async {
+    final responses = await Future.wait([fetchAllRates(), fetchAllEurRates()]);
+
+    return responses.every((rates) => rates.isNotEmpty);
   }
 
   /// When was the last successful fetch?

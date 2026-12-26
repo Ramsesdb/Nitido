@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:nitido/app/calculator/models/rate_source.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -24,8 +25,7 @@ class RateSourceChip extends StatelessWidget {
   /// Source actualmente seleccionada en el page state.
   final RateSource source;
 
-  /// Timestamp del último fetch exitoso a `DolarApiService` (cacheado en el
-  /// page). `null` antes del primer fetch o tras hard error sin caché.
+  /// De cuándo es la tasa aplicada. `null` si no hay, o si es manual.
   final DateTime? lastFetched;
 
   /// Disparado cuando el usuario tappea el chip — el page avanza al siguiente
@@ -115,6 +115,13 @@ class RateSourceChip extends StatelessWidget {
 
     final delta = DateTime.now().difference(fetched);
     if (delta.inMinutes < 1) return t.calculator.source.updated_just_now;
-    return t.calculator.source.updated_ago(minutes: delta.inMinutes);
+    if (delta.inHours < 1) {
+      return t.calculator.source.updated_ago(minutes: delta.inMinutes);
+    }
+
+    final date = fetched.toLocal();
+    return DateUtils.isSameDay(date, DateTime.now())
+        ? DateFormat.Hm(Intl.defaultLocale).format(date)
+        : DateFormat.yMMMd(Intl.defaultLocale).format(date);
   }
 }

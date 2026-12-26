@@ -285,7 +285,8 @@
       "save_link": "Guardar como tasa manual"
     },
     "warn": {
-      "no_rate": "Sin tasa en caché. Usá el modo Manual o conectate a internet."
+      "no_rate": "Sin tasa en caché. Usá el modo Manual o conectate a internet.",
+      "no_pair_rate": "No hay una tasa entre {{from}} y {{to}}. El modo Manual solo sirve para convertir bolívares."
     },
     "refresh": {
       "a11y": "Actualizar tasas",

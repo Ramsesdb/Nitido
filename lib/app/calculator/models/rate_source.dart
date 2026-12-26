@@ -2,8 +2,8 @@
 ///
 /// IMPORTANTE: este enum es **UI-only** y NO debe confundirse con
 /// `ExchangeRateSource` de la base de datos (`core/database/...`). El valor
-/// elegido aquí solo decide qué tasa cacheada en `DolarApiService.instance`
-/// se aplica a la conversión activa; nunca se persiste como columna ni se
+/// elegido aquí solo decide qué tasa de `CalculatorRates` se aplica a la
+/// conversión activa; nunca se persiste como columna ni se
 /// escribe a `exchangeRates`.
 ///
 /// Orden fijo (usado por el tap-cycle del `RateSourceChip` en Tanda 4):
