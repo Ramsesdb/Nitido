@@ -34,16 +34,7 @@ class AnimatedFloatingButton extends StatelessWidget {
       tooltip: isExtended ? null : text,
       icon: icon,
       isExtended: isExtended,
-      label: isExtended
-          ? Text(
-              text,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-            )
-          : null,
+      label: isExtended ? Text(text) : null,
     );
   }
 }
@@ -68,7 +59,12 @@ class GlassFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    // The primary of the dark themes is a light color: white can not be read on
+    // it, and the glass has to be thick for its own text to be
+    final isDark = theme.brightness == Brightness.dark;
+    final foreground = isDark ? theme.colorScheme.onPrimary : Colors.white;
 
     final content = AnimatedSize(
       duration: const Duration(milliseconds: 250),
@@ -79,12 +75,19 @@ class GlassFab extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           IconTheme(
-            data: const IconThemeData(color: Colors.white, size: 24),
+            data: IconThemeData(color: foreground, size: 24),
             child: icon,
           ),
           if (label != null && isExtended) ...[
             const SizedBox(width: 8),
-            label!,
+            DefaultTextStyle.merge(
+              style: TextStyle(
+                color: foreground,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
+              child: label!,
+            ),
           ],
         ],
       ),
@@ -113,8 +116,8 @@ class GlassFab extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                primary.withValues(alpha: 0.65),
-                primary.withValues(alpha: 0.4),
+                primary.withValues(alpha: isDark ? 1 : 0.65),
+                primary.withValues(alpha: isDark ? 0.85 : 0.4),
               ],
             ),
             border: Border.all(

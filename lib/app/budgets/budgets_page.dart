@@ -116,14 +116,7 @@ class BudgetFabButton extends StatelessWidget {
     return GlassFab(
       icon: const Icon(Icons.add_rounded),
       isExtended: true,
-      label: Text(
-        t.budgets.form.create,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w600,
-          fontSize: 14,
-        ),
-      ),
+      label: Text(t.budgets.form.create),
       onPressed: () =>
           RouteUtils.pushRoute(const BudgetFormPage(prevPage: BudgetsPage())),
     );
