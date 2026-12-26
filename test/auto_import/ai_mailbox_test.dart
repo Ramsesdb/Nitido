@@ -21,11 +21,14 @@ import 'package:nitido/core/services/auto_import/ai_paste/ai_catalog.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_choices.dart';
 import 'package:nitido/core/services/auto_import/review/batch_review.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/app_database.dart';
 import '../support/file_picker.dart';
+import '../support/hidden_mode.dart';
 import '../support/memory_cloud.dart';
 import 'support/catch_up.dart';
+import 'support/fake_listener.dart';
 import 'support/fake_mailbox.dart';
 
 final mailbox = AiMailbox.instance;
@@ -685,6 +688,42 @@ void main() {
 
       expect(during, isNull);
       expect(server.pending.keys, ids);
+    });
+
+    test('collects and sends nothing while a reset is not finished', () async {
+      FakeListener();
+      await enableHiddenMode();
+      // The reset deletes the PIN
+      addTearDown(HiddenModeService.instance.disableWithDeviceAuth);
+      HiddenModeService.instance.unlockWithBiometric();
+      await addAccount('Ahorro', type: AccountType.saving);
+      await connect();
+      await mailbox.share(
+        accounts: {'Efectivo', 'Ahorro'},
+        shown: {'Efectivo', 'Ahorro'},
+        categories: {},
+      );
+      server.propose([proposed()]);
+      // As if the app was closed while deleting its data: the keys are there
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool('reset_unfinished', true);
+      server.requests.clear();
+
+      await mailbox.start();
+      // It would send the catalog again, without the saving account
+      HiddenModeService.instance.lock();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await mailbox.load();
+      final asksMeanwhile = [...server.log];
+      final saved = await proposals();
+
+      expect(await finishReset(isLastTry: true), isTrue);
+
+      expect(asksMeanwhile, isEmpty);
+      expect(saved, isEmpty);
+      // What is left to delete is deleted, also in the server
+      expect(server.wipes, 1);
+      expect(await MailboxStore.instance.load(), isNull);
     });
   });
 }

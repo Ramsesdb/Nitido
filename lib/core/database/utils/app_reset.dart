@@ -92,6 +92,11 @@ Future<bool> _resetApp(FirebaseSyncService? sync) async {
   return isComplete;
 }
 
+/// Whether [resetApp] did not finish deleting: what is outside of the database,
+/// like the keys, is still of the deleted data.
+Future<bool> isResetUnfinished() async =>
+    (await SharedPreferences.getInstance()).getBool(_unfinishedKey) == true;
+
 /// Deletes what a previous [resetApp] could not, or did not have time to.
 /// Returns whether there is nothing left.
 ///

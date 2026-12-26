@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
+import 'package:nitido/core/database/utils/app_reset.dart';
 import 'package:nitido/core/services/auto_import/ai_mailbox/mailbox_catalog.dart';
 import 'package:nitido/core/services/auto_import/ai_mailbox/mailbox_client.dart';
 import 'package:nitido/core/services/auto_import/ai_mailbox/mailbox_config.dart';
@@ -200,7 +201,7 @@ class AiMailbox with WidgetsBindingObserver {
   Future<MailboxCollection?> collect({bool isAsked = false}) =>
       _serialize(() async {
         var config = await _load();
-        if (_isPaused || config?.address == null) return null;
+        if (config?.address == null || await _isHeld()) return null;
 
         final added = <String>[];
         List<MailboxRejected>? rejected;
@@ -342,11 +343,15 @@ class AiMailbox with WidgetsBindingObserver {
     }
   }
 
+  /// Nothing goes between the server and the data while it is being replaced,
+  /// or while [resetApp] did not finish: these keys are of what was deleted.
+  Future<bool> _isHeld() async => _isPaused || await isResetUnfinished();
+
   Future<void> _updateCatalog() => _serialize(() async {
     final config = await _load();
-    if (_isPaused ||
-        config?.address == null ||
-        config?.sharedAccounts == null) {
+    if (config?.address == null ||
+        config?.sharedAccounts == null ||
+        await _isHeld()) {
       return;
     }
 
