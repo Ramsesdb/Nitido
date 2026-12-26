@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:animated_flip_counter/animated_flip_counter.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -91,10 +93,13 @@ class CurrencyAmountPane extends StatelessWidget {
     // del counter y mataba la transición rolling). En la pane activa usamos
     // `Duration.zero` → updates instantáneos sin rolling distractor mientras
     // el user tipea. En la pasiva usamos 300ms → rolling visible en cambios
-    // de source/swap. Cuando `numericValue` es `null` o no-finito (sin tasa)
-    // caemos al `Text` plano con el placeholder `'—'`.
+    // de source/swap. Cuando `numericValue` es `null` (sin tasa) o enorme
+    // caemos al `Text` plano con `displayValue`.
     final n = numericValue;
-    final canFlip = n != null && n.isFinite;
+    // El counter trabaja con dígitos sueltos en `double`: por encima de 2^53
+    // los últimos serían falsos.
+    final canFlip =
+        n != null && n.abs() * math.pow(10, currency.decimalPlaces) < 1 << 53;
 
     final Widget display = canFlip
         ? AnimatedFlipCounter(
@@ -113,7 +118,6 @@ class CurrencyAmountPane extends StatelessWidget {
             displayValue,
             textAlign: TextAlign.end,
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: amountStyle,
           );
 
@@ -143,7 +147,11 @@ class CurrencyAmountPane extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Align(alignment: Alignment.centerRight, child: display),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  // Los montos en bolívares pueden ser muy largos
+                  child: FittedBox(fit: BoxFit.scaleDown, child: display),
+                ),
               ),
               if (trailing != null) ...[const SizedBox(width: 4), trailing!],
             ],

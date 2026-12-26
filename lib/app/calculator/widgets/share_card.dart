@@ -12,7 +12,7 @@ import 'package:nitido/core/models/currency/currency.dart';
 /// `assets/resources/appIcon.png` — sin colores hardcodeados ni hex (per
 /// memory `project_nitido_ai_chat_v2`).
 ///
-/// El card se monta SIEMPRE en el árbol bajo `Offstage(offstage: true)` con
+/// El card se monta SIEMPRE en el árbol, fuera de la pantalla, con
 /// `RepaintBoundary` + `GlobalKey` (per design § "Render del share card off-
 /// screen") para que la captura sea instantánea cuando el usuario pulsa
 /// share.
@@ -250,12 +250,12 @@ class _ConversionRow extends StatelessWidget {
         Text(currency.code, style: codeStyle),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(
-            amountText,
-            textAlign: TextAlign.end,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: amountStyle,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(amountText, maxLines: 1, style: amountStyle),
+            ),
           ),
         ),
       ],
