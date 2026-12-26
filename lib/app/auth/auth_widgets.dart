@@ -29,8 +29,8 @@ class AuthScaffold extends StatelessWidget {
   }
 }
 
-/// The [content] in the middle and the [actions] at the bottom. All of it
-/// scrolls when it does not fit, as with a very large text.
+/// The [content] in the middle and the [actions] at the bottom, that stay on
+/// the screen. What does not fit scrolls, with a scrollbar that shows it.
 class AuthLayout extends StatelessWidget {
   const AuthLayout({
     super.key,
@@ -42,36 +42,95 @@ class AuthLayout extends StatelessWidget {
   /// Shown at the top, like a back button.
   final Widget? leading;
 
+  /// It gets at least the height that is left, so it can fill it.
   final Widget content;
 
   /// Buttons and notices, as wide as the screen.
   final List<Widget> actions;
 
   @override
-  Widget build(BuildContext context) => CustomScrollView(
-    slivers: [
-      SliverFillRemaining(
-        hasScrollBody: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (leading != null)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: leading,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (leading != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: leading,
+            ),
+          ),
+        Expanded(
+          child: _ScrollbarWhenNeeded(
+            builder: (controller) => CustomScrollView(
+              controller: controller,
+              slivers: [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      24,
+                      leading == null ? 16 : 0,
+                      24,
+                      actions.isEmpty ? 24 : 12,
+                    ),
+                    child: Center(child: content),
+                  ),
                 ),
-              Expanded(child: Center(child: content)),
-              for (final action in actions) ...[
-                const SizedBox(height: 12),
-                action,
               ],
-            ],
+            ),
           ),
         ),
-      ),
-    ],
+        if (actions.isNotEmpty)
+          // With a very large text they scroll too, to not hide all the content
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.6),
+            child: _ScrollbarWhenNeeded(
+              builder: (controller) => SingleChildScrollView(
+                controller: controller,
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, action) in actions.indexed) ...[
+                      if (i > 0) const SizedBox(height: 12),
+                      action,
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// A scrollbar that is always there while there is something to scroll.
+class _ScrollbarWhenNeeded extends StatefulWidget {
+  const _ScrollbarWhenNeeded({required this.builder});
+
+  final Widget Function(ScrollController controller) builder;
+
+  @override
+  State<_ScrollbarWhenNeeded> createState() => _ScrollbarWhenNeededState();
+}
+
+class _ScrollbarWhenNeededState extends State<_ScrollbarWhenNeeded> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scrollbar(
+    controller: _controller,
+    thumbVisibility: true,
+    child: widget.builder(_controller),
   );
 }
 

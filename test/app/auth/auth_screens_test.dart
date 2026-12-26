@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 // ignore: depend_on_referenced_packages
 import 'package:local_auth_platform_interface/local_auth_platform_interface.dart';
 import 'package:nitido/app/auth/app_lock_gate.dart';
+import 'package:nitido/app/auth/auth_widgets.dart';
 import 'package:nitido/app/auth/biometric_lock_screen.dart';
 import 'package:nitido/app/auth/restricted_settings_step.dart';
 import 'package:nitido/app/auth/returning_user_flow.dart';
@@ -19,7 +20,9 @@ import 'package:nitido/core/database/services/user-setting/app_lock_service.dart
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../auto_import/support/fake_listener.dart';
 import '../../support/fake_local_auth.dart';
 import '../../support/fonts.dart';
 
@@ -255,6 +258,118 @@ void main() {
       await reach(tester, find.text(t.startup_error.export));
       await close(tester);
     });
+  });
+
+  group('in a small phone the buttons are seen without scrolling', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      // What the check of the permissions asks to Android
+      for (final (name, answer) in [
+        ('com.nitido.capture/quirks', 'stock'),
+        ('dev.fluttercommunity.plus/device_info', null),
+        ('flutter.baseflow.com/permissions/methods', 0), // Denied
+      ]) {
+        final channel = MethodChannel(name);
+        messenger.setMockMethodCallHandler(channel, (_) async => answer);
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      }
+    });
+
+    /// With the status and navigation bars of Android.
+    void resize(WidgetTester tester, Size size, double textScale) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 48);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+    }
+
+    /// The whole button, not cut by the screen nor by what scrolls.
+    void expectSeen(String label) {
+      final button = find.ancestor(
+        of: find.text(label),
+        matching: find.bySubtype<ButtonStyleButton>(),
+      );
+      for (final edge in [const Alignment(0, -0.9), const Alignment(0, 0.9)]) {
+        expect(button.hitTestable(at: edge), findsOneWidget, reason: label);
+      }
+    }
+
+    for (final (width, textScale) in [
+      (360.0, 1.0),
+      (360.0, 1.3),
+      (320.0, 2.0),
+    ]) {
+      final name = '${width.toInt()} wide, text at $textScale';
+
+      testWidgets('in the welcome screen, $name', (tester) async {
+        resize(tester, Size(width, 640), textScale);
+        await tester.pumpWidget(app(home: const WelcomeScreen()));
+        await frames(tester);
+
+        expectSeen('Iniciar con Google');
+        expectSeen('Continuar sin cuenta');
+        await close(tester);
+      });
+
+      testWidgets('in the restricted settings, $name', (tester) async {
+        resize(tester, Size(width, 640), textScale);
+        await tester.pumpWidget(
+          app(
+            home: AuthScaffold(
+              body: RestrictedSettingsStep(
+                onContinue: () {},
+                onOpenAppInfo: () {},
+              ),
+            ),
+          ),
+        );
+        await frames(tester);
+        final t = AppLocale.es.buildSync().onboarding.restricted_settings;
+
+        expectSeen(t.cta_primary);
+        expectSeen(t.cta_skip);
+        await close(tester);
+      });
+
+      testWidgets('to activate the notifications, $name', (tester) async {
+        // With the square letters of the tests, the picture of the phone (of
+        // the onboarding) does not fit in its own frame
+        final onError = FlutterError.onError!;
+        FlutterError.onError = (details) {
+          if (!'$details'.contains('v3_notif_access_mockup')) onError(details);
+        };
+        addTearDown(() => FlutterError.onError = onError);
+        final listener = FakeListener()..isGranted = false;
+        resize(tester, Size(width, 640), textScale);
+        await tester.pumpWidget(
+          app(
+            home: AuthScaffold(
+              body: ActivateListenerStep(
+                isFinishing: false,
+                onDone: () {},
+                onBack: () {},
+              ),
+            ),
+          ),
+        );
+        await frames(tester);
+
+        expectSeen('Activar ahora');
+        expectSeen('Omitir');
+
+        listener.isGranted = true;
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await frames(tester);
+        expectSeen('Listo');
+        await close(tester);
+      });
+    }
   });
 
   testWidgets('the startup error does not depend on the settings, and follows '

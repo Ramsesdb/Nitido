@@ -230,7 +230,7 @@ class _ReturningUserFlowState extends State<ReturningUserFlow> {
         );
         break;
       default:
-        current = _ActivateListenerStep(
+        current = ActivateListenerStep(
           key: const ValueKey('activate-listener'),
           isFinishing: _finishing,
           onDone: _finish,
@@ -313,8 +313,9 @@ class _WelcomeBackStep extends StatelessWidget {
 
 // ─── Step 2: Activate notification listener (compact) ───────────────────────
 
-class _ActivateListenerStep extends StatefulWidget {
-  const _ActivateListenerStep({
+@visibleForTesting
+class ActivateListenerStep extends StatefulWidget {
+  const ActivateListenerStep({
     super.key,
     required this.isFinishing,
     required this.onDone,
@@ -326,10 +327,10 @@ class _ActivateListenerStep extends StatefulWidget {
   final VoidCallback onBack;
 
   @override
-  State<_ActivateListenerStep> createState() => _ActivateListenerStepState();
+  State<ActivateListenerStep> createState() => _ActivateListenerStepState();
 }
 
-class _ActivateListenerStepState extends State<_ActivateListenerStep>
+class _ActivateListenerStepState extends State<ActivateListenerStep>
     with WidgetsBindingObserver {
   bool _granted = false;
 
@@ -440,11 +441,19 @@ class _ActivateListenerStepState extends State<_ActivateListenerStep>
           // Mini-phone shell (300x300) with the Android "Acceso a
           // notificaciones" mockup — Nitido pulsing on top, peer apps
           // faded — same widget the full onboarding (s07) renders. It is a
-          // picture, so its texts do not grow with the ones of the app.
-          Align(
-            alignment: Alignment.topCenter,
-            child: MediaQuery.withNoTextScaling(
-              child: V3NotifAccessMockup(granted: _granted),
+          // picture: it shrinks to the height that is left, down to 180, and
+          // its texts do not grow with the ones of the app.
+          Expanded(
+            child: SizedBox(
+              width: double.infinity,
+              height: 180,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topCenter,
+                child: MediaQuery.withNoTextScaling(
+                  child: V3NotifAccessMockup(granted: _granted),
+                ),
+              ),
             ),
           ),
         ],
