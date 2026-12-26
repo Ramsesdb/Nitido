@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/accounts/details/account_details.dart';
 import 'package:nitido/app/categories/form/category_form_functions.dart';
+import 'package:nitido/app/transactions/recurrent_transactions_page.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list_date_separator.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/models/budget/budget.dart';
+import 'package:nitido/core/models/date-utils/periodicity.dart';
 import 'package:nitido/core/presentation/widgets/animated_progress_bar.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/targets/target_status_card.dart';
@@ -93,6 +95,27 @@ void main() {
 
     await settleDatabase(tester);
     expect(find.textContaining('(1)', findRichText: true), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('the recurrences and their total', (tester) async {
+    await tester.runAsync(() async {
+      await addAccount('a');
+      await addTransaction(
+        'r',
+        -12,
+        account: 'a',
+        date: daysAgo(-3),
+        repeatEach: Periodicity.month,
+      );
+    });
+    await tester.pumpWidget(testApp(const RecurrentTransactionPage()));
+    expect(find.textContaining('0 Transactions'), findsNothing);
+    expect(amounts(tester), isEmpty);
+
+    await settleDatabase(tester);
+    expect(find.text('1 Transaction'), findsOneWidget);
+    expect(amounts(tester), contains(-12.0));
     await unmount(tester);
   });
 

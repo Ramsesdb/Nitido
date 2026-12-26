@@ -20,6 +20,7 @@ import 'package:nitido/core/presentation/widgets/title_and_amount.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:rxdart/rxdart.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 /// The transactions that Hidden Mode lets see, and the filters that find them.
 typedef _VisibleTransactions = ({
@@ -89,7 +90,8 @@ class _RecurrentTransactionPageState extends State<RecurrentTransactionPage> {
           periodicity: periodicity,
         ),
     };
-    final total = balances.values.nonNulls.sum;
+    // Neither how many nor how much is known until the database answers
+    final total = visible == null ? null : balances.values.nonNulls.sum;
     final currenciesWithoutRate = {
       for (final MapEntry(key: transaction, value: balance) in balances.entries)
         if (balance == null) transaction.account.currencyId,
@@ -127,8 +129,10 @@ class _RecurrentTransactionPageState extends State<RecurrentTransactionPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Text(
-              '${transactions.length} '
-              '${t.transaction.display(n: transactions.length)}',
+              visible == null
+                  ? ''
+                  : '${transactions.length} '
+                        '${t.transaction.display(n: transactions.length)}',
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
             ),
           ),
@@ -176,7 +180,7 @@ class _RecurrentTransactionPageState extends State<RecurrentTransactionPage> {
   Widget _buildTotalCard(
     BuildContext context,
     Translations t,
-    double total,
+    double? total,
     Set<String> currenciesWithoutRate,
   ) {
     final textTheme = Theme.of(context).textTheme;
@@ -236,16 +240,23 @@ class _RecurrentTransactionPageState extends State<RecurrentTransactionPage> {
                                 mainAxisSize: MainAxisSize.min,
                                 spacing: 6,
                                 children: [
-                                  CurrencyDisplayer(
-                                    amountToConvert: total,
-                                    compactView:
-                                        total > 10000000000 ||
-                                        !BreakPoint.of(
-                                          context,
-                                        ).isLargerOrEqualTo(BreakpointID.xl),
-                                    integerStyle: textTheme.titleLarge!
-                                        .copyWith(fontWeight: FontWeight.w700),
-                                  ),
+                                  if (total == null)
+                                    const Skeletonizer(
+                                      child: Bone(width: 80, height: 24),
+                                    )
+                                  else
+                                    CurrencyDisplayer(
+                                      amountToConvert: total,
+                                      compactView:
+                                          total > 10000000000 ||
+                                          !BreakPoint.of(
+                                            context,
+                                          ).isLargerOrEqualTo(BreakpointID.xl),
+                                      integerStyle: textTheme.titleLarge!
+                                          .copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
                                   if (currenciesWithoutRate.isNotEmpty)
                                     Tooltip(
                                       message: t.currencies.missing_rate(
