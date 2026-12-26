@@ -304,6 +304,8 @@ export class Mailbox extends DurableObject<Env> {
     const stored = new Map<string, number>();
     const seen = new Map<string, number>();
     let pending = this.count("pendiente");
+    // In the id, so the app can tell the rows of one call: they are not compared
+    const batch = crypto.randomUUID();
 
     return checked.map((row, index): RowResult => {
       const fila = index + 1;
@@ -328,7 +330,7 @@ export class Mailbox extends DurableObject<Env> {
         const full = `el buzón está lleno (${MAX_PENDING}): hay que abrir la app para recogerlos`;
         return { fila, estado: "error", errores: [full] };
       }
-      const id = crypto.randomUUID();
+      const id = `${batch}:${fila}`;
       sql.exec(
         `INSERT INTO proposals (id, status, received_at, expires_at, same_row, data)
          VALUES (?, 'pendiente', ?, ?, ?, ?)`,

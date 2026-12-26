@@ -77,7 +77,7 @@ describe("proposals", () => {
     const all = await appJson("/app/propuestas");
     expect(all.hay_mas).toBe(false);
     const [{ id, recibida, caduca }] = all.propuestas;
-    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(id).toMatch(/^[0-9a-f-]{36}:1$/);
     expect(Date.parse(caduca) - Date.parse(recibida)).toBe(30 * 86_400_000);
 
     const ids = first.propuestas.map((p: any) => p.id);
@@ -91,6 +91,18 @@ describe("proposals", () => {
     expect(again).toEqual({ recogidas: 0, ignoradas: 3 });
     const left = await appJson("/app/propuestas");
     expect(left.propuestas.map((p: any) => p.movimiento.importe)).toEqual([3]);
+  });
+
+  it("say in their id which ones came in the same call", async () => {
+    await propose(expense(), expense({ importe: -1 }), expense());
+    await propose(expense({ concepto: "Cena" }));
+    // The app takes what comes before the last colon as the block: only rows
+    // of different blocks are compared to mark possible duplicates
+    const ids: string[] = (await appJson("/app/propuestas")).propuestas.map((p: any) => p.id);
+    const [first, second, other] = ids.map((id) => id.slice(0, id.lastIndexOf(":")));
+    expect(second).toBe(first);
+    expect(other).not.toBe(first);
+    expect(ids.map((id) => id.slice(id.lastIndexOf(":") + 1))).toEqual(["1", "3", "1"]);
   });
 
   it("forget their data once collected", async () => {

@@ -172,7 +172,7 @@ y las filas de una misma llamada en su orden.
 {
   "propuestas": [
     {
-      "id": "7f0c0d6e-1b1a-4c3e-9d55-2f6a1e8b4a10",
+      "id": "7f0c0d6e-1b1a-4c3e-9d55-2f6a1e8b4a10:1",
       "recibida": "2026-01-31T14:05:00.000Z",
       "caduca": "2026-03-02T14:05:00.000Z",
       "movimiento": {
@@ -210,6 +210,11 @@ desconocido no es error: cuenta como ignorada.
 El orden es obligatorio: **primero guardar en la app y después confirmar**. Si la
 confirmación se pierde, la siguiente recogida trae el mismo `id`: úsalo como
 referencia (`ai:<id>`) para no importarlo dos veces.
+
+El `id` es `<llamada>:<fila>`. Las filas con la misma `<llamada>` son movimientos
+distintos entre sí. Dos de llamadas distintas pueden ser el mismo propuesto dos
+veces: la app tiene que marcarlo como posible duplicado. Con `ai:<id>` tal cual,
+la comparación de «Pegar de la IA» ya lo hace así.
 
 ### `DELETE /app/buzon`
 
