@@ -144,6 +144,11 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
                         ),
                         body: LabelValueInfoList(
                           items: [
+                            // The header cuts a long one, with big texts
+                            LabelValueInfoListItem(
+                              label: t.account.form.name,
+                              value: Text(account.name),
+                            ),
                             LabelValueInfoListItem(
                               value: Text(
                                 DateFormat.yMMMMEEEEd().add_Hm().format(

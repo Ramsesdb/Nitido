@@ -465,6 +465,12 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
                             title: 'Info',
                             body: LabelValueInfoTable(
                               items: [
+                                // The header cuts a long one, with big texts
+                                if (transaction.title case final title?)
+                                  LabelValueInfoItem(
+                                    label: t.transaction.form.title_short,
+                                    value: Text(title),
+                                  ),
                                 LabelValueInfoItem(
                                   value: buildInfoTileWithIconAndColor(
                                     icon: transaction.account.icon,
