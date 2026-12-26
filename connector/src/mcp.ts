@@ -200,7 +200,7 @@ function summary(rows: RowResult[], hasCatalog: boolean): CallToolResult {
 const SILENT = { debug() {}, info() {}, warn() {}, error() {} };
 
 export async function handleMcp(request: Request, env: Env): Promise<Response> {
-  // The protocol asks to refuse the pages of other webs. Servers send no Origin
+  // The protocol asks to refuse the pages of other webs. With no Origin it passes
   const own = new URL(request.url).hostname;
   const refused = originValidationResponse(request, [own, "claude.ai", "claude.com"]);
   if (refused) return refused;
