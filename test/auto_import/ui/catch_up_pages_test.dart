@@ -200,6 +200,38 @@ void main() {
     expect(again, isFalse);
   });
 
+  testWidgets('does not keep the learned category when the type changes', (
+    tester,
+  ) async {
+    final item = await onDb(tester, () async {
+      await addAccount('Dollars');
+      await addCategory('groceries', type: CategoryType.E);
+      await confirmAs(
+        await addCaptured(counterparty: 'Farmatodo', ref: 'A'),
+        account: 'Dollars',
+        category: 'groceries',
+      );
+      return addCaptured(
+        counterparty: 'Farmatodo',
+        category: null,
+        account: 'Dollars',
+        ref: 'B',
+      );
+    });
+    await openPages(tester, [ProposalReviewPage(pendingImport: item)]);
+    await waitFor(tester, 'As the last time with this payee');
+    await tap(tester, 'Ingreso');
+    final cleared = shows('Sin categoria');
+    await tap(tester, 'Confirmar y guardar');
+    await waitFor(tester, 'Transaccion registrada');
+    final saved = await transactions(tester);
+    await closeApp(tester);
+
+    expect(cleared, isTrue);
+    final income = saved.singleWhere((t) => t.type == TransactionType.income);
+    expect(income.categoryID, 'C03');
+  });
+
   testWidgets('leaves as it was what had already been reviewed', (
     tester,
   ) async {

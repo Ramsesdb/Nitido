@@ -263,6 +263,13 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     if (type == previousType) return;
     _type = type;
 
+    // A category of the other type is not kept
+    if (type != TransactionType.transfer &&
+        !(_selectedCategory?.type.matchWithTransactionType(type) ?? true)) {
+      _selectedCategory = null;
+      _categoryIsAiSuggested = _isCategoryLearned = false;
+    }
+
     if (type == TransactionType.transfer &&
         previousType == TransactionType.income) {
       // What was captured is what arrived
