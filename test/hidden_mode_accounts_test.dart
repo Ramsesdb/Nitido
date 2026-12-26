@@ -126,6 +126,37 @@ void main() {
       expect(service.isLocked, isFalse);
     });
 
+    test('the flag that is downloaded before the PIN stays on', () async {
+      await service.disableHiddenMode(pin);
+
+      await UserSettingService.instance.setItem(
+        SettingKey.hiddenModeEnabled,
+        '1',
+      );
+      await service.reloadIfChanged();
+      expect(await service.isEnabled(), isTrue);
+
+      await service.writePinHashAndSalt('hash', 'salt');
+      await service.init();
+      expect(await service.isEnabled(), isTrue);
+      expect(service.isLocked, isTrue);
+    });
+
+    test(
+      'the PIN of the cloud does not replace the one of the device',
+      () async {
+        final oldHash = (await service.readPinHash())!;
+        final oldSalt = (await service.readPinSalt())!;
+
+        // As when the PIN was forgotten
+        await service.setPin('654321');
+        await service.writePinHashAndSalt(oldHash, oldSalt);
+
+        expect(await service.unlock(pin), isFalse);
+        expect(await service.unlock('654321'), isTrue);
+      },
+    );
+
     test('the filters leave out what touches a hidden account', () async {
       await addTransaction('own', -10, account: 'Wallet');
       await addTransaction('hidden', -10, account: 'Savings');

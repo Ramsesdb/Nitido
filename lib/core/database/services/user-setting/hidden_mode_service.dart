@@ -216,9 +216,10 @@ class HiddenModeService with WidgetsBindingObserver {
   // for Firebase sync only
   Future<String?> readPinSalt() => _storage.read(key: _kPinSaltKey);
 
-  // for Firebase sync only — writes both atomically and resets lock state so
-  // the service behaves as if the PIN had been provisioned locally.
+  // for Firebase sync only — saves the PIN of the cloud, if this device does
+  // not have one: the one of the cloud may be older, or even forgotten.
   Future<void> writePinHashAndSalt(String hash, String salt) async {
+    if (await hasPin()) return;
     await _storage.write(key: _kPinSaltKey, value: salt);
     await _storage.write(key: _kPinHashKey, value: hash);
   }
@@ -425,8 +426,15 @@ class HiddenModeService with WidgetsBindingObserver {
 
   /// Runs [init] again if the flag was changed from outside of this service,
   /// e.g. after restoring a backup.
+  ///
+  /// Unlike [init], it never turns the feature off because of a missing PIN: in
+  /// a new device, the sync downloads the flag before the PIN.
   Future<void> reloadIfChanged() async {
-    if (await isEnabled() != _enabled) await init();
+    final enabled = await isEnabled();
+    if (enabled == _enabled) return;
+    // If it can not be read, init() locks the app
+    if (enabled && !await hasPin().catchError((_) => true)) return;
+    await init();
   }
 
   @override
