@@ -444,6 +444,8 @@ void main() {
     testWidgets('can be skipped', (tester) async {
       await open(tester);
       expect(find.text(strings().step1), findsOneWidget);
+      // The drawing of the menu that the first step is about
+      expect(find.byIcon(Icons.more_vert), findsOneWidget);
 
       await tester.tap(find.text(strings().cta_skip));
 
@@ -458,6 +460,7 @@ void main() {
       expect(find.text(strings().step1_xiaomi), findsOneWidget);
       expect(find.text(strings().step2_xiaomi), findsOneWidget);
       expect(find.text(strings().step3), findsOneWidget);
+      expect(find.byIcon(Icons.more_vert), findsNothing);
       await close(tester);
     });
   });

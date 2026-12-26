@@ -98,6 +98,11 @@ class _RestrictedSettingsStepState extends State<RestrictedSettingsStep>
             ),
           ),
           const SizedBox(height: 24),
+          // A Xiaomi has the setting at the bottom of the page, not in the menu
+          if (!_isXiaomi) ...[
+            const _AppInfoDrawing(),
+            const SizedBox(height: 12),
+          ],
           DecoratedBox(
             decoration: cardSurfaceDecoration(context),
             child: Padding(
@@ -152,6 +157,45 @@ class _RestrictedSettingsStepState extends State<RestrictedSettingsStep>
           child: Text(copy.cta_skip, textAlign: TextAlign.center),
         ),
       ],
+    );
+  }
+}
+
+/// The top of the page of the app in the settings of Android, to show where the
+/// menu of the first step is.
+class _AppInfoDrawing extends StatelessWidget {
+  const _AppInfoDrawing();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    // A picture: nothing to read, and it does not grow with the texts
+    return ExcludeSemantics(
+      child: MediaQuery.withNoTextScaling(
+        child: DecoratedBox(
+          decoration: cardSurfaceDecoration(context),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+            child: Row(
+              children: [
+                Icon(Icons.arrow_back, color: colors.onSurfaceVariant),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text('Nitido', style: theme.textTheme.titleMedium),
+                ),
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
+                  child: const Icon(Icons.more_vert),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
