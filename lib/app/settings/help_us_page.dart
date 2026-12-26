@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/display_app_icon.dart';
 import 'package:nitido/app/settings/widgets/setting_card_item.dart';
+import 'package:nitido/core/constants/repository.dart';
 import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/utils/open_external_url.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -79,7 +80,7 @@ class HelpUsPage extends StatelessWidget {
                     icon: Icons.rate_review_outlined,
                     mainAxis: Axis.horizontal,
                     onTap: () {
-                      openExternalURL(context, '__nitido_GITHUB_URL__/issues');
+                      openExternalURL(context, '$repositoryUrl/issues');
                     },
                   ),
                 ],

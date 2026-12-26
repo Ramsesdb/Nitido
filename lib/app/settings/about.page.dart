@@ -2,6 +2,7 @@
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/display_app_icon.dart';
 import 'package:nitido/app/settings/widgets/settings_section.dart';
+import 'package:nitido/core/constants/repository.dart';
 import 'package:nitido/core/extensions/string.extension.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/styles/card_surface.dart';
@@ -102,17 +103,14 @@ class _AboutPageState extends State<AboutPage> {
                 onTap: () {
                   openExternalURL(
                     context,
-                    '__nitido_GITHUB_URL__/graphs/contributors',
+                    '$repositoryUrl/graphs/contributors',
                   );
                 },
               ),
               buildLinkItem(
                 t.more.help_us.report,
                 onTap: () {
-                  openExternalURL(
-                    context,
-                    '__nitido_GITHUB_URL__/issues/new/choose',
-                  );
+                  openExternalURL(context, '$repositoryUrl/issues/new/choose');
                 },
               ),
               buildLinkItem(
@@ -131,7 +129,7 @@ class _AboutPageState extends State<AboutPage> {
                 onTap: () {
                   openExternalURL(
                     context,
-                    '__nitido_GITHUB_URL__/blob/main/docs/TERMS_OF_USE.md',
+                    '$repositoryUrl/blob/main/docs/TERMS_OF_USE.md',
                   );
                 },
               ),
@@ -140,7 +138,7 @@ class _AboutPageState extends State<AboutPage> {
                 onTap: () {
                   openExternalURL(
                     context,
-                    '__nitido_GITHUB_URL__/blob/main/docs/PRIVACY_POLICY.md',
+                    '$repositoryUrl/blob/main/docs/PRIVACY_POLICY.md',
                   );
                 },
               ),
@@ -163,10 +161,7 @@ class _AboutPageState extends State<AboutPage> {
                 t.more.about_us.legal.app_license,
                 subtitle: 'AGPL-3.0-or-later',
                 onTap: () {
-                  openExternalURL(
-                    context,
-                    '__nitido_GITHUB_URL__/blob/main/LICENSE',
-                  );
+                  openExternalURL(context, '$repositoryUrl/blob/main/LICENSE');
                 },
               ),
               buildLinkItem(
