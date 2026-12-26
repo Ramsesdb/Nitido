@@ -10,6 +10,7 @@ import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart'
 import 'package:nitido/app/home/dashboard_widgets/registry_bootstrap.dart';
 import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/quick_use_widget.dart';
+import 'package:nitido/app/home/dashboard_widgets/widgets/recent_transactions_widget.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/total_balance_summary_widget.dart';
 import 'package:nitido/app/home/widgets/account_list_card.dart';
 import 'package:nitido/app/home/widgets/balance_history_chart.dart';
@@ -21,6 +22,7 @@ import 'package:nitido/core/database/services/user-setting/hidden_mode_service.d
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/date-utils/date_period.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
+import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/core/presentation/widgets/choice_pills.dart';
 import 'package:nitido/core/presentation/widgets/trending_value.dart';
 
@@ -313,6 +315,30 @@ void main() {
     await unmount(tester);
 
     expect(word, oneLine);
+  });
+
+  testWidgets('the last transactions link to all only when there are more', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await addAccount('usd', iniValue: 100);
+      await addTransaction('one', -1, account: 'usd');
+      await addTransaction('two', -1, account: 'usd');
+    });
+    await tester.pumpWidget(
+      wrapWithApp(
+        const SingleChildScrollView(child: RecentTransactionsWidget(limit: 2)),
+      ),
+    );
+    await settle(tester);
+    final exact = find.byType(CardHeaderAction).evaluate().length;
+    await tester.runAsync(() => addTransaction('three', -1, account: 'usd'));
+    await settle(tester);
+    final more = find.byType(CardHeaderAction).evaluate().length;
+    await unmount(tester);
+
+    expect(exact, 0);
+    expect(more, 1);
   });
 
   testWidgets('pulling the dashboard downloads the rates', (tester) async {

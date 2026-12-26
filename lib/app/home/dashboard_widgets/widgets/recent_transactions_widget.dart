@@ -15,7 +15,7 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Wrapper público que muestra las últimas N transacciones del usuario,
 /// con tap a la fila navegando al detalle (vía la propia [TransactionListTile])
-/// y un footer "Ver todas" que abre [TransactionsPage] cuando hay más
+/// y un "Ver más" en la cabecera que abre [TransactionsPage] cuando hay más
 /// movimientos que el límite del widget.
 ///
 /// El widget reusa el componente base [TransactionListComponent] — Wave 1B
@@ -80,35 +80,37 @@ class RecentTransactionsWidget extends StatelessWidget {
 
     return VisibleFiltersBuilder(
       filters: filters,
-      builder: (context, visibleFilters) => CardWithHeader(
-        title: t.home.last_transactions,
-        bodyPadding: const EdgeInsets.symmetric(vertical: 6),
-        footer: StreamBuilder<int>(
-          stream: TransactionService.instance.countTransactions(
-            filters: visibleFilters,
-          ),
-          builder: (context, snapshot) {
-            if (!snapshot.hasData || snapshot.data! <= effectiveLimit) {
-              return const SizedBox.shrink();
-            }
-            return CardFooterWithSingleButton(
-              // That page hides by itself what it has to
-              onButtonClick: () =>
-                  RouteUtils.pushRoute(TransactionsPage(filters: filters)),
-            );
-          },
-        ),
-        body: TransactionListComponent(
+      builder: (context, visibleFilters) => StreamBuilder<int>(
+        stream: TransactionService.instance.countTransactions(
           filters: visibleFilters,
-          limit: effectiveLimit,
-          showGroupDivider: false,
-          tileBuilder: (transaction) => TransactionListTile(
-            transaction: transaction,
-            heroTag: 'dashboard__recent-tr-icon-${transaction.id}',
-          ),
-          onEmptyList: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(t.transaction.list.empty, textAlign: TextAlign.center),
+        ),
+        builder: (context, count) => CardWithHeader(
+          title: t.home.last_transactions,
+          // Only when there are more than the ones shown
+          headerAction: (count.data ?? 0) <= effectiveLimit
+              ? null
+              : CardHeaderAction(
+                  text: t.ui_actions.see_more,
+                  // That page hides by itself what it has to
+                  onTap: () =>
+                      RouteUtils.pushRoute(TransactionsPage(filters: filters)),
+                ),
+          bodyPadding: const EdgeInsets.symmetric(vertical: 6),
+          body: TransactionListComponent(
+            filters: visibleFilters,
+            limit: effectiveLimit,
+            showGroupDivider: false,
+            tileBuilder: (transaction) => TransactionListTile(
+              transaction: transaction,
+              heroTag: 'dashboard__recent-tr-icon-${transaction.id}',
+            ),
+            onEmptyList: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                t.transaction.list.empty,
+                textAlign: TextAlign.center,
+              ),
+            ),
           ),
         ),
       ),
