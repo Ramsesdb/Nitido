@@ -29,7 +29,12 @@ class ExchangeRateTable {
     final converted = [
       for (final rate in valid)
         if (rate.exchangeRateCurrency case final currency?)
-          if (rateInForce(currency, date: rate.date, oldestIfMissing: true)
+          if (rateInForce(
+                currency,
+                date: rate.date,
+                source: rate.source,
+                oldestIfMissing: true,
+              )
               case final currencyRate?)
             rate.copyWith(
               exchangeRate: rate.exchangeRate * currencyRate.exchangeRate,

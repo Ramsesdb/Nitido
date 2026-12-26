@@ -44,6 +44,22 @@ void main() {
       table.convert(10, from: 'EUR', to: 'USD', date: june20),
       closeTo(12, 1e-9),
     );
+
+    // With the bolivars of its own market
+    final parallel = ExchangeRateTable([
+      rate(
+        'EUR',
+        720,
+        date: june1,
+        source: 'paralelo',
+      ).copyWith(exchangeRateCurrency: const Value('VES')),
+      rate('VES', 1 / 500, date: june1),
+      rate('VES', 1 / 600, date: june1, source: 'paralelo'),
+    ]);
+    expect(
+      parallel.rateInForce('EUR', date: june1)!.exchangeRate,
+      closeTo(1.2, 1e-9),
+    );
   });
 
   group('convert', () {
