@@ -140,11 +140,18 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     }
   }
 
+  bool get _isReviewable {
+    final status = widget.pendingImport.status;
+    return status == TransactionProposalStatus.pending.dbValue ||
+        status == TransactionProposalStatus.duplicate.dbValue;
+  }
+
   /// The account and the category that the user chose the last times for the
   /// same payee, or the ones that the capture proposed.
   Future<void> _prefill() async {
     final pi = widget.pendingImport;
-    final choice = pi.counterpartyName == null
+    // What was already decided is shown as it was captured
+    final choice = !_isReviewable || pi.counterpartyName == null
         ? null
         : (await LearnedChoices.instance.load()).find(
             type: _type,
@@ -381,9 +388,7 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     final pi = widget.pendingImport;
     final status = TransactionProposalStatus.fromDbValue(pi.status);
     final isDuplicate = status == TransactionProposalStatus.duplicate;
-    final isReviewable =
-        status == TransactionProposalStatus.pending ||
-        status == TransactionProposalStatus.duplicate;
+    final isReviewable = _isReviewable;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Revisar propuesta')),

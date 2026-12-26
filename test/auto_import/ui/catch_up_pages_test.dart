@@ -200,6 +200,33 @@ void main() {
     expect(again, isFalse);
   });
 
+  testWidgets('leaves as it was what had already been reviewed', (
+    tester,
+  ) async {
+    final item = await onDb(tester, () async {
+      await addAccount('Dollars');
+      await addCategory('health', type: CategoryType.E);
+      final old = await addCaptured(
+        counterparty: 'Farmatodo',
+        category: null,
+        account: 'Dollars',
+        ref: 'A',
+      );
+      await confirmAs(old, account: 'Dollars', category: 'category');
+      await confirmAs(
+        await addCaptured(counterparty: 'Farmatodo', ref: 'B'),
+        account: 'Dollars',
+        category: 'health',
+      );
+      return proposalById(old.id);
+    });
+    await openPages(tester, [ProposalReviewPage(pendingImport: item)]);
+    final shown = (shows('health'), shows('Sin categoria'));
+    await closeApp(tester);
+
+    expect(shown, (false, true));
+  });
+
   Future<List<PendingImportInDB>> saleAndItsMoney(WidgetTester tester) =>
       onDb(tester, () async {
         await addAccount('Binance', iniValue: 100);
