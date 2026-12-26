@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/settings/widgets/language_selector.dart';
 import 'package:nitido/core/constants/repository.dart';
 
-import '../../support/app_database.dart';
 import '../../support/widgets.dart';
 
 void main() {
