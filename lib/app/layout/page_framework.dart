@@ -13,12 +13,13 @@ class PageFramework extends StatelessWidget {
     this.appBarBackgroundColor,
     this.appBarForegroundColor,
     this.enableAppBar = true,
+    this.largeTitle = false,
     this.persistentFooterButtons,
     this.floatingActionButton,
     this.floatingActionButtonLocation,
     required this.body,
     this.bottomNavigationBar,
-  });
+  }) : assert(!largeTitle || (tabBar == null && appBarBuilder == null));
 
   final String? title;
   final TabBar? tabBar;
@@ -32,14 +33,35 @@ class PageFramework extends StatelessWidget {
   final Color? appBarBackgroundColor;
   final Color? appBarForegroundColor;
   final bool enableAppBar;
+
+  /// The [title] is big at the top of the page, and goes into the bar when the
+  /// [body] is scrolled. The scrollable of the body must use the primary scroll
+  /// controller.
+  final bool largeTitle;
   final List<Widget>? persistentFooterButtons;
   final Widget? floatingActionButton;
   final FloatingActionButtonLocation? floatingActionButtonLocation;
   final Widget body;
   final Widget? bottomNavigationBar;
 
+  Widget _buildBody() {
+    if (!enableAppBar || !largeTitle) return body;
+
+    return NestedScrollView(
+      headerSliverBuilder: (context, _) => [
+        SliverAppBar.medium(
+          title: Text(title ?? ''),
+          backgroundColor: appBarBackgroundColor,
+          foregroundColor: appBarForegroundColor,
+          actions: appBarActions,
+        ),
+      ],
+      body: body,
+    );
+  }
+
   PreferredSizeWidget? _buildAppBar() {
-    if (enableAppBar) {
+    if (enableAppBar && !largeTitle) {
       if (appBarBuilder != null) {
         return appBarBuilder!(title ?? '', tabBar, appBarActions);
       }
@@ -54,7 +76,7 @@ class PageFramework extends StatelessWidget {
       );
     }
 
-    if (appBarBackgroundColor != null) {
+    if (!enableAppBar && appBarBackgroundColor != null) {
       return EmptyAppBar(
         key: ValueKey('empty_app_bar_$appBarBackgroundColor'),
         color: appBarBackgroundColor!,
@@ -76,7 +98,7 @@ class PageFramework extends StatelessWidget {
         floatingActionButton: AnimateFABDelayed(fab: floatingActionButton),
         floatingActionButtonLocation: floatingActionButtonLocation,
         bottomNavigationBar: bottomNavigationBar,
-        body: body,
+        body: _buildBody(),
       ),
     );
 
