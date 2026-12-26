@@ -69,6 +69,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final TranslationsOnboardingEn onboarding = TranslationsOnboardingEn.internal(_root);
 	late final TranslationsStartupErrorEn startup_error = TranslationsStartupErrorEn.internal(_root);
 	late final TranslationsPendingImportsEn pending_imports = TranslationsPendingImportsEn.internal(_root);
+	late final TranslationsAiPasteEn ai_paste = TranslationsAiPasteEn.internal(_root);
 }
 
 // Path: ui_actions
@@ -1588,8 +1589,8 @@ class TranslationsPendingImportsEn {
 		other: '${n} movements will be saved:',
 	);
 
-	/// en: 'None of the selected ones can be confirmed without reviewing it.'
-	String get batch_nothing => 'None of the selected ones can be confirmed without reviewing it.';
+	/// en: 'None of these can be confirmed without reviewing it.'
+	String get batch_nothing => 'None of these can be confirmed without reviewing it.';
 
 	/// en: '{{original}} is saved as {{converted}}'
 	String converted({required Object original, required Object converted}) => '${original} is saved as ${converted}';
@@ -1636,6 +1637,118 @@ class TranslationsPendingImportsEn {
 
 	/// en: 'Categories: {{list}}'
 	String batch_categories({required Object list}) => 'Categories: ${list}';
+
+	/// en: '{{account}} was opened on {{date}}. Change the date or the account.'
+	String before_opening({required Object account, required Object date}) => '${account} was opened on ${date}. Change the date or the account.';
+}
+
+// Path: ai_paste
+class TranslationsAiPasteEn {
+	TranslationsAiPasteEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Added by AI'
+	String get added_by_ai => 'Added by AI';
+
+	/// en: 'Other source'
+	String get unknown_origin => 'Other source';
+
+	/// en: 'The AI named {{account}}, which is in {{currency}}, but the amount is in {{amountCurrency}}. Check the currency and the amount.'
+	String currency_mismatch({required Object account, required Object currency, required Object amountCurrency}) => 'The AI named ${account}, which is in ${currency}, but the amount is in ${amountCurrency}. Check the currency and the amount.';
+
+	/// en: 'Paste from AI'
+	String get paste => 'Paste from AI';
+
+	/// en: 'Instructions for my AI'
+	String get instructions => 'Instructions for my AI';
+
+	/// en: 'Copy a summary for my AI'
+	String get summary => 'Copy a summary for my AI';
+
+	/// en: 'Copy them once into a Claude project or a Gemini Gem. When the AI gives you the block, use "Copy" (never "Share", which creates a public link) and tap "Paste from AI".'
+	String get instructions_help => 'Copy them once into a Claude project or a Gemini Gem. When the AI gives you the block, use "Copy" (never "Share", which creates a public link) and tap "Paste from AI".';
+
+	/// en: 'Paste it in the chat to ask about your accounts. It has totals and balances, without merchants, notes or references.'
+	String get summary_help => 'Paste it in the chat to ask about your accounts. It has totals and balances, without merchants, notes or references.';
+
+	/// en: 'Accounts'
+	String get accounts => 'Accounts';
+
+	/// en: 'Only the checked ones are included, with the name you write here.'
+	String get accounts_help => 'Only the checked ones are included, with the name you write here.';
+
+	/// en: 'Categories'
+	String get categories => 'Categories';
+
+	/// en: '{{n}} of {{total}} checked'
+	String categories_selected({required Object n, required Object total}) => '${n} of ${total} checked';
+
+	/// en: 'Another account already has this name'
+	String get name_taken => 'Another account already has this name';
+
+	/// en: 'Preview'
+	String get preview => 'Preview';
+
+	/// en: 'Copy'
+	String get copy => 'Copy';
+
+	/// en: 'Copied. Paste it in your AI.'
+	String get copied => 'Copied. Paste it in your AI.';
+
+	late final TranslationsAiPastePeriodEn period = TranslationsAiPastePeriodEn.internal(_root);
+
+	/// en: 'Pasted from AI'
+	String get result_title => 'Pasted from AI';
+
+	/// en: '(one) {{{n}} movement found.} (other) {{{n}} movements found.}'
+	String found({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} movement found.',
+		other: '${n} movements found.',
+	);
+
+	/// en: '(one) {{{n}} had already been pasted.} (other) {{{n}} had already been pasted.}'
+	String already({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} had already been pasted.',
+		other: '${n} had already been pasted.',
+	);
+
+	/// en: '(one) {{{n}} can not be added:} (other) {{{n}} can not be added:}'
+	String rejected({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} can not be added:',
+		other: '${n} can not be added:',
+	);
+
+	/// en: 'Review later'
+	String get review_later => 'Review later';
+
+	/// en: 'No description'
+	String get unnamed => 'No description';
+
+	/// en: 'Nothing was pasted'
+	String get error_title => 'Nothing was pasted';
+
+	late final TranslationsAiPasteErrorsEn errors = TranslationsAiPasteErrorsEn.internal(_root);
+	late final TranslationsAiPasteRejectionEn rejection = TranslationsAiPasteRejectionEn.internal(_root);
+	late final TranslationsAiPastePromptEn prompt = TranslationsAiPastePromptEn.internal(_root);
+	late final TranslationsAiPasteSummaryTextEn summary_text = TranslationsAiPasteSummaryTextEn.internal(_root);
+
+	/// en: 'Account'
+	String get unnamed_account => 'Account';
+
+	/// en: 'Closed account'
+	String get closed_account => 'Closed account';
+
+	/// en: 'They are other movements: add them'
+	String get add_again => 'They are other movements: add them';
+
+	/// en: '(one) {{{n}} is in To review, as a possible duplicate.} (other) {{{n}} are in To review, as possible duplicates.}'
+	String added_again({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} is in To review, as a possible duplicate.',
+		other: '${n} are in To review, as possible duplicates.',
+	);
 }
 
 // Path: general.leave_without_saving
@@ -4756,11 +4869,17 @@ class TranslationsPendingImportsReasonsEn {
 	/// en: 'Another currency, with no rate to convert it'
 	String get no_rate => 'Another currency, with no rate to convert it';
 
-	/// en: 'Transfer without a destination account'
-	String get no_destination => 'Transfer without a destination account';
+	/// en: 'Transfer without destination account or amount received'
+	String get no_destination => 'Transfer without destination account or amount received';
 
 	/// en: 'Not read for sure'
 	String get low_confidence => 'Not read for sure';
+
+	/// en: 'In another currency than the account'
+	String get other_currency => 'In another currency than the account';
+
+	/// en: 'Dated before the account was opened'
+	String get before_opening => 'Dated before the account was opened';
 }
 
 // Path: pending_imports.union
@@ -4833,6 +4952,147 @@ class TranslationsPendingImportsUnionEn {
 
 	/// en: 'possible duplicate'
 	String get duplicate => 'possible duplicate';
+}
+
+// Path: ai_paste.period
+class TranslationsAiPastePeriodEn {
+	TranslationsAiPastePeriodEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'This month'
+	String get this_month => 'This month';
+
+	/// en: 'Last month'
+	String get last_month => 'Last month';
+
+	/// en: 'Last 30 days'
+	String get last_30_days => 'Last 30 days';
+
+	/// en: 'Other dates'
+	String get custom => 'Other dates';
+}
+
+// Path: ai_paste.errors
+class TranslationsAiPasteErrorsEn {
+	TranslationsAiPasteErrorsEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'The clipboard is empty. First copy the block in the chat of the AI.'
+	String get empty => 'The clipboard is empty. First copy the block in the chat of the AI.';
+
+	/// en: 'The text is too long. Copy only the block of the AI.'
+	String get too_big => 'The text is too long. Copy only the block of the AI.';
+
+	/// en: 'There is no block of movements in what you copied. With "Instructions for my AI", the AI will know how to write it.'
+	String get not_found => 'There is no block of movements in what you copied. With "Instructions for my AI", the AI will know how to write it.';
+
+	/// en: 'The block is cut: a part is missing. Copy all of it, or ask the AI for shorter blocks.'
+	String get cut_off => 'The block is cut: a part is missing. Copy all of it, or ask the AI for shorter blocks.';
+
+	/// en: 'The block has a format error. Ask the AI to write it again.'
+	String get invalid => 'The block has a format error. Ask the AI to write it again.';
+
+	/// en: 'There are several blocks. Copy and paste one at a time.'
+	String get several_blocks => 'There are several blocks. Copy and paste one at a time.';
+
+	/// en: 'The block has a format that this version does not know. Copy the instructions for your AI again.'
+	String get unknown_version => 'The block has a format that this version does not know. Copy the instructions for your AI again.';
+
+	/// en: 'The block has no movements.'
+	String get no_rows => 'The block has no movements.';
+
+	/// en: 'The block has more than 100 movements. Ask the AI to split them.'
+	String get too_many_rows => 'The block has more than 100 movements. Ask the AI to split them.';
+}
+
+// Path: ai_paste.rejection
+class TranslationsAiPasteRejectionEn {
+	TranslationsAiPasteRejectionEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'it does not say whether it is an expense, an income or a transfer'
+	String get type => 'it does not say whether it is an expense, an income or a transfer';
+
+	/// en: 'invalid amount'
+	String get amount => 'invalid amount';
+
+	/// en: 'unknown currency'
+	String get currency => 'unknown currency';
+
+	/// en: 'invalid date'
+	String get date => 'invalid date';
+
+	/// en: 'date in the future'
+	String get future_date => 'date in the future';
+
+	/// en: 'the account is closed'
+	String get closed_account => 'the account is closed';
+}
+
+// Path: ai_paste.prompt
+class TranslationsAiPastePromptEn {
+	TranslationsAiPastePromptEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'You are going to write down my money movements for the Nitido app. When I tell you what I spent, earned or moved from one account to another, or send you a photo of a receipt, answer with a block like this one, inside a code block so that I can copy it. Keep the field names and the values of "tipo" as they are, in Spanish, and change only the rest:'
+	String get intro => 'You are going to write down my money movements for the Nitido app. When I tell you what I spent, earned or moved from one account to another, or send you a photo of a receipt, answer with a block like this one, inside a code block so that I can copy it. Keep the field names and the values of "tipo" as they are, in Spanish, and change only the rest:';
+
+	/// en: 'Rules: - tipo: "gasto" (expense), "ingreso" (income) or "transferencia" (between two accounts of mine). - importe: greater than zero, with a decimal point and no thousands separator. - moneda: the code of the currency it was paid in (USD, VES, USDT...). Do not convert. - fecha: the day of the movement, as YYYY-MM-DD. If I do not say it, it is today; if you do not know what day is today, ask me. Never a date in the future. - concepto: short, what for or to whom. - cuenta and categoria: an exact name of the lists below, or null. Do not make them up. - In a transfer, cuenta is where the money leaves and cuenta_destino where it arrives. If their currencies differ, importe_destino is what arrived. - Up to 100 movements in a block, and only the new ones: do not repeat those of earlier blocks. - You do not save or delete anything: I review and confirm in the app.'
+	String get rules => 'Rules:\n- tipo: "gasto" (expense), "ingreso" (income) or "transferencia" (between two accounts of mine).\n- importe: greater than zero, with a decimal point and no thousands separator.\n- moneda: the code of the currency it was paid in (USD, VES, USDT...). Do not convert.\n- fecha: the day of the movement, as YYYY-MM-DD. If I do not say it, it is today; if you do not know what day is today, ask me. Never a date in the future.\n- concepto: short, what for or to whom.\n- cuenta and categoria: an exact name of the lists below, or null. Do not make them up.\n- In a transfer, cuenta is where the money leaves and cuenta_destino where it arrives. If their currencies differ, importe_destino is what arrived.\n- Up to 100 movements in a block, and only the new ones: do not repeat those of earlier blocks.\n- You do not save or delete anything: I review and confirm in the app.';
+
+	/// en: 'My accounts:'
+	String get accounts => 'My accounts:';
+
+	/// en: 'Expense categories:'
+	String get expense_categories => 'Expense categories:';
+
+	/// en: 'Income categories:'
+	String get income_categories => 'Income categories:';
+
+	/// en: '(Copied on {{date}}. If my accounts change, I will copy it to you again.)'
+	String copied_on({required Object date}) => '(Copied on ${date}. If my accounts change, I will copy it to you again.)';
+}
+
+// Path: ai_paste.summary_text
+class TranslationsAiPasteSummaryTextEn {
+	TranslationsAiPasteSummaryTextEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Summary of my accounts in Nitido, from {{from}} to {{to}}.'
+	String title({required Object from, required Object to}) => 'Summary of my accounts in Nitido, from ${from} to ${to}.';
+
+	/// en: 'Accounts:'
+	String get accounts => 'Accounts:';
+
+	/// en: '{{name}} ({{currency}}): income {{income}}, expenses {{expense}}, sent to other accounts {{sent}}, received from other accounts {{received}}. Balance on {{date}}: {{balance}}.'
+	String account({required Object name, required Object currency, required Object income, required Object expense, required Object sent, required Object received, required Object date, required Object balance}) => '${name} (${currency}): income ${income}, expenses ${expense}, sent to other accounts ${sent}, received from other accounts ${received}. Balance on ${date}: ${balance}.';
+
+	/// en: 'Expenses by category:'
+	String get expenses => 'Expenses by category:';
+
+	/// en: 'Income by category:'
+	String get incomes => 'Income by category:';
+
+	/// en: 'Others'
+	String get other_categories => 'Others';
+
+	/// en: 'Totals only: no merchants, notes or references.'
+	String get only_totals => 'Totals only: no merchants, notes or references.';
 }
 
 // Path: general.time.ranges
@@ -7684,7 +7944,7 @@ extension on Translations {
 			'pending_imports.discarded' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} proposal discarded', other: '${n} proposals discarded', ), 
 			'pending_imports.batch_title' => 'Confirm several',
 			'pending_imports.batch_ready' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} movement will be saved:', other: '${n} movements will be saved:', ), 
-			'pending_imports.batch_nothing' => 'None of the selected ones can be confirmed without reviewing it.',
+			'pending_imports.batch_nothing' => 'None of these can be confirmed without reviewing it.',
 			'pending_imports.converted' => ({required Object original, required Object converted}) => '${original} is saved as ${converted}',
 			'pending_imports.batch_left' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} is left to review:', other: '${n} are left to review:', ), 
 			'pending_imports.save_n' => ({required Object n}) => 'Save ${n}',
@@ -7698,8 +7958,10 @@ extension on Translations {
 			'pending_imports.reasons.no_account' => 'No account',
 			'pending_imports.reasons.no_category' => 'No category',
 			'pending_imports.reasons.no_rate' => 'Another currency, with no rate to convert it',
-			'pending_imports.reasons.no_destination' => 'Transfer without a destination account',
+			'pending_imports.reasons.no_destination' => 'Transfer without destination account or amount received',
 			'pending_imports.reasons.low_confidence' => 'Not read for sure',
+			'pending_imports.reasons.other_currency' => 'In another currency than the account',
+			'pending_imports.reasons.before_opening' => 'Dated before the account was opened',
 			'pending_imports.learned' => 'As the last time with this payee',
 			'pending_imports.forget' => 'Forget',
 			'pending_imports.forgotten' => 'It will not be proposed for this payee anymore',
@@ -7727,6 +7989,66 @@ extension on Translations {
 			'pending_imports.transfer_tile' => ({required Object sent, required Object received}) => 'Transfer ${sent} → ${received}',
 			'pending_imports.transfer_tile_unknown' => ({required Object sent}) => 'Transfer ${sent}',
 			'pending_imports.batch_categories' => ({required Object list}) => 'Categories: ${list}',
+			'pending_imports.before_opening' => ({required Object account, required Object date}) => '${account} was opened on ${date}. Change the date or the account.',
+			'ai_paste.added_by_ai' => 'Added by AI',
+			'ai_paste.unknown_origin' => 'Other source',
+			'ai_paste.currency_mismatch' => ({required Object account, required Object currency, required Object amountCurrency}) => 'The AI named ${account}, which is in ${currency}, but the amount is in ${amountCurrency}. Check the currency and the amount.',
+			'ai_paste.paste' => 'Paste from AI',
+			'ai_paste.instructions' => 'Instructions for my AI',
+			'ai_paste.summary' => 'Copy a summary for my AI',
+			'ai_paste.instructions_help' => 'Copy them once into a Claude project or a Gemini Gem. When the AI gives you the block, use "Copy" (never "Share", which creates a public link) and tap "Paste from AI".',
+			'ai_paste.summary_help' => 'Paste it in the chat to ask about your accounts. It has totals and balances, without merchants, notes or references.',
+			'ai_paste.accounts' => 'Accounts',
+			'ai_paste.accounts_help' => 'Only the checked ones are included, with the name you write here.',
+			'ai_paste.categories' => 'Categories',
+			'ai_paste.categories_selected' => ({required Object n, required Object total}) => '${n} of ${total} checked',
+			'ai_paste.name_taken' => 'Another account already has this name',
+			'ai_paste.preview' => 'Preview',
+			'ai_paste.copy' => 'Copy',
+			'ai_paste.copied' => 'Copied. Paste it in your AI.',
+			'ai_paste.period.this_month' => 'This month',
+			'ai_paste.period.last_month' => 'Last month',
+			'ai_paste.period.last_30_days' => 'Last 30 days',
+			'ai_paste.period.custom' => 'Other dates',
+			'ai_paste.result_title' => 'Pasted from AI',
+			'ai_paste.found' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} movement found.', other: '${n} movements found.', ), 
+			'ai_paste.already' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} had already been pasted.', other: '${n} had already been pasted.', ), 
+			'ai_paste.rejected' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} can not be added:', other: '${n} can not be added:', ), 
+			'ai_paste.review_later' => 'Review later',
+			'ai_paste.unnamed' => 'No description',
+			'ai_paste.error_title' => 'Nothing was pasted',
+			'ai_paste.errors.empty' => 'The clipboard is empty. First copy the block in the chat of the AI.',
+			'ai_paste.errors.too_big' => 'The text is too long. Copy only the block of the AI.',
+			'ai_paste.errors.not_found' => 'There is no block of movements in what you copied. With "Instructions for my AI", the AI will know how to write it.',
+			'ai_paste.errors.cut_off' => 'The block is cut: a part is missing. Copy all of it, or ask the AI for shorter blocks.',
+			'ai_paste.errors.invalid' => 'The block has a format error. Ask the AI to write it again.',
+			'ai_paste.errors.several_blocks' => 'There are several blocks. Copy and paste one at a time.',
+			'ai_paste.errors.unknown_version' => 'The block has a format that this version does not know. Copy the instructions for your AI again.',
+			'ai_paste.errors.no_rows' => 'The block has no movements.',
+			'ai_paste.errors.too_many_rows' => 'The block has more than 100 movements. Ask the AI to split them.',
+			'ai_paste.rejection.type' => 'it does not say whether it is an expense, an income or a transfer',
+			'ai_paste.rejection.amount' => 'invalid amount',
+			'ai_paste.rejection.currency' => 'unknown currency',
+			'ai_paste.rejection.date' => 'invalid date',
+			'ai_paste.rejection.future_date' => 'date in the future',
+			'ai_paste.rejection.closed_account' => 'the account is closed',
+			'ai_paste.prompt.intro' => 'You are going to write down my money movements for the Nitido app. When I tell you what I spent, earned or moved from one account to another, or send you a photo of a receipt, answer with a block like this one, inside a code block so that I can copy it. Keep the field names and the values of "tipo" as they are, in Spanish, and change only the rest:',
+			'ai_paste.prompt.rules' => 'Rules:\n- tipo: "gasto" (expense), "ingreso" (income) or "transferencia" (between two accounts of mine).\n- importe: greater than zero, with a decimal point and no thousands separator.\n- moneda: the code of the currency it was paid in (USD, VES, USDT...). Do not convert.\n- fecha: the day of the movement, as YYYY-MM-DD. If I do not say it, it is today; if you do not know what day is today, ask me. Never a date in the future.\n- concepto: short, what for or to whom.\n- cuenta and categoria: an exact name of the lists below, or null. Do not make them up.\n- In a transfer, cuenta is where the money leaves and cuenta_destino where it arrives. If their currencies differ, importe_destino is what arrived.\n- Up to 100 movements in a block, and only the new ones: do not repeat those of earlier blocks.\n- You do not save or delete anything: I review and confirm in the app.',
+			'ai_paste.prompt.accounts' => 'My accounts:',
+			'ai_paste.prompt.expense_categories' => 'Expense categories:',
+			'ai_paste.prompt.income_categories' => 'Income categories:',
+			'ai_paste.prompt.copied_on' => ({required Object date}) => '(Copied on ${date}. If my accounts change, I will copy it to you again.)',
+			'ai_paste.summary_text.title' => ({required Object from, required Object to}) => 'Summary of my accounts in Nitido, from ${from} to ${to}.',
+			'ai_paste.summary_text.accounts' => 'Accounts:',
+			'ai_paste.summary_text.account' => ({required Object name, required Object currency, required Object income, required Object expense, required Object sent, required Object received, required Object date, required Object balance}) => '${name} (${currency}): income ${income}, expenses ${expense}, sent to other accounts ${sent}, received from other accounts ${received}. Balance on ${date}: ${balance}.',
+			'ai_paste.summary_text.expenses' => 'Expenses by category:',
+			'ai_paste.summary_text.incomes' => 'Income by category:',
+			'ai_paste.summary_text.other_categories' => 'Others',
+			'ai_paste.summary_text.only_totals' => 'Totals only: no merchants, notes or references.',
+			'ai_paste.unnamed_account' => 'Account',
+			'ai_paste.closed_account' => 'Closed account',
+			'ai_paste.add_again' => 'They are other movements: add them',
+			'ai_paste.added_again' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} is in To review, as a possible duplicate.', other: '${n} are in To review, as possible duplicates.', ), 
 			_ => null,
 		};
 	}
