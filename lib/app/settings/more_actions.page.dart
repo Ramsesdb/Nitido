@@ -552,7 +552,7 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
                 NoResults(
                   showIllustration: false,
                   icon: Icons.search_off_rounded,
-                  description: t.general.search_no_results,
+                  description: 'Sin resultados para "$_searchQuery"',
                 )
               else
                 SettingsSection(
