@@ -1005,10 +1005,6 @@
       "share.text": "NITIDO ! La meilleure application de finances personnelles. Téléchargez-la ici",
       "thanks": "Merci !",
       "thanks_long": "Vos contributions à NITIDO et aux autres projets open source, grandes ou petites, rendent possibles de super projets comme celui-ci. Merci de prendre le temps de contribuer.",
-      "donate": "Faire un don",
-      "donate.descr": "Avec votre don, vous aiderez l'application à continuer de recevoir des améliorations. Quelle meilleure façon de remercier le travail accompli qu'en m'invitant à un café ?",
-      "donate.success": "Don effectué. Merci beaucoup pour votre contribution ! ❤️",
-      "donate.err": "Oups ! Il semble qu'il y ait eu une erreur lors de la réception de votre paiement",
       "report": "Signaler des bugs, laisser des suggestions..."
     }
   }

@@ -980,10 +980,6 @@
       "share.text": "NITIDO! En iyi kişisel finans uygulaması. Buradan indirin",
       "thanks": "Teşekkürler!",
       "thanks_long": "NITIDO'e ve diğer açık kaynaklı projelere yaptığınız katkılar, büyük ve küçük, bunun gibi harika projeleri mümkün kılıyor. Katkıda bulunmak için zaman ayırdığınız için teşekkür ederiz.",
-      "donate": "Bağış yap",
-      "donate.descr": "Bağışınızla uygulamanın iyileştirmeler almaya devam etmesine yardımcı olacaksınız. Yapılan çalışmaya kahve ısmarlayarak teşekkür etmekten daha iyi bir yol mu var?",
-      "donate.success": "Bağış yapıldı. Katkılarınız için çok teşekkür ederim! ❤️",
-      "donate.err": "Ups! Ödemenizi alırken bir hata oluştu gibi görünüyor",
       "report": "Hataları bildirin, önerilerde bulunun..."
     }
   }

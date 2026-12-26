@@ -980,10 +980,6 @@
       "share.text": "NITIDO! A legjobb személyes pénzügyi alkalmazás. Töltse le innen",
       "thanks": "Köszönjük!",
       "thanks_long": "Az Ön hozzájárulása a Nitidohez és más nyílt forráskódú projektekhez, legyen az kicsi vagy nagy, lehetővé teszi az ehhez hasonló nagyszerű projekteket. Köszönjük, hogy időt szán a közreműködésre.",
-      "donate": "Adományozás",
-      "donate.descr": "Az adományával segít az alkalmazás további fejlesztésében. Mi lehetne jobb módja, mint megköszönni az elvégzett munkát egy kávéra való meghívással?",
-      "donate.success": "Az adományozás megtörtént. Köszönöm szépen a közreműködését! ❤️",
-      "donate.err": "Hoppá! Úgy tűnik, hiba történt a fizetés fogadásakor",
       "report": "Hibák jelentése, javaslatok..."
     }
   }
