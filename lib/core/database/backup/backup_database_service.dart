@@ -49,6 +49,32 @@ class BackupDatabaseService {
   static const _databaseInZip = 'database.db';
   static const _attachmentsFolder = 'attachments';
 
+  /// What this phone notifies, and what it sends to the AI and to whom, stays
+  /// as it is: a backup can not bring a consent nor a permission
+  static const _keptSettings = [
+    SettingKey.pendingReminders,
+    SettingKey.reviewReminder,
+    SettingKey.remindersTime,
+    SettingKey.nexusAiEnabled,
+    SettingKey.genericLlmParserEnabled,
+    SettingKey.aiParsedBanks,
+    SettingKey.aiCategorizationEnabled,
+    SettingKey.aiChatEnabled,
+    SettingKey.aiInsightsEnabled,
+    SettingKey.aiBudgetPredictionEnabled,
+    SettingKey.receiptAiEnabled,
+    SettingKey.aiVoiceEnabled,
+    SettingKey.activeAiProvider,
+  ];
+
+  /// What this phone protects stays protected: a backup can turn it on, but
+  /// not off. The value is the protected one
+  static const _keptProtections = {
+    SettingKey.biometricEnabled: '1',
+    SettingKey.hiddenModeEnabled: '1',
+    SettingKey.firebaseSyncEnabled: '0',
+  };
+
   AppDB db = AppDB.instance;
 
   File createAndReturnFile({
@@ -462,15 +488,11 @@ class BackupDatabaseService {
       throw InvalidBackupException(t.backup.import.copy_failed);
     }
 
-    // The reminders stay as they are in this device: a backup can not bring the
-    // permission to show them
-    final reminders = {
-      for (final key in const [
-        SettingKey.pendingReminders,
-        SettingKey.reviewReminder,
-        SettingKey.remindersTime,
-      ])
-        key: appStateSettings[key],
+    // Read before replacing the data: these are the ones of this phone
+    final kept = {
+      for (final key in _keptSettings) key: appStateSettings[key],
+      for (final MapEntry(:key, :value) in _keptProtections.entries)
+        if (appStateSettings[key] == value) key: value,
     };
 
     var isCopied = false;
@@ -486,13 +508,13 @@ class BackupDatabaseService {
         await db.migrateDB(dbVersion, db.schemaVersion);
       }
 
-      if (attachmentsFolder != null) {
-        await _restoreAttachments(attachmentsFolder);
+      await _reloadCachedState();
+      for (final MapEntry(:key, :value) in kept.entries) {
+        await UserSettingService.instance.setItem(key, value);
       }
 
-      await _reloadCachedState();
-      for (final MapEntry(:key, :value) in reminders.entries) {
-        await UserSettingService.instance.setItem(key, value);
+      if (attachmentsFolder != null) {
+        await _restoreAttachments(attachmentsFolder);
       }
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Restoring a backup failed');

@@ -54,7 +54,7 @@ void main() {
     await settings.setItem(SettingKey.accentColor, 'newer');
 
     // A cached key that the restored database does not have
-    appStateSettings[SettingKey.activeAiProvider] = 'stale';
+    appStateSettings[SettingKey.preferredRateSource] = 'stale';
 
     var refreshes = 0;
     onGlobalAppStateRefresh = () => refreshes++;
@@ -63,7 +63,7 @@ void main() {
     expect(await BackupDatabaseService().importDatabase(), isTrue);
 
     expect(appStateSettings[SettingKey.accentColor], 'from-backup');
-    expect(appStateSettings[SettingKey.activeAiProvider], isNot('stale'));
+    expect(appStateSettings[SettingKey.preferredRateSource], isNot('stale'));
     expect(refreshes, 1);
 
     // The app must also read and write the restored database from now on
