@@ -54,7 +54,7 @@
     "empty-warn": "Ops! Esto esta muy vacio",
     "search-no-results": "No hay elementos que coincidan con tus criterios de búsqueda",
     "insufficient-data": "Datos insuficientes",
-    "show-more-fields": "Show more fields",
+    "show-more-fields": "Mostrar más campos",
     "show-less-fields": "Show less fields",
     "tap-to-search": "Toca para buscar",
     "delete_success": "Elemento eliminado con éxito",
@@ -478,7 +478,7 @@
       "accept-dialog.title": "Aceptar transacción",
       "accept-dialog.msg-single": "El estado de la transacción pasará a ser nulo. Puedes volver a editar el estado de esta transacción cuando lo desees",
       "accept-dialog.msg": "Esta acción creará una transacción nueva con fecha {{date}}. Podrás consultar los detalles de esta transacción en la página de transacciones",
-      "recurrent-rule-finished": "La regla recurrente se ha completado, ya no hay mas pagos a realizar!"
+      "recurrent-rule-finished": "La regla recurrente se ha completado, ya no hay más pagos a realizar!"
     },
     "LIST": {
       "all": "Todas las transacciones",
@@ -547,7 +547,7 @@
       "tap-to-see-more": "Toca para ver más detalles",
       "no-tags": "-- Sin etiquetas --",
       "description": "Descripción",
-      "description-info": "Toca aquí para escribir una descripción mas detallada sobre esta transacción",
+      "description-info": "Toca aquí para escribir una descripción más detallada sobre esta transacción",
       "exchange-to-preferred-title": "Cambio a {{ currency }}",
       "exchange-to-preferred-in-date": "El día de la transacción",
       "rate-applied": "Tasa aplicada"
@@ -754,7 +754,7 @@
     "total-expense.title": "Gasto total por periodo",
     "total-expense.descr": "* Sin las transferencias entre cuentas, y sin tener en cuenta la fecha de inicio y fin de cada recurrencia",
     "DETAILS": {
-      "title": "Transaccion recurrente",
+      "title": "Transacción recurrente",
       "descr": "A continuación se muestran próximos movimientos de esta transacción. Podrás aceptar el primero de ellos o saltar este movimiento",
       "last-payment-info": "Este movimiento es el último de la regla recurrente, por lo que se eliminará esta regla de forma automática al confirmar esta acción",
       "delete-header": "Eliminar transacción recurrente",
@@ -784,7 +784,7 @@
       "title": "Tipo de cuenta",
       "warning": "Una vez elegido el tipo de cuenta este no podrá cambiarse en un futuro",
       "normal": "Cuenta corriente",
-      "normal.descr": "Útil para registrar tus finanzas del día a día. Es la cuenta mas común, permite añadir gastos, ingresos...",
+      "normal.descr": "Útil para registrar tus finanzas del día a día. Es la cuenta más común, permite añadir gastos, ingresos...",
       "saving": "Cuenta de ahorros",
       "saving.descr": "Solo podrás añadir y retirar dinero de ella desde otras cuentas. Perfecta para empezar a ahorrar",
       "to-saving": "¿Cambiarla a cuenta de ahorros?",
