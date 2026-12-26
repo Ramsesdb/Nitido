@@ -187,7 +187,6 @@ class P2pUnion {
 
     final accounts = await _openAccounts();
     final ofOrders = await _linked(toOrders: true);
-    final learned = await LearnedChoices.instance.load();
     // A wider window: [_isNear] tells the exact one
     final transactions =
         await (_db.select(_db.transactions)..where(
@@ -216,7 +215,7 @@ class P2pUnion {
         continue;
       }
 
-      final registered = await _registered(p, accounts, learned);
+      final registered = await _registered(p, accounts);
       if (registered.isEmpty) {
         candidates.add(
           P2pCandidate(order: proposal, details: details, bankProposal: p),
@@ -288,8 +287,8 @@ class P2pUnion {
   Future<Set<String>> _registered(
     PendingImportInDB p,
     Map<String, AccountInDB> accounts,
-    LearnedIndex learned,
   ) async {
+    final learned = await LearnedChoices.instance.load();
     var accountIds = {?p.accountId, ?learned.forPending(p)?.accountId};
     // Without an account, it can be in any of its currency
     if (accountIds.isEmpty) {
@@ -333,11 +332,8 @@ class P2pUnion {
     final accounts = await _openAccounts();
     final ofBank = await _linked(toOrders: false);
     final ofOrders = await _linked(toOrders: true);
-    final registered = await _registered(
-      proposal,
-      accounts,
-      await LearnedChoices.instance.load(),
-    );
+    // Read once, and only if there is an order for this message
+    Set<String>? registered;
     final candidates = <P2pCandidate>[];
 
     for (final order in orders) {
@@ -354,6 +350,7 @@ class P2pUnion {
         continue;
       }
 
+      registered ??= await _registered(proposal, accounts);
       P2pCandidate candidate({
         TransactionInDB? saved,
         bool isOrderSaved = false,

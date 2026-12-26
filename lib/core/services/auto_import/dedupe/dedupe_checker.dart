@@ -409,6 +409,9 @@ class DedupeChecker {
   /// The transactions saved from the SMS of the payment of a notification, or
   /// the other way around.
   Future<Set<String>> _savedFromOtherMessage(PendingImportInDB pending) async {
+    final channel = CaptureChannel.fromDbValue(pending.channel);
+    if (_otherMessage(channel) == null) return const {};
+
     final rows =
         await (db.select(db.pendingImports)..where(
               (p) => buildDriftExpr([
