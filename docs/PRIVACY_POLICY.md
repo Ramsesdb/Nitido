@@ -58,7 +58,8 @@ We do NOT sell user data to third parties. We do NOT share user data with advert
 **Your Rights**
 
 - **Export your data**: Settings → Export → CSV or JSON format
-- **Delete your account**: Settings → Account → Delete account (removes all Firestore data)
+- **Delete your account**: More → Data → Delete account (removes all Firestore data and the account; it is shown while you are signed in)
+- **Delete your data**: More → Data → Delete my data (removes everything from the device and, if you choose it, from Firestore)
 - **Data portability**: Export at any time, in standard formats
 
 **Children's Privacy**

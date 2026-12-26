@@ -59,7 +59,8 @@ AI text processing is always initiated by the user (auto-import is opt-in, chat 
 ## User Rights
 
 - **Export**: Settings → Export → CSV / JSON
-- **Delete account**: Settings → Account → Delete account (deletes all Firestore data)
+- **Delete account**: More → Data → Delete account (deletes all Firestore data and the account; it is shown while the user is signed in)
+- **Delete data**: More → Data → Delete my data (deletes everything from the device and, if the user chooses it, from Firestore)
 - **Data portability**: Export any time, in standard formats
 
 ## Play Store Data Safety Form Reference
