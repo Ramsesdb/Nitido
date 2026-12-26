@@ -315,6 +315,9 @@ const _deviceSettings = {
   SettingKey.autoImportLastPollBinance,
   SettingKey.autoBackupEnabled,
   SettingKey.autoBackupFolder,
+  SettingKey.pendingReminders,
+  SettingKey.reviewReminder,
+  SettingKey.remindersTime,
 };
 
 final _deviceSettingNames = {for (final key in _deviceSettings) key.name};

@@ -5,7 +5,8 @@ import 'package:flutter/foundation.dart' show ValueNotifier, kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
-/// Notification of the movements to review.
+/// Notification of the movements to review, and what the taps on it and on the
+/// reminders open.
 class LocalNotificationService {
   static const String pendingChannelId = 'nitido_pending';
   static const String pendingChannelName = 'Movimientos por revisar';
@@ -15,6 +16,11 @@ class LocalNotificationService {
   /// Notification ID for the transient "pending imports" notification. The
   /// one that `PendingNotice.kt` shows while the app is closed has the same one.
   static const int pendingNotificationId = 8881;
+
+  /// What a notification opens when it is tapped.
+  static const pendingImportsPayload = 'pending_imports';
+  static const duePaymentsPayload = 'due_payments';
+  static const recurringPaymentsPayload = 'recurring_payments';
 
   static final LocalNotificationService instance = LocalNotificationService._();
 
@@ -35,6 +41,10 @@ class LocalNotificationService {
   /// The user has tapped the notification, maybe to open the app. Whoever opens
   /// the pending movements sets it to false again.
   final ValueNotifier<bool> isPendingTapped = ValueNotifier(false);
+
+  /// The same for a reminder of payments, with its payload. Whoever opens the
+  /// payments sets it to null again.
+  final ValueNotifier<String?> tappedPayments = ValueNotifier(null);
 
   /// Initialize the local notifications plugin and create Android channels.
   ///
@@ -122,7 +132,7 @@ class LocalNotificationService {
       'Nitido',
       body,
       const NotificationDetails(android: androidDetails),
-      payload: 'pending_imports',
+      payload: pendingImportsPayload,
     );
   }
 
@@ -159,6 +169,10 @@ class LocalNotificationService {
   }
 
   void _handleNotificationResponse(NotificationResponse? response) {
-    if (response?.payload == 'pending_imports') isPendingTapped.value = true;
+    final payload = response?.payload;
+    if (payload == pendingImportsPayload) isPendingTapped.value = true;
+    if (payload == duePaymentsPayload || payload == recurringPaymentsPayload) {
+      tappedPayments.value = payload;
+    }
   }
 }

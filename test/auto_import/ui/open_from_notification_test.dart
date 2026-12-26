@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
+import 'package:nitido/app/transactions/recurrent_transactions_page.dart';
+import 'package:nitido/app/transactions/transactions.page.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
@@ -18,11 +20,13 @@ void main() {
   useReviewApp();
 
   final isTapped = LocalNotificationService.instance.isPendingTapped;
+  final payments = LocalNotificationService.instance.tappedPayments;
   late FakeListener listener;
 
   setUp(() => listener = FakeListener());
   tearDown(() async {
     isTapped.value = false;
+    payments.value = null;
     appStateData.remove(AppDataKey.onboarded);
     AutoImportController.instance.dispose();
     await CaptureOrchestrator.instance.clearSources();
@@ -81,6 +85,23 @@ void main() {
     await closeApp(tester);
     expect((before, after), (false, true));
   });
+
+  for (final (payload, page) in [
+    (
+      LocalNotificationService.recurringPaymentsPayload,
+      RecurrentTransactionPage,
+    ),
+    (LocalNotificationService.duePaymentsPayload, TransactionsPage),
+  ]) {
+    testWidgets('tapping a reminder of $payload opens them', (tester) async {
+      // Before the app is painted, or unlocked
+      payments.value = payload;
+      await open(tester);
+      final result = find.byType(page, skipOffstage: false).evaluate().length;
+      await closeApp(tester);
+      expect((result, payments.value), (1, null));
+    });
+  }
 
   testWidgets('a lost access is told once', (tester) async {
     listener.isGranted = false;

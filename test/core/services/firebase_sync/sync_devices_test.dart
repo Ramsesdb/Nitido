@@ -853,6 +853,9 @@ void main() {
         SettingKey.autoImportLastPollSms,
         SettingKey.autoBackupEnabled,
         SettingKey.autoBackupFolder,
+        SettingKey.pendingReminders,
+        SettingKey.reviewReminder,
+        SettingKey.remindersTime,
       ]) {
         expect(cloud.ids('userSettings'), isNot(contains(key.name)));
       }

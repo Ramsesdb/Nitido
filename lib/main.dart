@@ -44,7 +44,10 @@ import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/background/local_notification_service.dart';
+import 'package:nitido/core/services/notifications/reminders_service.dart';
 import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
+import 'package:nitido/app/transactions/recurrent_transactions_page.dart';
+import 'package:nitido/app/transactions/transactions.page.dart';
 import 'package:nitido/core/services/rate_providers/rate_refresh_service.dart';
 import 'package:nitido/core/services/statement_import/statement_batches_service.dart';
 
@@ -189,6 +192,7 @@ Future<void> _initializeApp() async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     Future.delayed(const Duration(seconds: 2), () {
       unawaited(AutoImportController.instance.start());
+      RemindersService.instance.start();
     });
   });
 
@@ -502,9 +506,11 @@ class _InitialPageRouteNavigatorState extends State<InitialPageRouteNavigator> {
     // Here and not in the notification: this only exists once the app is
     // unlocked, and the app may not have been open.
     _pendingTapped.addListener(_openPendingImports);
+    _tappedPayments.addListener(_openPayments);
     _autoImport.addListener(_warnIfNotListening);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _openPendingImports();
+      _openPayments();
       _warnIfNotListening();
     });
   }
@@ -576,9 +582,28 @@ class _InitialPageRouteNavigatorState extends State<InitialPageRouteNavigator> {
     RouteUtils.pushRoute(const PendingImportsPage());
   }
 
+  final _tappedPayments = LocalNotificationService.instance.tappedPayments;
+
+  void _openPayments() {
+    final payload = _tappedPayments.value;
+    if (!mounted ||
+        payload == null ||
+        !widget.introSeen ||
+        appStateData[AppDataKey.onboarded] != '1') {
+      return;
+    }
+    _tappedPayments.value = null;
+    RouteUtils.pushRoute(
+      payload == LocalNotificationService.recurringPaymentsPayload
+          ? const RecurrentTransactionPage()
+          : const TransactionsPage(),
+    );
+  }
+
   @override
   void dispose() {
     _pendingTapped.removeListener(_openPendingImports);
+    _tappedPayments.removeListener(_openPayments);
     _autoImport.removeListener(_warnIfNotListening);
     _connectionTimer?.cancel();
     super.dispose();

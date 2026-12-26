@@ -1484,6 +1484,18 @@
       "text": "Texto",
       "font": "Fuente",
       "font_platform": "Plataforma"
+    },
+    "REMINDERS": {
+      "channel": "Recordatorios",
+      "channel_descr": "Pagos que vencen y movimientos por revisar",
+      "due_today": {
+        "one": "{{n}} pago vence hoy",
+        "other": "{{n}} pagos vencen hoy"
+      },
+      "to_review": {
+        "one": "{{n}} movimiento por revisar",
+        "other": "{{n}} movimientos por revisar"
+      }
     }
   },
   "STATEMENT_IMPORT": {

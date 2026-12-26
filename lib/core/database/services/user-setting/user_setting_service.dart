@@ -209,6 +209,16 @@ enum SettingKey {
 
   /// How many automatic copies are kept. Null is the default.
   autoBackupKeep,
+  // ──── Reminders (only of this device, off until the user turns them on) ────
+
+  /// Whether to remind of the payments on the day they are due. '1' = enabled.
+  pendingReminders,
+
+  /// Whether to remind of the movements left to review. '1' = enabled.
+  reviewReminder,
+
+  /// Time of the day of the reminders, as `HH:mm`. 09:00 if null.
+  remindersTime,
 }
 
 final Map<SettingKey, String?> appStateSettings = {};
