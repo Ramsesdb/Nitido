@@ -34,32 +34,37 @@ const _roots = [
 const _extensions = {'.dart', '.md', '.sql', '.drift', '.json', '.kt', '.yaml'};
 
 void main() {
-  test('the auto-import code and its tests have no real phones, names, codes or balances', () {
-    final found = <String>[];
-    for (final root in _roots) {
-      final dir = Directory(root);
-      if (!dir.existsSync()) continue;
-      for (final file in dir.listSync(recursive: true).whereType<File>()) {
-        if (!_extensions.any(file.path.endsWith)) continue;
-        final lines = file.readAsLinesSync();
-        for (var i = 0; i < lines.length; i++) {
-          void report(String kind) =>
-              found.add('${file.path}:${i + 1} ($kind)');
-          final line = lines[i];
-          if (_phone.allMatches(line).any((m) => !_fakePhone.hasMatch(m[0]!))) {
-            report('phone');
+  test(
+    'the auto-import code and its tests have no real phones, names, codes or balances',
+    () {
+      final found = <String>[];
+      for (final root in _roots) {
+        final dir = Directory(root);
+        if (!dir.existsSync()) continue;
+        for (final file in dir.listSync(recursive: true).whereType<File>()) {
+          if (!_extensions.any(file.path.endsWith)) continue;
+          final lines = file.readAsLinesSync();
+          for (var i = 0; i < lines.length; i++) {
+            void report(String kind) =>
+                found.add('${file.path}:${i + 1} ($kind)');
+            final line = lines[i];
+            if (_phone
+                .allMatches(line)
+                .any((m) => !_fakePhone.hasMatch(m[0]!))) {
+              report('phone');
+            }
+            if (_payer.allMatches(line).any((m) => !_fakeName(m[1]!))) {
+              report('name');
+            }
+            if (_otp.allMatches(line).any((m) => !_fakeOtp.hasMatch(m[1]!))) {
+              report('code');
+            }
+            if (_namedBalance.hasMatch(line)) report('balance');
           }
-          if (_payer.allMatches(line).any((m) => !_fakeName(m[1]!))) {
-            report('name');
-          }
-          if (_otp.allMatches(line).any((m) => !_fakeOtp.hasMatch(m[1]!))) {
-            report('code');
-          }
-          if (_namedBalance.hasMatch(line)) report('balance');
         }
       }
-    }
-    // Only the paths: the values must not end up in the public CI log.
-    expect(found, isEmpty, reason: found.join('\n'));
-  });
+      // Only the paths: the values must not end up in the public CI log.
+      expect(found, isEmpty, reason: found.join('\n'));
+    },
+  );
 }

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/services/auto_import/constants.dart';
+import 'package:nitido/core/services/auto_import/profiles/bank_profile.dart';
 import 'package:nitido/core/services/auto_import/profiles/generic_llm_profile.dart';
 
 void main() {
@@ -192,6 +193,93 @@ void main() {
       expect(result.success, isTrue);
       expect(result.transaction!.amount, 250.0);
       expect(result.transaction!.currencyId, 'USD');
+    });
+  });
+
+  group('GenericLlmProfile — answers that cannot be trusted', () {
+    final receivedAt = DateTime(2026, 5, 3, 14, 37);
+
+    Future<ParseResult> parse(
+      String fields, {
+      String text =
+          'Pago realizado por Bs. 1.234,56 a PANADERIA PRUEBA. Ref: 10000000011',
+    }) =>
+        GenericLlmProfile(
+          completeOverride: (_, _) async =>
+              '{"isTransaction":true,"currencyCode":"VES","bankName":"Banesco",'
+              '"confidence":0.9,$fields}',
+        ).tryParseWithDetails(
+          RawCaptureEvent(
+            rawText: text,
+            sender: 'com.banesco.samfbancamovilunificada',
+            receivedAt: receivedAt,
+            channel: CaptureChannel.notification,
+          ),
+          accountId: null,
+        );
+
+    test('a reference sent as a number is understood', () async {
+      final result = await parse(
+        '"amount":1234.56,"type":"expense","bankRef":10000000011',
+      );
+      expect(result.transaction?.bankRef, '10000000011');
+    });
+
+    test('a reference that is not in the text is not used', () async {
+      final result = await parse(
+        '"amount":1234.56,"type":"expense","bankRef":"999"',
+      );
+      expect(result.success, isTrue);
+      expect(result.transaction?.bankRef, isNull);
+    });
+
+    test('an amount sent as text is understood in both formats', () async {
+      for (final amount in ['1.234,56', '1,234.56']) {
+        final result = await parse('"amount":"$amount","type":"expense"');
+        expect(result.transaction?.amount, 1234.56);
+      }
+    });
+
+    test('an amount that is not in the text is rejected', () async {
+      for (final amount in ['1.23456', '123456', '1234']) {
+        final result = await parse('"amount":$amount,"type":"expense"');
+        expect(result.success, isFalse, reason: amount);
+      }
+    });
+
+    test('an unknown type is not saved as an expense', () async {
+      for (final type in ['"ingreso"', 'null', '3']) {
+        final result = await parse('"amount":1234.56,"type":$type');
+        expect(result.success, isFalse, reason: type);
+      }
+    });
+
+    test('a date without time keeps the time of the notification', () async {
+      final result = await parse(
+        '"amount":1234.56,"type":"expense","date":"2026-05-03"',
+      );
+      expect(result.transaction?.date, receivedAt);
+    });
+
+    test('a date is only used if it is in the text', () async {
+      const fields = '"amount":10,"type":"expense","date":"2026-04-28"';
+
+      for (final (text, date) in [
+        ('Compra por Bs. 10,00', receivedAt),
+        ('Compra por Bs. 10,00 el 28/04/2026', DateTime(2026, 4, 28)),
+        ('Compra por Bs. 10,00 el 28 de abril', DateTime(2026, 4, 28)),
+        ('Compra por Bs. 10,00 el 27-04-26', receivedAt),
+      ]) {
+        final result = await parse(fields, text: text);
+        expect(result.transaction?.date, date, reason: text);
+      }
+    });
+
+    test('without an answer it can be tried again', () async {
+      final result = await GenericLlmProfile(
+        completeOverride: (_, _) async => null,
+      ).tryParseWithDetails(makeEvent('Pago\nBs. 10,00'), accountId: null);
+      expect(result.canRetry, isTrue);
     });
   });
 }

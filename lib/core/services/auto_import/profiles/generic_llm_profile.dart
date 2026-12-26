@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/ai/ai_service.dart';
 import 'package:nitido/core/services/auto_import/constants.dart';
+import 'package:nitido/core/services/auto_import/parsing.dart';
 import 'package:nitido/core/services/auto_import/supported_banks.dart';
 import 'package:nitido/core/utils/logger.dart';
 
@@ -17,6 +19,9 @@ import 'bank_profile.dart';
 ///
 /// Sends the raw notification text to the Nexus AI service and attempts to
 /// extract a [TransactionProposal] from the structured JSON response.
+///
+/// The model can make things up, so the amount, the date and the reference are
+/// only used if they are written in the text.
 ///
 /// This profile is never registered in [bankProfilesRegistry] — it is called
 /// directly by the [CaptureOrchestrator] after the normal profile loop fails.
@@ -113,11 +118,11 @@ Reglas:
             );
       }
     } catch (e) {
-      return ParseResult.failed('llm_unavailable: $e');
+      return ParseResult.failed('llm_unavailable: $e', canRetry: true);
     }
 
     if (rawJson == null || rawJson.isEmpty) {
-      return ParseResult.failed('llm_unavailable');
+      return ParseResult.failed('llm_unavailable', canRetry: true);
     }
 
     // Strip markdown code fences if present (some models wrap output in ```json)
@@ -143,40 +148,45 @@ Reglas:
       return ParseResult.failed('no es transacción');
     }
 
-    final amount = (json['amount'] as num?)?.toDouble();
+    final amount = _readAmount(json['amount']);
     if (amount == null || amount <= 0) {
       return ParseResult.failed('amount inválido');
     }
+    if (!textHasAmount(event.rawText, amount)) {
+      return ParseResult.failed('el monto no aparece en la notificación');
+    }
 
-    final confidence = (json['confidence'] as num?)?.toDouble() ?? 0.0;
+    final confidence = double.tryParse('${json['confidence']}') ?? 0.0;
     if (confidence < 0.4) {
       return ParseResult.failed('confianza muy baja ($confidence)');
     }
 
-    final currencyCode =
-        (json['currencyCode'] as String?)?.toUpperCase() ?? 'VES';
-    final typeStr = json['type'] as String?;
-    final txType = typeStr == 'income'
-        ? TransactionType.income
-        : TransactionType.expense;
-    final bankName = (json['bankName'] as String?) ?? senderHint;
-
-    DateTime txDate = event.receivedAt;
-    final dateStr = json['date'] as String?;
-    if (dateStr != null) {
-      try {
-        txDate = DateTime.parse(dateStr);
-      } catch (_) {}
+    final txType = switch (json['type']) {
+      'income' => TransactionType.income,
+      'expense' => TransactionType.expense,
+      _ => null,
+    };
+    if (txType == null) {
+      return ParseResult.failed('tipo desconocido (${json['type']})');
     }
+
+    final currencyCode = _readCurrency(json['currencyCode']);
+    if (currencyCode == null) {
+      return ParseResult.failed('moneda desconocida (${json['currencyCode']})');
+    }
+
+    final bankRef = _readText(json['bankRef']);
 
     final proposal = TransactionProposal.newProposal(
       accountId: accountId,
       amount: amount,
       currencyId: currencyCode,
-      date: txDate,
+      date: _readDate(json['date'], event),
       type: txType,
-      counterpartyName: json['counterpartyName'] as String?,
-      bankRef: json['bankRef'] as String?,
+      counterpartyName: _readText(json['counterpartyName']),
+      bankRef: bankRef != null && event.rawText.contains(bankRef)
+          ? bankRef
+          : null,
       rawText: event.rawText,
       channel: event.channel,
       sender: event.sender,
@@ -185,6 +195,69 @@ Reglas:
       parsedBySender: 'generic_llm_v1',
     );
 
-    return ParseResult.parsed(proposal, resolvedBankName: bankName);
+    return ParseResult.parsed(
+      proposal,
+      resolvedBankName: _readText(json['bankName']) ?? senderHint,
+    );
+  }
+
+  static String? _readText(Object? value) {
+    final text = value?.toString().trim() ?? '';
+    return text.isEmpty || text.toLowerCase() == 'null' ? null : text;
+  }
+
+  static double? _readAmount(Object? value) =>
+      value is num ? value.toDouble() : parseAmount(value?.toString() ?? '');
+
+  static String? _readCurrency(Object? value) {
+    final code = _readText(value)?.toUpperCase().replaceAll('.', '');
+
+    return switch (code) {
+      null || 'BS' || 'BSS' || 'VEF' || 'VED' => 'VES',
+      'USDT' || r'$' => 'USD',
+      _ => RegExp(r'^[A-Z]{3}$').hasMatch(code) ? code : null,
+    };
+  }
+
+  /// The date of the answer, if the text tells it. The time is never asked, so
+  /// a movement of today has the time when the notification arrived.
+  static DateTime _readDate(Object? value, RawCaptureEvent event) {
+    final received = event.receivedAt;
+    final date = DateTime.tryParse(_readText(value) ?? '');
+
+    if (date == null ||
+        DateUtils.isSameDay(date, received) ||
+        date.isAfter(received) ||
+        !_textHasDate(event.rawText, date)) {
+      return received;
+    }
+    return DateTime(date.year, date.month, date.day);
+  }
+
+  static const _months = [
+    ['ene', 'jan'],
+    ['feb'],
+    ['mar'],
+    ['abr', 'apr'],
+    ['may'],
+    ['jun'],
+    ['jul'],
+    ['ago', 'aug'],
+    ['sep'],
+    ['oct'],
+    ['nov'],
+    ['dic', 'dec'],
+  ];
+
+  static bool _textHasDate(String text, DateTime date) {
+    final day = '0?${date.day}';
+    final month = '0?${date.month}';
+    final monthName = '(?:${_months[date.month - 1].join('|')})[a-z]*';
+
+    return RegExp(
+      '(?<!\\d)(?:$day[-/.]$month(?!\\d)|$month[-/.]$day(?!\\d)|'
+      '$day (?:de )?$monthName|$monthName\\.? $day(?!\\d))',
+      caseSensitive: false,
+    ).hasMatch(text);
   }
 }

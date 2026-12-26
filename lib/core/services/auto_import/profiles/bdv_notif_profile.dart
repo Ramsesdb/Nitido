@@ -69,7 +69,7 @@ class BdvNotifProfile implements BankProfile {
 
   static final _failedKeywords = RegExp(
     r'rechazad[oa]|fallid[oa]|denegad[oa]|insuficiente|no se pudo|'
-    r'no (?:ha sido |fue |pudo ser )?(?:procesad[oa]|realizad[oa]|exitos[oa])',
+    r'no (?:ha sido |fue |pudo ser )?(?:procesad[oa]|exitos[oa])',
     caseSensitive: false,
   );
 

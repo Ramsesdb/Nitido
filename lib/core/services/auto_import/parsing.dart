@@ -38,9 +38,8 @@ double? parseAmount(String text) {
 }
 
 /// Whether [amount] is one of the amounts written in [text].
-bool textHasAmount(String text, double amount) => RegExp(amountPattern)
-    .allMatches(text)
-    .any((match) {
+bool textHasAmount(String text, double amount) =>
+    RegExp(amountPattern).allMatches(text).any((match) {
       final value = parseAmount(match[0]!);
       return value != null && (value - amount).abs() < 0.005;
     });
