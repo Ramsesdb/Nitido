@@ -159,6 +159,10 @@ class _DashboardPageState extends State<DashboardPage>
     }
     if (state == AppLifecycleState.resumed) {
       unawaited(RateRefreshService.instance.refreshIfNeeded());
+
+      // "This month" can be another month since the app was left. Building
+      // again is enough: each widget compares the dates that it is showing.
+      setState(() {});
     }
   }
 
@@ -553,6 +557,7 @@ class _DashboardPageState extends State<DashboardPage>
                         labelStyle: labelStyle,
                         filters: accountFilter,
                         isLoading: visibleIds == null,
+                        refreshTick: _refreshTick,
                       ),
                       IncomeOrExpenseCard(
                         type: TransactionType.income,
@@ -560,6 +565,7 @@ class _DashboardPageState extends State<DashboardPage>
                         labelStyle: labelStyle,
                         filters: accountFilter,
                         isLoading: visibleIds == null,
+                        refreshTick: _refreshTick,
                       ),
                     ];
 

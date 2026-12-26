@@ -85,6 +85,10 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
   late Stream<({Map<String, double> balance, ExchangeRateTable rates})>
   _balance = _getBalance();
 
+  /// The dates of [_balanceVariation]. A period like "this month" has other
+  /// dates when the month changes, even if the [DatePeriodState] is the same.
+  late (DateTime?, DateTime?) _dates = widget.dateRangeService.getDates();
+
   late Stream<double> _balanceVariation = _getBalanceVariation();
 
   @override
@@ -95,10 +99,10 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
 
     if (isRefresh) _balance = _getBalance();
 
-    if (isRefresh ||
-        oldWidget.dateRangeService.startDate !=
-            widget.dateRangeService.startDate ||
-        oldWidget.dateRangeService.endDate != widget.dateRangeService.endDate) {
+    final dates = widget.dateRangeService.getDates();
+
+    if (isRefresh || dates != _dates) {
+      _dates = dates;
       _balanceVariation = _getBalanceVariation();
     }
   }
@@ -138,8 +142,8 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
   Stream<double> _getBalanceVariation() => _visibleAccountsStream().switchMap(
     (accounts) => AccountService.instance.getAccountsMoneyVariation(
       accounts: accounts,
-      startDate: widget.dateRangeService.startDate,
-      endDate: widget.dateRangeService.endDate,
+      startDate: _dates.$1,
+      endDate: _dates.$2,
       convertToPreferredCurrency: true,
     ),
   );

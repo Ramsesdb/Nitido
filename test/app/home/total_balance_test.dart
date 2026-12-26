@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/total_balance_summary_widget.dart';
+import 'package:nitido/app/home/widgets/balance_delta_pill.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/date-utils/date_period.dart';
@@ -9,6 +10,17 @@ import 'package:nitido/core/models/date-utils/period_type.dart';
 
 import '../../support/app_database.dart';
 import '../../support/widgets.dart';
+
+/// The month of a clock that the test can move.
+class _MonthOfClock extends DatePeriodState {
+  const _MonthOfClock();
+
+  static DateTime now = DateTime(2025, 12, 31);
+
+  @override
+  (DateTime?, DateTime?) getDates({int? periodModifier}) =>
+      (DateTime(now.year, now.month), DateTime(now.year, now.month + 1));
+}
 
 Widget _total({
   DatePeriodState period = const DatePeriodState(),
@@ -126,6 +138,43 @@ void main() {
 
     expect(locked, contains(r'$100'));
     expect(unlocked, contains(r'$1,000'));
+  });
+
+  testWidgets('compares with the new month when the month changes', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await addAccount('usd', iniValue: 100, date: DateTime(2025));
+      await addTransaction(
+        'december',
+        100,
+        account: 'usd',
+        date: DateTime(2025, 12, 10),
+      );
+      await addTransaction(
+        'january',
+        -50,
+        account: 'usd',
+        date: DateTime(2026, 1, 2),
+      );
+    });
+    double variation() => tester
+        .widget<BalanceDeltaPill>(find.byType(BalanceDeltaPill))
+        .percentage;
+
+    _MonthOfClock.now = DateTime(2025, 12, 31);
+    await tester.pumpWidget(_total(period: const _MonthOfClock()));
+    await settle(tester);
+    final december = variation();
+
+    _MonthOfClock.now = DateTime(2026, 1, 3);
+    await tester.pumpWidget(_total(period: const _MonthOfClock()));
+    await settle(tester);
+    final january = variation();
+    await unmount(tester);
+
+    expect(december, isPositive);
+    expect(january, isNegative);
   });
 
   testWidgets('does not leave queries behind', (tester) async {

@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:nitido/app/home/dashboard_widgets/dashboard_scope.dart';
 import 'package:nitido/app/home/widgets/converted_amount.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
@@ -25,6 +26,7 @@ class IncomeOrExpenseCard extends StatefulWidget {
     required this.labelStyle,
     this.filters,
     this.isLoading = false,
+    this.refreshTick = 0,
   });
 
   final TransactionType type;
@@ -38,11 +40,18 @@ class IncomeOrExpenseCard extends StatefulWidget {
   /// Whether the [filters] are still unknown. Nothing is shown meanwhile.
   final bool isLoading;
 
+  /// See [DashboardScope.refreshTick].
+  final int refreshTick;
+
   @override
   State<IncomeOrExpenseCard> createState() => _IncomeOrExpenseCardState();
 }
 
 class _IncomeOrExpenseCardState extends State<IncomeOrExpenseCard> {
+  /// The dates of [_amounts]. A period like "this month" has other dates when
+  /// the month changes, even if the [DatePeriodState] is the same.
+  late (DateTime?, DateTime?) _dates = widget.periodState.getDates();
+
   /// The amount in each of the currencies of the policy
   late Stream<List<(String currencyCode, ConvertedAmount)>> _amounts =
       _getAmounts();
@@ -52,8 +61,8 @@ class _IncomeOrExpenseCardState extends State<IncomeOrExpenseCard> {
       filters: TransactionFilterSet(
         accountsIDs: widget.filters?.accountsIDs,
         categoriesIds: widget.filters?.categoriesIds,
-        minDate: widget.periodState.startDate,
-        maxDate: widget.periodState.endDate,
+        minDate: _dates.$1,
+        maxDate: _dates.$2,
         transactionTypes: [widget.type],
       ),
     ),
@@ -80,13 +89,15 @@ class _IncomeOrExpenseCardState extends State<IncomeOrExpenseCard> {
 
     List<Object?> query(IncomeOrExpenseCard widget) => [
       widget.type,
-      widget.periodState.startDate,
-      widget.periodState.endDate,
+      widget.refreshTick,
       widget.filters?.accountsIDs?.toList(),
       widget.filters?.categoriesIds?.toList(),
     ];
 
-    if (!equality.equals(query(oldWidget), query(widget))) {
+    final dates = widget.periodState.getDates();
+
+    if (dates != _dates || !equality.equals(query(oldWidget), query(widget))) {
+      _dates = dates;
       _amounts = _getAmounts();
     }
   }

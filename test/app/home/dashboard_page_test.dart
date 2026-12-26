@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/home/dashboard.page.dart';
 import 'package:nitido/app/home/dashboard_widgets/defaults.dart';
+import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
+import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry_bootstrap.dart';
 import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/app/home/widgets/horizontal_scrollable_account_list.dart';
@@ -33,6 +35,18 @@ class _SelectCounter extends QueryInterceptor {
     count++;
     return super.runSelect(executor, statement, args);
   }
+}
+
+/// Same as the month period of the app, whose dates depend on the clock, with a
+/// clock that the test can move.
+class _MonthOfClock extends DatePeriodState {
+  const _MonthOfClock();
+
+  static DateTime now = DateTime(2025, 12, 31, 22);
+
+  @override
+  (DateTime?, DateTime?) getDates({int? periodModifier}) =>
+      (DateTime(now.year, now.month), DateTime(now.year, now.month + 1));
 }
 
 void main() {
@@ -92,6 +106,80 @@ void main() {
         });
       }
     }
+  }
+
+  for (final comesBack in [true, false]) {
+    testWidgets('shows the new month when the month changes with the app open, '
+        '${comesBack ? 'coming back to it' : 'refreshing'}', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(411, 900);
+      addTearDown(tester.view.reset);
+      _MonthOfClock.now = DateTime(2025, 12, 31, 22);
+
+      await tester.runAsync(() async {
+        DashboardLayoutService.instance.save(
+          DashboardLayout(
+            schemaVersion: DashboardLayout.currentSchemaVersion,
+            widgets: [
+              WidgetDescriptor.create(
+                type: WidgetType.incomeExpensePeriod,
+                size: WidgetSize.fullWidth,
+                config: const {'mode': 'both'},
+              ),
+            ],
+          ),
+        );
+        await DashboardLayoutService.instance.flush();
+        await addAccount('usd', iniValue: 10000, date: DateTime(2025));
+        await addTransaction(
+          'december',
+          -700,
+          account: 'usd',
+          date: DateTime(2025, 12, 10),
+        );
+        await addTransaction(
+          'january',
+          -33,
+          account: 'usd',
+          date: DateTime(2026, 1, 2, 8),
+        );
+      });
+      await tester.pumpWidget(wrapWithApp(const DashboardPage()));
+      final dynamic page = tester.state(find.byType(DashboardPage));
+      page.dateRangeService = const _MonthOfClock();
+      // ignore: invalid_use_of_protected_member
+      page.setState(() {});
+      await settle(tester);
+      final december = textOf(tester);
+
+      _MonthOfClock.now = DateTime(2026, 1, 2, 9);
+      if (comesBack) {
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+      } else {
+        await tester.drag(
+          find.byType(SingleChildScrollView).first,
+          const Offset(0, 400),
+        );
+      }
+      await settle(tester, 20);
+      final january = textOf(tester);
+      await unmount(tester);
+
+      // In the header and in the widget
+      expect(r'$700'.allMatches(december), hasLength(2));
+      expect(r'$33'.allMatches(december), isEmpty);
+      expect(r'$33'.allMatches(january), hasLength(2));
+      expect(r'$700'.allMatches(january), isEmpty);
+    });
   }
 
   testWidgets('more accounts need few queries more', (tester) async {

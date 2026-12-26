@@ -42,6 +42,7 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
     this.categoryIds,
     this.labelStyle,
     this.isLoading = false,
+    this.refreshTick = 0,
   });
 
   final DatePeriodState dateRangeService;
@@ -60,6 +61,9 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
 
   /// Whether the accounts that can be shown are still unknown.
   final bool isLoading;
+
+  /// See [DashboardScope.refreshTick].
+  final int refreshTick;
 
   /// An empty [accountIds] means that no account can be shown, and not that
   /// there is no filter.
@@ -82,6 +86,7 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
       labelStyle: labelStyle,
       filters: _buildFilterSet(),
       isLoading: isLoading,
+      refreshTick: refreshTick,
     );
   }
 
@@ -160,6 +165,7 @@ void registerIncomeExpensePeriodWidget() {
             accountIds: effectiveAccounts,
             categoryIds: cfgCategories,
             isLoading: visible == null,
+            refreshTick: scope.refreshTick,
           ),
         );
       },
