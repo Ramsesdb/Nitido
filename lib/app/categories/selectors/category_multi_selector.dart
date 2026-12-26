@@ -88,7 +88,7 @@ class _CategoryMultiSelectorModalState extends State<CategoryMultiSelectorModal>
                     decoration: InputDecoration(
                       filled: false,
                       isDense: false,
-                      hintText: t.currencies.search,
+                      hintText: t.ui_actions.search,
                       labelText: t.general.tap_to_search,
                       floatingLabelStyle: const TextStyle(height: -0.0005),
                       prefixIcon: const Icon(Icons.search),
