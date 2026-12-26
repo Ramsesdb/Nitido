@@ -320,6 +320,14 @@ void main() {
       addTearDown(tester.platformDispatcher.clearAllTestValues);
     }
 
+    /// The [step] as the welcome back shows it.
+    Widget inTheFlow(Widget step) => AuthScaffold(
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        child: step,
+      ),
+    );
+
     /// The whole button, not cut by the screen nor by what scrolls.
     void expectSeen(String label) {
       final button = find.ancestor(
@@ -352,11 +360,8 @@ void main() {
         resize(tester, Size(width, 640), textScale);
         await tester.pumpWidget(
           app(
-            home: AuthScaffold(
-              body: RestrictedSettingsStep(
-                onContinue: () {},
-                onOpenAppInfo: () {},
-              ),
+            home: inTheFlow(
+              RestrictedSettingsStep(onContinue: () {}, onOpenAppInfo: () {}),
             ),
           ),
         );
@@ -380,8 +385,8 @@ void main() {
         resize(tester, Size(width, 640), textScale);
         await tester.pumpWidget(
           app(
-            home: AuthScaffold(
-              body: ActivateListenerStep(
+            home: inTheFlow(
+              ActivateListenerStep(
                 isFinishing: false,
                 onDone: () {},
                 onBack: () {},
