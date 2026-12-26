@@ -372,17 +372,15 @@ void main() {
       await tester.runAsync(() async {
         await addAccount('mine');
         await device.sync.syncNow();
-        final folder = File(await db.databasePath).parent;
-        final backup = await BackupDatabaseService().exportDatabaseFile(
-          folder.path,
-        );
+        final backup = '${File(await db.databasePath).parent.path}/old.db';
+        await db.customStatement('VACUUM INTO ?', [backup]);
         // What the migration leaves in a database of a previous version
-        sqlite3.open(backup.path)
+        sqlite3.open(backup)
           ..execute("DELETE FROM appData WHERE appDataKey LIKE 'sync%'")
           ..execute("INSERT INTO appData VALUES ('syncOwner', '?')")
           ..execute("UPDATE accounts SET id = 'old', name = 'old'")
           ..dispose();
-        selectFile(backup.path);
+        selectFile(backup);
       });
       await pumpPage(tester, const BackupSettingsPage());
       final t = data.buildSync();
