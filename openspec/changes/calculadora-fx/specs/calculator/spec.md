@@ -70,6 +70,7 @@ The source chip MUST cycle in that fixed order on tap. Switching sources MUST re
 - GIVEN top pane is set to `USDT`
 - WHEN any source other than `Manual` is active
 - THEN the chip MUST read `Paralelo (USDT)` regardless of cycle position
+- AND the parallel rate MUST be the applied one, so the chip only cycles between `Paralelo` and `Manual`
 
 ### Requirement: Manual rate is ephemeral by default
 
@@ -87,6 +88,8 @@ Selecting `Manual` MUST reveal an inline numeric field. The entered value MUST a
 - GIVEN the user has entered manual rate `490`
 - WHEN the user taps "Guardar como tasa manual"
 - THEN `ExchangeRateFormDialog` MUST open with rate field pre-filled `490`
+- AND the rate MUST be saved when the user confirms
+- AND the link MUST be disabled when neither currency of the pair is the preferred one
 
 ### Requirement: Refresh fetches and updates timestamp
 

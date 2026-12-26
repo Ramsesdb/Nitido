@@ -34,10 +34,10 @@
 | Opción | Tradeoff | Decisión |
 |--------|----------|----------|
 | Modal full-screen con preview + botón share | Dos taps, viola "≤3 taps" del proposal | Rechazada |
-| `RepaintBoundary` montado siempre como `Offstage` en el page | Render path ya warmed-up al pulsar share | **Elegida** |
+| `RepaintBoundary` montado siempre en el page, posicionado fuera de la pantalla | Render path ya warmed-up al pulsar share | **Elegida** |
 | `OverlayEntry` ad-hoc al pulsar | Race con primer frame del overlay | Rechazada |
 
-**Rationale**: el `ShareCard` se monta dentro del árbol del page bajo `Offstage(offstage: true)` con `RepaintBoundary` y un `GlobalKey`. Al pulsar share, `key.currentContext.findRenderObject() as RenderRepaintBoundary` captura el frame existente — sin reparent ni doble render.
+**Rationale**: el `ShareCard` se monta dentro del árbol del page, posicionado fuera de la pantalla, con `RepaintBoundary` y un `GlobalKey`. No sirve `Offstage`: no pinta a sus hijos y `toImage` falla siempre. Al pulsar share, `key.currentContext.findRenderObject() as RenderRepaintBoundary` captura el frame existente — sin reparent ni doble render.
 
 ### 4. Manual rate en estado local, persistencia delegada al diálogo existente
 
@@ -53,7 +53,7 @@
 
 | Archivo | Acción | Qué hace |
 |---------|--------|---------|
-| `lib/app/calculator/calculator.page.dart` | Crear | Page raíz: `Scaffold` con AppBar (refresh + share), 2 `CurrencyAmountPane` apilados, swap button entre ellos, `RateSourceChip`, `CalculatorKeypad`, `Offstage(ShareCard)`. Sostiene todo el estado. |
+| `lib/app/calculator/calculator.page.dart` | Crear | Page raíz: `Scaffold` con AppBar (refresh + share), 2 `CurrencyAmountPane` apilados, swap button entre ellos, `RateSourceChip`, `CalculatorKeypad`, `ShareCard` fuera de la pantalla. Sostiene todo el estado. |
 | `lib/app/calculator/widgets/currency_amount_pane.dart` | Crear | Pane con currency picker (dropdown/sheet) + monto display. Recibe `isActive`, `currency`, `displayValue`, `onCurrencyChanged`. |
 | `lib/app/calculator/widgets/calculator_keypad.dart` | Crear | Grid 4×4: `7 8 9 ⌫ / 4 5 6 − / 1 2 3 + / C 0 sep =`. Recibe `onKey(KeypadKey)`. Sep = `,` o `.` según locale. |
 | `lib/app/calculator/widgets/rate_source_chip.dart` | Crear | Chip cycling BCV→Paralelo→Promedio→Manual con timestamp `hace N min`. Cuando source = Manual, expone inline `TextField` numérico + link "Guardar como tasa manual". |
@@ -101,7 +101,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
 Computed (no fields):
 - `double _activeAmount` = `evaluateExpression(_activeExpression) ?? 0`
 - `double _convertedAmount` = `_activeAmount * _effectiveRate(top→bottom direction)`
-- `_effectiveRate` reads `DolarApiService.instance` for BCV/Paralelo, computes `(bcv + paralelo)/2` for Promedio, uses `_manualRate` for Manual.
+- `CalculatorRates.between(from, to, source)` da la tasa entre dos monedas y su fecha: bolívares por unidad de `from` / bolívares por unidad de `to`. USD y EUR salen de `DolarApiService.instance` y, si aún no se ha descargado nada, de las tasas guardadas en la BD; USDT es siempre el paralelo del USD; el resto usa su tasa en USD de la BD. Promedio es `(bcv + paralelo)/2`. Sin tasa devuelve `null` y se muestra `—`, nunca 1:1.
+- Manual usa `_manualRate` (bolívares por unidad), así que solo convierte si una de las dos monedas es VES.
 
 `RateSource` enum vive en el page o en `lib/app/calculator/models/rate_source.dart` (4 values: bcv, paralelo, promedio, manual). NO es el mismo que `ExchangeRateSource` de la DB — este es UI-only.
 
@@ -148,8 +149,8 @@ Refresh tap / pull ──► _refreshing = true ──► setState
 
 ```
 Swap tap ──► temp = top; _topCurrency = bottom; _bottomCurrency = temp
-              _topIsActive = !_topIsActive
-              _activeExpression preserved (moves with active pane)
+              _topIsActive = true
+              _activeExpression = amount that the new top pane already had
               setState
 ```
 
@@ -174,7 +175,7 @@ Paralelo · DolarApi · 27/04/2026 14:23
 Generado con Nitido
 ```
 
-`ShareCard` se monta una sola vez en el árbol bajo `Offstage(offstage: true, child: RepaintBoundary(key: _shareCardKey, child: ShareCard(...)))` con los valores actuales — `Offstage` lo deja fuera del layout pero `RepaintBoundary` mantiene la layer paintada para captura.
+`ShareCard` se monta una sola vez en el árbol con `Positioned(left: -10000, child: RepaintBoundary(key: _shareCardKey, child: ShareCard(...)))` y los valores actuales: no se ve, pero se pinta, que es lo que `toImage` necesita.
 
 ---
 
