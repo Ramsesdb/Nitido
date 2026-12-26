@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart' show DeepCollectionEquality;
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
@@ -310,6 +311,35 @@ class TransactionFilterSet {
       watchedTables: [AppDB.instance.exchangeRates],
     );
   }
+
+  List<Object?> get _props => [
+    accountsIDs?.toList(),
+    excludeAccountsIDs?.toList(),
+    includeReceivingAccountsInAccountFilters,
+    categoriesIds?.toList(),
+    includeParentCategoriesInSearch,
+    status,
+    minDate,
+    maxDate,
+    searchValue,
+    transactionTypes,
+    isRecurrent,
+    minValue,
+    maxValue,
+    tagsIDs?.toList(),
+    debtId,
+    excludeDebtId,
+    respectTrackedSince,
+    untilNow,
+  ];
+
+  @override
+  bool operator ==(Object other) =>
+      other is TransactionFilterSet &&
+      const DeepCollectionEquality().equals(_props, other._props);
+
+  @override
+  int get hashCode => const DeepCollectionEquality().hash(_props);
 
   @override
   String toString() {

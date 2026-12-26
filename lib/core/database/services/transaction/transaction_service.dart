@@ -428,8 +428,10 @@ class TransactionService {
               (t, a, accountCurrency, ra, receivingAccountCurrency, c, pc) =>
                   accountCounts(a, t),
           destinyCounts:
+              // The query negates it, and does not add the parentheses that it
+              // needs with several conditions
               (t, a, accountCurrency, ra, receivingAccountCurrency, c, pc) =>
-                  accountCounts(ra, t),
+                  coalesce([accountCounts(ra, t), const Constant(false)]),
         )
         .watch()
         .map((rows) {
