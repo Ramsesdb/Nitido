@@ -930,11 +930,20 @@ class TranslationsRecurrentTransactionsEn {
 	/// en: 'Total expense per period'
 	String get total_expense_title => 'Total expense per period';
 
-	/// en: '* Without considering the start and end date of each recurrence'
-	String get total_expense_descr => '* Without considering the start and end date of each recurrence';
+	/// en: '* Without the transfers between accounts, and without considering the start and end date of each recurrence'
+	String get total_expense_descr => '* Without the transfers between accounts, and without considering the start and end date of each recurrence';
 
 	late final TranslationsRecurrentTransactionsDetailsEn details = TranslationsRecurrentTransactionsDetailsEn.internal(_root);
 	late final TranslationsRecurrentTransactionsStatusEn status = TranslationsRecurrentTransactionsStatusEn.internal(_root);
+
+	/// en: 'All'
+	String get all => 'All';
+
+	/// en: 'Total income per period'
+	String get total_income_title => 'Total income per period';
+
+	/// en: 'Balance per period'
+	String get total_balance_title => 'Balance per period';
 }
 
 // Path: account
@@ -1062,6 +1071,9 @@ class TranslationsCurrenciesEn {
 
 	/// en: 'No exchange rate for {{currencies}}: that money is not in the total. Tap to add it'
 	String missing_rates_hint({required Object currencies}) => 'No exchange rate for ${currencies}: that money is not in the total. Tap to add it';
+
+	/// en: 'There is no exchange rate for: {{currencies}}'
+	String missing_rate({required Object currencies}) => 'There is no exchange rate for: ${currencies}';
 }
 
 // Path: tags
@@ -1196,6 +1208,9 @@ class TranslationsCategoriesEn {
 	String delete_warning_message({required Object x}) => 'This action will irreversibly delete all transactions <b>(${x})</b> related to this category.';
 
 	late final TranslationsCategoriesSelectEn select = TranslationsCategoriesSelectEn.internal(_root);
+
+	/// en: 'Its subcategories will be kept, inside <b>{{destiny}}</b>.'
+	String merge_subcategories({required Object destiny}) => 'Its subcategories will be kept, inside <b>${destiny}</b>.';
 }
 
 // Path: budgets
@@ -2110,6 +2125,12 @@ class TranslationsTransactionListEn {
 	);
 
 	late final TranslationsTransactionListBulkEditEn bulk_edit = TranslationsTransactionListBulkEditEn.internal(_root);
+
+	/// en: '(one) {{{n}} upcoming transaction} (other) {{{n}} upcoming transactions}'
+	String upcoming({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} upcoming transaction',
+		other: '${n} upcoming transactions',
+	);
 }
 
 // Path: transaction.filters
@@ -2418,6 +2439,12 @@ class TranslationsAccountTypesEn {
 
 	/// en: 'You will only be able to add and withdraw money from it from other accounts. Perfect to start saving money'
 	String get saving_descr => 'You will only be able to add and withdraw money from it from other accounts. Perfect to start saving money';
+
+	/// en: 'Change it to a savings account?'
+	String get to_saving => 'Change it to a savings account?';
+
+	/// en: 'The transactions that it already has will be kept. You will not be able to choose it anymore when adding an income or an expense by hand, and the Hidden Mode will hide it.'
+	String get to_saving_descr => 'The transactions that it already has will be kept. You will not be able to choose it anymore when adding an income or an expense by hand, and the Hidden Mode will hide it.';
 }
 
 // Path: account.form
@@ -2730,6 +2757,24 @@ class TranslationsCurrenciesCurrencyFormEn {
 
 	/// en: 'A currency with this code already exists. You may want to edit it'
 	String get already_exists => 'A currency with this code already exists. You may want to edit it';
+
+	/// en: 'Its exchange rates will be deleted too. This action is irreversible.'
+	String get delete_warning => 'Its exchange rates will be deleted too. This action is irreversible.';
+
+	/// en: 'This currency is in use'
+	String get in_use => 'This currency is in use';
+
+	/// en: 'If it were deleted, everything that uses it would be lost too. First change the currency of your accounts and debts, or delete them.'
+	String get in_use_descr => 'If it were deleted, everything that uses it would be lost too. First change the currency of your accounts and debts, or delete them.';
+
+	/// en: 'Accounts: {{names}}'
+	String in_use_accounts({required Object names}) => 'Accounts: ${names}';
+
+	/// en: 'Debts: {{names}}'
+	String in_use_debts({required Object names}) => 'Debts: ${names}';
+
+	/// en: 'It is also one of the currencies in which the app displays your totals.'
+	String get in_use_display => 'It is also one of the currencies in which the app displays your totals.';
 }
 
 // Path: tags.form
@@ -4407,6 +4452,12 @@ class TranslationsTransactionListBulkEditEn {
 
 	/// en: 'Edit statuses'
 	String get status => 'Edit statuses';
+
+	/// en: '(one) {{{n}} transfer has not changed, because the transfers do not have a category} (other) {{{n}} transfers have not changed, because the transfers do not have a category}'
+	String transfers_skipped({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} transfer has not changed, because the transfers do not have a category',
+		other: '${n} transfers have not changed, because the transfers do not have a category',
+	);
 }
 
 // Path: transaction.filters.saved
@@ -5673,6 +5724,8 @@ extension on Translations {
 			'transaction.list.bulk_edit.dates' => 'Edit dates',
 			'transaction.list.bulk_edit.categories' => 'Edit categories',
 			'transaction.list.bulk_edit.status' => 'Edit statuses',
+			'transaction.list.bulk_edit.transfers_skipped' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} transfer has not changed, because the transfers do not have a category', other: '${n} transfers have not changed, because the transfers do not have a category', ), 
+			'transaction.list.upcoming' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} upcoming transaction', other: '${n} upcoming transactions', ), 
 			'transaction.filters.title' => 'Transaction filters',
 			'transaction.filters.from_value' => 'From amount',
 			'transaction.filters.to_value' => 'Up to amount',
@@ -5859,10 +5912,10 @@ extension on Translations {
 			'transfer.transfer_to' => ({required Object account}) => 'Transfer to ${account}',
 			'transfer.create' => 'New Transfer',
 			'transfer.need_two_accounts_warning_header' => 'Ops!',
-			'transfer.need_two_accounts_warning_message' => 'At least two accounts are needed to perform this action. If you need to adjust or edit the current balance of this account, click the edit button',
-			'transfer.form.from' => 'Origin account',
 			_ => null,
 		} ?? switch (path) {
+			'transfer.need_two_accounts_warning_message' => 'At least two accounts are needed to perform this action. If you need to adjust or edit the current balance of this account, click the edit button',
+			'transfer.form.from' => 'Origin account',
 			'transfer.form.to' => 'Destination account',
 			'transfer.form.received_amount' => 'Received',
 			'transfer.form.value_in_destiny.title' => 'Amount transferred at destination',
@@ -5872,7 +5925,7 @@ extension on Translations {
 			'recurrent_transactions.title_short' => 'Rec. transactions',
 			'recurrent_transactions.empty' => 'It looks like you don\'t have any recurring transactions. Create a monthly, yearly, or weekly recurring transaction and it will appear here',
 			'recurrent_transactions.total_expense_title' => 'Total expense per period',
-			'recurrent_transactions.total_expense_descr' => '* Without considering the start and end date of each recurrence',
+			'recurrent_transactions.total_expense_descr' => '* Without the transfers between accounts, and without considering the start and end date of each recurrence',
 			'recurrent_transactions.details.title' => 'Recurrent transaction',
 			'recurrent_transactions.details.descr' => 'The next moves for this transaction are shown below. You can accept the first move or skip this move',
 			'recurrent_transactions.details.last_payment_info' => 'This movement is the last of the recurring rule, so this rule will be automatically deleted when confirming this action',
@@ -5880,6 +5933,9 @@ extension on Translations {
 			'recurrent_transactions.details.delete_message' => 'This action is irreversible and will not affect transactions you have already confirmed/paid for',
 			'recurrent_transactions.status.delayed_by' => ({required Object x}) => 'Delayed by ${x}d',
 			'recurrent_transactions.status.coming_in' => ({required Object x}) => 'In ${x} days',
+			'recurrent_transactions.all' => 'All',
+			'recurrent_transactions.total_income_title' => 'Total income per period',
+			'recurrent_transactions.total_balance_title' => 'Balance per period',
 			'account.details' => 'Account details',
 			'account.date' => 'Opening date',
 			'account.close_date' => 'Closing date',
@@ -5897,6 +5953,8 @@ extension on Translations {
 			'account.types.normal_descr' => 'Useful to record your day-to-day finances. It is the most common account, it allows you to add expenses, income...',
 			'account.types.saving' => 'Savings account',
 			'account.types.saving_descr' => 'You will only be able to add and withdraw money from it from other accounts. Perfect to start saving money',
+			'account.types.to_saving' => 'Change it to a savings account?',
+			'account.types.to_saving_descr' => 'The transactions that it already has will be kept. You will not be able to choose it anymore when adding an income or an expense by hand, and the Hidden Mode will hide it.',
 			'account.form.name' => 'Account name',
 			'account.form.name_placeholder' => 'Ex: Savings account',
 			'account.form.notes' => 'Notes',
@@ -5980,6 +6038,12 @@ extension on Translations {
 			'currencies.currency_form.delete' => 'Delete currency',
 			'currencies.currency_form.delete_success' => 'Currency deleted successfully',
 			'currencies.currency_form.already_exists' => 'A currency with this code already exists. You may want to edit it',
+			'currencies.currency_form.delete_warning' => 'Its exchange rates will be deleted too. This action is irreversible.',
+			'currencies.currency_form.in_use' => 'This currency is in use',
+			'currencies.currency_form.in_use_descr' => 'If it were deleted, everything that uses it would be lost too. First change the currency of your accounts and debts, or delete them.',
+			'currencies.currency_form.in_use_accounts' => ({required Object names}) => 'Accounts: ${names}',
+			'currencies.currency_form.in_use_debts' => ({required Object names}) => 'Debts: ${names}',
+			'currencies.currency_form.in_use_display' => 'It is also one of the currencies in which the app displays your totals.',
 			'currencies.delete_all_success' => 'Deleted exchange rates successfully',
 			'currencies.historical' => 'Historical rates',
 			'currencies.historical_empty' => 'No historical exchange rates found for this currency',
@@ -5992,6 +6056,7 @@ extension on Translations {
 			'currencies.select_a_currency' => 'Select a currency',
 			'currencies.search' => 'Search by name or by currency code',
 			'currencies.missing_rates_hint' => ({required Object currencies}) => 'No exchange rate for ${currencies}: that money is not in the total. Tap to add it',
+			'currencies.missing_rate' => ({required Object currencies}) => 'There is no exchange rate for: ${currencies}',
 			'tags.display' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Label', other: 'Tags', ), 
 			'tags.form.name' => 'Tag name',
 			'tags.form.description' => 'Description',
@@ -6038,6 +6103,7 @@ extension on Translations {
 			'categories.select.without_subcategory' => 'Without subcategory',
 			'categories.select.all' => 'All categories',
 			'categories.select.all_short' => 'All',
+			'categories.merge_subcategories' => ({required Object destiny}) => 'Its subcategories will be kept, inside <b>${destiny}</b>.',
 			'budgets.title' => 'Budgets',
 			'budgets.status' => 'Budget status',
 			'budgets.repeated' => 'Recurring',
@@ -6360,6 +6426,8 @@ extension on Translations {
 			'statement_import.title' => 'Import account statement',
 			'statement_import.subtitle' => 'We will process the movements with AI',
 			'statement_import.ai_badge' => 'The image is sent to the AI provider that you chose to read it',
+			_ => null,
+		} ?? switch (path) {
 			'statement_import.capture.cta_camera' => 'Take a photo',
 			'statement_import.capture.cta_file' => 'Upload PDF or image',
 			'statement_import.capture.pdf_warning_title' => 'Multi-page PDF',
@@ -6375,8 +6443,6 @@ extension on Translations {
 			'statement_import.capture.missing_pivot_all_today' => 'Use today for all',
 			'statement_import.capture.missing_pivot_continue' => 'Continue',
 			'statement_import.capture.missing_pivot_select' => 'Select a date',
-			_ => null,
-		} ?? switch (path) {
 			'statement_import.capture.missing_pivot_image_label' => ({required Object n}) => 'Image ${n}',
 			'statement_import.processing.title' => 'Reading account statement…',
 			'statement_import.processing.analyzing' => 'Analyzing…',

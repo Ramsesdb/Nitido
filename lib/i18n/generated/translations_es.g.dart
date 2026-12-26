@@ -451,9 +451,12 @@ class _TranslationsRecurrentTransactionsEs extends TranslationsRecurrentTransact
 	@override String get title_short => 'Mov. recurrentes';
 	@override String get empty => 'Parece que no posees ninguna transacción recurrente. Crea una transacción que se repita mensual, anual o semanalmente y aparecerá aquí';
 	@override String get total_expense_title => 'Gasto total por periodo';
-	@override String get total_expense_descr => '* Sin considerar la fecha de inicio y fin de cada recurrencia';
+	@override String get total_expense_descr => '* Sin las transferencias entre cuentas, y sin tener en cuenta la fecha de inicio y fin de cada recurrencia';
 	@override late final _TranslationsRecurrentTransactionsDetailsEs details = _TranslationsRecurrentTransactionsDetailsEs._(_root);
 	@override late final _TranslationsRecurrentTransactionsStatusEs status = _TranslationsRecurrentTransactionsStatusEs._(_root);
+	@override String get all => 'Todos';
+	@override String get total_income_title => 'Ingreso total por periodo';
+	@override String get total_balance_title => 'Balance por periodo';
 }
 
 // Path: account
@@ -515,6 +518,7 @@ class _TranslationsCurrenciesEs extends TranslationsCurrenciesEn {
 	@override String get select_a_currency => 'Selecciona una divisa';
 	@override String get search => 'Busca por nombre o por código de la divisa';
 	@override String missing_rates_hint({required Object currencies}) => 'Sin tasa de cambio para ${currencies}: ese dinero no está en el total. Toca para añadirla';
+	@override String missing_rate({required Object currencies}) => 'No hay tasa de cambio para: ${currencies}';
 }
 
 // Path: tags
@@ -575,6 +579,7 @@ class _TranslationsCategoriesEs extends TranslationsCategoriesEn {
 	@override String get delete_warning_header => '¿Eliminar categoría?';
 	@override String delete_warning_message({required Object x}) => 'Esta acción borrará de forma irreversible todas las transacciones <b>(${x})</b> relativas a esta categoría.';
 	@override late final _TranslationsCategoriesSelectEs select = _TranslationsCategoriesSelectEs._(_root);
+	@override String merge_subcategories({required Object destiny}) => 'Sus subcategorías se conservarán, dentro de <b>${destiny}</b>.';
 }
 
 // Path: budgets
@@ -1146,6 +1151,10 @@ class _TranslationsTransactionListEs extends TranslationsTransactionListEn {
 		other: '${n} transacciones seleccionadas',
 	);
 	@override late final _TranslationsTransactionListBulkEditEs bulk_edit = _TranslationsTransactionListBulkEditEs._(_root);
+	@override String upcoming({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} transacción próxima',
+		other: '${n} transacciones próximas',
+	);
 }
 
 // Path: transaction.filters
@@ -1321,6 +1330,8 @@ class _TranslationsAccountTypesEs extends TranslationsAccountTypesEn {
 	@override String get normal_descr => 'Útil para registrar tus finanzas del día a día. Es la cuenta mas común, permite añadir gastos, ingresos...';
 	@override String get saving => 'Cuenta de ahorros';
 	@override String get saving_descr => 'Solo podrás añadir y retirar dinero de ella desde otras cuentas. Perfecta para empezar a ahorrar';
+	@override String get to_saving => '¿Cambiarla a cuenta de ahorros?';
+	@override String get to_saving_descr => 'Los movimientos que ya tiene se conservan. Ya no podrás elegirla al añadir un ingreso o un gasto a mano, y el Modo Oculto la esconderá.';
 }
 
 // Path: account.form
@@ -1485,6 +1496,12 @@ class _TranslationsCurrenciesCurrencyFormEs extends TranslationsCurrenciesCurren
 	@override String get delete => 'Eliminar moneda';
 	@override String get delete_success => 'Moneda eliminada exitosamente';
 	@override String get already_exists => 'Ya existe una divisa con este código. Quizás quieras editarlo';
+	@override String get delete_warning => 'También se borrarán sus tasas de cambio. Esta acción es irreversible.';
+	@override String get in_use => 'Esta moneda está en uso';
+	@override String get in_use_descr => 'Si se eliminara, también se perdería todo lo que la usa. Cambia antes la moneda de tus cuentas y deudas, o elimínalas.';
+	@override String in_use_accounts({required Object names}) => 'Cuentas: ${names}';
+	@override String in_use_debts({required Object names}) => 'Deudas: ${names}';
+	@override String get in_use_display => 'Además, es una de las monedas en las que la app muestra tus totales.';
 }
 
 // Path: tags.form
@@ -2448,6 +2465,10 @@ class _TranslationsTransactionListBulkEditEs extends TranslationsTransactionList
 	@override String get dates => 'Editar fechas';
 	@override String get categories => 'Editar categorías';
 	@override String get status => 'Editar estados';
+	@override String transfers_skipped({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} transferencia no ha cambiado, porque las transferencias no tienen categoría',
+		other: '${n} transferencias no han cambiado, porque las transferencias no tienen categoría',
+	);
 }
 
 // Path: transaction.filters.saved
@@ -3320,6 +3341,8 @@ extension on TranslationsEs {
 			'transaction.list.bulk_edit.dates' => 'Editar fechas',
 			'transaction.list.bulk_edit.categories' => 'Editar categorías',
 			'transaction.list.bulk_edit.status' => 'Editar estados',
+			'transaction.list.bulk_edit.transfers_skipped' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} transferencia no ha cambiado, porque las transferencias no tienen categoría', other: '${n} transferencias no han cambiado, porque las transferencias no tienen categoría', ), 
+			'transaction.list.upcoming' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} transacción próxima', other: '${n} transacciones próximas', ), 
 			'transaction.filters.title' => 'Filtros de transacciones',
 			'transaction.filters.from_value' => 'Desde monto',
 			'transaction.filters.to_value' => 'Hasta monto',
@@ -3506,10 +3529,10 @@ extension on TranslationsEs {
 			'transfer.transfer_to' => ({required Object account}) => 'Transferencia hacia ${account}',
 			'transfer.create' => 'Nueva transferencia',
 			'transfer.need_two_accounts_warning_header' => 'Ops!',
-			'transfer.need_two_accounts_warning_message' => 'Se necesitan al menos dos cuentas para realizar esta acción. Si lo que necesitas es ajustar o editar el balance actual de esta cuenta pulsa el botón de editar',
-			'transfer.form.from' => 'Cuenta origen',
 			_ => null,
 		} ?? switch (path) {
+			'transfer.need_two_accounts_warning_message' => 'Se necesitan al menos dos cuentas para realizar esta acción. Si lo que necesitas es ajustar o editar el balance actual de esta cuenta pulsa el botón de editar',
+			'transfer.form.from' => 'Cuenta origen',
 			'transfer.form.to' => 'Cuenta destino',
 			'transfer.form.received_amount' => 'Recibido',
 			'transfer.form.value_in_destiny.title' => 'Cantidad transferida en destino',
@@ -3519,7 +3542,7 @@ extension on TranslationsEs {
 			'recurrent_transactions.title_short' => 'Mov. recurrentes',
 			'recurrent_transactions.empty' => 'Parece que no posees ninguna transacción recurrente. Crea una transacción que se repita mensual, anual o semanalmente y aparecerá aquí',
 			'recurrent_transactions.total_expense_title' => 'Gasto total por periodo',
-			'recurrent_transactions.total_expense_descr' => '* Sin considerar la fecha de inicio y fin de cada recurrencia',
+			'recurrent_transactions.total_expense_descr' => '* Sin las transferencias entre cuentas, y sin tener en cuenta la fecha de inicio y fin de cada recurrencia',
 			'recurrent_transactions.details.title' => 'Transaccion recurrente',
 			'recurrent_transactions.details.descr' => 'A continuación se muestran próximos movimientos de esta transacción. Podrás aceptar el primero de ellos o saltar este movimiento',
 			'recurrent_transactions.details.last_payment_info' => 'Este movimiento es el último de la regla recurrente, por lo que se eliminará esta regla de forma automática al confirmar esta acción',
@@ -3527,6 +3550,9 @@ extension on TranslationsEs {
 			'recurrent_transactions.details.delete_message' => 'Esta acción es irreversible y no afectará a transacciones que ya hayas confirmado/pagado',
 			'recurrent_transactions.status.delayed_by' => ({required Object x}) => 'Atrasado por ${x}d',
 			'recurrent_transactions.status.coming_in' => ({required Object x}) => 'En ${x} días',
+			'recurrent_transactions.all' => 'Todos',
+			'recurrent_transactions.total_income_title' => 'Ingreso total por periodo',
+			'recurrent_transactions.total_balance_title' => 'Balance por periodo',
 			'account.details' => 'Detalles de la cuenta',
 			'account.date' => 'Fecha de apertura',
 			'account.close_date' => 'Fecha de cierre',
@@ -3544,6 +3570,8 @@ extension on TranslationsEs {
 			'account.types.normal_descr' => 'Útil para registrar tus finanzas del día a día. Es la cuenta mas común, permite añadir gastos, ingresos...',
 			'account.types.saving' => 'Cuenta de ahorros',
 			'account.types.saving_descr' => 'Solo podrás añadir y retirar dinero de ella desde otras cuentas. Perfecta para empezar a ahorrar',
+			'account.types.to_saving' => '¿Cambiarla a cuenta de ahorros?',
+			'account.types.to_saving_descr' => 'Los movimientos que ya tiene se conservan. Ya no podrás elegirla al añadir un ingreso o un gasto a mano, y el Modo Oculto la esconderá.',
 			'account.form.name' => 'Nombre de la cuenta',
 			'account.form.name_placeholder' => 'Ej: Cuenta de ahorros',
 			'account.form.notes' => 'Notas',
@@ -3627,6 +3655,12 @@ extension on TranslationsEs {
 			'currencies.currency_form.delete' => 'Eliminar moneda',
 			'currencies.currency_form.delete_success' => 'Moneda eliminada exitosamente',
 			'currencies.currency_form.already_exists' => 'Ya existe una divisa con este código. Quizás quieras editarlo',
+			'currencies.currency_form.delete_warning' => 'También se borrarán sus tasas de cambio. Esta acción es irreversible.',
+			'currencies.currency_form.in_use' => 'Esta moneda está en uso',
+			'currencies.currency_form.in_use_descr' => 'Si se eliminara, también se perdería todo lo que la usa. Cambia antes la moneda de tus cuentas y deudas, o elimínalas.',
+			'currencies.currency_form.in_use_accounts' => ({required Object names}) => 'Cuentas: ${names}',
+			'currencies.currency_form.in_use_debts' => ({required Object names}) => 'Deudas: ${names}',
+			'currencies.currency_form.in_use_display' => 'Además, es una de las monedas en las que la app muestra tus totales.',
 			'currencies.delete_all_success' => 'Tipos de cambio borrados con exito',
 			'currencies.historical' => 'Histórico de tasas',
 			'currencies.historical_empty' => 'No se encontraron tipos de cambio históricos para esta divisa',
@@ -3639,6 +3673,7 @@ extension on TranslationsEs {
 			'currencies.select_a_currency' => 'Selecciona una divisa',
 			'currencies.search' => 'Busca por nombre o por código de la divisa',
 			'currencies.missing_rates_hint' => ({required Object currencies}) => 'Sin tasa de cambio para ${currencies}: ese dinero no está en el total. Toca para añadirla',
+			'currencies.missing_rate' => ({required Object currencies}) => 'No hay tasa de cambio para: ${currencies}',
 			'tags.display' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Etiqueta', other: 'Etiquetas', ), 
 			'tags.form.name' => 'Nombre de la etiqueta',
 			'tags.form.description' => 'Descripción',
@@ -3685,6 +3720,7 @@ extension on TranslationsEs {
 			'categories.select.without_subcategory' => 'Sin subcategoría',
 			'categories.select.all' => 'Todas las categorías',
 			'categories.select.all_short' => 'Todas',
+			'categories.merge_subcategories' => ({required Object destiny}) => 'Sus subcategorías se conservarán, dentro de <b>${destiny}</b>.',
 			'budgets.title' => 'Presupuestos',
 			'budgets.status' => 'Estado del presupuesto',
 			'budgets.repeated' => 'Periódicos',
@@ -4007,6 +4043,8 @@ extension on TranslationsEs {
 			'statement_import.title' => 'Importar estado de cuenta',
 			'statement_import.subtitle' => 'Procesaremos los movimientos con IA',
 			'statement_import.ai_badge' => 'La imagen se envía al proveedor de IA que elegiste para leerla',
+			_ => null,
+		} ?? switch (path) {
 			'statement_import.capture.cta_camera' => 'Tomar foto',
 			'statement_import.capture.cta_file' => 'Subir PDF o imagen',
 			'statement_import.capture.pdf_warning_title' => 'PDF de varias páginas',
@@ -4022,8 +4060,6 @@ extension on TranslationsEs {
 			'statement_import.capture.missing_pivot_all_today' => 'Usar hoy para todas',
 			'statement_import.capture.missing_pivot_continue' => 'Continuar',
 			'statement_import.capture.missing_pivot_select' => 'Selecciona una fecha',
-			_ => null,
-		} ?? switch (path) {
 			'statement_import.capture.missing_pivot_image_label' => ({required Object n}) => 'Imagen ${n}',
 			'statement_import.processing.title' => 'Leyendo estado de cuenta…',
 			'statement_import.processing.analyzing' => 'Analizando…',
