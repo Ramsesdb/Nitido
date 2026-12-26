@@ -90,4 +90,21 @@ void main() {
     await closeApp(tester);
     expect(isTold, 1);
   });
+
+  testWidgets('a listener that Android does not connect is told too', (
+    tester,
+  ) async {
+    listener.isConnected = false;
+    await onDb(tester, AutoImportController.instance.enableNotifications);
+    await open(tester);
+    int told() =>
+        find.textContaining('has not connected Nitido').evaluate().length;
+    // Normally it is a matter of seconds
+    final atFirst = told();
+    await tester.pump(const Duration(seconds: 30));
+    await settle(tester, 3);
+    final later = told();
+    await closeApp(tester);
+    expect((atFirst, later), (0, 1));
+  });
 }

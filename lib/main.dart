@@ -496,34 +496,59 @@ class _InitialPageRouteNavigatorState extends State<InitialPageRouteNavigator> {
     // Here and not in the notification: this only exists once the app is
     // unlocked, and the app may not have been open.
     _pendingTapped.addListener(_openPendingImports);
-    _autoImport.addListener(_warnWithoutPermission);
+    _autoImport.addListener(_warnIfNotListening);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _openPendingImports();
-      _warnWithoutPermission();
+      _warnIfNotListening();
     });
   }
 
   final _autoImport = AutoImportController.instance.state;
 
-  /// Without it, the user would think that the movements are being read. It
-  /// happens after updating: the listener is another one for Android.
-  void _warnWithoutPermission() {
+  /// Android needs a moment to connect the listener. Some phones never do it.
+  static const _connectionTime = Duration(seconds: 30);
+  Timer? _connectionTimer;
+
+  /// Without the permission, or if Android does not run the listener, the user
+  /// would think that the movements are being read. The first one happens after
+  /// updating: the listener is another one for Android.
+  void _warnIfNotListening() {
+    if (_autoImport.value.listener == ListenerState.disconnected) {
+      _connectionTimer ??= Timer(
+        _connectionTime,
+        () => _warnAbout(
+          ListenerState.disconnected,
+          t.settings.auto_import.listener.disconnected,
+        ),
+      );
+      return;
+    }
+    _connectionTimer?.cancel();
+    _connectionTimer = null;
+
+    _warnAbout(
+      ListenerState.noPermission,
+      t.settings.auto_import.listener.no_permission,
+    );
+  }
+
+  /// Only once each time that the app is opened.
+  void _warnAbout(ListenerState problem, String message) {
     if (!mounted ||
-        _autoImport.value.listener != ListenerState.noPermission ||
+        _autoImport.value.listener != problem ||
         !widget.introSeen ||
         appStateData[AppDataKey.onboarded] != '1') {
       return;
     }
-    _autoImport.removeListener(_warnWithoutPermission);
+    _autoImport.removeListener(_warnIfNotListening);
 
-    final texts = t.settings.auto_import.listener;
     NitidoSnackbar.warning(
       SnackbarParams(
-        texts.no_permission,
+        message,
         duration: const Duration(seconds: 10),
         actions: [
           NitidoSnackbarAction(
-            label: texts.enable,
+            label: t.settings.auto_import.listener.enable,
             onPressed: () =>
                 RouteUtils.pushRoute(const CapturePermissionsPage()),
           ),
@@ -548,7 +573,8 @@ class _InitialPageRouteNavigatorState extends State<InitialPageRouteNavigator> {
   @override
   void dispose() {
     _pendingTapped.removeListener(_openPendingImports);
-    _autoImport.removeListener(_warnWithoutPermission);
+    _autoImport.removeListener(_warnIfNotListening);
+    _connectionTimer?.cancel();
     super.dispose();
   }
 
