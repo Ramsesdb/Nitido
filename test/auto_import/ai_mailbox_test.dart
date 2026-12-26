@@ -677,6 +677,35 @@ void main() {
       expect(server.pending.keys, ids);
     });
 
+    test('keeps in the server what may be replaced by the cloud', () async {
+      await connect();
+      final device = await Device.main(MemoryCloud());
+      mailbox.sync = device.sync;
+      await device.sync.syncNow();
+      selectFile(await makeBackup());
+      // The cloud has something newer than the backup
+      await device.sync.syncNow();
+      expect(
+        await BackupDatabaseService(sync: device.sync).importDatabase(),
+        isTrue,
+      );
+      final ids = server.propose([proposed()]);
+
+      // Before the user chooses, as when the app comes back
+      await mailbox.collect();
+      expect(await proposals(), hasLength(1));
+      expect(server.pending.keys, ids);
+
+      // They choose the data of the cloud, that replaces the one of the backup
+      await emptyDatabase(device.sync);
+      await device.sync.claimOwnership();
+      await device.sync.syncNow();
+      await mailbox.collect();
+
+      expect(await proposals(), hasLength(1));
+      expect(server.pending, isEmpty);
+    });
+
     test('collects nothing while the data of the cloud replaces it', () async {
       await connect();
       final ids = server.propose([proposed()]);

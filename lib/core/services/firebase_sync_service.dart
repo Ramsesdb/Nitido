@@ -198,6 +198,16 @@ class FirebaseSyncService with WidgetsBindingObserver {
   /// for the old data would be applied to the new one.
   Future<T> withoutSyncing<T>(Future<T> Function() action) => _enqueue(action);
 
+  /// Whether nothing is synchronized until the user chooses between the data of
+  /// this device and the one of the cloud, that may replace it.
+  Future<bool> isWaitingForChoice() async {
+    if (currentUserId == null) return false;
+
+    final obstacle = await _findObstacle();
+    return obstacle == SyncStatus.notOwner ||
+        obstacle == SyncStatus.restoredBackup;
+  }
+
   // ----------------------------- Synchronization -----------------------------
 
   Stream<SyncState> watchState() => Rx.combineLatest3(

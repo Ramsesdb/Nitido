@@ -14,6 +14,7 @@ import 'package:nitido/core/services/auto_import/ai_paste/ai_catalog.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_paste_import.dart';
 import 'package:nitido/core/services/auto_import/background/local_notification_service.dart';
 import 'package:nitido/core/services/auto_import/dedupe/dedupe_checker.dart';
+import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -87,6 +88,11 @@ class AiMailbox with WidgetsBindingObserver {
   @visibleForTesting
   http.Client? httpClient;
 
+  /// The synchronization of the data, the one of the app unless the tests set
+  /// another.
+  @visibleForTesting
+  FirebaseSyncService? sync;
+
   final _state = ValueNotifier(const MailboxState());
   ValueListenable<MailboxState> get state => _state;
 
@@ -131,6 +137,7 @@ class AiMailbox with WidgetsBindingObserver {
     _sentCatalog = null;
     _state.value = const MailboxState();
     httpClient = null;
+    sync = null;
   }
 
   @override
@@ -260,13 +267,17 @@ class AiMailbox with WidgetsBindingObserver {
         (id: row.ref.substring('ai:'.length), row: row),
     ]);
 
-    // Only what is saved. Paused meanwhile, it is going to be replaced: they
-    // stay in the server
+    // Only what is saved. Paused meanwhile, or before the user chooses between
+    // this data and the cloud, it may be replaced: they stay in the server
     final saved = [
       for (final (:id, movement: _) in proposals)
         if (await DedupeChecker.instance.hasAiRow(refOf(id))) id,
     ];
-    if (saved.isNotEmpty && !_isPaused) await client.collect(saved);
+    if (saved.isEmpty || _isPaused) return;
+
+    final sync = this.sync ?? FirebaseSyncService.instance;
+    if (await sync.isWaitingForChoice()) return;
+    await client.collect(saved);
   }
 
   /// Takes out of the server the proposals that could not be added. Throws
