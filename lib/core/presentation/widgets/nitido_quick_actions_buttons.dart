@@ -79,7 +79,7 @@ class _QuickAction extends StatelessWidget {
                   ),
                   Text(
                     item.label,
-                    maxLines: 2,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: style,

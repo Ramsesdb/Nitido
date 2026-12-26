@@ -32,26 +32,32 @@ class _ShowMoreContentButtonState extends State<ShowMoreContentButton> {
         vertical: 0,
         horizontal: widget.sidePadding,
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: 12,
-        children: [
-          const Expanded(child: Divider()),
-          FilledButton.tonalIcon(
-            onPressed: () {
-              setState(() {
-                expanded = !expanded;
-              });
-            },
-            icon: AnimatedRotation(
-              duration: const Duration(milliseconds: 250),
-              turns: expanded ? 0.5 : 0,
-              child: const Icon(Icons.arrow_drop_down),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 12,
+          children: [
+            const Expanded(child: Divider()),
+            // A long label wraps instead of overflowing
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth - 24),
+              child: FilledButton.tonalIcon(
+                onPressed: () {
+                  setState(() {
+                    expanded = !expanded;
+                  });
+                },
+                icon: AnimatedRotation(
+                  duration: const Duration(milliseconds: 250),
+                  turns: expanded ? 0.5 : 0,
+                  child: const Icon(Icons.arrow_drop_down),
+                ),
+                label: Text(widget.title ?? t.general.show_more_fields),
+              ),
             ),
-            label: Text(widget.title ?? t.general.show_more_fields),
-          ),
-          const Expanded(child: Divider()),
-        ],
+            const Expanded(child: Divider()),
+          ],
+        ),
       ),
     );
 
