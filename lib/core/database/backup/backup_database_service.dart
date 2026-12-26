@@ -14,6 +14,7 @@ import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 class BackupDatabaseService {
@@ -46,8 +47,20 @@ class BackupDatabaseService {
     return file.writeAsBytes(dbFileInBytes, mode: FileMode.write);
   }
 
-  Future<Uint8List> getDbFileInBytes() async =>
-      File(await db.databasePath).readAsBytes();
+  Future<Uint8List> getDbFileInBytes() async {
+    // The database file alone may lack the last changes, as SQLite writes them
+    // first to another one (the WAL). This puts everything in a single file.
+    final tempDir = await (await getTemporaryDirectory()).createTemp('export_');
+
+    try {
+      final copy = File(path.join(tempDir.path, 'database.db'));
+      await db.customStatement('VACUUM INTO ?', [copy.path]);
+
+      return await copy.readAsBytes();
+    } finally {
+      await tempDir.delete(recursive: true);
+    }
+  }
 
   String createCsvFromTransactions(List<MoneyTransaction> data) {
     // UTF-8 BOM for Excel compatibility with accented chars

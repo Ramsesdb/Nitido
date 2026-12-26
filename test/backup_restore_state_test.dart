@@ -91,6 +91,37 @@ void main() {
     expect(integrity.single.data.values.single, 'ok');
   });
 
+  test('the exported file has the last changes', () async {
+    await checkpoint();
+    await settings.initializeGlobalStateMap();
+    await settings.setItem(SettingKey.accentColor, 'still in the WAL');
+
+    final file = await BackupDatabaseService().exportDatabaseFile(
+      tempRoot.path,
+    );
+    final exported = sqlite3.open(file.path, mode: OpenMode.readOnly);
+    addTearDown(exported.dispose);
+
+    expect(
+      exported.select(
+        "SELECT settingValue FROM userSettings WHERE settingKey = 'accentColor'",
+      ),
+      [
+        {'settingValue': 'still in the WAL'},
+      ],
+    );
+  });
+
+  test('the settings of other versions of the app are ignored', () async {
+    await db.customStatement(
+      "INSERT INTO userSettings VALUES ('fromTheFuture', '1'), "
+      "('transactionMobileMode', '1')",
+    );
+
+    await settings.initializeGlobalStateMap();
+    expect(appStateSettings[SettingKey.preferredCurrency], isNotNull);
+  });
+
   test('an invalid backup leaves the data and settings untouched', () async {
     await settings.initializeGlobalStateMap();
     await settings.setItem(SettingKey.accentColor, 'current');
