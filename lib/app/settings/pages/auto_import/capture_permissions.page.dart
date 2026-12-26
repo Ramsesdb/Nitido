@@ -434,14 +434,10 @@ class _QuirkTile extends StatelessWidget {
               const SizedBox(height: 6),
               Text(desc, style: theme.textTheme.bodySmall),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.open_in_new, size: 18),
-                    label: Text(cta),
-                    onPressed: onOpen,
-                  ),
-                ],
+              OutlinedButton.icon(
+                icon: const Icon(Icons.open_in_new, size: 18),
+                label: Text(cta),
+                onPressed: onOpen,
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
