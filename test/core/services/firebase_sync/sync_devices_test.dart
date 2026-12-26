@@ -120,6 +120,7 @@ void main() {
           isHidden: true,
           exchangeRateApplied: const Value(0.002),
           exchangeRateSource: const Value('bcv'),
+          exchangeRateCurrency: const Value('USD'),
           modifiedAt: Value(DateTime(2026, 2)),
           locLatitude: const Value(1.5),
           locLongitude: const Value(2.5),
@@ -152,6 +153,18 @@ void main() {
               currencyCode: 'VES',
               exchangeRate: 0.002,
               source: 'bcv',
+            ),
+          );
+      // An old one, still in bolivars
+      await db
+          .into(db.exchangeRates)
+          .insert(
+            ExchangeRateInDB(
+              id: 'old rate',
+              date: DateTime(2026, 4),
+              currencyCode: 'EUR',
+              exchangeRate: 600,
+              exchangeRateCurrency: 'VES',
             ),
           );
 

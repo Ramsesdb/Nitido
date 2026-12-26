@@ -42,6 +42,8 @@ void main() {
     account: account,
     date: date,
     rateApplied: rateApplied,
+    // As the app saves it, with the dollar preferred
+    rateCurrency: rateApplied == null ? null : 'USD',
     status: status,
     debtId: 'debt',
   );
@@ -83,6 +85,30 @@ void main() {
 
     expect((await amounts()).remaining, 0);
   });
+
+  test(
+    'changing the preferred currency does not change what was paid',
+    () async {
+      await addRate(500);
+      await addRate(1 / 1.12, currency: 'EUR');
+      await addAccount('eur', currency: 'EUR', iniValue: 1000);
+      await addDebt(currency: 'VES', initialAmount: 100000);
+      await addTransaction(
+        'paid',
+        -100,
+        account: 'eur',
+        rateApplied: 1.12,
+        rateSource: 'bcv',
+        rateCurrency: 'USD',
+        debtId: 'debt',
+      );
+
+      expect((await amounts()).remaining, closeTo(44000, 1e-6));
+
+      await setPreferences(currency: 'VES');
+      expect((await amounts()).remaining, closeTo(44000, 1e-6));
+    },
+  );
 
   test('a debt in bolivars does not depend on any rate', () async {
     await addRate(100);

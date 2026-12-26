@@ -42,6 +42,7 @@ class MoneyTransaction extends TransactionInDB {
     super.locLongitude,
     super.exchangeRateApplied,
     super.exchangeRateSource,
+    super.exchangeRateCurrency,
     super.debtId,
     super.createdBy,
     super.modifiedBy,

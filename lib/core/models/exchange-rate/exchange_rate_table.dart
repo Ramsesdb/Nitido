@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/services/rate_providers/rate_source.dart';
 
@@ -15,9 +16,33 @@ class ExchangeRateTable {
   final Map<String, Map<RateSource, _RateSeries>> _rates = {};
 
   ExchangeRateTable(Iterable<ExchangeRateInDB> rates) {
-    for (final rate in rates.toList()..sort(_byDate)) {
-      if (rate.exchangeRate <= 0) continue;
+    final valid = rates.where((rate) => rate.exchangeRate > 0).toList();
+    final inDollars = [
+      for (final rate in valid)
+        if (rate.exchangeRateCurrency == null) rate,
+    ];
+    _fill(inDollars);
 
+    // The others are in another currency. They count once it has a rate
+    if (inDollars.length == valid.length) return;
+
+    final converted = [
+      for (final rate in valid)
+        if (rate.exchangeRateCurrency case final currency?)
+          if (rateInForce(currency, date: rate.date, oldestIfMissing: true)
+              case final currencyRate?)
+            rate.copyWith(
+              exchangeRate: rate.exchangeRate * currencyRate.exchangeRate,
+              exchangeRateCurrency: const Value(null),
+            ),
+    ];
+
+    _rates.clear();
+    _fill([...inDollars, ...converted]);
+  }
+
+  void _fill(List<ExchangeRateInDB> rates) {
+    for (final rate in rates.toList()..sort(_byDate)) {
       _rates
           .putIfAbsent(rate.currencyCode.toUpperCase(), () => {})
           .putIfAbsent(RateSource.fromDb(rate.source), _RateSeries.new)

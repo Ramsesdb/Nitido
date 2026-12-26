@@ -288,24 +288,30 @@ class TransactionFilterSet {
       transaction.date.isBiggerOrEqual(account.trackedSince);
 
   /// Compares the amount in the preferred currency. It is converted with the
-  /// rate applied to the transaction, or with the current one if there is none:
-  /// the imported transactions do not have it, and in a transfer it is the rate
-  /// between both accounts.
+  /// rate applied to the transaction if it is to that currency, or with the
+  /// current one: the imported transactions do not have it, and in a transfer it
+  /// is the rate between both accounts.
   Expression<bool> _hasAmount(String condition) {
     final preferredCurrency =
         "'${appStateSettings[SettingKey.preferredCurrency] ?? ExchangeRateTable.baseCurrency}'";
     final preferredSource =
         "'${appStateSettings[SettingKey.preferredRateSource] ?? 'bcv'}'";
 
+    // A rate in another currency needs the one of that currency too
     String valueInBase(String currency) =>
         "(CASE $currency WHEN '${ExchangeRateTable.baseCurrency}' THEN 1.0 "
-        'ELSE (SELECT exchangeRate FROM exchangeRates '
-        'WHERE currencyCode = $currency '
-        'ORDER BY source = $preferredSource DESC, date DESC LIMIT 1) END)';
+        'ELSE (SELECT r.exchangeRate * CASE WHEN r.exchangeRateCurrency IS NULL '
+        'THEN 1.0 ELSE (SELECT exchangeRate FROM exchangeRates '
+        'WHERE currencyCode = r.exchangeRateCurrency '
+        'AND exchangeRateCurrency IS NULL ORDER BY date DESC LIMIT 1) END '
+        'FROM exchangeRates r WHERE r.currencyCode = $currency '
+        'ORDER BY r.source = $preferredSource DESC, r.date DESC LIMIT 1) END)';
 
     return CustomExpression(
       '(ABS(t.value * CASE WHEN a.currencyId = $preferredCurrency THEN 1.0 '
-      "ELSE COALESCE(CASE WHEN t.type <> 'T' THEN t.exchangeRateApplied END, "
+      "ELSE COALESCE(CASE WHEN t.type <> 'T' "
+      'AND t.exchangeRateCurrency = $preferredCurrency '
+      'THEN t.exchangeRateApplied END, '
       '${valueInBase('a.currencyId')} / ${valueInBase(preferredCurrency)}) '
       'END) $condition)',
       watchedTables: [AppDB.instance.exchangeRates],

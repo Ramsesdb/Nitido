@@ -200,6 +200,9 @@ class TransactionService {
     return toReturn.copyWith(
       exchangeRateApplied: Value(rate.value),
       exchangeRateSource: Value(rate.key.dbValue),
+      exchangeRateCurrency: Value(
+        receivingAccount == null ? _preferredCurrency : null,
+      ),
       valueInDestiny: receivingAccount == null
           ? const Value.absent()
           : Value(
@@ -288,10 +291,12 @@ class TransactionService {
 
     final rateApplied = transaction.exchangeRateApplied;
 
-    // The rate applied to a transfer is not always to the preferred currency
+    // The rate applied to a transfer is not to the preferred currency, and the
+    // one of the rest may be to another one
     transaction.currentValueInPreferredCurrency =
         convert(transaction.value, transaction.account) ??
-        (transaction.isTransfer || rateApplied == null
+        (rateApplied == null ||
+                transaction.exchangeRateCurrency != _preferredCurrency
             ? null
             : transaction.value * rateApplied);
 

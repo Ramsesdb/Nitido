@@ -71,8 +71,8 @@ class TransactionDetailsPage extends StatefulWidget {
 
 class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
   /// The rate that was applied to the transaction: from the account to the one
-  /// that receives the money in transfers, and to the preferred currency in the
-  /// rest.
+  /// that receives the money in transfers, and to the currency that was
+  /// preferred then in the rest (the current one if it is not known).
   ///
   /// Returns `null` if the transaction does not need any.
   ({String from, String to})? _getAppliedRateCurrencies(
@@ -81,7 +81,8 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
     final from = transaction.account.currencyId;
     final to = transaction.isTransfer
         ? transaction.receivingAccount?.currencyId
-        : appStateSettings[SettingKey.preferredCurrency];
+        : transaction.exchangeRateCurrency ??
+              appStateSettings[SettingKey.preferredCurrency];
 
     return to == null || to == from ? null : (from: from, to: to);
   }
@@ -552,8 +553,15 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
                                     case final currencies?)
                                   LabelValueInfoItem(
                                     label: t.transaction.form.rate_applied,
+                                    // Without knowing the currency of the
+                                    // saved one, showing it could be wrong
                                     value:
-                                        transaction.exchangeRateApplied != null
+                                        transaction.exchangeRateApplied !=
+                                                null &&
+                                            (transaction.isTransfer ||
+                                                transaction
+                                                        .exchangeRateCurrency !=
+                                                    null)
                                         ? Row(
                                             mainAxisSize: MainAxisSize.min,
                                             spacing: 6,
@@ -702,6 +710,9 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
                                         preferredCurrency: userCurrency,
                                         rate:
                                             !transaction.isTransfer &&
+                                                transaction
+                                                        .exchangeRateCurrency ==
+                                                    userCurrency.code &&
                                                 transaction
                                                         .exchangeRateApplied !=
                                                     null

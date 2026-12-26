@@ -300,6 +300,7 @@ void main() {
           account: 'ves',
           rateApplied: 1 / 40,
           rateSource: 'bcv',
+          rateCurrency: 'USD',
         ),
       );
       await open(tester, edit: 'e');
@@ -311,6 +312,58 @@ void main() {
       // not asked to change it
       expect(transaction.exchangeRateApplied, closeTo(1 / 40, 1e-9));
       expect(transaction.exchangeRateSource, 'bcv');
+    });
+  });
+
+  group('editing after changing the preferred currency', () {
+    /// An expense of 100 from [account] with a rate saved toward [currency]
+    Future<TransactionInDB> edit(
+      WidgetTester tester,
+      String account, {
+      required double rate,
+      required String currency,
+    }) async {
+      await real(
+        tester,
+        () => addTransaction(
+          'e',
+          -100,
+          account: account,
+          rateApplied: rate,
+          rateSource: 'manual',
+          rateCurrency: currency,
+        ),
+      );
+      await open(tester, edit: 'e');
+      await writeAmount(tester, 200);
+
+      return (await save(tester)).single;
+    }
+
+    testWidgets('keeps the rate of an account that no longer needs one', (
+      tester,
+    ) async {
+      await real(tester, () => addAccount('usd', iniValue: 1000));
+
+      // Saved while the bolivar was the preferred one
+      final transaction = await edit(tester, 'usd', rate: 450, currency: 'VES');
+
+      expect(transaction.value, -200);
+      expect(transaction.exchangeRateApplied, 450);
+      expect(transaction.exchangeRateCurrency, 'VES');
+    });
+
+    testWidgets('does not take a rate toward another currency', (tester) async {
+      await real(
+        tester,
+        () => addAccount('eur', currency: 'EUR', iniValue: 1000),
+      );
+
+      // 1 EUR was 600 Bs then, and now the preferred one is the dollar
+      final transaction = await edit(tester, 'eur', rate: 600, currency: 'VES');
+
+      expect(transaction.exchangeRateApplied, closeTo(1.2, 1e-9));
+      expect(transaction.exchangeRateCurrency, 'USD');
     });
   });
 

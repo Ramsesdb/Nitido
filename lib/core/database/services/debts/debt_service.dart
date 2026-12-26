@@ -95,10 +95,11 @@ class DebtService {
   ) {
     final rateApplied = transaction.exchangeRateApplied;
 
-    // The rate applied is always the one to the preferred currency
+    // The rate applied counts if it is to the currency of the debt. It may have
+    // been saved with another preferred currency than the current one
     if (rateApplied != null &&
         currency != debt.currencyId &&
-        debt.currencyId == appStateSettings[SettingKey.preferredCurrency]) {
+        transaction.exchangeRateCurrency == debt.currencyId) {
       return transaction.value * rateApplied;
     }
 

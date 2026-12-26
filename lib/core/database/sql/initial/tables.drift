@@ -50,7 +50,11 @@ CREATE TABLE IF NOT EXISTS exchangeRates (
     exchangeRate REAL NOT NULL,
 
     -- Where it comes from. The rates without it were typed by the user. See the RateSource enum
-    source TEXT
+    source TEXT,
+
+    -- The currency of exchangeRate when it is not the US dollar: a rate of an older
+    -- version that waits for the rate of that currency. Null in all the new ones
+    exchangeRateCurrency TEXT
 ) AS ExchangeRateInDB;
 
 CREATE INDEX IF NOT EXISTS idx_exchange_rates_currency
@@ -167,13 +171,17 @@ CREATE TABLE IF NOT EXISTS transactions (
   isHidden BOOLEAN NOT NULL DEFAULT 0,
 
   -- The exchange rate that was applied when this transaction was created. In a transfer, how many units of the receiving currency one unit of the origin is worth.
-  -- In the rest, how much of the preferred currency (at that moment) one unit of the account is worth.
+  -- In the rest, how much of exchangeRateCurrency one unit of the account is worth.
   exchangeRateApplied REAL,
 
   -- The source of the exchange rate applied to this transaction.
   -- Lowercase canonical (post v28 migration). Legacy 'auto' is migrated to
   -- 'auto_frankfurter'. See RateSource enum.
   exchangeRateSource TEXT CHECK(exchangeRateSource IN ('bcv','paralelo','manual','auto_frankfurter')),
+
+  -- In incomes and expenses, the currency that exchangeRateApplied converts to (the preferred one when it was saved).
+  -- Null when it is unknown, and in the transfers, where it is the currency of the receiving account
+  exchangeRateCurrency TEXT,
 
   ----------- Audit data --------------
 

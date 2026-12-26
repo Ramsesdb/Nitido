@@ -80,7 +80,7 @@ class AppDB extends _$AppDB {
   /// The gap is **intentional and permanent**. Users skip from v9 → v11
   /// without issue because Nitido never shipped v10.
   ///
-  /// IMPORTANT: Any future migration must renumber from v31+ to avoid
+  /// IMPORTANT: Any future migration must renumber from v33+ to avoid
   /// accidentally filling this gap and corrupting existing installs.
   static const _kSkippedMigrations = {10};
 
@@ -157,6 +157,8 @@ class AppDB extends _$AppDB {
 
         if (currentVersion >= version) return;
 
+        if (version == 30 || version == 32) await _addRateCurrencyColumns();
+
         for (final sqlStatement in splitSQLStatements(initialSQL)) {
           Logger.printDebug(
             'Running custom statement: ${sqlStatement.substring(0, sqlStatement.length > 30 ? 30 : sqlStatement.length)}...',
@@ -229,6 +231,21 @@ class AppDB extends _$AppDB {
     }
   });
 
+  /// SQLite can not add a column only if it is missing
+  Future<void> _addRateCurrencyColumns() async {
+    for (final table in ['exchangeRates', 'transactions']) {
+      final columns = await customSelect(
+        'PRAGMA table_info($table)',
+      ).map((row) => row.read<String>('name')).get();
+
+      if (!columns.contains('exchangeRateCurrency')) {
+        await customStatement(
+          'ALTER TABLE $table ADD COLUMN exchangeRateCurrency TEXT',
+        );
+      }
+    }
+  }
+
   Future<bool> _hasUserData() async => (await customSelect(
     'SELECT EXISTS (SELECT 1 FROM accounts) '
     'OR EXISTS (SELECT 1 FROM transactions) AS hasData',
@@ -269,7 +286,7 @@ class AppDB extends _$AppDB {
   }
 
   @override
-  int get schemaVersion => 31;
+  int get schemaVersion => 32;
 
   @override
   MigrationStrategy get migration {

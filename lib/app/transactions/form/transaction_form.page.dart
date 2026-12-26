@@ -607,6 +607,17 @@ class _TransactionFormPageState extends State<TransactionFormPage>
     final original = widget.transactionToEdit;
     final newTrID = original?.id ?? generateUUID();
 
+    // When the preferred currency is now the one of the account, there is no
+    // rate to choose, but the debts still use the one that was applied
+    final keptRate =
+        _rateCurrencies == null &&
+            !transactionType.isTransfer &&
+            original?.exchangeRateCurrency != null &&
+            original?.accountID == fromAccount!.id &&
+            DateUtils.isSameDay(original?.date, date)
+        ? original
+        : null;
+
     final transactionToPost = TransactionInDB(
       id: newTrID,
       date: date,
@@ -634,8 +645,13 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       receivingAccountID: transactionType.isTransfer
           ? transferAccount?.id
           : null,
-      exchangeRateApplied: _rate,
-      exchangeRateSource: _rate == null ? null : _rateSource?.dbValue,
+      exchangeRateApplied: _rate ?? keptRate?.exchangeRateApplied,
+      exchangeRateSource: _rate == null
+          ? keptRate?.exchangeRateSource
+          : _rateSource?.dbValue,
+      exchangeRateCurrency: _rate == null
+          ? keptRate?.exchangeRateCurrency
+          : (transactionType.isTransfer ? null : _rateCurrencies!.to),
       debtId: widget.linkedDebt?.id ?? original?.debtId,
       createdBy: original?.createdBy,
       modifiedBy: original?.modifiedBy,
@@ -890,9 +906,16 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       return;
     }
 
+    // A rate to another currency than the one of the form is not the one to edit
+    final isSameRate =
+        transaction.isTransfer ||
+        transaction.exchangeRateCurrency == _rateCurrencies!.to;
+
     _ownRate = valueInDestiny != null && transactionValue != 0
         ? valueInDestiny / transactionValue
-        : transaction.exchangeRateApplied;
+        : isSameRate
+        ? transaction.exchangeRateApplied
+        : null;
 
     if (_ownRate != null) {
       _chosenSource = RateSource.fromDb(transaction.exchangeRateSource);

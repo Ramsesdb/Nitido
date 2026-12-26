@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
@@ -22,6 +23,28 @@ void main() {
   final june5 = DateTime(2026, 6, 5, 9);
   final june10 = DateTime(2026, 6, 10, 9);
   final june20 = DateTime(2026, 6, 20, 9);
+
+  test('a rate in another currency counts once that one has a rate', () {
+    final pending = [
+      rate(
+        'EUR',
+        600,
+        date: june1,
+      ).copyWith(exchangeRateCurrency: const Value('VES')),
+    ];
+
+    expect(ExchangeRateTable(pending).rateInForce('EUR', date: june1), isNull);
+
+    final table = ExchangeRateTable([
+      ...pending,
+      rate('VES', 1 / 500, date: june5),
+    ]);
+    // The oldest one, as there was none that day
+    expect(
+      table.convert(10, from: 'EUR', to: 'USD', date: june20),
+      closeTo(12, 1e-9),
+    );
+  });
 
   group('convert', () {
     final rates = ExchangeRateTable([

@@ -84,13 +84,42 @@ UPDATE userSettings SET settingValue = 'USD'
 --    choosing it were not converted, so they are still in dollars.
 --  * Other one: in that currency, except for the ones of the Venezuelan markets,
 --    that are in dollars.
+--
+-- The ones that can not be converted yet, because there is no rate of the
+-- currency that they are in, are not deleted: exchangeRateCurrency says which.
+-- AppDB adds that column before running this file.
 
 DELETE FROM exchangeRates WHERE exchangeRate <= 0;
+
+-- With the bolivar preferred, some are already in dollars: the ones of the
+-- internet in other currencies (it never quoted in bolivars), and the typed ones
+-- of the days when the rates were saved for another preferred currency (the
+-- nearest rate of the bolivar is a 'VES' row, not a 'USD' one). They are marked
+-- with 'USD' until the end of this part.
+UPDATE exchangeRates
+   SET exchangeRateCurrency = 'USD'
+ WHERE currencyCode NOT IN ('USD', 'VES')
+   AND (SELECT settingValue FROM userSettings
+         WHERE settingKey = 'preferredCurrency') = 'VES'
+   AND (source = 'auto_frankfurter'
+     OR (currencyCode <> 'EUR'
+         AND EXISTS (
+           SELECT 1 FROM exchangeRates bolivar
+            WHERE bolivar.currencyCode = 'VES'
+              AND bolivar.source IS NOT 'auto_frankfurter'
+              -- No rate of the dollar is as near
+              AND NOT EXISTS (
+                SELECT 1 FROM exchangeRates dollar
+                 WHERE dollar.currencyCode = 'USD'
+                   AND dollar.source IS NOT 'auto_frankfurter'
+                   AND CAST(ABS(JULIANDAY(dollar.date) - JULIANDAY(exchangeRates.date)) AS INTEGER)
+                    <= CAST(ABS(JULIANDAY(bolivar.date) - JULIANDAY(exchangeRates.date)) AS INTEGER)))));
 
 -- Bolivar: from "1 USD = 500 VES" to "1 VES = 0.002 USD"
 UPDATE exchangeRates
    SET currencyCode = 'VES', exchangeRate = 1.0 / exchangeRate
  WHERE currencyCode = 'USD'
+   AND source IS NOT 'auto_frankfurter'
    AND (SELECT settingValue FROM userSettings
          WHERE settingKey = 'preferredCurrency') = 'VES';
 
@@ -106,7 +135,8 @@ UPDATE exchangeRates
 
 -- The rates in bolivars: first the ones that can not be converted, and then the
 -- rest, with the rate of the bolivar of the nearest day.
-DELETE FROM exchangeRates
+UPDATE exchangeRates
+   SET exchangeRateCurrency = 'VES'
  WHERE ((currencyCode = 'EUR' AND exchangeRate > 20
          AND COALESCE((SELECT settingValue FROM userSettings
                         WHERE settingKey = 'preferredCurrency'), 'USD')
@@ -114,6 +144,7 @@ DELETE FROM exchangeRates
      OR (currencyCode NOT IN ('USD', 'VES', 'EUR')
          AND (SELECT settingValue FROM userSettings
                WHERE settingKey = 'preferredCurrency') = 'VES'))
+   AND exchangeRateCurrency IS NULL
    AND NOT EXISTS (SELECT 1 FROM exchangeRates WHERE currencyCode = 'VES');
 
 UPDATE exchangeRates
@@ -127,17 +158,20 @@ UPDATE exchangeRates
       ORDER BY CAST(days AS INTEGER), isOtherSource, days
       LIMIT 1
    )
- WHERE (currencyCode = 'EUR' AND exchangeRate > 20
-        AND COALESCE((SELECT settingValue FROM userSettings
-                       WHERE settingKey = 'preferredCurrency'), 'USD')
-            IN ('USD', 'VES'))
-    OR (currencyCode NOT IN ('USD', 'VES', 'EUR')
-        AND (SELECT settingValue FROM userSettings
-              WHERE settingKey = 'preferredCurrency') = 'VES');
+ WHERE exchangeRateCurrency IS NULL
+   AND ((currencyCode = 'EUR' AND exchangeRate > 20
+         AND COALESCE((SELECT settingValue FROM userSettings
+                        WHERE settingKey = 'preferredCurrency'), 'USD')
+             IN ('USD', 'VES'))
+     OR (currencyCode NOT IN ('USD', 'VES', 'EUR')
+         AND (SELECT settingValue FROM userSettings
+               WHERE settingKey = 'preferredCurrency') = 'VES'));
 
 -- The rates in other currency are the same case, but now what the user typed is
 -- how many of them a dollar is worth.
-DELETE FROM exchangeRates
+UPDATE exchangeRates
+   SET exchangeRateCurrency = (SELECT settingValue FROM userSettings
+                                WHERE settingKey = 'preferredCurrency')
  WHERE (SELECT settingValue FROM userSettings
          WHERE settingKey = 'preferredCurrency')
        NOT IN ('USD', 'VES', currencyCode)
@@ -159,7 +193,8 @@ UPDATE exchangeRates
          WHERE settingKey = 'preferredCurrency')
        NOT IN ('USD', 'VES', currencyCode)
    AND currencyCode <> 'USD'
-   AND COALESCE(source, 'manual') NOT IN ('bcv', 'paralelo');
+   AND COALESCE(source, 'manual') NOT IN ('bcv', 'paralelo')
+   AND exchangeRateCurrency IS NULL;
 
 UPDATE exchangeRates
    SET currencyCode = (SELECT settingValue FROM userSettings
@@ -167,10 +202,13 @@ UPDATE exchangeRates
        exchangeRate = 1.0 / exchangeRate
  WHERE currencyCode = 'USD'
    AND (SELECT settingValue FROM userSettings
-         WHERE settingKey = 'preferredCurrency') <> 'USD';
+         WHERE settingKey = 'preferredCurrency') NOT IN ('USD', 'VES');
 
 -- What is left says that a dollar is worth something else than a dollar
 DELETE FROM exchangeRates WHERE currencyCode = 'USD';
+
+UPDATE exchangeRates SET exchangeRateCurrency = NULL
+ WHERE exchangeRateCurrency = 'USD';
 
 -- ------------------------------- Transactions -------------------------------
 
@@ -205,12 +243,56 @@ UPDATE transactions
        (SELECT currencyId FROM accounts WHERE id = receivingAccountID);
 
 -- In the rest, it says how much of the preferred currency one unit of the
--- account is worth. Some were upside down: a bolivar is never worth more than
--- a dollar.
+-- account was worth. It did not say which one that was, and the previous version
+-- saved the price of the bolivar upside down for some accounts.
+
+-- A bolivar is never worth more than a dollar or a euro
 UPDATE transactions
    SET exchangeRateApplied = 1.0 / exchangeRateApplied
  WHERE type <> 'T'
    AND exchangeRateApplied > 1
    AND (SELECT currencyId FROM accounts WHERE id = accountID) = 'VES'
    AND COALESCE((SELECT settingValue FROM userSettings
-                  WHERE settingKey = 'preferredCurrency'), 'USD') = 'USD';
+                  WHERE settingKey = 'preferredCurrency'), 'USD')
+       IN ('USD', 'EUR', 'VES');
+
+-- And a dollar or a euro are worth many bolivars. The downloaded price was the
+-- one of the dollar, or the one of the euro while it was the preferred one.
+UPDATE transactions
+   SET exchangeRateApplied = 1.0 / exchangeRateApplied
+ WHERE type <> 'T'
+   AND exchangeRateApplied > 0
+   AND exchangeRateApplied < 1
+   AND (exchangeRateApplied < 0.05
+     OR (SELECT settingValue FROM userSettings
+          WHERE settingKey = 'preferredCurrency') = 'VES')
+   AND CASE (SELECT currencyId FROM accounts WHERE id = accountID)
+         WHEN 'USD' THEN NOT (
+           COALESCE(exchangeRateSource, '') IN ('bcv', 'paralelo')
+           AND COALESCE((SELECT settingValue FROM userSettings
+                          WHERE settingKey = 'preferredCurrency'), 'USD') = 'EUR')
+         WHEN 'EUR' THEN exchangeRateSource = 'manual'
+         ELSE 0
+       END;
+
+-- Say in which currency each one is, only when it is known. Without it, the app
+-- converts with the rates of the day of the transaction.
+UPDATE transactions
+   SET exchangeRateCurrency = CASE (SELECT currencyId FROM accounts WHERE id = accountID)
+         WHEN 'VES' THEN
+           CASE COALESCE((SELECT settingValue FROM userSettings
+                           WHERE settingKey = 'preferredCurrency'), 'USD')
+             WHEN 'EUR' THEN 'EUR'
+             WHEN 'VES' THEN 'USD'
+             ELSE CASE WHEN exchangeRateSource IN ('bcv', 'paralelo') THEN 'USD'
+                       ELSE COALESCE((SELECT settingValue FROM userSettings
+                                       WHERE settingKey = 'preferredCurrency'), 'USD')
+                  END
+           END
+         WHEN 'USD' THEN CASE WHEN exchangeRateApplied > 20 THEN 'VES' END
+         WHEN 'EUR' THEN CASE WHEN exchangeRateApplied > 20
+           AND COALESCE(exchangeRateSource, '') NOT IN ('bcv', 'paralelo')
+           THEN 'VES' END
+       END
+ WHERE type <> 'T'
+   AND exchangeRateApplied > 0;

@@ -161,4 +161,24 @@ void main() {
     expect(await count(min: 90), 0);
     expect(await count(max: 70), 0);
   });
+
+  test('the filter by amount ignores a rate toward another currency', () async {
+    await addAccount('bolivars', currency: 'VES');
+    await addRate(500);
+    // Saved while the bolivar was the preferred one: 1 Bs = 1 Bs
+    await addTransaction(
+      '80 USD',
+      -40000,
+      account: 'bolivars',
+      rateApplied: 1,
+      rateCurrency: 'VES',
+    );
+
+    expect(
+      await service
+          .countTransactions(filters: const TransactionFilterSet(maxValue: 100))
+          .first,
+      1,
+    );
+  });
 }

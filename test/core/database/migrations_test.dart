@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
+import 'package:nitido/core/database/services/debts/debt_service.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../support/file_picker.dart';
@@ -218,6 +220,42 @@ void main() {
     expect(migrated, await schema(fresh));
   });
 
+  test('adds the columns that a development build of the v31 lacks', () async {
+    final backup = await sample(from: 8, to: 29, changes: {16: auditData});
+
+    // The first version of v30 did not add them
+    final database = sqlite3.open(backup.path);
+    const tables = ['exchangeRates', 'transactions'];
+    for (final version in [30, 31]) {
+      for (final table in version == 30 ? tables : const <String>[]) {
+        database.execute(
+          'ALTER TABLE $table ADD COLUMN exchangeRateCurrency TEXT',
+        );
+      }
+      splitSQLStatements(
+        File('assets/sql/migrations/v$version.sql').readAsStringSync(),
+      ).forEach(database.execute);
+      for (final table in version == 30 ? tables : const <String>[]) {
+        database.execute('ALTER TABLE $table DROP COLUMN exchangeRateCurrency');
+      }
+    }
+    database.execute(
+      "UPDATE appData SET appDataValue = '31' WHERE appDataKey = 'dbVersion'",
+    );
+    database.dispose();
+
+    await restore(backup);
+
+    for (final table in tables) {
+      expect(
+        (await select('PRAGMA table_info($table)')).map((e) => e['name']),
+        contains('exchangeRateCurrency'),
+        reason: table,
+      );
+    }
+    expect(await db.select(db.transactions).get(), isNotEmpty);
+  });
+
   test('accepts bank references that were imported twice', () async {
     await restore(
       await sample(
@@ -340,7 +378,9 @@ void main() {
     const june9 = '2026-06-09T13:00:00.000000 -04:00';
 
     /// Migrates a database with only some [rates], given as currency, source,
-    /// date and value. The result says how many units a dollar buys.
+    /// date and value. The result says how many units a dollar buys. The ones
+    /// that could not be converted keep their value, and say in which currency
+    /// it is.
     Future<Map<String, double>> convert({
       required String? preferredCurrency,
       required List<(String, String?, String, double)> rates,
@@ -369,8 +409,13 @@ void main() {
 
       return {
         for (final rate in await db.select(db.exchangeRates).get())
-          '${rate.currencyCode} ${rate.source} ${rate.date.toUtc().day}':
-              double.parse((1 / rate.exchangeRate).toStringAsFixed(4)),
+          if (rate.exchangeRateCurrency case final currency?)
+            '${rate.currencyCode} ${rate.source} ${rate.date.toUtc().day} '
+                    'in $currency':
+                rate.exchangeRate
+          else
+            '${rate.currencyCode} ${rate.source} ${rate.date.toUtc().day}':
+                double.parse((1 / rate.exchangeRate).toStringAsFixed(4)),
       };
     }
 
@@ -454,7 +499,41 @@ void main() {
             ('EUR', 'bcv', june9, 1.25),
           ],
         ),
-        {'EUR bcv 9': 0.8},
+        {'EUR bcv 1 in VES': 625, 'COP null 1 in VES': 0.125, 'EUR bcv 9': 0.8},
+      );
+    });
+
+    test('when it was VES keeps the ones that were in dollars', () async {
+      const may2 = '2026-05-02T13:00:00.000000Z';
+      const june5 = '2026-06-05T13:00:00.000000Z';
+
+      expect(
+        await convert(
+          preferredCurrency: 'VES',
+          rates: [
+            // While the dollar was the preferred one
+            ('VES', 'bcv', may2, 1 / 500),
+            ('GBP', 'auto_frankfurter', may2, 1.25),
+            ('COP', 'manual', may2, 0.00025),
+            // Since the bolivar is
+            ('USD', 'bcv', june1, 500),
+            ('USD', 'auto_frankfurter', june1, 0.86),
+            ('GBP', 'auto_frankfurter', june1, 1.6),
+            ('COP', null, june5, 0.125),
+            // Typed the same day as a rate of the dollar in bolivars
+            ('MXN', 'manual', june1, 25),
+          ],
+        ),
+        {
+          'VES bcv 2': 500,
+          'VES bcv 1': 500,
+          'GBP auto_frankfurter 2': 0.8,
+          // The internet never gave prices in bolivars
+          'GBP auto_frankfurter 1': 0.625,
+          'COP manual 2': 4000,
+          'COP null 5': 4000,
+          'MXN manual 1': 20,
+        },
       );
     });
 
@@ -490,8 +569,162 @@ void main() {
             ('EUR', 'auto_frankfurter', june1, 1.25),
           ],
         ),
-        {'VES bcv 1': 510, 'EUR auto_frankfurter 1': 0.8},
+        {
+          'VES bcv 1': 510,
+          'EUR auto_frankfurter 1': 0.8,
+          'GBP auto_frankfurter 1 in EUR': 1.2,
+        },
       );
+    });
+  });
+
+  group('the transactions of the previous versions', () {
+    String account(String id, String currency) =>
+        'INSERT INTO accounts (id, name, iniValue, date, type, iconId, '
+        "displayOrder, currencyId) VALUES ('$id', '$id', 0, '2020-01-01', "
+        "'normal', 'wallet', 1, '$currency')";
+
+    String expense(
+      String id,
+      String account, {
+      double value = -100,
+      double? rate,
+      String? source,
+      String? debt,
+    }) =>
+        'INSERT INTO transactions (id, date, accountID, value, type, '
+        'categoryID, exchangeRateApplied, exchangeRateSource, debtId) VALUES '
+        "('$id', '2026-06-10T09:30:00.000Z', '$account', $value, 'E', "
+        "(SELECT id FROM categories LIMIT 1), $rate, "
+        "${source == null ? 'NULL' : "'$source'"}, "
+        "${debt == null ? 'NULL' : "'$debt'"})";
+
+    Future<void> migrate(String preferredCurrency, List<String> rows) async {
+      await restore(
+        await sample(
+          from: 8,
+          to: 29,
+          changes: {
+            16: auditData,
+            29: [
+              bolivar,
+              'DELETE FROM transactions',
+              'DELETE FROM exchangeRates',
+              'INSERT OR REPLACE INTO userSettings VALUES '
+                  "('preferredCurrency', '$preferredCurrency')",
+              account('usd', 'USD'),
+              account('eur', 'EUR'),
+              account('ves', 'VES'),
+              ...rows,
+            ],
+          },
+        ),
+      );
+      await UserSettingService.instance.initializeGlobalStateMap();
+    }
+
+    final rows = [
+      expense('ves downloaded', 'ves', rate: 0.002, source: 'bcv'),
+      expense('ves typed upside down', 'ves', rate: 500, source: 'manual'),
+      expense('usd downloaded', 'usd', rate: 0.002, source: 'bcv'),
+      expense('usd older version', 'usd', rate: 500),
+      expense('eur downloaded', 'eur', rate: 0.002, source: 'bcv'),
+      expense('eur typed in bolivars', 'eur', rate: 0.0018, source: 'manual'),
+      expense('eur typed in dollars', 'eur', rate: 1.25, source: 'manual'),
+    ];
+
+    for (final (preferredCurrency, expected) in [
+      (
+        'USD',
+        {
+          'ves downloaded': (0.002, 'USD'),
+          'ves typed upside down': (0.002, 'USD'),
+          // Saved while the bolivar was preferred
+          'usd downloaded': (500, 'VES'),
+          'usd older version': (500, 'VES'),
+          // The price of the dollar says nothing about the euro
+          'eur downloaded': (0.002, null),
+          'eur typed in bolivars': (555.5556, 'VES'),
+          'eur typed in dollars': (1.25, null),
+        },
+      ),
+      (
+        'VES',
+        {
+          'ves downloaded': (0.002, 'USD'),
+          'ves typed upside down': (0.002, 'USD'),
+          'usd downloaded': (500, 'VES'),
+          'usd older version': (500, 'VES'),
+          'eur downloaded': (0.002, null),
+          'eur typed in bolivars': (555.5556, 'VES'),
+          'eur typed in dollars': (1.25, null),
+        },
+      ),
+      (
+        'EUR',
+        {
+          'ves downloaded': (0.002, 'EUR'),
+          'ves typed upside down': (0.002, 'EUR'),
+          // Then the downloaded price was the one of the euro
+          'usd downloaded': (0.002, null),
+          'usd older version': (500, 'VES'),
+          'eur downloaded': (0.002, null),
+          'eur typed in bolivars': (555.5556, 'VES'),
+          'eur typed in dollars': (1.25, null),
+        },
+      ),
+    ]) {
+      test(
+        'get the currency of their rate, preferring $preferredCurrency',
+        () async {
+          await migrate(preferredCurrency, rows);
+
+          expect({
+            for (final row in await db.select(db.transactions).get())
+              row.id: (
+                double.parse(row.exchangeRateApplied!.toStringAsFixed(4)),
+                row.exchangeRateCurrency,
+              ),
+          }, expected);
+        },
+      );
+    }
+
+    String debt(String id, String currency, double amount) =>
+        'INSERT INTO debts (id, name, type, iconId, currencyId, '
+        "initialAmount, startDate) VALUES ('$id', '$id', 1, 'wallet', "
+        "'$currency', $amount, '2026-01-01')";
+
+    String rate(String currency, double value, {String source = 'bcv'}) =>
+        'INSERT INTO exchangeRates (id, date, currencyCode, exchangeRate, '
+        "source) VALUES ('$currency $source', '2026-06-01T09:00:00.000Z', "
+        "'$currency', $value, '$source')";
+
+    Future<double> remaining(String id) async {
+      final debt = (await DebtService.instance.getDebtById(id).first)!;
+      return DebtService.instance.getDebtRemainingAmount(debt).first;
+    }
+
+    test('count in a debt in dollars what was paid in euros', () async {
+      await migrate('USD', [
+        rate('VES', 0.002),
+        rate('EUR', 1.12),
+        debt('loan', 'USD', 500),
+        expense('paid', 'eur', rate: 0.002, source: 'bcv', debt: 'loan'),
+      ]);
+
+      expect(await remaining('loan'), closeTo(388, 1e-6));
+    });
+
+    test('count in a debt in bolivars what was paid in dollars', () async {
+      // With the bolivar preferred, the previous version saved 1/500
+      await migrate('VES', [
+        rate('USD', 500),
+        debt('rent', 'VES', 100000),
+        expense('paid', 'usd', rate: 0.002, source: 'bcv', debt: 'rent'),
+      ]);
+
+      expect(await remaining('rent'), closeTo(50000, 1e-6));
     });
   });
 
