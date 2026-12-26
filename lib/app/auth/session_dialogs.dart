@@ -19,8 +19,10 @@ Future<T?> showChoiceDialog<T>(
 }) => showDialog<T>(
   context: context,
   builder: (context) => AlertDialog(
+    // With a large text, the title scrolls too instead of hiding the message
+    scrollable: true,
     title: Text(title),
-    content: SingleChildScrollView(child: Text(message)),
+    content: Text(message),
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),

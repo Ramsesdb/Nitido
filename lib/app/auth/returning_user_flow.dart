@@ -4,14 +4,14 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nitido/app/auth/auth_widgets.dart';
+import 'package:nitido/app/auth/restricted_settings_step.dart';
 import 'package:nitido/app/layout/page_switcher.dart';
-import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
 import 'package:nitido/app/onboarding/widgets/v3_notif_access_mockup.dart';
-import 'package:nitido/app/onboarding/widgets/v3_primary_button.dart';
-import 'package:nitido/app/onboarding/widgets/v3_restricted_settings_step.dart';
-import 'package:nitido/app/onboarding/widgets/v3_secondary_button.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/presentation/app_colors.dart';
+import 'package:nitido/core/presentation/widgets/fit_words.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/capture/native_capture.dart';
@@ -148,8 +148,7 @@ class _ReturningUserFlowState extends State<ReturningUserFlow> {
   }
 
   /// Advance from the restricted-settings step (step 1) to the activate
-  /// listener step (step 2). Invoked by both the secondary "skip" CTA and
-  /// the lifecycle-resume auto-advance path inside `V3RestrictedSettingsStep`.
+  /// listener step (step 2), skipping it or once the user says it is done.
   void _advanceFromRestricted() {
     if (_finishing) return;
     setState(() => _step = 2);
@@ -222,9 +221,8 @@ class _ReturningUserFlowState extends State<ReturningUserFlow> {
         );
         break;
       case 1:
-        current = V3RestrictedSettingsStep(
+        current = RestrictedSettingsStep(
           key: const ValueKey('restricted-settings'),
-          showBackPill: false,
           onContinue: _advanceFromRestricted,
           onOpenAppInfo: () {
             unawaited(DeviceQuirksService.instance.openAppDetails());
@@ -241,12 +239,10 @@ class _ReturningUserFlowState extends State<ReturningUserFlow> {
         break;
     }
 
-    return Scaffold(
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          child: current,
-        ),
+    return AuthScaffold(
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        child: current,
       ),
     );
   }
@@ -272,59 +268,45 @@ class _WelcomeBackStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color fg = isDark ? Colors.white : const Color(0xFF141414);
-    final Color subFg = isDark ? V3Tokens.mutedDark : V3Tokens.mutedLight;
-
-    final double viewportHeight = MediaQuery.of(context).size.height;
-    final double displaySize = (viewportHeight * 0.085)
-        .clamp(38.0, 56.0)
-        .toDouble();
-
+    final textTheme = Theme.of(context).textTheme;
     final greeting = firstName != null
         ? 'Hola, $firstName.'
         : 'Tu Nitido sigue listo.';
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        V3Tokens.space24,
-        V3Tokens.space24,
-        V3Tokens.space24,
-        V3Tokens.space24,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Spacer(flex: 2),
-          Text(
-            'Bienvenido de vuelta',
-            style: V3Tokens.displayStyle(
-              size: displaySize,
-              letterSpacing: -2.5,
-              color: fg,
-              height: 1.02,
+    return AuthLayout(
+      content: SizedBox(
+        width: double.infinity,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FitWords(
+              minScale: 0.5,
+              child: Text(
+                'Bienvenido de vuelta',
+                style: textTheme.displaySmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-            textAlign: TextAlign.left,
-          ),
-          const SizedBox(height: V3Tokens.space16),
-          Text(
-            greeting,
-            style: V3Tokens.uiStyle(
-              size: 16,
-              weight: FontWeight.w500,
-              color: subFg,
+            const SizedBox(height: 12),
+            Text(
+              greeting,
+              style: textTheme.titleMedium?.copyWith(
+                color: AppColors.of(context).textHint,
+              ),
             ),
-            textAlign: TextAlign.left,
-          ),
-          const Spacer(flex: 3),
-          V3PrimaryButton(
-            label: 'Continuar',
-            onPressed: loading ? null : onContinue,
-            trailingIcon: Icons.arrow_forward,
-            loading: loading,
-          ),
-        ],
+          ],
+        ),
       ),
+      actions: [
+        AuthPrimaryButton(
+          label: 'Continuar',
+          icon: Icons.arrow_forward,
+          loading: loading,
+          onPressed: onContinue,
+        ),
+      ],
     );
   }
 }
@@ -427,106 +409,65 @@ class _ActivateListenerStepState extends State<_ActivateListenerStep>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final Color fg = isDark ? Colors.white : const Color(0xFF141414);
-    final Color subFg = isDark ? V3Tokens.mutedDark : V3Tokens.mutedLight;
-    final Color pillBg = isDark ? V3Tokens.pillBgDark : V3Tokens.pillBgLight;
-    final Color pillFg = isDark ? V3Tokens.mutedDark : V3Tokens.mutedLight;
+    final textTheme = Theme.of(context).textTheme;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        V3Tokens.space24,
-        V3Tokens.space16,
-        V3Tokens.space24,
-        V3Tokens.space24,
+    return AuthLayout(
+      leading: IconButton(
+        onPressed: widget.isFinishing ? null : widget.onBack,
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        icon: const Icon(Icons.arrow_back),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Back arrow row — minimal pill matching the v3 onboarding chrome.
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: widget.isFinishing ? null : widget.onBack,
-                borderRadius: BorderRadius.circular(V3Tokens.radiusPill),
-                child: Container(
-                  padding: const EdgeInsets.all(V3Tokens.spaceMd),
-                  decoration: BoxDecoration(
-                    color: pillBg,
-                    borderRadius: BorderRadius.circular(V3Tokens.radiusPill),
-                  ),
-                  child: Icon(
-                    Icons.arrow_back_ios_new,
-                    size: 16,
-                    color: pillFg,
-                  ),
-                ),
+          FitWords(
+            minScale: 0.5,
+            child: Text(
+              'Activar notificaciones',
+              style: textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          const SizedBox(height: V3Tokens.space16),
-          Text(
-            'Activar notificaciones',
-            style: V3Tokens.displayStyle(
-              size: 36,
-              letterSpacing: -1.6,
-              color: fg,
-              height: 1.04,
-            ),
-            textAlign: TextAlign.left,
-          ),
-          const SizedBox(height: V3Tokens.space16),
+          const SizedBox(height: 12),
           Text(
             'Para registrar tus transacciones automáticamente.',
-            style: V3Tokens.uiStyle(
-              size: 16,
-              weight: FontWeight.w500,
-              color: subFg,
+            style: textTheme.bodyLarge?.copyWith(
+              color: AppColors.of(context).textHint,
             ),
-            textAlign: TextAlign.left,
           ),
-          const SizedBox(height: V3Tokens.space24),
+          const SizedBox(height: 24),
           // Mini-phone shell (300x300) with the Android "Acceso a
           // notificaciones" mockup — Nitido pulsing on top, peer apps
-          // faded — same widget the full onboarding (s07) renders.
+          // faded — same widget the full onboarding (s07) renders. It is a
+          // picture, so its texts do not grow with the ones of the app.
           Align(
             alignment: Alignment.topCenter,
-            child: V3NotifAccessMockup(granted: _granted),
-          ),
-          const Spacer(),
-          if (!_granted)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Flexible(
-                  child: V3SecondaryButton(
-                    label: 'Omitir',
-                    onPressed: widget.isFinishing ? null : _skip,
-                    leadingIcon: Icons.arrow_forward,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: V3PrimaryButton(
-                    label: 'Activar ahora',
-                    onPressed: widget.isFinishing ? null : _activate,
-                    loading: widget.isFinishing,
-                  ),
-                ),
-              ],
-            )
-          else
-            V3PrimaryButton(
-              label: 'Listo',
-              onPressed: widget.isFinishing ? null : widget.onDone,
-              loading: widget.isFinishing,
-              trailingIcon: Icons.arrow_forward,
+            child: MediaQuery.withNoTextScaling(
+              child: V3NotifAccessMockup(granted: _granted),
             ),
+          ),
         ],
       ),
+      actions: [
+        if (!_granted) ...[
+          AuthPrimaryButton(
+            label: 'Activar ahora',
+            loading: widget.isFinishing,
+            onPressed: _activate,
+          ),
+          OutlinedButton(
+            onPressed: widget.isFinishing ? null : _skip,
+            child: const Text('Omitir'),
+          ),
+        ] else
+          AuthPrimaryButton(
+            label: 'Listo',
+            icon: Icons.arrow_forward,
+            loading: widget.isFinishing,
+            onPressed: widget.onDone,
+          ),
+      ],
     );
   }
 }

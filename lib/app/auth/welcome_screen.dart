@@ -1,14 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:nitido/app/auth/auth_widgets.dart';
 import 'package:nitido/app/auth/returning_user_flow.dart';
 import 'package:nitido/app/auth/session_dialogs.dart';
 import 'package:nitido/app/auth/session_service.dart';
 import 'package:nitido/app/layout/page_switcher.dart';
 import 'package:nitido/app/onboarding/onboarding.dart';
-import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
-import 'package:nitido/app/onboarding/widgets/v3_primary_button.dart';
-import 'package:nitido/app/onboarding/widgets/v3_secondary_button.dart';
 import 'package:nitido/app/settings/pages/backup/restore_backup.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
@@ -24,13 +22,6 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 /// Both paths set `AppDataKey.onboarded = '1'` at the end. Who does not have any
 /// data goes to the 10-slide [OnboardingPage], that is the one that flips
 /// `AppDataKey.introSeen`. A backup can also be restored from here.
-///
-/// Layout (v3 hero):
-/// - Background: pure AMOLED black (#000000) on dark, #FAFAF7 on light.
-/// - Top-left: small "Nitido" wordmark.
-/// - Middle: large display title left-aligned ("Tu dinero en bolívares y
-///   dólares, al día.") using Gabarito 900 (clamped to fit the viewport).
-/// - Bottom: full-width primary + secondary pill buttons.
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -148,133 +139,38 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   );
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Scaffold(
-      body: Stack(
-        children: [
-          // Decorative accent circle — kept for v3 brand continuity but
-          // dimmed so the display copy stays the hero.
-          Positioned(
-            top: -120,
-            right: -120,
-            child: Container(
-              width: 280,
-              height: 280,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: V3Tokens.accent.withValues(alpha: 0.10),
-                boxShadow: const [
-                  BoxShadow(
-                    color: V3Tokens.pulseHalo,
-                    blurRadius: 80,
-                    spreadRadius: 10,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          SafeArea(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Expanded(
-                  child: Center(
-                    child: Padding(
-                      // Away from the edges when the text takes two lines
-                      padding: EdgeInsets.symmetric(horizontal: 32),
-                      child: NitidoAnimatedLogo(
-                        showIcon: true,
-                        subtitle: 'Tus cuentas, por fin claras.',
-                        iconSize: 110,
-                        fontSize: 44,
-                        animateIn: true,
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(32, 0, 32, 40),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Error banner.
-                      if (_errorMessage != null) ...[
-                        Container(
-                          padding: const EdgeInsets.all(V3Tokens.spaceMd),
-                          decoration: BoxDecoration(
-                            color: colorScheme.errorContainer.withValues(
-                              alpha: 0.8,
-                            ),
-                            borderRadius: BorderRadius.circular(
-                              V3Tokens.radiusMd,
-                            ),
-                            border: Border.all(
-                              color: colorScheme.error.withValues(alpha: 0.5),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.error,
-                                color: colorScheme.onErrorContainer,
-                                size: 20,
-                              ),
-                              const SizedBox(width: V3Tokens.spaceXs),
-                              Expanded(
-                                child: Text(
-                                  _errorMessage!,
-                                  style: TextStyle(
-                                    color: colorScheme.onErrorContainer,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: V3Tokens.space16),
-                      ],
-
-                      // Primary CTA — full width via stretch crossAxisAlignment.
-                      V3PrimaryButton(
-                        label: 'Iniciar con Google',
-                        onPressed: _isLoading
-                            ? null
-                            : () => _run(_signInWithGoogle),
-                        trailingIcon: Icons.arrow_forward,
-                        loading: _isLoading,
-                      ),
-                      const SizedBox(height: V3Tokens.spaceMd),
-
-                      // Secondary CTA.
-                      V3SecondaryButton(
-                        label: 'Continuar sin cuenta',
-                        onPressed: _isLoading
-                            ? null
-                            : () => _run(_continueWithoutAccount),
-                      ),
-                      const SizedBox(height: V3Tokens.spaceXs),
-
-                      TextButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () => _run(_restoreBackup),
-                        child: Text(
-                          Translations.of(context).backup.import.restore_backup,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => AuthScaffold(
+    body: AuthLayout(
+      content: const NitidoAnimatedLogo(
+        showIcon: true,
+        subtitle: 'Tus cuentas, por fin claras.',
+        iconSize: 110,
+        fontSize: 44,
+        animateIn: true,
       ),
-    );
-  }
+      actions: [
+        if (_errorMessage case final message?) AuthErrorBanner(message),
+        AuthPrimaryButton(
+          label: 'Iniciar con Google',
+          icon: Icons.arrow_forward,
+          loading: _isLoading,
+          onPressed: () => _run(_signInWithGoogle),
+        ),
+        OutlinedButton(
+          onPressed: _isLoading ? null : () => _run(_continueWithoutAccount),
+          child: const Text(
+            'Continuar sin cuenta',
+            textAlign: TextAlign.center,
+          ),
+        ),
+        TextButton(
+          onPressed: _isLoading ? null : () => _run(_restoreBackup),
+          child: Text(
+            Translations.of(context).backup.import.restore_backup,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
+    ),
+  );
 }

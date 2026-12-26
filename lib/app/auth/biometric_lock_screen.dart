@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
+import 'package:nitido/app/auth/auth_widgets.dart';
 import 'package:nitido/core/database/services/user-setting/app_lock_service.dart';
 import 'package:nitido/core/presentation/widgets/nitido_animated_logo.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -24,16 +23,6 @@ class BiometricLockScreen extends StatefulWidget {
 }
 
 class _BiometricLockScreenState extends State<BiometricLockScreen> {
-  static const Color _bgTop = Color(0xFF0D0D1A);
-  static const Color _bgBottom = Color(0xFF1A1A2E);
-  static const Color _teal = V3Tokens.accent;
-  static const Color _tealGlow = Color(0x4000897B);
-  static const Color _tealFill = Color(0x1A00897B);
-  static const Color _errorBg = Color(0x33EF4444);
-  static const Color _errorBorder = Color(0x66EF4444);
-  static const Color _errorIcon = Color(0xFFEF4444);
-  static const Color _errorText = Color(0xFFFCA5A5);
-
   bool _isAuthenticating = false;
   String? _errorMessage;
 
@@ -71,125 +60,47 @@ class _BiometricLockScreenState extends State<BiometricLockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: _bgBottom,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
-      child: Scaffold(
-        backgroundColor: _bgTop,
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [_bgTop, _bgBottom],
+    // Its background is opaque: nothing of the app can be seen behind. There is
+    // no overlay above this screen, so it can not have tooltips
+    return AuthScaffold(
+      body: AuthLayout(
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            NitidoAnimatedLogo(
+              showIcon: true,
+              fontSize: 40,
+              iconSize: 96,
+              subtitle: t.settings.security.biometric.tap_to_unlock,
+              animateIn: false,
             ),
-          ),
-          child: SafeArea(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    NitidoAnimatedLogo(
-                      showIcon: true,
-                      fontSize: 40,
-                      iconSize: 96,
-                      subtitle: t.settings.security.biometric.tap_to_unlock,
-                      animateIn: false,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(height: 48),
-                    if (_isAuthenticating)
-                      const SizedBox(
-                        height: 56,
-                        width: 56,
-                        child: CircularProgressIndicator(
-                          color: _teal,
-                          strokeWidth: 3,
-                        ),
+            const SizedBox(height: 40),
+            SizedBox.square(
+              dimension: 88,
+              child: Center(
+                child: _isAuthenticating
+                    ? const SizedBox.square(
+                        dimension: 56,
+                        child: CircularProgressIndicator(strokeWidth: 3),
                       )
-                    else
-                      Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: _authenticate,
-                          borderRadius: BorderRadius.circular(44),
-                          child: Container(
-                            width: 88,
-                            height: 88,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: _tealFill,
-                              border: Border.all(color: _teal, width: 2),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: _tealGlow,
-                                  blurRadius: 24,
-                                  spreadRadius: 4,
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.fingerprint,
-                              size: 48,
-                              color: _teal,
-                            ),
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 24),
-                    if (_errorMessage != null) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: _errorBg,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: _errorBorder, width: 1),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.error_outline,
-                              color: _errorIcon,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                _errorMessage!,
-                                style: const TextStyle(
-                                  color: _errorText,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      TextButton(
+                    : IconButton.filled(
                         onPressed: _authenticate,
-                        child: Text(
-                          t.ui_actions.retry,
-                          style: const TextStyle(
-                            color: _teal,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        iconSize: 48,
+                        padding: const EdgeInsets.all(20),
+                        icon: const Icon(Icons.fingerprint),
                       ),
-                    ],
-                  ],
-                ),
               ),
             ),
-          ),
+            if (_errorMessage case final message?) ...[
+              const SizedBox(height: 24),
+              AuthErrorBanner(message),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: _authenticate,
+                child: Text(t.ui_actions.retry),
+              ),
+            ],
+          ],
         ),
       ),
     );

@@ -68,7 +68,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
               ),
             )
           else if (_isCovered)
-            ColoredBox(color: Theme.of(context).colorScheme.surface),
+            ColoredBox(color: Theme.of(context).scaffoldBackgroundColor),
         ],
       ),
     );
