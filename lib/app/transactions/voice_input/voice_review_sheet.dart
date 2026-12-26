@@ -106,7 +106,8 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
   Account? _account;
   Category? _category;
   DateTime _date = DateTime.now();
-  // Currency extracted by the LLM from the transcript (e.g. "$10" -> USD).
+  // Currency extracted by the LLM from the transcript (e.g. "$10" -> USD), or
+  // null if the user did not say it: then it is always the one of the account.
   // The amount chip displays this currency, not the account's, so the user
   // sees what they voiced. When it differs from the account currency, a hint
   // below shows the converted amount, which is the one that is saved.
@@ -428,21 +429,13 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
     final newAccount = picked.first;
     // Belt-and-suspenders: tapping a freshly picked account can rebuild the
     // sheet with a different currency. Any surprise (missing currency field,
-    // FX-lookup failure inside a descendant, stream still in flight) would
-    // otherwise bubble up as an "Unhandled Exception" and crash the root
-    // navigator. Swallow the exception, log, and warn — the user can try
+    // FX-lookup failure inside a descendant) would otherwise bubble up as an
+    // "Unhandled Exception" and crash the root navigator. Swallow the exception, log, and warn — the user can try
     // again or fall back to the full form via "Editar más".
     try {
-      // User picked this account manually: chip should show its currency.
-      // Amount value stays, currency label follows the account (no FX).
-      final newCurrency = await CurrencyService.instance
-          .getCurrencyByCode(newAccount.currency.code)
-          .first;
-      if (!mounted) return;
-      setState(() {
-        _account = newAccount;
-        _proposalCurrency = newCurrency;
-      });
+      // The currency that the user said does not change with the account: the
+      // amount is converted again.
+      setState(() => _account = newAccount);
       _convert();
     } catch (e, st) {
       debugPrint('VoiceReviewSheet._editAccount: setState failed $e\n$st');

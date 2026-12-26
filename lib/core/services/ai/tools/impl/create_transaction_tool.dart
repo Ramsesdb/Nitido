@@ -24,8 +24,8 @@ import '../transaction_draft.dart';
 /// In [AiToolExecMode.commit] mode (used by the chat agent after explicit
 /// approval), the tool writes directly via `TransactionService.insertTransaction`.
 ///
-/// The user can still correct a proposal, so a wrong category or date is
-/// replaced there. What is approved in the chat can not be corrected: there it
+/// The user can still correct a proposal, so a wrong account, category or date
+/// is replaced there. What is approved in the chat can not be corrected: there it
 /// is an error, and the model has to ask.
 class CreateTransactionTool implements AiWriteTool {
   final AiToolExecMode execMode;
@@ -136,7 +136,8 @@ class CreateTransactionTool implements AiWriteTool {
       );
     }
 
-    final accounts = (await readAccountsForAi(_accountService)).visible.where(
+    final visible = (await readAccountsForAi(_accountService)).visible;
+    final accounts = visible.where(
       (a) => a.closingDate == null && a.type != AccountType.saving,
     );
     if (accounts.isEmpty) {
@@ -147,14 +148,22 @@ class CreateTransactionTool implements AiWriteTool {
     }
 
     final accountId = _textOf(args['accountId']);
-    final currencyArg = _textOf(args['currency'])?.toUpperCase();
+    var currencyArg = _textOf(args['currency'])?.toUpperCase();
 
-    final account = accountId != null
-        ? accounts.firstWhereOrNull((a) => a.id == accountId)
-        : accounts.firstWhereOrNull(
-                (a) => a.currency.code.toUpperCase() == currencyArg,
-              ) ??
-              accounts.first;
+    var account = accounts.firstWhereOrNull((a) => a.id == accountId);
+    if (account == null && (accountId == null || _isProposal)) {
+      // The amount is still in the currency of the account that can not be used
+      currencyArg ??= visible
+          .firstWhereOrNull((a) => a.id == accountId)
+          ?.currency
+          .code
+          .toUpperCase();
+      account =
+          accounts.firstWhereOrNull(
+            (a) => a.currency.code.toUpperCase() == currencyArg,
+          ) ??
+          accounts.first;
+    }
     if (account == null) {
       return AiToolResult.error(
         'Account not found, closed, or a savings one, which only accepts '
@@ -178,7 +187,8 @@ class CreateTransactionTool implements AiWriteTool {
       return AiToolResult.error('Invalid date: $dateArg', code: 'invalid_date');
     }
     date =
-        resolveTransactionDate(date, [account]) ?? (_isProposal ? now : null);
+        resolveTransactionDate(date, [account], now: now) ??
+        (_isProposal ? now : null);
     if (date == null) {
       return AiToolResult.error(
         'The account "${account.name}" was opened on ${account.date}, after '
@@ -210,14 +220,13 @@ class CreateTransactionTool implements AiWriteTool {
 
     final title = _textOf(args['title']);
     final notes = _textOf(args['notes']);
-    final saidCurrency = currencyArg ?? account.currency.code;
 
     if (_isProposal) {
       return AiToolResult.proposal(
         TransactionProposal.newProposal(
           accountId: account.id,
           amount: saidAmount,
-          currencyId: saidCurrency,
+          currencyId: currencyArg ?? '',
           date: date,
           type: type,
           counterpartyName: title,
@@ -229,6 +238,7 @@ class CreateTransactionTool implements AiWriteTool {
       );
     }
 
+    final saidCurrency = currencyArg ?? account.currency.code;
     final amount = await convertToAccountCurrency(
       saidAmount,
       from: saidCurrency,
@@ -288,6 +298,7 @@ class CreateTransactionTool implements AiWriteTool {
       'type': transaction.type.databaseValue,
       'categoryId': transaction.categoryID,
       'date': transaction.date.toIso8601String(),
+      'status': transaction.status?.name,
       'committed': true,
     });
   }

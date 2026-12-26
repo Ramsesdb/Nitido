@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
@@ -48,10 +49,18 @@ DateTime? parseAiPeriodEnd(Object? raw) {
 
 /// The moment of a transaction made on [date], which may be only a day, or
 /// `null` if some of its [accounts] did not exist yet.
-DateTime? resolveTransactionDate(DateTime date, Iterable<Account> accounts) {
-  final now = DateTime.now();
-
-  if (date == DateTime(now.year, now.month, now.day)) return now;
+///
+/// The models do not know the time and make it up, so one of today that has not
+/// come yet is [now]. Otherwise the transaction would be pending.
+DateTime? resolveTransactionDate(
+  DateTime date,
+  Iterable<Account> accounts, {
+  required DateTime now,
+}) {
+  if (DateUtils.isSameDay(date, now) &&
+      (date.isAfter(now) || date == DateUtils.dateOnly(now))) {
+    return now;
+  }
 
   for (final Account(date: opening) in accounts) {
     if (date.isBefore(DateTime(opening.year, opening.month, opening.day))) {

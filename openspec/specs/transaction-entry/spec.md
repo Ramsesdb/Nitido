@@ -54,7 +54,7 @@ The system MUST render `VoiceReviewSheet` with three editable chips (description
 
 ### Requirement: Multi-Currency Handling in Voice Path
 
-The system MUST respect the user's `SettingKey.preferredCurrency` as default when the transcript omits currency. When the voiced currency differs from the currency of the account, the sheet MUST show the amount converted with the rate of the app, save exactly that amount, and never auto-confirm it. Without a rate it MUST NOT save. Escalating to full FX editing MUST open `TransactionFormPage.fromVoice(...)`.
+The system MUST respect the user's `SettingKey.preferredCurrency` as default when the transcript omits currency. When the voiced currency differs from the currency of the account, the sheet MUST show the amount converted with the rate of the app, save exactly that amount, and never auto-confirm it. Without a rate it MUST NOT save. Choosing another account keeps the voiced currency, and converts the amount again. Escalating to full FX editing MUST open `TransactionFormPage.fromVoice(...)`.
 
 #### Scenario: USD omitted → falls back to preferred currency
 

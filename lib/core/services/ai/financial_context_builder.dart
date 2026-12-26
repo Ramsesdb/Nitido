@@ -1,4 +1,5 @@
 import 'package:nitido/core/database/services/category/category_service.dart';
+import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/services/ai/tools/ai_tool_data.dart';
 
 /// Builds a small bootstrap summary for the assistant's system prompt. Lists
@@ -26,7 +27,7 @@ class FinancialContextBuilder {
           'montos ni fechas. Si falta un dato, llama la tool correspondiente.\n\n'
           'Cuentas del usuario:\n${_list([for (final account in accounts)
             // The tools can not use the closed ones
-            if (!account.isClosed) '${account.id}: ${account.name} (${account.currency.code})'])}\n\n'
+            if (!account.isClosed) '${account.id}: ${account.name} (${account.currency.code}${account.type == AccountType.saving ? ', ahorro: solo transferencias' : ''})'])}\n\n'
           'Categorias de gasto:\n${_list([for (final category in categories)
             if (category.type.isExpense) '${category.id}: ${category.name}'])}\n\n'
           'Categorias de ingreso:\n${_list([for (final category in categories)

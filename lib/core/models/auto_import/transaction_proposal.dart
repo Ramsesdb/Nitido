@@ -20,7 +20,8 @@ class TransactionProposal {
   /// Monetary amount (always positive).
   final double amount;
 
-  /// ISO currency code (e.g. 'VES', 'USD').
+  /// ISO currency code (e.g. 'VES', 'USD'). Empty when the user dictated the
+  /// amount without a currency: it is the one of the account they choose.
   final String currencyId;
 
   /// Date/time of the transaction.

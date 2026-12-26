@@ -5,6 +5,7 @@ import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
+import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/services/ai/tools/ai_tool.dart';
 import 'package:nitido/core/services/ai/tools/ai_tool_registry.dart';
 import 'package:nitido/core/services/ai/tools/impl/create_transaction_tool.dart';
@@ -215,6 +216,51 @@ void main() {
       expect(proposal.currencyId, 'USD');
       expect(proposal.amount, 20);
       expect(DateTime.now().difference(proposal.date).inMinutes, 0);
+    });
+
+    test('a proposal replaces an account that can not be used, and keeps its '
+        'currency', () async {
+      await addAccount('bs', currency: 'VES');
+      await addAccount('savings', type: AccountType.saving);
+      Future<(String?, String)> proposal(Map<String, dynamic> args) async {
+        final result = await CreateTransactionTool().execute({
+          'amount': 20,
+          'type': 'expense',
+          ...args,
+        });
+        final AiToolResultProposal(:proposal) = result as AiToolResultProposal;
+        return (proposal.accountId, proposal.currencyId);
+      }
+
+      const savings = {'accountId': 'savings'};
+      expect(await proposal({...savings, 'currency': 'USD'}), ('bs', 'USD'));
+      expect(await proposal(savings), ('bs', 'USD'));
+      expect(await proposal({'accountId': 'made-up'}), ('bs', ''));
+
+      await addAccount('usd');
+      expect(await proposal(savings), ('usd', 'USD'));
+
+      HiddenModeService.instance.lock();
+      expect(await proposal(savings), ('bs', ''));
+    });
+
+    test('today is never pending, although its hour has not come', () async {
+      await addAccount('usd');
+      final now = DateTime.now();
+
+      for (final date in [
+        DateTime(now.year, now.month, now.day),
+        DateTime(now.year, now.month, now.day, 23, 59, 59),
+        DateTime(now.year, now.month, now.day + 2),
+      ]) {
+        await create({'date': date.toIso8601String()});
+      }
+
+      expect((await saved()).map((t) => t.status), [
+        TransactionStatus.reconciled,
+        TransactionStatus.reconciled,
+        TransactionStatus.pending,
+      ]);
     });
   });
 

@@ -90,7 +90,12 @@ void main() {
 
     expect(
       await context(),
-      allOf(contains('open'), contains('secret'), isNot(contains('closed'))),
+      allOf(
+        contains('- open: open (USD)'),
+        // The voice can not ask again if it chooses one of these
+        contains('- secret: secret (USD, ahorro: solo transferencias)'),
+        isNot(contains('closed')),
+      ),
     );
     HiddenModeService.instance.lock();
     expect(await context(), isNot(contains('secret')));

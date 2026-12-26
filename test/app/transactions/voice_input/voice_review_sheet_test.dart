@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/chat/widgets/voice_action_buttons.dart';
 import 'package:nitido/app/transactions/form/transaction_form.page.dart';
@@ -21,19 +22,19 @@ void main() {
     await addAccount('bank', currency: 'VES', iniValue: 100000);
   });
 
-  Future<void> openSheet(WidgetTester tester, String currency) async {
+  Future<void> openSheet(WidgetTester tester, String? currency) async {
     final result = await real(
       tester,
       () => CreateTransactionTool().execute({
         'amount': 10,
         'type': 'expense',
-        'currency': currency,
+        'currency': ?currency,
         'categoryId': 'category',
         'title': 'fuel',
       }),
     );
     final proposal = (result as AiToolResultProposal).proposal;
-    expect((proposal.accountId, proposal.currencyId), ('bank', currency));
+    expect((proposal.accountId, proposal.currencyId), ('bank', currency ?? ''));
 
     final context = await pumpApp(tester, textScale: 0.5);
     unawaited(showVoiceReviewSheet(context, proposal: proposal));
@@ -97,16 +98,81 @@ void main() {
     await closeApp(tester);
   });
 
-  testWidgets('in the currency of the account it is saved on its own', (
+  for (final currency in ['VES', null]) {
+    testWidgets('with "$currency", in an account in bolivars, it is saved on '
+        'its own', (tester) async {
+      await openSheet(tester, currency);
+      expect(await saved(tester), isEmpty);
+
+      await tester.pump(const Duration(seconds: 21));
+      await settle(tester);
+
+      expect((await saved(tester)).single.value, -10);
+      await closeApp(tester);
+    });
+  }
+
+  Future<void> chooseAccount(
+    WidgetTester tester,
+    String id, {
+    String from = 'bank',
+  }) async {
+    await tester.tap(find.text(from));
+    await settle(tester, 25);
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is RadioListTile<String> && w.value == id,
+      ),
+    );
+    await settle(tester, 25);
+  }
+
+  testWidgets('10 dollars are still dollars in other account', (tester) async {
+    await real(tester, () async {
+      await addRate(400);
+      await addAccount('other', currency: 'VES');
+    });
+    await openSheet(tester, 'USD');
+    await chooseAccount(tester, 'other');
+    expect(find.textContaining('4,000 VES will be saved'), findsOneWidget);
+
+    await save(tester);
+
+    final transaction = (await saved(tester)).single;
+    expect((transaction.accountID, transaction.value), ('other', -4000));
+    await closeApp(tester);
+  });
+
+  testWidgets('without a rate, only an account in dollars can have them', (
     tester,
   ) async {
-    await openSheet(tester, 'VES');
+    await openSheet(tester, 'USD');
+    // The tool would have chosen it
+    await real(tester, () async {
+      await addAccount('other', currency: 'VES');
+      await addAccount('dollars');
+    });
+    await chooseAccount(tester, 'other');
+    await save(tester);
     expect(await saved(tester), isEmpty);
 
-    await tester.pump(const Duration(seconds: 21));
-    await settle(tester);
+    await chooseAccount(tester, 'dollars', from: 'other');
+    await save(tester);
+    final transaction = (await saved(tester)).single;
+    expect((transaction.accountID, transaction.value), ('dollars', -10));
+    await closeApp(tester);
+  });
 
-    expect((await saved(tester)).single.value, -10);
+  testWidgets('without a said currency, it is the one of the chosen account', (
+    tester,
+  ) async {
+    await real(tester, () => addAccount('dollars'));
+    await openSheet(tester, null);
+    await chooseAccount(tester, 'dollars');
+    await save(tester);
+
+    final transaction = (await saved(tester)).single;
+    expect((transaction.accountID, transaction.value), ('dollars', -10));
     await closeApp(tester);
   });
 }

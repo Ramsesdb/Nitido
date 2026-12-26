@@ -122,7 +122,7 @@ class CreateTransferTool implements AiWriteTool {
     if (saidDate == null) {
       return AiToolResult.error('Invalid date: $dateArg', code: 'invalid_date');
     }
-    final date = resolveTransactionDate(saidDate, [from, to]);
+    final date = resolveTransactionDate(saidDate, [from, to], now: now);
     if (date == null) {
       return AiToolResult.error(
         '"${from.name}" was opened on ${from.date}, and "${to.name}" on '
@@ -212,6 +212,7 @@ class CreateTransferTool implements AiWriteTool {
       'valueInDestiny': transfer.valueInDestiny,
       'currencyInDestiny': draft.receivingAccount!.currency.code,
       'date': transfer.date.toIso8601String(),
+      'status': transfer.status?.name,
       'committed': true,
     });
   }
