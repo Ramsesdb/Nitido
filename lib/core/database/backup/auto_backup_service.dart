@@ -135,7 +135,10 @@ class AutoBackupService {
       SettingKey.autoBackupFolder,
       picked,
     );
-    if (previous != null && previous != picked) await releaseFolder(previous);
+    if (previous != null && previous != picked) {
+      // After the copy that could be saving in it
+      await _exclusively(() => releaseFolder(previous));
+    }
 
     return true;
   }

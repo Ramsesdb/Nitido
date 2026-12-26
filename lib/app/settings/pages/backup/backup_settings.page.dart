@@ -3,11 +3,13 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/layout/page_framework.dart';
+import 'package:nitido/app/settings/pages/backup/auto_backup.page.dart';
 import 'package:nitido/app/settings/pages/backup/cloud_section.dart';
 import 'package:nitido/app/settings/pages/backup/export_page.dart';
 import 'package:nitido/app/settings/pages/backup/import_csv.page.dart';
 import 'package:nitido/app/settings/pages/backup/restore_backup.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/backup/auto_backup_service.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/extensions/numbers.extensions.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
@@ -92,6 +94,19 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                 minVerticalPadding: 16,
                 onTap: () {
                   RouteUtils.pushRoute(const ExportDataPage());
+                },
+              ),
+              ListTile(
+                title: Text(t.backup.auto.title),
+                subtitle: Text(
+                  AutoBackupService.instance.isEnabled
+                      ? t.backup.auto.enabled
+                      : t.backup.auto.disabled,
+                ),
+                minVerticalPadding: 16,
+                onTap: () async {
+                  await RouteUtils.pushRoute(const AutoBackupPage());
+                  if (mounted) setState(() {});
                 },
               ),
               createListSeparator(context, t.backup.about.title),
