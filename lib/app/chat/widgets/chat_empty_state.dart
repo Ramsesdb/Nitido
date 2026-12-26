@@ -151,6 +151,7 @@ class _ChatEmptyStateState extends State<ChatEmptyState> {
         icon: Icons.pie_chart_outline,
         preview: _topCategory,
         blurWithPrivateMode: true,
+        isAmount: false,
       ),
       _Prompt(
         label: 'Proyecta diciembre',
@@ -227,12 +228,16 @@ class _Prompt {
     required this.icon,
     required this.preview,
     required this.blurWithPrivateMode,
+    this.isAmount = true,
   });
 
   final String label;
   final IconData icon;
   final String? preview;
   final bool blurWithPrivateMode;
+
+  /// An amount is never cut: it gets smaller if it does not fit
+  final bool isAmount;
 }
 
 class _PromptPill extends StatelessWidget {
@@ -274,20 +279,28 @@ class _PromptPill extends StatelessWidget {
                   child: Icon(prompt.icon, size: 12, color: tokens.accent),
                 ),
                 const SizedBox(width: 10),
+                // The answer goes under the question when they do not fit in
+                // the same line
                 Expanded(
-                  child: Text(
-                    prompt.label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: tokens.text,
-                    ),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    children: [
+                      Text(
+                        prompt.label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.text,
+                        ),
+                      ),
+                      _buildPreview(context, tokens, preview),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                _buildPreview(context, tokens, preview),
               ],
             ),
           ),
@@ -301,8 +314,10 @@ class _PromptPill extends StatelessWidget {
     NitidoAiTokens tokens,
     String? preview,
   ) {
-    final text = Text(
+    Widget text = Text(
       preview ?? '—',
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w800,
@@ -310,6 +325,9 @@ class _PromptPill extends StatelessWidget {
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
+    if (prompt.isAmount) {
+      text = FittedBox(fit: BoxFit.scaleDown, child: text);
+    }
 
     if (!prompt.blurWithPrivateMode || preview == null) return text;
 
