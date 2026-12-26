@@ -44,11 +44,19 @@ bool textHasAmount(String text, double amount) =>
       return value != null && (value - amount).abs() < 0.005;
     });
 
+/// The code can be next to the word (`OTP123456`), so only another letter makes
+/// it a different one (`pintura`).
 final _secretWords = RegExp(
-  r'\b(?:claves?|c[oó]digos?|codes?|otp|tokens?|verificaci[oó]n|verification|'
-  r'contrase[ñn]as?|passwords?|pin|passcode|vinculaci[oó]n)\b',
+  r'(?<![a-zà-ÿ])(?:claves?|c[oó]digos?|codes?|otp|tokens?|verificaci[oó]n|'
+  r'verification|contrase[ñn]as?|passwords?|pin|passcode|vinculaci[oó]n|'
+  r'secret[oa]s?|autorizar|confirmar (?:tu|su|esta|la|el)|'
+  r"no (?:l[oa]s? )?compart[a-zà-ÿ]+|(?:do not|don't) share)"
+  r'(?![a-zà-ÿ])',
   caseSensitive: false,
 );
+
+/// Accents written as a character of their own, and characters without width.
+final _invisible = RegExp('[\u0300-\u036f\u200b-\u200f\u2060\ufeff]');
 
 final _money = RegExp(
   r'(?:\bbs\.?s?|\$|€|\b(?:ves|usd|usdt|eur|bol[ií]vares|d[oó]lares)\b)',
@@ -57,7 +65,8 @@ final _money = RegExp(
 
 /// Whether [text] may carry a one-time code or a password. Those texts never
 /// leave the phone.
-bool mayHaveSecret(String text) => _secretWords.hasMatch(text);
+bool mayHaveSecret(String text) =>
+    _secretWords.hasMatch(text.replaceAll(_invisible, ''));
 
 /// Whether [text] can be sent to the AI to look for a movement: it talks about
 /// money and it has nothing that looks like a code.

@@ -38,12 +38,19 @@ void main() {
       'Tu código es 123456 para pagar \$20',
       'OTP 123456 compra \$20',
       'Token 123456 Bs. 20',
+      'OTP123456 para pagar Bs. 500,00',
+      'Usa 123456 para autorizar tu compra por Bs. 500,00',
+      'Usa 123456 en tu compra por Bs. 500,00. No lo compartas',
+      '123456 para confirmar tu compra por Bs. 500,00',
+      'Tu numero secreto es 123456 para el pago de Bs. 500,00',
+      'Tu co\u0301digo es 123456 para pagar Bs. 500,00',
       'Tenemos una novedad para ti',
       'Nueva promoción en Bs.',
     ]) {
       expect(canBeSentToAi(text), isFalse, reason: text);
     }
     expect(canBeSentToAi('Compra por \$12,50 en la farmacia'), isTrue);
+    expect(canBeSentToAi('Compra autorizada en Pinturas X, Bs. 5'), isTrue);
     expect(canBeSentToAi('Pago recibido por Bs. 100,00 Ref 1'), isTrue);
   });
 }
