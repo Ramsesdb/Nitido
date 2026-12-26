@@ -847,6 +847,7 @@ void main() {
         SettingKey.smsImportEnabled,
         SettingKey.notifListenerEnabled,
         SettingKey.binanceApiEnabled,
+        SettingKey.aiParsedBanks,
         SettingKey.autoImportLastPollSms,
       ]) {
         expect(cloud.ids('userSettings'), isNot(contains(key.name)));

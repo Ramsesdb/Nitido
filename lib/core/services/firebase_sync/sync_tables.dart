@@ -308,6 +308,8 @@ const _deviceSettings = {
   SettingKey.binanceApiEnabled,
   SettingKey.binanceApiProfileEnabled,
   SettingKey.genericLlmParserEnabled,
+  // The permission to send what a bank notifies to the AI
+  SettingKey.aiParsedBanks,
   SettingKey.autoImportLastPollSms,
   SettingKey.autoImportLastPollNotif,
   SettingKey.autoImportLastPollBinance,
