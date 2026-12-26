@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:isolate';
+import 'dart:math';
 
+import 'package:archive/archive_io.dart';
 import 'package:csv/csv.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
@@ -10,14 +12,31 @@ import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/shared/key_value_service.dart'
     show onGlobalAppStateRefresh;
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
+import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/utils/logger.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
+/// A backup that can not be restored, with a message for the user. It is thrown
+/// before (or after recovering) the current data, so nothing is lost.
+class InvalidBackupException implements Exception {
+  const InvalidBackupException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class BackupDatabaseService {
+  static const _databaseInZip = 'database.db';
+  static const _attachmentsFolder = 'attachments';
+
   AppDB db = AppDB.instance;
 
   File createAndReturnFile({
@@ -35,52 +54,109 @@ class BackupDatabaseService {
     return downloadFile;
   }
 
-  Future<File> exportDatabaseFile(String exportPath) async {
-    List<int> dbFileInBytes = await getDbFileInBytes();
+  /// Saves a zip with the database and the files attached to its data.
+  Future<File> exportDatabaseFile(String exportPath) =>
+      _withTempFolder((folder) async {
+        // The database file alone may lack the last changes, as SQLite writes
+        // them first to another one (the WAL). This puts all in a single file.
+        final copy = path.join(folder, _databaseInZip);
+        await db.customStatement('VACUUM INTO ?', [copy]);
 
-    final file = createAndReturnFile(
-      exportPath: exportPath,
-      fileName:
-          "nitido-${DateFormat('yyyyMMdd-Hms').format(DateTime.now())}.db",
-    );
+        final documents = (await getApplicationDocumentsDirectory()).path;
+        final attachments = [
+          for (final row in await db.select(db.attachments).get())
+            ?_attachmentPath(row.localPath),
+        ];
 
-    return file.writeAsBytes(dbFileInBytes, mode: FileMode.write);
+        final zip = path.join(folder, 'backup.zip');
+        await _createZip(zip, copy, documents, attachments);
+
+        final date = DateFormat('yyyyMMdd-HHmmss').format(DateTime.now());
+        await Directory(exportPath).create(recursive: true);
+
+        return File(zip).copy(path.join(exportPath, 'nitido-$date.zip'));
+      });
+
+  static Future<void> _createZip(
+    String zip,
+    String database,
+    String documents,
+    List<String> attachments,
+  ) => Isolate.run(() async {
+    final encoder = ZipFileEncoder()..create(zip);
+    await encoder.addFile(File(database), _databaseInZip);
+
+    for (final attachment in attachments.toSet()) {
+      final file = File(path.joinAll([documents, ...attachment.split('/')]));
+      if (!file.existsSync()) continue;
+
+      // They are photos, that can not be compressed more
+      await encoder.addFile(file, attachment, ZipFileEncoder.STORE);
+    }
+
+    await encoder.close();
+  });
+
+  /// The path of an attachment with `/` as separator, or null when it is not
+  /// inside of the folder of the attachments.
+  static String? _attachmentPath(String localPath) {
+    final normalized = path.posix.normalize(localPath.replaceAll(r'\', '/'));
+
+    return path.posix.isWithin(_attachmentsFolder, normalized)
+        ? normalized
+        : null;
   }
 
-  Future<Uint8List> getDbFileInBytes() async {
-    // The database file alone may lack the last changes, as SQLite writes them
-    // first to another one (the WAL). This puts everything in a single file.
-    final tempDir = await (await getTemporaryDirectory()).createTemp('export_');
+  Future<T> _withTempFolder<T>(Future<T> Function(String folder) action) async {
+    final folder = await (await getTemporaryDirectory()).createTemp('backup_');
 
     try {
-      final copy = File(path.join(tempDir.path, 'database.db'));
-      await db.customStatement('VACUUM INTO ?', [copy.path]);
-
-      return await copy.readAsBytes();
+      return await action(folder.path);
     } finally {
-      await tempDir.delete(recursive: true);
+      await folder.delete(recursive: true);
     }
   }
+
+  static const csvDateFormat = 'dd/MM/yyyy HH:mm';
+  static const csvTagSeparator = '|';
+
+  static const csvHeaders = [
+    'Fecha',
+    'Donante / Nota',
+    'Categoría',
+    'Tipo',
+    'Monto',
+    'Moneda',
+    'Cuenta',
+    'Título',
+    'Estado',
+    'Etiquetas',
+    'ID',
+  ];
+
+  static const csvTypes = {
+    TransactionType.income: 'Ingreso',
+    TransactionType.expense: 'Gasto',
+    TransactionType.transfer: 'Transferencia',
+  };
+
+  static const csvStatuses = {
+    TransactionStatus.voided: 'Anulada',
+    TransactionStatus.pending: 'Pendiente',
+    TransactionStatus.reconciled: 'Conciliada',
+    TransactionStatus.unreconciled: 'Sin conciliar',
+  };
+
+  /// The next payment of a recurrent transaction, that is not in the balance
+  static const csvRecurrentStatus = 'Recurrente';
 
   String createCsvFromTransactions(List<MoneyTransaction> data) {
     // UTF-8 BOM for Excel compatibility with accented chars
     const bom = '\uFEFF';
 
-    final headers = [
-      'Fecha',
-      'Donante / Nota',
-      'Categoría',
-      'Tipo',
-      'Monto',
-      'Moneda',
-      'Cuenta',
-      'Título',
-    ];
+    final rows = <List<String>>[csvHeaders];
 
-    final rows = <List<dynamic>>[];
-    rows.add(headers);
-
-    final dateFormatter = DateFormat('dd/MM/yyyy HH:mm');
+    final dateFormatter = DateFormat(csvDateFormat);
 
     for (final tx in data) {
       final categoryName = tx.category?.name ?? '';
@@ -89,33 +165,30 @@ class BackupDatabaseService {
           ? '$parentCategoryName > $categoryName'
           : categoryName;
 
-      // Sign the amount: positive for income, negative for expense
-      final isExpense = tx.type == TransactionType.expense;
-      final signedValue = isExpense ? -tx.value.abs() : tx.value.abs();
-
-      // Human-readable type
-      String typeLabel;
-      switch (tx.type) {
-        case TransactionType.income:
-          typeLabel = 'Ingreso';
-          break;
-        case TransactionType.expense:
-          typeLabel = 'Gasto';
-          break;
-        default:
-          typeLabel = 'Transferencia';
-      }
-
-      rows.add([
+      void addRow(Account account, double value) => rows.add([
         dateFormatter.format(tx.date),
         tx.notes ?? '',
         fullCategory,
-        typeLabel,
-        signedValue.toStringAsFixed(2),
-        tx.account.currencyId,
-        tx.account.name,
+        csvTypes[tx.type]!,
+        value.toStringAsFixed(max(2, account.currency.decimalPlaces)),
+        account.currencyId,
+        account.name,
         tx.title ?? '',
+        tx.recurrentInfo.isRecurrent
+            ? csvRecurrentStatus
+            : csvStatuses[tx.status] ?? '',
+        tx.tags.map((tag) => tag.name).join(csvTagSeparator),
+        tx.id,
       ]);
+
+      // One row for each account, so the sum of the rows of an account is what
+      // its transactions add to the balance
+      if (tx.isTransfer) {
+        addRow(tx.account, -tx.value);
+        addRow(tx.receivingAccount!, tx.valueInDestiny ?? tx.value);
+      } else {
+        addRow(tx.account, tx.value);
+      }
     }
 
     // Use semicolon separator for Latin American Excel locales
@@ -141,70 +214,199 @@ class BackupDatabaseService {
     );
   }
 
+  /// Asks for a backup and restores it. Returns false if no file is selected.
   Future<bool> importDatabase() async {
-    FilePickerResult? result;
+    final result = await FilePicker.platform.pickFiles(
+      type: Platform.isWindows ? FileType.custom : FileType.any,
+      allowedExtensions: Platform.isWindows ? ['zip', 'db'] : null,
+      allowMultiple: false,
+    );
+    if (result == null) return false;
 
-    try {
-      result = await FilePicker.platform.pickFiles(
-        type: Platform.isWindows ? FileType.custom : FileType.any,
-        allowedExtensions: Platform.isWindows ? ['db'] : null,
-        allowMultiple: false,
-      );
-    } catch (e) {
-      throw Exception(e.toString());
-    }
+    final selected = result.files.single.path!;
 
-    if (result != null) {
-      final selectedPath = result.files.single.path!;
-
-      // Keep a copy of the current database, in case we have to go back to it
-      final dbPath = await db.databasePath;
-      final previousDB = sqlite.sqlite3.openInMemory();
-      // Outside the try: if this fails, there is nothing valid to go back to
-      await _withDatabaseFile(dbPath, (current) => _copy(current, previousDB));
+    await _withTempFolder((folder) async {
+      if (!await _isZip(selected)) return _restore(selected);
 
       try {
-        await _withDatabaseFile(
-          selectedPath,
-          (selected) =>
-              _withDatabaseFile(dbPath, (current) => _copy(selected, current)),
-        );
-
-        final dbVersion = int.parse(
-          (await AppDataService.instance
-              .getAppDataItem(AppDataKey.dbVersion)
-              .first)!,
-        );
-
-        if (dbVersion < db.schemaVersion) {
-          await db.migrateDB(dbVersion, db.schemaVersion);
-        }
-
-        await _reloadCachedState();
-        db.markTablesUpdated(db.allTables);
+        await _extractZip(selected, folder);
+      } on FileSystemException {
+        rethrow; // There is no space left, for example
       } catch (e) {
-        // Reset the DB as it was
-        await _withDatabaseFile(
-          dbPath,
-          (current) => _copy(previousDB, current),
-        );
-        await _reloadCachedState();
-        db.markTablesUpdated(db.allTables);
-
-        Logger.printDebug('Error\n: $e');
-
-        throw Exception('The database is invalid or could not be readed');
-      } finally {
-        previousDB.dispose();
+        Logger.printDebug('Invalid zip: $e');
+        throw InvalidBackupException(t.backup.import.invalid_file);
       }
 
-      onGlobalAppStateRefresh?.call();
+      await _restore(
+        path.join(folder, _databaseInZip),
+        attachmentsFolder: folder,
+      );
+    });
 
-      return true;
+    return true;
+  }
+
+  /// The data as it was before the last restore, if there was any.
+  Future<File?> getPreviousDatabase() async {
+    final file = File(await db.preRestoreBackupPath);
+    return await file.exists() ? file : null;
+  }
+
+  /// Goes back to the data that the user had before the last restore. The
+  /// current one is kept instead, so this can be undone in the same way.
+  Future<void> undoLastRestore() => _withTempFolder((folder) async {
+    final previous = File(await db.preRestoreBackupPath);
+    final copy = await previous.copy(path.join(folder, _databaseInZip));
+
+    await _restore(copy.path);
+  });
+
+  static Future<bool> _isZip(String filePath) async {
+    final start = await File(filePath).openRead(0, 4).expand((e) => e).toList();
+    return String.fromCharCodes(start) == 'PK\x03\x04';
+  }
+
+  /// Extracts the database and the attachments to [folder], ignoring anything
+  /// else that the zip has.
+  static Future<void> _extractZip(String zip, String folder) =>
+      Isolate.run(() async {
+        final input = InputFileStream(zip);
+
+        try {
+          final entries = ZipDecoder().decodeBuffer(input).files;
+          if (!entries.any((entry) => entry.name == _databaseInZip)) {
+            throw const FormatException('The zip has no database');
+          }
+
+          for (final entry in entries) {
+            final name = entry.name == _databaseInZip
+                ? _databaseInZip
+                : _attachmentPath(entry.name);
+            if (name == null || !entry.isFile || entry.isSymbolicLink) continue;
+
+            final content = entry.content as List<int>;
+            if (getCrc32(content) != entry.crc32) {
+              throw FormatException('Damaged file in the zip', name);
+            }
+
+            final file = File(path.joinAll([folder, ...name.split('/')]));
+            await file.parent.create(recursive: true);
+            await file.writeAsBytes(content);
+            entry.clear();
+          }
+        } finally {
+          await input.close();
+        }
+      });
+
+  /// Replaces the current database with the one of [selectedPath].
+  Future<void> _restore(
+    String selectedPath, {
+    String? attachmentsFolder,
+  }) async {
+    await _checkBackup(selectedPath);
+
+    final dbPath = await db.databasePath;
+    final previousPath = await db.preRestoreBackupPath;
+
+    // Keep a copy of the current database, in case we have to go back to it. It
+    // does not replace the one of the last restore until this one succeeds.
+    final previous = File('$previousPath.tmp');
+    if (await previous.exists()) await previous.delete();
+    await db.customStatement('VACUUM INTO ?', [previous.path]);
+
+    try {
+      await _replaceDatabase(dbPath, selectedPath);
+
+      final dbVersion = int.parse(
+        (await AppDataService.instance
+            .getAppDataItem(AppDataKey.dbVersion)
+            .first)!,
+      );
+
+      if (dbVersion < db.schemaVersion) {
+        await db.migrateDB(dbVersion, db.schemaVersion);
+      }
+
+      if (attachmentsFolder != null) {
+        await _restoreAttachments(attachmentsFolder);
+      }
+
+      await _reloadCachedState();
+      db.markTablesUpdated(db.allTables);
+    } catch (e, stack) {
+      // Reset the DB as it was
+      await _replaceDatabase(dbPath, previous.path);
+      await _reloadCachedState();
+      db.markTablesUpdated(db.allTables);
+      await previous.delete();
+
+      Logger.recordError(e, stack, reason: 'Restoring a backup failed');
+
+      throw InvalidBackupException(t.backup.import.invalid_file);
     }
 
-    return false;
+    await previous.rename(previousPath);
+
+    onGlobalAppStateRefresh?.call();
   }
+
+  /// Throws if the file is not a database that this version can read. This has
+  /// to be known before changing anything.
+  Future<void> _checkBackup(String filePath) async {
+    final int? version;
+
+    try {
+      version = await _withDatabaseFile(filePath, (database) async {
+        final check = database.select('PRAGMA quick_check(1)');
+        if (check.single.values.single != 'ok') return null;
+
+        final rows = database.select(
+          'SELECT appDataValue FROM appData WHERE appDataKey = ?',
+          [AppDataKey.dbVersion.name],
+        );
+        return int.tryParse('${rows.singleOrNull?.values.single}');
+      });
+    } on sqlite.SqliteException catch (e) {
+      Logger.printDebug('Invalid backup: $e');
+      throw InvalidBackupException(t.backup.import.invalid_file);
+    }
+
+    if (version == null) {
+      throw InvalidBackupException(t.backup.import.invalid_file);
+    }
+    if (version > db.schemaVersion) {
+      throw InvalidBackupException(t.backup.import.newer_version);
+    }
+  }
+
+  /// Copies the files that the restored database uses. The ones that are already
+  /// in the device are the same, as their names are unique.
+  Future<void> _restoreAttachments(String folder) async {
+    final documents = (await getApplicationDocumentsDirectory()).path;
+
+    for (final row in await db.select(db.attachments).get()) {
+      final attachment = _attachmentPath(row.localPath);
+      if (attachment == null) continue;
+
+      final source = File(path.joinAll([folder, ...attachment.split('/')]));
+      final target = File(path.joinAll([documents, ...attachment.split('/')]));
+      if (!await source.exists()) continue;
+      if (await target.exists() && await target.length() == row.sizeBytes) {
+        continue;
+      }
+
+      await target.parent.create(recursive: true);
+      await source.copy(target.path);
+    }
+  }
+
+  Future<void> _replaceDatabase(String dbPath, String newPath) =>
+      _withDatabaseFile(
+        newPath,
+        (selected) =>
+            _withDatabaseFile(dbPath, (current) => _copy(selected, current)),
+      );
 
   /// Replaces the content of [to] with the content of [from].
   ///
@@ -214,9 +416,9 @@ class BackupDatabaseService {
   Future<void> _copy(sqlite.Database from, sqlite.Database to) =>
       from.backup(to, nPage: -1).drain<void>();
 
-  Future<void> _withDatabaseFile(
+  Future<T> _withDatabaseFile<T>(
     String filePath,
-    Future<void> Function(sqlite.Database database) action,
+    Future<T> Function(sqlite.Database database) action,
   ) async {
     final database = sqlite.sqlite3.open(
       filePath,
@@ -225,7 +427,7 @@ class BackupDatabaseService {
 
     try {
       database.execute('PRAGMA busy_timeout = 5000;');
-      await action(database);
+      return await action(database);
     } finally {
       database.dispose();
     }
@@ -248,7 +450,60 @@ class BackupDatabaseService {
     return null;
   }
 
-  Future<List<List<dynamic>>> processCsv(String csvData) async {
-    return const CsvToListConverter().convert(csvData, eol: '\n');
+  /// Reads a text file as UTF-8, falling back to Latin-1: Excel for Windows and
+  /// many banks do not export in UTF-8.
+  Future<String> readTextFile(File file) async {
+    final bytes = await file.readAsBytes();
+
+    try {
+      return utf8.decode(bytes);
+    } on FormatException {
+      return latin1.decode(bytes);
+    }
+  }
+
+  /// Reads the rows of a CSV with any of the usual separators and line breaks.
+  /// All of them have the same number of columns, and none is empty.
+  /// The cells are always text, to not lose the leading zeros of a reference.
+  Future<List<List<String>>> processCsv(String csvData) async {
+    final text = (csvData.startsWith('\uFEFF') ? csvData.substring(1) : csvData)
+        .replaceAll('\r\n', '\n')
+        .replaceAll('\r', '\n');
+
+    // `allowInvalid` would hide the rows after a quote that is not closed
+    final rows =
+        CsvToListConverter(
+            fieldDelimiter: _detectDelimiter(text),
+            eol: '\n',
+            shouldParseNumbers: false,
+            allowInvalid: false,
+          ).convert<String>(text)
+          ..removeWhere((row) => row.every((cell) => cell.trim().isEmpty));
+
+    final columns = rows.map((row) => row.length).fold(0, max);
+
+    return [
+      for (final row in rows)
+        [...row, ...List.filled(columns - row.length, '')],
+    ];
+  }
+
+  /// The most repeated delimiter of the first line, ignoring quoted text.
+  ///
+  /// `FirstOccurrenceSettingsDetector` is not used on purpose: it also guesses
+  /// the quote character, and takes the apostrophe of "McDonald's" as one.
+  String _detectDelimiter(String csv) {
+    final counts = {',': 0, ';': 0, '\t': 0, '|': 0};
+    var quoted = false;
+
+    for (var i = 0; i < csv.length; i++) {
+      final char = csv[i];
+      if (char == '"') quoted = !quoted;
+      if (quoted) continue;
+      if (char == '\n') break;
+      if (counts.containsKey(char)) counts[char] = counts[char]! + 1;
+    }
+
+    return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
   }
 }

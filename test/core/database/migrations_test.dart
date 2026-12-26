@@ -1,35 +1,13 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-class _FakeFilePicker extends FilePicker {
-  _FakeFilePicker(this.path);
-
-  final String path;
-
-  @override
-  Future<FilePickerResult?> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    dynamic Function(FilePickerStatus)? onFileLoading,
-    bool? allowCompression = false,
-    int compressionQuality = 0,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) async =>
-      FilePickerResult([PlatformFile(name: 'backup', size: 0, path: path)]);
-}
+import '../../support/file_picker.dart';
 
 /// Runs the real migrations of the app, by restoring databases of older
 /// versions (they are migrated in the same way when the app is updated).
@@ -88,7 +66,7 @@ void main() {
   }
 
   Future<void> restore(File backup) async {
-    FilePicker.platform = _FakeFilePicker(backup.path);
+    selectFile(backup.path);
     expect(await BackupDatabaseService().importDatabase(), isTrue);
   }
 

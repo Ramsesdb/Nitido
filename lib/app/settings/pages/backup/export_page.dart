@@ -13,7 +13,6 @@ import 'package:nitido/core/presentation/styles/big_button_style.dart';
 import 'package:nitido/core/presentation/widgets/persistent_footer_button.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_sheet_modal.dart';
-import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:rxdart/rxdart.dart';
@@ -77,30 +76,7 @@ class _ExportDataPageState extends State<ExportDataPage> {
     });
 
     try {
-      final directory = await getTemporaryDirectory();
-      final exportedFile = await _generateExportFile(directory.path);
-
-      final xFile = selectedExportFormat == _ExportFormats.csv
-          ? XFile(exportedFile.path, mimeType: 'text/csv')
-          : XFile(exportedFile.path);
-
-      await SharePlus.instance.share(
-        ShareParams(
-          title: selectedExportFormat == _ExportFormats.csv
-              ? t.backup.export.transactions
-              : t.backup.export.all,
-          files: [xFile],
-        ),
-      );
-
-      await File(exportedFile.path)
-          .delete()
-          .then((v) {
-            Logger.printDebug('Temporary file deleted: $exportedFile');
-          })
-          .catchError((err) {
-            Logger.printDebug('Error deleting temporary file: $err');
-          });
+      await _shareExport();
     } catch (err) {
       _showErrorSnackBar('$err');
     } finally {
@@ -141,12 +117,9 @@ class _ExportDataPageState extends State<ExportDataPage> {
         NitidoSnackbar.success(
           SnackbarParams(t.backup.export.success(x: file.parent.path)),
         );
-      } on PathAccessException catch (_) {
-        // Android scoped storage blocks external dirs.
-        // Fall back to temp dir + share sheet.
-        await _fallbackShareExport();
       } on FileSystemException catch (_) {
-        await _fallbackShareExport();
+        // Android scoped storage blocks external dirs.
+        await _shareExport();
       }
     } catch (err) {
       _showErrorSnackBar('$err');
@@ -159,23 +132,26 @@ class _ExportDataPageState extends State<ExportDataPage> {
     }
   }
 
-  /// Fallback when direct download fails due to
-  /// Android scoped storage restrictions.
-  Future<void> _fallbackShareExport() async {
-    final dir = await getTemporaryDirectory();
-    final file = await _generateExportFile(dir.path);
-    final mimeType = selectedExportFormat == _ExportFormats.csv
-        ? 'text/csv'
-        : null;
+  /// Exports to a temporary file and shares it.
+  Future<void> _shareExport() async {
+    final directory = await getTemporaryDirectory();
+    final file = await _generateExportFile(directory.path);
 
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path, mimeType: mimeType)],
-        subject: selectedExportFormat == _ExportFormats.csv
-            ? t.backup.export.transactions
-            : t.backup.export.all,
-      ),
-    );
+    try {
+      final (title, mimeType) = selectedExportFormat == _ExportFormats.csv
+          ? (t.backup.export.transactions, 'text/csv')
+          : (t.backup.export.all, 'application/zip');
+
+      await SharePlus.instance.share(
+        ShareParams(
+          title: title,
+          subject: title,
+          files: [XFile(file.path, mimeType: mimeType)],
+        ),
+      );
+    } finally {
+      await file.delete();
+    }
   }
 
   Widget buttonLoadingIndicator() {

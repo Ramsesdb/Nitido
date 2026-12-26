@@ -1,24 +1,15 @@
-import 'package:collection/collection.dart';
 import 'package:dotted_border/dotted_border.dart';
-import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:nitido/app/accounts/account_selector.dart';
 import 'package:nitido/app/categories/selectors/category_picker.dart';
 import 'package:nitido/app/layout/page_framework.dart';
-import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
-import 'package:nitido/core/database/services/account/account_service.dart';
-import 'package:nitido/core/database/services/category/category_service.dart';
-import 'package:nitido/core/database/services/currency/currency_service.dart';
-import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/backup/csv_import_service.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
 import 'package:nitido/core/models/supported-icon/supported_icon.dart';
-import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
-import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/widgets/loading_overlay.dart';
 import 'package:nitido/core/routes/destinations.dart';
@@ -27,7 +18,6 @@ import 'package:nitido/core/services/supported_icon/supported_icon_service.dart'
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/core/utils/text_field_utils.dart';
 import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
-import 'package:nitido/core/utils/uuid.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 class ImportCSVPage extends StatefulWidget {
@@ -42,12 +32,16 @@ const _rowsToPreview = 5;
 class _ImportCSVPageState extends State<ImportCSVPage> {
   int currentStep = 0;
 
-  List<List<dynamic>>? csvData;
-  Iterable<String>? get csvHeaders =>
-      csvData?[0].map((item) => item.toString());
+  List<List<String>>? csvData;
+  List<String>? get csvHeaders => csvData?.first;
+
+  /// If the app exported this file
+  bool isNitidoFile = false;
 
   int? amountColumn;
+  String? decimalSeparator;
   int? accountColumn;
+  int? currencyColumn;
   int? dateColumn;
 
   final TextEditingController _dateFormatController = TextEditingController(
@@ -66,48 +60,61 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
       final csvFile = await BackupDatabaseService().readFile();
       if (csvFile == null) return;
 
-      final csvString = await csvFile.readAsString();
-      final parsedCSV = await BackupDatabaseService().processCsv(csvString);
-
-      int firstRowLength = parsedCSV.first.length;
-
-      final lastHeaderColumnName = parsedCSV.first.last;
-
-      if (parsedCSV.length >= 2 &&
-          firstRowLength == parsedCSV[1].length + 1 &&
-          lastHeaderColumnName is String &&
-          lastHeaderColumnName.trim().isEmpty) {
-        // Remove trailing column in header row if it has one more than the second row
-        parsedCSV[0].removeLast();
-        firstRowLength = parsedCSV.first.length;
-      }
-
-      if (parsedCSV.length > 2 &&
-          parsedCSV.last.every((cell) => cell.trim().isEmpty)) {
-        // Remove last row if it's effectively empty
-        parsedCSV.removeLast();
-      }
-
-      final allRowsSameLength = parsedCSV.every(
-        (row) => row.length == firstRowLength,
+      final service = BackupDatabaseService();
+      final rows = await service.processCsv(
+        await service.readTextFile(csvFile),
       );
 
-      if (!allRowsSameLength) {
-        NitidoSnackbar.error(
-          SnackbarParams(
-            'All rows in the CSV must have the same number of columns.',
-          ),
-        );
-
-        return;
+      if (rows.length < 2) {
+        throw FormatException(t.backup.import.manual_import.errors.empty);
       }
 
+      final columns = CsvColumns.fromHeaders(rows.first);
+
+      if (!mounted) return;
       setState(() {
-        csvData = parsedCSV;
+        csvData = rows;
+        isNitidoFile = columns.isNitidoFile;
+        amountColumn = columns.amount;
+        accountColumn = columns.account;
+        currencyColumn = columns.currency;
+        dateColumn = columns.date;
+        categoryColumn = columns.category;
+        notesColumn = columns.notes;
+        titleColumn = columns.title;
+
+        _detectDecimalSeparator();
+        _detectDateFormat();
       });
     } catch (err) {
-      NitidoSnackbar.error(SnackbarParams.fromError(err));
+      _showError(err);
     }
+  }
+
+  void _showError(Object error) => NitidoSnackbar.error(
+    SnackbarParams.fromError(error is FormatException ? error.message : error),
+  );
+
+  /// The cells of a column with some text, without its header.
+  Iterable<String> _valuesOf(int? column) => column == null
+      ? const []
+      : csvData!
+            .skip(1)
+            .map((row) => row[column])
+            .where((cell) => cell.trim().isNotEmpty);
+
+  void _detectDecimalSeparator() {
+    decimalSeparator = isNitidoFile
+        ? '.'
+        : CsvImportService.detectDecimalSeparator(_valuesOf(amountColumn));
+  }
+
+  void _detectDateFormat() {
+    final format = isNitidoFile
+        ? BackupDatabaseService.csvDateFormat
+        : CsvImportService.detectDateFormat(_valuesOf(dateColumn));
+
+    if (format != null) _dateFormatController.text = format;
   }
 
   Widget selector({
@@ -142,195 +149,113 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
     );
   }
 
+  /// Selector of any of the columns, except the [excluded] ones.
   DropdownButtonFormField<int> buildColumnSelector({
     required int? value,
-    required Iterable<String> headersToSelect,
+    Set<int?> excluded = const {},
     String? labelText,
+    String? helperText,
     bool isNullable = true,
     required void Function(int? value) onChanged,
   }) {
     labelText ??= t.backup.import.manual_import.select_a_column;
 
     return DropdownButtonFormField(
+      // Another column can be set from outside
+      key: ValueKey((labelText, value, csvData)),
       initialValue: value,
-      decoration: InputDecoration(labelText: labelText),
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: labelText,
+        helperText: helperText,
+        helperMaxLines: 3,
+      ),
       items: [
         if (isNullable)
           DropdownMenuItem(value: null, child: Text(t.general.unspecified)),
-        ...List.generate(
-          headersToSelect.length,
-          (index) => DropdownMenuItem(
-            value: csvHeaders!.toList().indexWhere(
-              (element) => element == headersToSelect.toList()[index],
+        for (final (index, header) in csvHeaders!.indexed)
+          if (index == value || !excluded.contains(index))
+            DropdownMenuItem(
+              value: index,
+              child: Text(header, overflow: TextOverflow.ellipsis),
             ),
-            child: Text(headersToSelect.toList()[index]),
-          ),
-        ),
       ],
-      onChanged: (value) {
+      onChanged: (value) => setState(() {
         if (dateColumn == value) dateColumn = null;
         if (notesColumn == value) notesColumn = null;
         if (titleColumn == value) titleColumn = null;
         if (amountColumn == value) amountColumn = null;
         if (accountColumn == value) accountColumn = null;
+        if (currencyColumn == value) currencyColumn = null;
         if (categoryColumn == value) categoryColumn = null;
 
         onChanged(value);
-      },
+      }),
     );
   }
 
   Future<void> addTransactions() async {
-    onSuccess() {
-      RouteUtils.popAllRoutesExceptFirst();
-      tabsPageKey.currentState!.changePage(AppMenuDestinationsID.dashboard);
+    final texts = t.backup.import.manual_import;
 
-      NitidoSnackbar.success(
-        SnackbarParams(
-          t.backup.import.manual_import.success(x: csvData!.slice(1).length),
-        ),
-      );
-    }
-
-    if (amountColumn == null) {
-      NitidoSnackbar.warning(SnackbarParams('Amount column can not be null'));
+    if (amountColumn == null || decimalSeparator == null) {
+      NitidoSnackbar.warning(SnackbarParams(texts.steps_descr[1]));
       return;
     }
 
     final loadingOverlay = LoadingOverlay.of(context);
     loadingOverlay.show();
 
+    final CsvImportResult result;
+
     try {
-      final csvRows = csvData!.slice(1).toList();
-      final db = AppDB.instance;
-      const unknownAccountName = 'Account imported';
-
-      // Cache of known accounts by lowercase name
-      final existingAccounts = {
-        for (final acc in await db.select(db.accounts).get())
-          acc.name.toLowerCase(): acc,
-      };
-
-      // Cache preferred currency once
-      final preferredCurrency = await CurrencyService.instance
-          .ensureAndGetPreferredCurrency()
-          .first;
-
-      final List<TransactionInDB> transactionsToInsert = [];
-
-      for (final row in csvRows) {
-        // Resolve account
-        final accountName = accountColumn == null
-            ? unknownAccountName
-            : row[accountColumn!].toString();
-        final lowerAccountName = accountName.toLowerCase();
-
-        AccountInDB? account = existingAccounts[lowerAccountName];
-
-        // If not found, insert and add to cache (unless default is used)
-        String accountID;
-        if (account != null) {
-          accountID = account.id;
-        } else if (defaultAccount != null) {
-          accountID = defaultAccount!.id;
-        } else {
-          accountID = generateUUID();
-          account = AccountInDB(
-            id: accountID,
-            name: accountName,
-            iniValue: 0,
-            displayOrder: 10,
-            date: DateTime.now(),
-            type: AccountType.normal,
-            iconId: SupportedIconService.instance.defaultSupportedIcon.id,
-            currencyId: preferredCurrency.code,
-          );
-          await AccountService.instance.insertAccount(account);
-          existingAccounts[lowerAccountName] = account;
-        }
-
-        // Resolve category
-        final categoryToFind = categoryColumn == null
-            ? null
-            : row[categoryColumn!].toString().toLowerCase().trim();
-
-        String categoryID;
-
-        if (categoryToFind == null) {
-          categoryID = defaultCategory!.id;
-        } else {
-          final category =
-              (await CategoryService.instance
-                      .getCategories(
-                        limit: 1,
-                        predicate: (catTable, pCatTable) =>
-                            catTable.name.lower().trim().isValue(
-                              categoryToFind,
-                            ) |
-                            pCatTable.name.lower().trim().isValue(
-                              categoryToFind,
-                            ),
-                      )
-                      .first)
-                  .firstOrNull;
-          categoryID = category?.id ?? defaultCategory!.id;
-        }
-
-        final trValue = double.parse(row[amountColumn!].toString());
-
-        final parsedDate = dateColumn == null
-            ? DateTime.now()
-            : DateFormat(
-                _dateFormatController.text,
-                'en_US',
-              ).parse(row[dateColumn!].toString());
-
-        transactionsToInsert.add(
-          TransactionInDB(
-            id: generateUUID(),
-            date: parsedDate,
-            type: trValue < 0
-                ? TransactionType.expense
-                : TransactionType.income,
-            accountID: accountID,
-            value: trValue,
-            isHidden: false,
-            categoryID: categoryID,
-            notes: notesColumn == null || row[notesColumn!].toString().isEmpty
-                ? null
-                : row[notesColumn!].toString(),
-            title: titleColumn == null || row[titleColumn!].toString().isEmpty
-                ? null
-                : row[titleColumn!].toString(),
-            // Always set an explicit status. A NULL status silently hides the
-            // transaction from stats/budgets/goals (SQL `status IN (...)`
-            // never matches NULL). Mirrors the manual form convention.
-            status: parsedDate.isAfter(DateTime.now())
-                ? TransactionStatus.pending
-                : TransactionStatus.reconciled,
-            createdAt: DateTime.now(),
-          ),
-        );
-      }
-
-      // Batch insert
-      const batchSize = 10;
-
-      for (var i = 0; i < transactionsToInsert.length; i += batchSize) {
-        final batch = transactionsToInsert.skip(i).take(batchSize);
-        await Future.wait(
-          batch.map((e) => TransactionService.instance.insertTransaction(e)),
-        );
-      }
-
-      loadingOverlay.hide();
-      onSuccess();
+      result = await CsvImportService().importRows(
+        csvData!,
+        columns: CsvColumns(
+          amount: amountColumn,
+          account: accountColumn,
+          currency: currencyColumn,
+          date: dateColumn,
+          category: categoryColumn,
+          notes: notesColumn,
+          title: titleColumn,
+          isNitidoFile: isNitidoFile,
+        ),
+        decimalSeparator: decimalSeparator!,
+        dateFormat: _dateFormatController.text,
+        defaultCategory: defaultCategory!,
+        defaultAccount: defaultAccount,
+      );
     } catch (e) {
       Logger.printDebug(e);
       loadingOverlay.hide();
 
-      NitidoSnackbar.error(SnackbarParams.fromError(e));
+      NitidoSnackbar.error(
+        SnackbarParams(
+          texts.errors.nothing_saved,
+          message: e is FormatException ? e.message : '$e',
+          duration: const Duration(seconds: 10),
+        ),
+      );
+      return;
     }
+
+    loadingOverlay.hide();
+    RouteUtils.popAllRoutesExceptFirst();
+    tabsPageKey.currentState?.changePage(AppMenuDestinationsID.dashboard);
+
+    final skipped = [
+      if (result.duplicates > 0) texts.skipped_duplicates(x: result.duplicates),
+      if (result.skippedTransferRows > 0)
+        texts.skipped_transfers(x: result.skippedTransferRows),
+    ];
+
+    NitidoSnackbar.success(
+      SnackbarParams(
+        texts.success(x: result.imported),
+        message: skipped.isEmpty ? null : skipped.join(' '),
+        duration: Duration(seconds: skipped.isEmpty ? 4 : 10),
+      ),
+    );
   }
 
   Step buildStep({required int index, required List<Widget> content}) {
@@ -371,7 +296,8 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
           bool nextButtonDisabled =
               currentStep == 0 && csvData == null ||
               currentStep == 3 && defaultCategory == null ||
-              currentStep == 1 && amountColumn == null ||
+              currentStep == 1 &&
+                  (amountColumn == null || decimalSeparator == null) ||
               currentStep == 4 && _dateFormatController.text.isEmpty;
 
           return Padding(
@@ -387,7 +313,9 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
                       icon: const Icon(Icons.check_rounded),
                     ),
                   )
-                : Row(
+                : Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       FilledButton(
                         onPressed: nextButtonDisabled
@@ -395,16 +323,13 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
                             : details.onStepContinue,
                         child: Text(t.ui_actions.continue_text),
                       ),
-                      if (currentStep == 0 && csvData != null) ...[
-                        const SizedBox(width: 8),
+                      if (currentStep == 0 && csvData != null)
                         OutlinedButton.icon(
                           onPressed: () => readFile(),
                           icon: const Icon(Icons.upload_file_rounded),
                           label: Text(t.backup.import.select_other_file),
                         ),
-                      ],
-                      if (currentStep == 2) ...[
-                        const SizedBox(width: 8),
+                      if (currentStep == 2)
                         OutlinedButton.icon(
                           onPressed: () {
                             setState(() {
@@ -420,7 +345,6 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
                                 .remove_default_account,
                           ),
                         ),
-                      ],
                     ],
                   ),
           );
@@ -448,33 +372,40 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
           buildStep(
             index: 1,
             content: [
-              if (csvHeaders != null)
+              if (csvHeaders != null) ...[
                 buildColumnSelector(
                   value: amountColumn,
-                  headersToSelect: csvHeaders!,
                   onChanged: (value) {
-                    setState(() {
-                      amountColumn = value;
-                    });
+                    amountColumn = value;
+                    _detectDecimalSeparator();
                   },
                 ),
+                if (amountColumn != null) ...[
+                  const SizedBox(height: 16),
+                  _decimalSeparatorSelector(),
+                ],
+              ],
             ],
           ),
           buildStep(
             index: 2,
             content: [
-              if (csvHeaders != null)
+              if (csvHeaders != null) ...[
                 buildColumnSelector(
                   value: accountColumn,
-                  headersToSelect: csvHeaders!.whereIndexed(
-                    (index, element) => index != amountColumn,
-                  ),
-                  onChanged: (value) {
-                    setState(() {
-                      accountColumn = value;
-                    });
-                  },
+                  excluded: {amountColumn, currencyColumn},
+                  onChanged: (value) => accountColumn = value,
                 ),
+                const SizedBox(height: 12),
+                buildColumnSelector(
+                  value: currencyColumn,
+                  labelText: t.backup.import.manual_import.currency_column,
+                  helperText:
+                      t.backup.import.manual_import.currency_column_none,
+                  excluded: {amountColumn, accountColumn},
+                  onChanged: (value) => currencyColumn = value,
+                ),
+              ],
               const SizedBox(height: 12),
               selector(
                 title: t.backup.import.manual_import.default_account,
@@ -504,23 +435,10 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
             index: 3,
             content: [
               if (csvHeaders != null)
-                Builder(
-                  builder: (context) {
-                    final headersToSelect = csvHeaders!.whereIndexed(
-                      (index, element) =>
-                          index != amountColumn && index != accountColumn,
-                    );
-
-                    return buildColumnSelector(
-                      value: categoryColumn,
-                      headersToSelect: headersToSelect,
-                      onChanged: (value) {
-                        setState(() {
-                          categoryColumn = value;
-                        });
-                      },
-                    );
-                  },
+                buildColumnSelector(
+                  value: categoryColumn,
+                  excluded: {amountColumn, accountColumn, currencyColumn},
+                  onChanged: (value) => categoryColumn = value,
                 ),
               const SizedBox(height: 12),
               selector(
@@ -555,23 +473,24 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
               if (csvHeaders != null)
                 buildColumnSelector(
                   value: dateColumn,
-                  headersToSelect: csvHeaders!.whereIndexed(
-                    (index, element) =>
-                        index != amountColumn &&
-                        index != accountColumn &&
-                        (categoryColumn == null || index != categoryColumn),
-                  ),
+                  excluded: {
+                    amountColumn,
+                    accountColumn,
+                    currencyColumn,
+                    categoryColumn,
+                  },
                   onChanged: (value) {
-                    setState(() {
-                      dateColumn = value;
-                    });
+                    dateColumn = value;
+                    _detectDateFormat();
                   },
                 ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _dateFormatController,
                 enabled: dateColumn != null,
-                decoration: const InputDecoration(labelText: 'Date format'),
+                decoration: InputDecoration(
+                  labelText: t.backup.import.manual_import.date_format,
+                ),
                 validator: (value) => fieldValidator(value),
                 autovalidateMode: AutovalidateMode.always,
               ),
@@ -580,48 +499,65 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
           buildStep(
             index: 5,
             content: [
-              if (csvHeaders != null)
-                Builder(
-                  builder: (context) {
-                    final headersToSelect = csvHeaders!.whereIndexed(
-                      (index, element) =>
-                          index != amountColumn &&
-                          index != accountColumn &&
-                          index != dateColumn &&
-                          (categoryColumn == null || index != categoryColumn),
-                    );
-
-                    return Column(
-                      children: [
-                        buildColumnSelector(
-                          value: notesColumn,
-                          labelText: 'Note column',
-                          headersToSelect: headersToSelect,
-                          onChanged: (value) {
-                            setState(() {
-                              notesColumn = value;
-                            });
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        buildColumnSelector(
-                          value: titleColumn,
-                          labelText: 'Title column',
-                          headersToSelect: headersToSelect,
-                          onChanged: (value) {
-                            setState(() {
-                              titleColumn = value;
-                            });
-                          },
-                        ),
-                      ],
-                    );
-                  },
+              if (csvHeaders != null) ...[
+                buildColumnSelector(
+                  value: notesColumn,
+                  labelText: t.backup.import.manual_import.note_column,
+                  excluded: _usedColumns,
+                  onChanged: (value) => notesColumn = value,
                 ),
+                const SizedBox(height: 16),
+                buildColumnSelector(
+                  value: titleColumn,
+                  labelText: t.backup.import.manual_import.title_column,
+                  excluded: _usedColumns,
+                  onChanged: (value) => titleColumn = value,
+                ),
+              ],
             ],
           ),
         ],
       ),
+    );
+  }
+
+  Set<int?> get _usedColumns => {
+    amountColumn,
+    accountColumn,
+    currencyColumn,
+    dateColumn,
+    categoryColumn,
+  };
+
+  Widget _decimalSeparatorSelector() {
+    final texts = t.backup.import.manual_import;
+
+    return DropdownButtonFormField<String>(
+      key: ValueKey((amountColumn, csvData)),
+      initialValue: decimalSeparator,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: texts.decimal_separator,
+        helperText: decimalSeparator == null
+            ? texts.decimal_separator_ask(
+                x: _valuesOf(
+                  amountColumn,
+                ).firstWhere((cell) => cell.contains(RegExp('[.,]'))),
+              )
+            : null,
+        helperMaxLines: 3,
+      ),
+      items: [
+        DropdownMenuItem(
+          value: '.',
+          child: Text(texts.decimal_separator_point),
+        ),
+        DropdownMenuItem(
+          value: ',',
+          child: Text(texts.decimal_separator_comma),
+        ),
+      ],
+      onChanged: (value) => setState(() => decimalSeparator = value),
     );
   }
 
@@ -648,7 +584,7 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
               .map(
                 (csvrow) => DataRow(
                   cells: csvrow
-                      .map((csvItem) => DataCell(Text(csvItem.toString())))
+                      .map((csvItem) => DataCell(Text(csvItem)))
                       .toList(),
                 ),
               ),

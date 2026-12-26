@@ -1,97 +1,264 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/settings/pages/backup/backup_settings.page.dart';
-import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/app/settings/pages/backup/import_csv.page.dart';
+import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/presentation/theme.dart';
+import 'package:nitido/core/services/attachments/attachment_model.dart';
+import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
-Widget _wrap(Widget child) {
-  return TranslationProvider(
-    child: Builder(
-      builder: (context) => MaterialApp(
-        navigatorKey: navigatorKey,
-        scaffoldMessengerKey: snackbarKey,
-        theme: getThemeData(
-          context,
-          isDark: false,
-          amoledMode: false,
-          lightDynamic: null,
-          darkDynamic: null,
-          accentColor: 'auto',
-        ),
-        locale: TranslationProvider.of(context).flutterLocale,
-        supportedLocales: AppLocaleUtils.supportedLocales,
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: child,
-      ),
-    ),
-  );
-}
+import '../support/app_database.dart';
+import '../support/file_picker.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  useAppDatabase();
 
-  const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
+  final settings = UserSettingService.instance;
 
-  late Directory tempRoot;
+  /// Lets the real async work (the files and the database) finish.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
 
-  setUp(() async {
+  /// Opens [page] over an empty one, as it closes when it finishes.
+  Future<void> open(WidgetTester tester, Widget page) async {
+    tester.view.physicalSize = const Size(1200, 6000);
+    addTearDown(tester.view.reset);
     await LocaleSettings.setLocale(AppLocale.en);
-    appStateSettings[SettingKey.font] = '0';
-    appStateSettings[SettingKey.accentColor] = 'auto';
-    appStateSettings[SettingKey.amoledMode] = '0';
-    appStateSettings[SettingKey.themeMode] = 'system';
 
-    tempRoot = await Directory.systemTemp.createTemp('nitido_backup_test_');
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: Builder(
+          builder: (context) => MaterialApp(
+            navigatorKey: navigatorKey,
+            scaffoldMessengerKey: snackbarKey,
+            theme: getThemeData(
+              context,
+              isDark: false,
+              amoledMode: false,
+              lightDynamic: null,
+              darkDynamic: null,
+              accentColor: 'auto',
+            ),
+            home: const Scaffold(body: Text('home')),
+          ),
+        ),
+      ),
+    );
+    unawaited(
+      navigatorKey.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => page),
+      ),
+    );
+    await settle(tester);
+  }
 
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(pathProviderChannel, (MethodCall call) async {
-          if (call.method == 'getApplicationDocumentsDirectory') {
-            return tempRoot.path;
-          }
-          return null;
-        });
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text).last);
+    await settle(tester);
+  }
 
-    final dbPath = await AppDB.instance.databasePath;
-    final dbFile = File(dbPath);
-    if (!dbFile.existsSync()) {
-      dbFile.createSync(recursive: true);
-    }
+  Future<void> closeSnackbar(WidgetTester tester) async {
+    snackbarKey.currentState?.clearSnackBars();
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the cleanup asks before deleting the receipts', (tester) async {
+    late File receipt;
+    await tester.runAsync(() async {
+      final folder = File(await db.databasePath).parent;
+      final service = AttachmentsService.instance;
+      receipt = await service.resolveFile(
+        await service.attach(
+          ownerType: AttachmentOwnerType.transaction,
+          ownerId: 'x',
+          sourceFile: File('${folder.path}/x.txt')
+            ..writeAsStringSync('a receipt'),
+        ),
+      );
+      // As after restoring an older backup
+      await db.delete(db.attachments).go();
+    });
+
+    await open(tester, const BackupSettingsPage());
+    await tap(tester, 'Limpieza de adjuntos huerfanos');
+    await tap(tester, 'Cancel');
+    expect(receipt.existsSync(), isTrue);
+
+    await tap(tester, 'Limpieza de adjuntos huerfanos');
+    await tap(tester, t.ui_actions.delete);
+    expect(receipt.existsSync(), isFalse);
+    expect(find.textContaining('Limpieza completada: 1'), findsOneWidget);
+    await closeSnackbar(tester);
   });
 
-  tearDown(() async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(pathProviderChannel, null);
+  testWidgets('repairing the data creates a deleted category', (tester) async {
+    Future<int> count() async =>
+        (await tester.runAsync(() => db.select(db.categories).get()))!.length;
 
-    if (await tempRoot.exists()) {
-      try {
-        await tempRoot.delete(recursive: true);
-      } on FileSystemException {
-        // Ignore Windows file-lock races from shared DB handles in tests.
-      }
-    }
+    final before = await count();
+    await tester.runAsync(
+      () => db.customStatement("DELETE FROM categories WHERE id = 'C16'"),
+    );
+
+    await open(tester, const BackupSettingsPage());
+    await tap(tester, 'Reparar Datos');
+    await tap(tester, 'Reparar');
+
+    expect(await count(), before);
+    expect(find.text(t.backup.repair.restored(x: 1)), findsOneWidget);
+    await closeSnackbar(tester);
   });
 
-  // TODO(día-3): pre-existing failure — NitidoSnackbar.success requires global
-  // snackbarKey ScaffoldMessenger which the test wrap does not bind. Requires
-  // test harness change.
-  testWidgets('5.10 settings cleanup action runs and reports removed count', (
+  testWidgets('restores a backup and then undoes it', (tester) async {
+    await tester.runAsync(() async {
+      await settings.setItem(SettingKey.accentColor, 'backup');
+      final folder = File(await db.databasePath).parent;
+      final backup = await BackupDatabaseService().exportDatabaseFile(
+        folder.path,
+      );
+      await settings.setItem(SettingKey.accentColor, 'before');
+      selectFile(backup.path);
+    });
+
+    await open(tester, const BackupSettingsPage());
+    expect(find.text(t.backup.import.undo_restore), findsNothing);
+
+    await tap(tester, t.backup.import.restore_backup);
+    await tap(tester, 'Cancel');
+    expect(appStateSettings[SettingKey.accentColor], 'before');
+
+    await tap(tester, t.backup.import.restore_backup);
+    await tap(tester, t.general.understood);
+    expect(appStateSettings[SettingKey.accentColor], 'backup');
+    expect(find.text(t.backup.import.success), findsOneWidget);
+    expect(find.byType(BackupSettingsPage), findsNothing);
+    await closeSnackbar(tester);
+
+    await open(tester, const BackupSettingsPage());
+    await tap(tester, t.backup.import.undo_restore);
+    await tap(tester, t.general.understood);
+    expect(appStateSettings[SettingKey.accentColor], 'before');
+    await closeSnackbar(tester);
+  });
+
+  testWidgets('a wrong file is explained to the user', (tester) async {
+    await tester.runAsync(() async {
+      final folder = File(await db.databasePath).parent;
+      final file = File('${folder.path}/x.txt')..writeAsStringSync('hello');
+      selectFile(file.path);
+    });
+
+    await open(tester, const BackupSettingsPage());
+    await tap(tester, t.backup.import.restore_backup);
+    await tap(tester, t.general.understood);
+
+    expect(find.text(t.backup.import.invalid_file), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await closeSnackbar(tester);
+  });
+
+  Future<dynamic> openCsv(WidgetTester tester, String csv) async {
+    await tester.runAsync(() async {
+      final folder = File(await db.databasePath).parent;
+      final file = File('${folder.path}/x.csv')..writeAsStringSync(csv);
+      selectFile(file.path);
+    });
+
+    await open(tester, const ImportCSVPage());
+    await tap(tester, t.backup.import.tap_to_select_file);
+
+    // The class is private, but not its members
+    return tester.state(find.byType(ImportCSVPage));
+  }
+
+  testWidgets('imports a CSV from the page', (tester) async {
+    final dynamic state = await openCsv(
+      tester,
+      'Fecha;Cuenta;Moneda;Monto;Nota;Nota\n'
+      '15/03/2026;Banesco;VES;-3.650,00;x;y\n',
+    );
+
+    final category = await tester.runAsync(
+      () => (db.select(
+        db.categories,
+      )..where((row) => row.id.equals('category'))).getSingle(),
+    );
+    state.defaultCategory = Category.fromDB(category!, null);
+
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(
+        find
+            .widgetWithText(FilledButton, t.ui_actions.continue_text)
+            .hitTestable(),
+      );
+      await settle(tester);
+    }
+    await tester.tap(
+      find.widgetWithText(FilledButton, t.backup.import.title).hitTestable(),
+    );
+    await settle(tester);
+
+    expect(find.text('home'), findsOneWidget);
+    expect(
+      find.text(t.backup.import.manual_import.success(x: 1)),
+      findsOneWidget,
+    );
+
+    await tester.runAsync(() async {
+      final account = (await db.select(db.accounts).get()).single;
+      final transaction = (await db.select(db.transactions).get()).single;
+      expect(account.currencyId, 'VES');
+      expect(transaction.value, -3650);
+      expect(transaction.date, DateTime(2026, 3, 15));
+    });
+    await closeSnackbar(tester);
+  });
+
+  testWidgets('asks for the decimal separator when it is not clear', (
     tester,
   ) async {
-    await tester.pumpWidget(_wrap(const BackupSettingsPage()));
-    await tester.pumpAndSettle();
+    final dynamic state = await openCsv(
+      tester,
+      'Cuenta;Monto\nBanesco;1.234\nBanesco;3.650\n',
+    );
+    await tester.tap(
+      find
+          .widgetWithText(FilledButton, t.ui_actions.continue_text)
+          .hitTestable(),
+    );
+    await settle(tester);
 
-    final tileFinder = find.text('Limpieza de adjuntos huerfanos');
-    await tester.scrollUntilVisible(tileFinder, 300);
-    await tester.tap(tileFinder);
-    await tester.pumpAndSettle();
+    FilledButton button() => tester.widget(
+      find
+          .widgetWithText(FilledButton, t.ui_actions.continue_text)
+          .hitTestable(),
+    );
 
-    expect(find.textContaining('Limpieza completada:'), findsOneWidget);
-  }, skip: true);
+    expect(state.decimalSeparator, isNull);
+    expect(
+      find.text(
+        t.backup.import.manual_import.decimal_separator_ask(x: '1.234'),
+      ),
+      findsOneWidget,
+    );
+    expect(button().onPressed, isNull);
+
+    await tap(tester, t.backup.import.manual_import.decimal_separator);
+    await tap(tester, t.backup.import.manual_import.decimal_separator_comma);
+    expect(state.decimalSeparator, ',');
+    expect(button().onPressed, isNotNull);
+  });
 }

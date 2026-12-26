@@ -10,6 +10,7 @@ import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/extensions/numbers.extensions.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
+import 'package:nitido/core/presentation/widgets/loading_overlay.dart';
 import 'package:nitido/core/routes/destinations.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
@@ -28,6 +29,35 @@ class BackupSettingsPage extends StatefulWidget {
 }
 
 class _BackupSettingsPageState extends State<BackupSettingsPage> {
+  final _previousDatabase = BackupDatabaseService().getPreviousDatabase();
+
+  /// Runs an [action] that replaces the data, and that returns false if the user
+  /// did not choose any file.
+  Future<void> _restore(Future<bool> Function() action) async {
+    final loadingOverlay = LoadingOverlay.of(context);
+    loadingOverlay.show();
+
+    final bool isRestored;
+    try {
+      isRestored = await action();
+    } catch (err) {
+      loadingOverlay.hide();
+      NitidoSnackbar.error(SnackbarParams.fromError(err));
+      return;
+    }
+
+    loadingOverlay.hide();
+
+    if (!isRestored) {
+      NitidoSnackbar.info(SnackbarParams(t.backup.no_file_selected));
+      return;
+    }
+
+    RouteUtils.popAllRoutesExceptFirst();
+    tabsPageKey.currentState?.changePage(AppMenuDestinationsID.dashboard);
+    NitidoSnackbar.success(SnackbarParams(t.backup.import.success));
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Translations.of(context);
@@ -46,48 +76,52 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                 title: Text(t.backup.import.restore_backup),
                 subtitle: Text(t.backup.import.restore_backup_descr),
                 minVerticalPadding: 16,
-                onTap: () {
-                  confirmDialog(
+                onTap: () async {
+                  final confirmed = await confirmDialog(
                     context,
                     icon: Icons.warning_rounded,
                     dialogTitle: t.backup.import.restore_backup_warn_title,
                     contentParagraphs: [
                       Text(t.backup.import.restore_backup_warn_description),
                     ],
-                  ).then((value) {
-                    if (value == null || !value) {
-                      return;
-                    }
+                    showCancelButton: true,
+                  );
+                  if (confirmed != true) return;
 
-                    BackupDatabaseService()
-                        .importDatabase()
-                        .then((value) {
-                          if (!value) {
-                            RouteUtils.popRoute();
+                  await _restore(BackupDatabaseService().importDatabase);
+                },
+              ),
+              FutureBuilder(
+                future: _previousDatabase,
+                builder: (context, snapshot) {
+                  final file = snapshot.data;
+                  if (file == null) return const SizedBox.shrink();
 
-                            NitidoSnackbar.info(
-                              SnackbarParams(t.backup.no_file_selected),
-                            );
+                  return ListTile(
+                    title: Text(t.backup.import.undo_restore),
+                    subtitle: Text(
+                      '${t.backup.import.undo_restore_descr} '
+                      '(${DateFormat.yMMMd().add_Hm().format(file.lastModifiedSync())})',
+                    ),
+                    minVerticalPadding: 16,
+                    onTap: () async {
+                      final confirmed = await confirmDialog(
+                        context,
+                        icon: Icons.warning_rounded,
+                        dialogTitle: t.backup.import.undo_restore,
+                        contentParagraphs: [
+                          Text(t.backup.import.undo_restore_warn),
+                        ],
+                        showCancelButton: true,
+                      );
+                      if (confirmed != true) return;
 
-                            return;
-                          }
-
-                          RouteUtils.popAllRoutesExceptFirst();
-
-                          tabsPageKey.currentState!.changePage(
-                            AppMenuDestinationsID.dashboard,
-                          );
-
-                          NitidoSnackbar.success(
-                            SnackbarParams(t.backup.import.success),
-                          );
-                        })
-                        .catchError((err) {
-                          RouteUtils.popRoute();
-
-                          NitidoSnackbar.error(SnackbarParams.fromError(err));
-                        });
-                  });
+                      await _restore(() async {
+                        await BackupDatabaseService().undoLastRestore();
+                        return true;
+                      });
+                    },
+                  );
                 },
               ),
               ListTile(
@@ -151,6 +185,16 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                 ),
                 leading: const Icon(Icons.cleaning_services_outlined),
                 onTap: () async {
+                  final confirmed = await confirmDialog(
+                    context,
+                    icon: Icons.warning_rounded,
+                    dialogTitle: t.backup.repair.orphans.title,
+                    contentParagraphs: [Text(t.backup.repair.orphans.descr)],
+                    showCancelButton: true,
+                    confirmationText: t.ui_actions.delete,
+                  );
+                  if (confirmed != true) return;
+
                   final removed = await AttachmentsService.instance
                       .purgeOrphans();
 
@@ -188,12 +232,15 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
 
                   if (confirmed == true) {
                     try {
-                      await CategoryService.instance.initializeCategories();
+                      final restored = await CategoryService.instance
+                          .restoreMissingDefaultCategories();
 
                       if (context.mounted) {
                         NitidoSnackbar.success(
                           SnackbarParams(
-                            'Datos reparados exitosamente. Reinicia la app.',
+                            restored == 0
+                                ? t.backup.repair.nothing_missing
+                                : t.backup.repair.restored(x: restored),
                           ),
                         );
                       }
