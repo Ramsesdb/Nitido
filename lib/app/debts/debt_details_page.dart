@@ -352,9 +352,13 @@ class DebtDetailsPage extends StatelessWidget {
                               if (daysLeft != null &&
                                   daysLeft > 0 &&
                                   remainingAmount > 0)
-                                Text(
-                                  "${UINumberFormatter.currency(currency: debt.currency, amountToConvert: remainingAmount / daysLeft).getFormattedAmount()} ${t.debts.details.per_day}",
-                                  style: Theme.of(context).textTheme.labelSmall,
+                                BlurBasedOnPrivateMode(
+                                  child: Text(
+                                    "${UINumberFormatter.currency(currency: debt.currency, amountToConvert: remainingAmount / daysLeft).getFormattedAmount()} ${t.debts.details.per_day}",
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.labelSmall,
+                                  ),
                                 ),
                             ],
                           ),

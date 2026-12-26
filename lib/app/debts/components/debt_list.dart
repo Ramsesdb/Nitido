@@ -4,6 +4,7 @@ import 'package:nitido/app/debts/debt_details_page.dart';
 import 'package:nitido/core/database/services/debts/debt_service.dart';
 import 'package:nitido/core/models/debt/debt.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/supported_icon/supported_icon_service.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -98,9 +99,11 @@ class DebtList extends StatelessWidget {
             initialData: debt.initialAmount,
             builder: (context, snapshot) {
               if (snapshot.hasData) {
-                return Text(
-                  '${snapshot.data!.toStringAsFixed(debt.currency.decimalPlaces)} ${debt.currency.symbol}',
-                  style: Theme.of(context).textTheme.bodyLarge,
+                // Formatted like the other amounts, and hidden in private mode
+                return CurrencyDisplayer(
+                  amountToConvert: snapshot.data!,
+                  currency: debt.currency,
+                  integerStyle: Theme.of(context).textTheme.bodyLarge!,
                 );
               }
 
