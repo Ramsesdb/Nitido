@@ -1196,15 +1196,19 @@
       "private_mode_deactivated": "Private mode disabled",
       "BIOMETRIC": {
         "title": "Use fingerprint/biometrics",
-        "descr": "Require authentication when opening the app",
-        "section_title": "Biometric lock"
+        "descr": "Require authentication when opening the app and when returning to it after 30 seconds",
+        "section_title": "Biometric lock",
+        "reason": "Unlock Nitido to access your finances",
+        "tap_to_unlock": "Tap to unlock",
+        "failed": "Your identity could not be verified",
+        "no_credentials": "First set a PIN, a pattern or a fingerprint in the settings of your phone"
       }
     },
     "HIDDEN_MODE": {
       "title": "Hidden Mode",
       "menu_descr": "Hide your savings accounts behind a PIN",
       "enable": "Enable Hidden Mode",
-      "description": "When active, your savings accounts and their transactions are hidden from balances, charts and lists. To see the real balance: 6 taps on your profile picture + PIN.",
+      "description": "When active, your savings accounts and their transactions are hidden from balances, charts and lists. To see the real balance: long-press your profile picture on the home screen and enter your PIN.",
       "change_pin": "Change PIN",
       "change_pin_descr": "Replace your current PIN with a new one",
       "enabled_badge": "Active",
@@ -1223,8 +1227,11 @@
         "use_biometric": "Use fingerprint",
         "biometric_reason": "Unlock NITIDO",
         "pin_changed": "PIN updated",
-        "unlocked": "Full view unlocked"
-      }
+        "unlocked": "Full view unlocked",
+        "forgot": "I forgot my PIN",
+        "unreadable": "The saved PIN could not be read"
+      },
+      "hidden_account": "This account is hidden"
     },
     "TRANSACTIONS": {
       "menu_title": "Transactions",
@@ -1488,5 +1495,11 @@
       "still_blocked_hint": "If you already enabled it, open app info again.",
       "success_toast": "Done, settings unlocked"
     }
+  },
+  "STARTUP_ERROR": {
+    "title": "Nitido could not open your data",
+    "description": "Your data is still on this device. Do not uninstall the app: first export a copy of the database and keep it in a safe place.",
+    "export": "Export database",
+    "export_failed": "The database could not be exported"
   }
 }

@@ -3,8 +3,10 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/page_framework.dart';
+import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/presentation/animations/animated_expanded.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/styles/big_button_style.dart';
@@ -14,6 +16,7 @@ import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:rxdart/rxdart.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/database/backup/backup_database_service.dart';
@@ -39,6 +42,11 @@ class _ExportDataPageState extends State<ExportDataPage> {
     NitidoSnackbar.error(SnackbarParams.fromError(error));
   }
 
+  /// The exported file has everything, also the hidden accounts. Asked before
+  /// choosing the folder, because that locks the app again.
+  Future<bool> _canExport() async =>
+      !HiddenModeService.instance.isLocked || await showUnlockPinModal(context);
+
   Future<File> _generateExportFile(String directoryPath) async {
     if (selectedExportFormat == _ExportFormats.db) {
       final dbFile = await BackupDatabaseService().exportDatabaseFile(
@@ -62,6 +70,7 @@ class _ExportDataPageState extends State<ExportDataPage> {
 
   Future<void> _shareFile() async {
     if (_isSharing) return; // Prevent multiple concurrent operations
+    if (!await _canExport() || !mounted) return;
 
     setState(() {
       _isSharing = true;
@@ -105,6 +114,7 @@ class _ExportDataPageState extends State<ExportDataPage> {
 
   Future<void> downloadFile() async {
     if (_isDownloading) return; // Prevent multiple concurrent operations
+    if (!await _canExport() || !mounted) return;
 
     setState(() {
       _isDownloading = true;
@@ -271,9 +281,12 @@ class _ExportDataPageState extends State<ExportDataPage> {
                     ),
                     title: Text(t.home.filter_transactions),
                     subtitle: StreamBuilder(
-                      stream: TransactionService.instance.countTransactions(
-                        filters: filters,
-                      ),
+                      stream: HiddenModeService.instance
+                          .applyTo(filters)
+                          .switchMap(
+                            (visibleFilters) => TransactionService.instance
+                                .countTransactions(filters: visibleFilters),
+                          ),
                       builder: (context, asyncSnapshot) {
                         return Text(
                           !filters.hasFilter

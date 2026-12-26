@@ -8,6 +8,7 @@ import 'package:nitido/app/accounts/account_form.dart';
 import 'package:nitido/app/accounts/details/account_details_actions.dart';
 import 'package:nitido/app/accounts/statement_import/widgets/undo_banner.dart';
 import 'package:nitido/app/layout/page_framework.dart';
+import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/app/transactions/label_value_info_list.dart';
 import 'package:nitido/app/transactions/transactions.page.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list.dart';
@@ -15,6 +16,7 @@ import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
@@ -25,10 +27,12 @@ import 'package:nitido/core/presentation/widgets/form_fields/date_form_field.dar
 import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
 import 'package:nitido/core/presentation/widgets/modal_container.dart';
 import 'package:nitido/core/presentation/widgets/nitido_quick_actions_buttons.dart';
+import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
+import 'package:rxdart/rxdart.dart';
 
 class AccountDetailsPage extends StatefulWidget {
   const AccountDetailsPage({
@@ -74,7 +78,9 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
     return PageFramework(
       title: t.account.details,
       body: StreamBuilder(
-        stream: AccountService.instance.getAccountById(widget.account.id),
+        stream: HiddenModeService.instance.isLockedStream.switchMap(
+          (_) => AccountService.instance.getAccountById(widget.account.id),
+        ),
         initialData: widget.account,
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
@@ -82,6 +88,19 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
           }
 
           final account = snapshot.data!;
+
+          // The app can be locked with this page open
+          if (HiddenModeService.instance.isHidden(account)) {
+            return NoResults(
+              description: t.settings.hidden_mode.hidden_account,
+              showIllustration: false,
+              bottom: FilledButton.icon(
+                icon: const Icon(Icons.lock_open_rounded),
+                label: Text(t.settings.hidden_mode.pin.unlock_title),
+                onPressed: () => showUnlockPinModal(context),
+              ),
+            );
+          }
 
           final accountDetailsActions =
               AccountDetailsActions.getAccountDetailsActions(

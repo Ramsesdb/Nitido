@@ -1198,15 +1198,19 @@
       "private_mode_deactivated": "Modo privado desactivado",
       "BIOMETRIC": {
         "title": "Usar huella/biometría",
-        "descr": "Solicitar autenticación al iniciar la aplicación",
-        "section_title": "Bloqueo biométrico"
+        "descr": "Solicitar autenticación al abrir la aplicación y al volver a ella tras 30 segundos",
+        "section_title": "Bloqueo biométrico",
+        "reason": "Desbloquea Nitido para acceder a tus finanzas",
+        "tap_to_unlock": "Toca para desbloquear",
+        "failed": "No se pudo verificar tu identidad",
+        "no_credentials": "Configura primero un PIN, un patrón o una huella en los ajustes del teléfono"
       }
     },
     "HIDDEN_MODE": {
       "title": "Modo Oculto",
       "menu_descr": "Oculta tus cuentas de ahorro detrás de un PIN",
       "enable": "Activar Modo Oculto",
-      "description": "Cuando está activo, las cuentas de ahorro y sus transacciones se ocultan del saldo, gráficos y listas. Para ver el saldo real: 6 toques en tu foto de perfil + PIN.",
+      "description": "Cuando está activo, las cuentas de ahorro y sus transacciones se ocultan del saldo, gráficos y listas. Para ver el saldo real: mantén pulsada tu foto de perfil en Inicio e ingresa el PIN.",
       "change_pin": "Cambiar PIN",
       "change_pin_descr": "Reemplaza tu PIN actual por uno nuevo",
       "enabled_badge": "Activo",
@@ -1225,8 +1229,11 @@
         "use_biometric": "Usar huella",
         "biometric_reason": "Desbloquea NITIDO",
         "pin_changed": "PIN actualizado",
-        "unlocked": "Modo completo activado"
-      }
+        "unlocked": "Modo completo activado",
+        "forgot": "Olvidé mi PIN",
+        "unreadable": "No se pudo leer el PIN guardado"
+      },
+      "hidden_account": "Esta cuenta está oculta"
     },
     "TRANSACTIONS": {
       "menu_title": "Transacciones",
@@ -1490,5 +1497,11 @@
       "still_blocked_hint": "Si ya lo activaste, vuelve a abrir la información de la app.",
       "success_toast": "Listo, configuración desbloqueada"
     }
+  },
+  "STARTUP_ERROR": {
+    "title": "Nitido no pudo abrir tus datos",
+    "description": "Tus datos siguen en este dispositivo. No desinstales la aplicación: antes exporta una copia de la base de datos y guárdala en un lugar seguro.",
+    "export": "Exportar base de datos",
+    "export_failed": "No se pudo exportar la base de datos"
   }
 }

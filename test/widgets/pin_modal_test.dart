@@ -3,10 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+// ignore: depend_on_referenced_packages
+import 'package:local_auth_platform_interface/local_auth_platform_interface.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
+
+import '../support/fake_local_auth.dart';
 
 /// Widget tests for the PIN modal. We pump [PinModal] directly inside a
 /// `Scaffold` (skipping the `showModalBottomSheet` wrapper) and inject a
@@ -148,6 +152,131 @@ void main() {
       // Let the cooldown timer keep running so the test framework doesn't
       // complain about a pending Timer — but we stop it by disposing the
       // widget on teardown.
+    });
+  });
+
+  group('PinModal — failed attempts', () {
+    PinModalState state(WidgetTester tester) =>
+        tester.state<PinModalState>(find.byType(PinModal));
+
+    Future<void> open(WidgetTester tester, PinModalMode mode) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _wrap(PinModal(mode: mode, serviceOverride: service)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> fail(WidgetTester tester, int times) async {
+      for (var i = 0; i < times; i++) {
+        await _tapPin(tester, '000000');
+        await tester.pumpAndSettle();
+      }
+    }
+
+    testWidgets('add up across dialogs, and reopening does not skip the wait', (
+      tester,
+    ) async {
+      await service.setPin('123456');
+      await open(tester, PinModalMode.unlock);
+      await fail(tester, kMaxAttempts - 1);
+      expect(state(tester).keypadDisabled, isFalse);
+
+      await open(tester, PinModalMode.confirmDisable);
+      await fail(tester, 1);
+      expect(state(tester).keypadDisabled, isTrue);
+
+      await open(tester, PinModalMode.change);
+      expect(state(tester).keypadDisabled, isTrue);
+      expect(await service.unlock('123456'), isFalse);
+
+      // The wait ends
+      for (var i = 0; i <= kCooldown.inSeconds; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(state(tester).keypadDisabled, isFalse);
+      expect(state(tester).failedAttempts, 0);
+      expect(await service.unlock('123456'), isTrue);
+    });
+
+    test('survive closing the app', () async {
+      await service.setPin('123456');
+      for (var i = 0; i < kMaxAttempts; i++) {
+        expect(await service.unlock('000000'), isFalse);
+      }
+
+      final restarted = HiddenModeService.forTesting(
+        storage: const FlutterSecureStorage(),
+        initialEnabled: true,
+      );
+      expect(await restarted.cooldownLeft(), greaterThan(Duration.zero));
+      expect(await restarted.unlock('123456'), isFalse);
+      await restarted.dispose();
+    });
+  });
+
+  group('PinModal — forgotten PIN', () {
+    final forgot = find.byKey(const ValueKey('pin-forgot'));
+    late FakeLocalAuth auth;
+
+    setUp(() async {
+      final previous = LocalAuthPlatform.instance;
+      // Without a reader, the PIN of the phone is enough
+      LocalAuthPlatform.instance = auth = FakeLocalAuth(hasReader: false);
+      addTearDown(() => LocalAuthPlatform.instance = previous);
+      await service.setPin('123456');
+    });
+
+    Future<void> open(WidgetTester tester, PinModalMode mode) async {
+      await tester.pumpWidget(
+        _wrap(PinModal(mode: mode, serviceOverride: service)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('can be replaced after authenticating with the phone', (
+      tester,
+    ) async {
+      await open(tester, PinModalMode.unlock);
+      await tester.tap(forgot);
+      await tester.pumpAndSettle();
+      await _tapPin(tester, '654321');
+      await tester.pumpAndSettle();
+      // Until it is confirmed, the old one is still valid
+      expect(await service.validatePin('123456'), isTrue);
+
+      await _tapPin(tester, '654321');
+      await tester.pumpAndSettle();
+      expect(service.isLocked, isFalse);
+      expect(await service.validatePin('654321'), isTrue);
+    });
+
+    testWidgets('is still needed if the user does not authenticate', (
+      tester,
+    ) async {
+      auth.answer = false;
+      await open(tester, PinModalMode.unlock);
+      await tester.tap(forgot);
+      await tester.pumpAndSettle();
+      expect(find.text('Enter your PIN'), findsOneWidget);
+      expect(service.isLocked, isTrue);
+    });
+
+    testWidgets('does not prevent disabling the feature', (tester) async {
+      await open(tester, PinModalMode.confirmDisable);
+      await tester.tap(forgot);
+      await tester.pumpAndSettle();
+      expect(await service.isEnabled(), isFalse);
+      expect(await service.hasPin(), isFalse);
+      expect(service.isLocked, isFalse);
+    });
+
+    testWidgets('can not be replaced in a phone without a screen lock', (
+      tester,
+    ) async {
+      auth.isSecure = false;
+      await open(tester, PinModalMode.unlock);
+      expect(forgot, findsNothing);
     });
   });
 

@@ -3,9 +3,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:local_auth/local_auth.dart';
+import 'package:nitido/core/database/services/user-setting/app_lock_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/presentation/widgets/modal_container.dart';
+import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// The four flows the PIN modal supports. Each one is visually identical
@@ -43,7 +44,8 @@ enum PinModalMode {
 ///   dismissed).
 /// - [PinModalMode.confirmDisable] → `String?` (the validated PIN if the
 ///   user confirmed — pass it straight to
-///   [HiddenModeService.disableHiddenMode] — or `null` if dismissed).
+///   [HiddenModeService.disableHiddenMode] — or `null` if dismissed, or if the
+///   user forgot the PIN and disabled it with the credentials of the device).
 ///
 /// The typed variants below ([showSetupPinModal], [showUnlockPinModal], etc.)
 /// are thin wrappers that let callers avoid dynamic typing.
@@ -105,7 +107,8 @@ Future<bool> showChangePinModal(BuildContext context) async {
 
 /// Disable-confirmation flow: validates the current PIN and returns it so
 /// the caller can invoke [HiddenModeService.disableHiddenMode] (which itself
-/// re-validates before mutating state). Returns `null` if dismissed.
+/// re-validates before mutating state). Returns `null` if dismissed, or if the
+/// feature was already disabled because the user forgot the PIN.
 Future<String?> showConfirmDisableModal(BuildContext context) {
   return showModalBottomSheet<String>(
     context: context,
@@ -122,12 +125,6 @@ Future<String?> showConfirmDisableModal(BuildContext context) {
 /// Length of every PIN in every flow. Kept as a constant so tests can depend
 /// on it without hard-coding 6 in each expectation.
 const int kPinLength = 6;
-
-/// Max consecutive wrong PIN attempts before the keypad locks out.
-const int kMaxAttempts = 5;
-
-/// How long the keypad stays disabled after hitting [kMaxAttempts].
-const Duration kCooldown = Duration(seconds: 30);
 
 /// Low-level PIN modal widget. Normally callers use the top-level
 /// `showXxxPinModal` helpers, but the class is exposed publicly so widget
@@ -178,8 +175,9 @@ class PinModalState extends State<PinModal>
   /// User-facing error message. Cleared on the next keystroke.
   String? _error;
 
-  /// Consecutive failed attempts. Resets on a successful step advance.
-  int _failedAttempts = 0;
+  /// The user forgot the PIN and authenticated with the credentials of the
+  /// device, so the new PIN does not need the old one.
+  bool _isRecovering = false;
 
   /// Countdown seconds while the keypad is cooling down; `null` when the
   /// keypad is active.
@@ -194,6 +192,9 @@ class PinModalState extends State<PinModal>
   /// `initState` for unlock mode only.
   bool _biometricAvailable = false;
 
+  /// Whether a forgotten PIN can be replaced with the credentials of the device.
+  bool _canRecover = false;
+
   /// Animation driver for the shake-on-error effect.
   late final AnimationController _shakeController = AnimationController(
     vsync: this,
@@ -207,7 +208,7 @@ class PinModalState extends State<PinModal>
   @visibleForTesting
   String get currentBuffer => _current;
   @visibleForTesting
-  int get failedAttempts => _failedAttempts;
+  int get failedAttempts => _service.failedAttempts;
   @visibleForTesting
   bool get keypadDisabled => _isKeypadDisabled;
   @visibleForTesting
@@ -227,8 +228,10 @@ class PinModalState extends State<PinModal>
   @override
   void initState() {
     super.initState();
-    if (widget.mode == PinModalMode.unlock) {
+    if (widget.mode != PinModalMode.setup) {
       _queryBiometricAvailability();
+      // The wait of a previous dialog may not have ended
+      _checkCooldown();
     }
   }
 
@@ -240,17 +243,15 @@ class PinModalState extends State<PinModal>
   }
 
   Future<void> _queryBiometricAvailability() async {
-    try {
-      final auth = LocalAuthentication();
-      final supported = await auth.isDeviceSupported();
-      final canCheck = await auth.canCheckBiometrics;
-      if (!mounted) return;
-      setState(() => _biometricAvailable = supported && canCheck);
-    } catch (_) {
-      // If the platform channel throws (e.g. host app didn't enable the
-      // plugin, running on an unsupported desktop build), silently hide the
-      // biometric button.
-    }
+    final supported = await AppLockService.instance.canAuthenticate();
+    if (!mounted) return;
+    setState(() => _canRecover = supported);
+
+    if (widget.mode != PinModalMode.unlock || !supported) return;
+
+    final hasReader = await AppLockService.instance.hasBiometricReader();
+    if (!mounted) return;
+    setState(() => _biometricAvailable = hasReader);
   }
 
   // ─────────── Keypad handlers ───────────
@@ -303,6 +304,14 @@ class PinModalState extends State<PinModal>
           await _handleChangeConfirm(entered);
           break;
       }
+    } catch (e, stack) {
+      Logger.recordError(e, stack, reason: 'Hidden Mode PIN not readable');
+      if (!mounted) return;
+      _shake();
+      setState(() {
+        _error = _t(context).unreadable;
+        _current = '';
+      });
     } finally {
       if (mounted) setState(() => _validating = false);
     }
@@ -313,7 +322,6 @@ class PinModalState extends State<PinModal>
       case PinModalMode.setup:
         // First entry captured — move on to the confirmation step.
         _firstPin = pin;
-        _failedAttempts = 0;
         setState(() {
           _step = _Step.confirm;
           _current = '';
@@ -326,7 +334,7 @@ class PinModalState extends State<PinModal>
         if (ok) {
           Navigator.of(context).pop(true);
         } else {
-          _registerFailedAttempt(_t(context).incorrect);
+          await _onWrongPin();
         }
         return;
 
@@ -336,7 +344,7 @@ class PinModalState extends State<PinModal>
         if (ok) {
           Navigator.of(context).pop(pin);
         } else {
-          _registerFailedAttempt(_t(context).incorrect);
+          await _onWrongPin();
         }
         return;
 
@@ -366,11 +374,10 @@ class PinModalState extends State<PinModal>
     final ok = await _service.validatePin(pin);
     if (!mounted) return;
     if (!ok) {
-      _registerFailedAttempt(_t(context).incorrect);
+      await _onWrongPin();
       return;
     }
     _oldPin = pin;
-    _failedAttempts = 0;
     setState(() {
       _step = _Step.changeNew;
       _current = '';
@@ -396,6 +403,16 @@ class PinModalState extends State<PinModal>
       });
       return;
     }
+    if (_isRecovering) {
+      final wasLocked = _service.isLocked;
+      await _service.setPin(pin);
+      if (widget.mode == PinModalMode.unlock || !wasLocked) {
+        _service.unlockWithBiometric();
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+      return;
+    }
     try {
       await _service.changePin(_oldPin!, pin);
       if (!mounted) return;
@@ -415,25 +432,35 @@ class PinModalState extends State<PinModal>
     }
   }
 
-  void _registerFailedAttempt(String message) {
-    _failedAttempts += 1;
+  /// The service already counted the attempt.
+  Future<void> _onWrongPin() async {
     _shake();
-    if (_failedAttempts >= kMaxAttempts) {
-      _startCooldown();
-      return;
-    }
     setState(() {
-      _error = message;
+      _error = _t(context).incorrect;
       _current = '';
     });
+    await _checkCooldown();
   }
 
-  void _startCooldown() {
+  Future<void> _checkCooldown() async {
+    final Duration left;
+    try {
+      left = await _service.cooldownLeft();
+    } catch (_) {
+      // Not readable. Neither is the PIN, which shows the error.
+      return;
+    }
+    if (mounted && left > Duration.zero) _startCooldown(left);
+  }
+
+  void _startCooldown(Duration left) {
+    // Rounded up, so it does not end here before than in the service
+    final seconds = (left.inMilliseconds / 1000).ceil();
     _cooldownTimer?.cancel();
     setState(() {
-      _cooldownSeconds = kCooldown.inSeconds;
+      _cooldownSeconds = seconds;
       _current = '';
-      _error = _t(context).too_many_attempts(seconds: kCooldown.inSeconds);
+      _error = _t(context).too_many_attempts(seconds: seconds);
     });
     _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
@@ -443,9 +470,9 @@ class PinModalState extends State<PinModal>
       final next = (_cooldownSeconds ?? 1) - 1;
       if (next <= 0) {
         timer.cancel();
+        unawaited(_service.clearFailedAttempts());
         setState(() {
           _cooldownSeconds = null;
-          _failedAttempts = 0;
           _error = null;
         });
       } else {
@@ -467,24 +494,37 @@ class PinModalState extends State<PinModal>
 
   Future<void> _tryBiometric() async {
     if (_isKeypadDisabled) return;
-    try {
-      final auth = LocalAuthentication();
-      final ok = await auth.authenticate(
-        localizedReason: _t(context).biometric_reason,
-        options: const AuthenticationOptions(
-          biometricOnly: false,
-          stickyAuth: true,
-          useErrorDialogs: true,
-        ),
-      );
-      if (!ok || !mounted) return;
-      _service.unlockWithBiometric();
-      Navigator.of(context).pop(true);
-    } catch (_) {
-      // Swallow: the OS already surfaces its own error dialog, and the user
-      // can still fall back to the PIN keypad.
-    }
+    if (!await _authenticateWithDevice() || !mounted) return;
+    _service.unlockWithBiometric();
+    Navigator.of(context).pop(true);
   }
+
+  /// "I forgot my PIN". The current one keeps working until there is a new one.
+  Future<void> _recover() async {
+    if (_validating) return;
+    if (!await _authenticateWithDevice() || !mounted) return;
+
+    if (widget.mode == PinModalMode.confirmDisable) {
+      await _service.disableWithDeviceAuth();
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+
+    _cooldownTimer?.cancel();
+    setState(() {
+      _cooldownSeconds = null;
+      _isRecovering = true;
+      _step = _Step.changeNew;
+      _current = '';
+      _error = null;
+    });
+  }
+
+  Future<bool> _authenticateWithDevice() async =>
+      await AppLockService.instance.authenticate(
+        _t(context).biometric_reason,
+      ) ==
+      DeviceAuthResult.success;
 
   // ─────────── Build ───────────
 
@@ -582,6 +622,13 @@ class PinModalState extends State<PinModal>
               onBiometric: _tryBiometric,
               biometricTooltip: _t(context).use_biometric,
             ),
+            if (_canRecover &&
+                (_step == _Step.enter || _step == _Step.changeOld))
+              TextButton(
+                key: const ValueKey('pin-forgot'),
+                onPressed: _recover,
+                child: Text(_t(context).forgot),
+              ),
             const SizedBox(height: 16),
           ],
         ),

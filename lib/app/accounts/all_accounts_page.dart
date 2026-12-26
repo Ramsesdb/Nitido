@@ -7,6 +7,7 @@ import 'package:nitido/app/accounts/account_form.dart';
 import 'package:nitido/app/accounts/details/account_details.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/extensions/string.extension.dart';
 import 'package:nitido/core/presentation/animations/animated_floating_button.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
@@ -72,7 +73,7 @@ class _AllAccountsPageState extends State<AllAccountsPage> {
         onAddPressed: _onAddPressed,
         addText: t.account.form.create,
         child: StreamBuilder(
-          stream: AccountService.instance.getAccounts(
+          stream: HiddenModeService.instance.visibleAccounts(
             predicate: (acc, curr) => acc.name.contains(searchQuery),
           ),
           builder: (context, snapshot) {
@@ -92,8 +93,12 @@ class _AllAccountsPageState extends State<AllAccountsPage> {
               );
             }
 
+            // Not while there may be hidden accounts: the order is saved
+            // counting only the ones of the list
             final isOrderEnabled =
-                accounts.length > 1 && searchQuery.isNullOrEmpty;
+                accounts.length > 1 &&
+                searchQuery.isNullOrEmpty &&
+                !HiddenModeService.instance.isLocked;
 
             return NitidoReorderableList(
               totalItemCount: accounts.length,

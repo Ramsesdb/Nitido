@@ -48,16 +48,16 @@ class _HiddenModeSettingsPageState extends State<HiddenModeSettingsPage> {
       await _loadEnabled();
     } else {
       final pin = await showConfirmDisableModal(context);
-      if (pin == null) {
-        if (mounted) setState(() => _enabled = true);
-        return;
+      if (pin != null) {
+        try {
+          await HiddenModeService.instance.disableHiddenMode(pin);
+        } catch (_) {
+          // disableHiddenMode re-validates and can throw if the pin changed
+          // between the modal and this call. Fall back to the real flag.
+        }
       }
-      try {
-        await HiddenModeService.instance.disableHiddenMode(pin);
-      } catch (_) {
-        // disableHiddenMode re-validates and can throw if the pin changed
-        // between the modal and this call. Fall back to the real flag.
-      }
+      // Without a PIN, either the user dismissed the modal or forgot it and
+      // disabled the feature there
       await _loadEnabled();
     }
   }

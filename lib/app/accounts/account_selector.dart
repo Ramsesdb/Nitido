@@ -2,7 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:nitido/app/categories/selectors/draggableScrollableKeyboardAware.mixin.dart';
-import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
@@ -90,7 +90,7 @@ class _AccountSelectorModalState extends State<AccountSelectorModal>
                   );
                 },
           body: StreamBuilder(
-            stream: AccountService.instance.getAccounts(
+            stream: HiddenModeService.instance.visibleAccounts(
               predicate: (acc, curr) => buildDriftExpr([
                 acc.name.contains(searchValue),
                 if (widget.filterSavingAccounts)

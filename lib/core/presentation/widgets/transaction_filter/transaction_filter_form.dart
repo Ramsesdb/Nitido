@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/accounts/account_selector.dart';
@@ -7,6 +8,7 @@ import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/tags/tags_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/extensions/lists.extensions.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
@@ -19,6 +21,7 @@ import 'package:nitido/core/presentation/widgets/transaction_filter/status_filte
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/utils/text_field_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
+import 'package:rxdart/rxdart.dart';
 
 import '../../../models/transaction/transaction_type.enum.dart';
 import '../count_indicator.dart';
@@ -133,7 +136,10 @@ class _TransactionFilterFormState extends State<TransactionFilterForm> {
         /* -------- ACCOUNT SELECTOR -------- */
         /* ---------------------------------- */
         StreamBuilder(
-          stream: AccountService.instance.getAccounts(),
+          // The hidden accounts stay in the filter, but they are not named
+          stream: HiddenModeService.instance.isLockedStream.switchMap(
+            (_) => AccountService.instance.getAccounts(),
+          ),
           builder: (context, snapshot) {
             List<Account>? selectedAccounts =
                 filtersToReturn.accountsIDs == null
@@ -152,7 +158,10 @@ class _TransactionFilterFormState extends State<TransactionFilterForm> {
                 countToDisplay: filtersToReturn.accountsIDs?.length,
               ),
               subtitle: filtersToReturn.accountsIDs != null
-                  ? selectedAccounts!.map((e) => e.name).printFormatted()
+                  ? selectedAccounts!
+                        .whereNot(HiddenModeService.instance.isHidden)
+                        .map((e) => e.name)
+                        .printFormatted()
                   : t.account.select.all,
               onTap: () =>
                   showAccountSelectorBottomSheet(
