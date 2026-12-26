@@ -14,6 +14,7 @@ import 'package:nitido/app/transactions/form/widgets/transaction_date_selector.d
 import 'package:nitido/app/transactions/form/widgets/transaction_form_fields.dart';
 import 'package:nitido/app/transactions/form/widgets/exchange_rate_selector.dart';
 import 'package:nitido/app/transactions/form/widgets/transaction_selectors.dart';
+import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
@@ -24,6 +25,7 @@ import 'package:nitido/core/database/services/user-setting/default_transaction_v
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
+import 'package:nitido/core/extensions/numbers.extensions.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
@@ -120,6 +122,10 @@ class _TransactionFormPageState extends State<TransactionFormPage>
 
   Account? fromAccount;
   Account? transferAccount;
+
+  /// The amount read from a receipt or from the voice of the user, in its own
+  /// currency. Will be null once the user types another one.
+  ({double value, String currency})? _prefilledAmount;
 
   DateTime date = DateTime.now();
 
@@ -256,7 +262,51 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       }
 
       transactionValue = amount;
+      _prefilledAmount = null;
     });
+  }
+
+  /// Keeps the value of the prefilled amount when the account that the user
+  /// chooses has another currency
+  void _setFromAccount(Account account) {
+    final prefilled = _prefilledAmount;
+
+    if (prefilled == null) {
+      _update(() => fromAccount = account);
+      return;
+    }
+
+    final converted = _rates?.convert(
+      prefilled.value,
+      from: prefilled.currency,
+      to: account.currencyId,
+      date: date,
+      source: appStateSettings[SettingKey.preferredRateSource],
+    );
+
+    _update(() {
+      fromAccount = account;
+      transactionValue = (converted ?? prefilled.value).roundWithDecimals(
+        account.currency.decimalPlaces,
+      );
+    });
+
+    if (prefilled.currency == account.currencyId) return;
+
+    final error = t.transaction.receipt_import.error;
+    NitidoSnackbar.warning(
+      SnackbarParams(
+        converted == null
+            ? error.amount_without_rate(
+                from: prefilled.currency,
+                to: account.currencyId,
+              )
+            : error.amount_converted(
+                from: prefilled.currency,
+                to: account.currencyId,
+              ),
+      ),
+    );
   }
 
   void _setDate(DateTime newDate) => _update(() {
@@ -677,7 +727,10 @@ class _TransactionFormPageState extends State<TransactionFormPage>
     transactionType = prefill.type;
     _tabController.animateTo(transactionType.index);
 
+    final currency = prefill.currencyId.toUpperCase();
+
     transactionValue = prefill.amount.abs();
+    _prefilledAmount = (value: transactionValue, currency: currency);
     // Defense-in-depth vs. LLM-hallucinated stale dates reaching the full
     // form on the voice flow: if the proposal date is clearly stale (>7
     // days old) treat it as missing and default to now. Receipts can
@@ -691,7 +744,13 @@ class _TransactionFormPageState extends State<TransactionFormPage>
     } else {
       date = proposalDate;
     }
-    notesController.text = prefill.rawText;
+    // The text of a receipt has data that the user has not chosen to save, and
+    // the notes are uploaded with the transaction
+    notesController.text = fromVoice
+        ? prefill.rawText
+        : prefill.bankRef == null
+        ? ''
+        : '${t.transaction.receipt_import.field.reference}: ${prefill.bankRef}';
     titleController.text = prefill.counterpartyName ?? '';
 
     if (prefill.accountId != null) {
@@ -700,32 +759,45 @@ class _TransactionFormPageState extends State<TransactionFormPage>
           .first;
     }
 
-    // If still null (or account was deleted/archived), fall back to the first
-    // available non-saving, non-archived account.
-    if (fromAccount == null) {
+    // The amount can only go to an account with its currency. Without one, the
+    // user has to choose it.
+    if (fromAccount?.currencyId != currency) {
       final accounts = await AccountService.instance
           .getAccounts(
             predicate: (acc, curr) => buildDriftExpr([
               acc.type.equalsValue(AccountType.saving).not(),
               acc.closingDate.isNull(),
+              acc.currencyId.equals(currency),
             ]),
             limit: 1,
           )
           .first;
 
-      if (accounts.isNotEmpty) {
-        fromAccount = accounts[0];
-      }
+      fromAccount = accounts.firstOrNull;
     }
 
-    if (prefill.proposedCategoryId != null &&
-        transactionType.isIncomeOrExpense) {
-      selectedCategory = await CategoryService.instance
-          .getCategoryById(prefill.proposedCategoryId!)
-          .first;
+    final categoryId = prefill.proposedCategoryId;
+    if (categoryId != null && transactionType.isIncomeOrExpense) {
+      final categories = await CategoryService.instance.getCategories().first;
+
+      selectedCategory =
+          categories.firstWhereOrNull(
+            (c) =>
+                c.id == categoryId &&
+                c.type.matchWithTransactionType(transactionType),
+          ) ??
+          resolveFallbackCategorySync(transactionType, categories);
     }
 
     if (!mounted) return;
+
+    if (fromAccount == null) {
+      NitidoSnackbar.warning(
+        SnackbarParams(
+          t.transaction.receipt_import.error.no_account(currency: currency),
+        ),
+      );
+    }
 
     setState(_updateValueInDestiny);
   }
@@ -830,7 +902,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
           onFromAccountTap: () async {
             final modalRes = await showAccountSelector(fromAccount);
             if (modalRes != null && modalRes.isNotEmpty) {
-              _update(() => fromAccount = modalRes.first);
+              _setFromAccount(modalRes.first);
             }
           },
           onTransferAccountTap: () async {

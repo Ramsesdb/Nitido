@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:nitido/app/transactions/form/transaction_form.page.dart';
@@ -7,6 +7,7 @@ import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/receipt_ocr/receipt_extractor_service.dart';
+import 'package:nitido/core/utils/printed_values.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 class ReceiptReviewPage extends StatefulWidget {
@@ -39,6 +40,7 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
   late DateTime _date;
   late TransactionType _type;
   late String _currency;
+  late bool _dateMissing;
 
   bool _cleaned = false;
 
@@ -58,6 +60,7 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
     _date = proposal.date;
     _type = proposal.type;
     _currency = proposal.currencyId;
+    _dateMissing = widget.extraction.dateMissing;
   }
 
   @override
@@ -94,7 +97,7 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
 
   Future<void> _continueToForm() async {
     final t = Translations.of(context);
-    final amount = double.tryParse(_amountController.text.replaceAll(',', '.'));
+    final amount = parsePrintedAmount(_amountController.text);
 
     if (amount == null || amount <= 0) {
       NitidoSnackbar.warning(
@@ -234,9 +237,13 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
                         )
                       : null,
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'USD', child: Text('USD')),
-                  DropdownMenuItem(value: 'VES', child: Text('VES')),
+                items: [
+                  for (final code in {
+                    'USD',
+                    'VES',
+                    widget.extraction.proposal!.currencyId,
+                  })
+                    DropdownMenuItem(value: code, child: Text(code)),
                 ],
                 onChanged: (value) {
                   if (value == null) return;
@@ -277,9 +284,19 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
                 ),
                 title: Text(t.transaction.receipt_import.field.date),
                 subtitle: Text(
-                  '${_date.day}/${_date.month}/${_date.year} ${_date.hour.toString().padLeft(2, '0')}:${_date.minute.toString().padLeft(2, '0')}',
+                  [
+                    '${_date.day}/${_date.month}/${_date.year} ${_date.hour.toString().padLeft(2, '0')}:${_date.minute.toString().padLeft(2, '0')}',
+                    if (_dateMissing)
+                      t.transaction.receipt_import.error.date_missing,
+                  ].join('\n'),
                 ),
-                trailing: const Icon(Icons.calendar_today_outlined),
+                trailing: _dateMissing
+                    ? Tooltip(
+                        message:
+                            t.transaction.receipt_import.error.date_missing,
+                        child: const CircleAvatar(radius: 10, child: Text('?')),
+                      )
+                    : const Icon(Icons.calendar_today_outlined),
                 onTap: () async {
                   final date = await showDatePicker(
                     context: context,
@@ -289,6 +306,7 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
                   );
                   if (date == null || !mounted) return;
                   setState(() {
+                    _dateMissing = false;
                     _date = DateTime(
                       date.year,
                       date.month,

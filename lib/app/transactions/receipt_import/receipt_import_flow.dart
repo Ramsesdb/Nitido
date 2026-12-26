@@ -1,4 +1,5 @@
 ﻿import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -23,7 +24,18 @@ abstract class ReceiptImportFlow {
     final resolvedImageService = imageService ?? ReceiptImageService();
     final resolvedExtractor = extractor ?? ReceiptExtractorService();
 
-    final file = await resolvedImageService.pickAndCompress(source: source);
+    final File? file;
+    try {
+      file = await resolvedImageService.pickAndCompress(source: source);
+    } on FormatException {
+      NitidoSnackbar.error(
+        SnackbarParams(t.transaction.receipt_import.error.image_corrupt),
+      );
+      return;
+    } catch (e) {
+      NitidoSnackbar.error(SnackbarParams.fromError(e));
+      return;
+    }
     if (file == null) return;
 
     if (!context.mounted) return;

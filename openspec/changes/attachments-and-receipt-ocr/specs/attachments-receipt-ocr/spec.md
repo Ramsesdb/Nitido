@@ -66,6 +66,13 @@ The system MUST delete owned attachments (DB row + local file) when the owner is
 - THEN any file under the attachments directory with no matching DB row MUST be removed
 - AND any DB row with no backing file MUST be removed
 
+#### Scenario: Owner removed by a database cascade
+
+- GIVEN a transaction with attachments whose account or category is deleted
+- WHEN the deletion finishes
+- THEN the attachments of the deleted transaction MUST be deleted, rows and files
+- AND `purgeOrphans()` MUST also remove attachments whose owner does not exist
+
 ### Requirement: Receipt Extraction Pipeline
 
 The system MUST run OCR text recognition first, MAY enrich with Nexus multimodal AI when enabled, and MUST fall back to BDV regex parsing when AI output is invalid, times out, or is disabled.
@@ -131,8 +138,15 @@ The system MUST present an editable review step before transaction creation and 
 
 - GIVEN extraction could not identify a `fromAccount` from the OCR or AI output
 - WHEN the user reaches the form from review
-- THEN `fromAccount` MUST be null on entry
-- AND the form MUST block save until the user picks an account
+- THEN the first open, non-saving account with the currency of the receipt MUST be preselected
+- AND without one, `fromAccount` MUST be null and the form MUST block save until the user picks an account
+- AND when the picked account has another currency, the amount MUST be converted with the rate of the day, or the user MUST be warned if there is none
+
+#### Scenario: The text of the receipt is private
+
+- GIVEN a receipt read with OCR
+- WHEN the form opens
+- THEN the notes MUST only contain the bank reference, not the raw text
 
 #### Scenario: Duplicate bankRef warns but does not block
 

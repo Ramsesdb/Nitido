@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
@@ -12,6 +13,7 @@ import 'package:nitido/core/services/ai/nexus_ai_service.dart';
 import 'package:nitido/core/services/auto_import/profiles/bdv_notif_profile.dart';
 import 'package:nitido/core/services/auto_import/profiles/bank_profile.dart';
 import 'package:nitido/core/services/receipt_ocr/ocr_service.dart';
+import 'package:nitido/core/utils/printed_values.dart';
 
 typedef MultimodalCompleteFn =
     Future<String?> Function({
@@ -69,11 +71,12 @@ Object? _readField(Map<String, dynamic> m, List<String> keys) {
 
 enum ExtractionOutcome { success, empty, noAmount, imageCorrupt }
 
-/// Deterministic fallback category assigned to non-transfer proposals when
-/// neither the AI nor the regex profile resolves one. Without this the
-/// `transactions` XOR CHECK constraint (`categoryID` vs `receivingAccountID`)
-/// fails on INSERT. Matches `personal_ve_seeders.dart` "Otros Gastos".
-const String _kFallbackExpenseCategoryId = 'pve_e12';
+/// Category for the income and expenses whose category is not known
+String? _fallbackCategoryId(TransactionType type) => switch (type) {
+  TransactionType.income => kFallbackIncomeCategoryId,
+  TransactionType.expense => kFallbackExpenseCategoryId,
+  TransactionType.transfer => null,
+};
 
 class ExtractionResult {
   const ExtractionResult._({
@@ -83,6 +86,7 @@ class ExtractionResult {
     this.errorKey,
     required this.currencyAmbiguous,
     this.extractedCurrencyCode,
+    this.dateMissing = false,
   });
 
   final ExtractionOutcome outcome;
@@ -92,6 +96,10 @@ class ExtractionResult {
   final bool currencyAmbiguous;
   final String? extractedCurrencyCode;
 
+  /// Whether the date of the receipt could not be read, so the proposal has the
+  /// current one
+  final bool dateMissing;
+
   bool get isSuccess => outcome == ExtractionOutcome.success;
 
   factory ExtractionResult.success({
@@ -99,6 +107,7 @@ class ExtractionResult {
     required String ocrText,
     required bool currencyAmbiguous,
     required String? extractedCurrencyCode,
+    bool dateMissing = false,
   }) {
     return ExtractionResult._(
       outcome: ExtractionOutcome.success,
@@ -106,6 +115,7 @@ class ExtractionResult {
       ocrText: ocrText,
       currencyAmbiguous: currencyAmbiguous,
       extractedCurrencyCode: extractedCurrencyCode,
+      dateMissing: dateMissing,
     );
   }
 
@@ -228,7 +238,13 @@ class ReceiptExtractorService {
             systemPrompt:
                 'Responde SOLO con JSON valido. Sin markdown, sin texto adicional. '
                 'Schema: {"amount":number,"currencyCode":string,"date":string,"type":string,'
-                '"counterpartyName":string,"bankRef":string,"bankName":string,"confidence":number}.',
+                '"counterpartyName":string,"bankRef":string,"bankName":string,"confidence":number}. '
+                'amount: total final pagado (no el subtotal ni el IVA), como number JSON: '
+                '1.234,56 en el recibo es 1234.56. '
+                'date: YYYY-MM-DDTHH:MM:SS, con la hora impresa; los recibos usan dd/MM/yyyy. '
+                'type: "expense", "income" o "transfer". '
+                'currencyCode: código ISO, "VES" para Bs. '
+                'Si un dato no aparece usa null, no lo inventes.',
             userPrompt: 'OCR extracted text:\n$normalized',
             imageBase64: imageBase64,
             temperature: 0.1,
@@ -362,7 +378,7 @@ class ReceiptExtractorService {
       currencyId: effectiveCurrency,
       confidence: forceFallbackConfidence ? 0.7 : parsed.confidence,
       proposedCategoryId: parsed.type.isIncomeOrExpense
-          ? (parsed.proposedCategoryId ?? _kFallbackExpenseCategoryId)
+          ? (parsed.proposedCategoryId ?? _fallbackCategoryId(parsed.type))
           : parsed.proposedCategoryId,
     );
 
@@ -371,11 +387,15 @@ class ReceiptExtractorService {
       ocrText: normalized,
       currencyAmbiguous: currencyInfo.ambiguous,
       extractedCurrencyCode: currencyInfo.extractedCurrencyCode,
+      dateMissing: parsed.date == event.receivedAt,
     );
   }
 
   _CurrencyDetectionResult _detectCurrency(String text) {
-    final hasVes = RegExp(r'Bs\.', caseSensitive: false).hasMatch(text);
+    final hasVes = RegExp(
+      r'\bBs(?:[.\d]|\b)',
+      caseSensitive: false,
+    ).hasMatch(text);
     final hasUsd = RegExp(
       r'(\$\.|\$\s*\d|\bUSD\b)',
       caseSensitive: false,
@@ -444,7 +464,7 @@ class ReceiptExtractorService {
     ]);
     final amount = amountRaw is num
         ? amountRaw.toDouble()
-        : double.tryParse(amountRaw?.toString() ?? '');
+        : parsePrintedAmount(amountRaw?.toString() ?? '');
     if (amount == null || amount <= 0) {
       debugPrint(
         "ReceiptExtractor: AI JSON missing required 'amount' field, falling back to regex",
@@ -473,7 +493,7 @@ class ReceiptExtractorService {
     final dateRaw =
         _readField(decoded, const ['date', 'fecha', 'timestamp'])?.toString() ??
         '';
-    final parsedDate = DateTime.tryParse(dateRaw);
+    final parsedDate = parsePrintedDate(dateRaw);
     final date = parsedDate ?? now;
     if (parsedDate == null) {
       appliedFallback = true;
@@ -484,7 +504,7 @@ class ReceiptExtractorService {
       }
     }
 
-    // currency: missing → preferred setting, descriptive values → normalize.
+    // currency: missing → the one printed → preferred setting.
     final preferred =
         (preferredCurrency ??
                 appStateSettings[SettingKey.preferredCurrency] ??
@@ -496,7 +516,11 @@ class ReceiptExtractorService {
       'moneda',
       'currency_code',
     ])?.toString();
-    final normalizedCurrency = _normalizeCurrencyCode(rawCurrency);
+    final printedCurrency = _detectCurrency(
+      normalizedOcrText,
+    ).extractedCurrencyCode;
+    final normalizedCurrency =
+        _normalizeCurrencyCode(rawCurrency) ?? printedCurrency;
     final extractedCurrency = normalizedCurrency;
     final aiCurrency =
         (normalizedCurrency == null || normalizedCurrency.isEmpty)
@@ -551,16 +575,17 @@ class ReceiptExtractorService {
       sender: sender,
       confidence: confidence,
       parsedBySender: 'nexus_multimodal',
-      proposedCategoryId: type.isIncomeOrExpense
-          ? _kFallbackExpenseCategoryId
-          : null,
+      proposedCategoryId: _fallbackCategoryId(type),
     );
 
     return ExtractionResult.success(
       proposal: proposal,
       ocrText: normalizedOcrText,
-      currencyAmbiguous: false,
+      currencyAmbiguous:
+          normalizedCurrency == null ||
+          (printedCurrency != null && printedCurrency != normalizedCurrency),
       extractedCurrencyCode: extractedCurrency,
+      dateMissing: parsedDate == null,
     );
   }
 
