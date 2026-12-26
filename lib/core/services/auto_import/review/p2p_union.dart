@@ -11,6 +11,7 @@ import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/review/captured_currency.dart';
 import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
+import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
 import 'package:nitido/core/services/auto_import/review/p2p_order.dart';
 
 /// A P2P order and the bank movement that can be its other side. Uniting them
@@ -341,6 +342,11 @@ class P2pUnion {
     String? first(List<String?> ids, String currency) =>
         ids.firstWhereOrNull((id) => accounts[id]?.currencyId == currency);
 
+    // What the review of the message would show
+    final learned = c.bankProposal == null
+        ? null
+        : (await LearnedChoices.instance.load()).forPending(c.bankProposal!);
+
     return (
       crypto: first([
         if (isSale) transfer?.accountID else transfer?.receivingAccountID,
@@ -349,13 +355,11 @@ class P2pUnion {
         binance?.id,
       ], 'USD'),
       bank: first([
-        if (saved != null && !c.isOrderSaved)
-          if (transfer != null && isSale)
-            transfer.receivingAccountID
-          else
-            saved.accountID,
-        c.bankProposal?.accountId,
+        // What was saved with the money of the bank is not moved
         if (isSale) transfer?.receivingAccountID else transfer?.accountID,
+        if (!c.isOrderSaved) saved?.accountID,
+        learned?.accountId,
+        c.bankProposal?.accountId,
         if (isShaped)
           if (isSale) order.receivingAccountId else order.accountId,
       ], c.details.fiat),

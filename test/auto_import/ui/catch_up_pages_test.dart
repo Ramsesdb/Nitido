@@ -5,6 +5,8 @@ import 'package:nitido/app/transactions/auto_import/proposal_review.page.dart';
 import 'package:nitido/app/transactions/auto_import/widgets/pending_import_tile.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/auto_import/capture_channel.dart';
+import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
@@ -199,6 +201,54 @@ void main() {
     expect(learned, (true, true));
     expect(forgotten, (false, true));
     expect(again, isFalse);
+  });
+
+  testWidgets('forgets an account that was learned alone', (tester) async {
+    Future<PendingImportInDB> purchase(String ref) async {
+      await catchUpCapture().handleEvent(
+        RawCaptureEvent(
+          rawText:
+              'Operaciones\nRealizaste un consumo de FARMATODO por '
+              'Bs. 1.200,00 Ref: $ref',
+          sender: 'com.bancodevenezuela.bdvdigital',
+          receivedAt: DateTime.now(),
+          channel: CaptureChannel.notification,
+        ),
+      );
+      return (await proposals()).singleWhere((p) => p.bankRef == ref);
+    }
+
+    final item = await onDb(tester, () async {
+      await addAccount(_bank, currency: 'VES');
+      await addAccount('BDV Nomina', currency: 'VES');
+      // The neutral category is not learned
+      await confirmAs(
+        await purchase('111111111111'),
+        account: 'BDV Nomina',
+        category: 'C19',
+      );
+      return purchase('222222222222');
+    });
+    await openPages(tester, [ProposalReviewPage(pendingImport: item)]);
+    final learned = (
+      await waitFor(tester, 'As the last time with this payee'),
+      shows('BDV Nomina'),
+    );
+    await tap(tester, 'Forget');
+    await waitFor(tester, 'It will not be proposed for this payee anymore');
+    final stillShown = shows('BDV Nomina');
+    // The one of the bank is back
+    await tap(tester, 'Confirmar y guardar');
+    await waitFor(tester, 'Transaccion registrada');
+    final saved = await transactions(tester);
+    await closeApp(tester);
+
+    expect(learned, (true, true));
+    expect(stillShown, isFalse);
+    expect(saved.map((t) => t.accountID).toList()..sort(), [
+      'BDV Nomina',
+      _bank,
+    ]);
   });
 
   testWidgets('does not keep the learned category when the type changes', (

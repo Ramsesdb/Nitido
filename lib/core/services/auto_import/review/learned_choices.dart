@@ -176,6 +176,17 @@ class LearnedIndex {
   /// The currency of every open account that can be shown.
   final Map<String, String> accounts;
 
+  /// [find] for a movement of the inbox.
+  LearnedChoice? forPending(PendingImportInDB pending) => find(
+    type: TransactionType.values.firstWhere(
+      (t) => t.databaseValue == pending.type,
+    ),
+    counterparty: pending.counterpartyName,
+    currencyId: pending.currencyId,
+    sender: pending.sender,
+    rawText: pending.rawText,
+  );
+
   /// What to propose for a captured movement, or null if nothing is reliable.
   ///
   /// The payments to a person change more often: they are only proposed when

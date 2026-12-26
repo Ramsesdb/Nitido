@@ -338,6 +338,30 @@ void main() {
     },
   );
 
+  test('proposes the bank account that was learned for that money', () async {
+    await addAccount('BDV Nomina', currency: 'VES');
+    final capture = catchUpCapture();
+    // Twice before, the money of that phone went to the other account
+    for (final ref in ['100000000001', '100000000002']) {
+      await captureBankIncome(
+        capture,
+        ref,
+        at: bankTime.subtract(const Duration(days: 3)),
+        amount: 700,
+      );
+      await confirmAs(
+        (await bankRows()).firstWhere((p) => p.bankRef == ref),
+        account: 'BDV Nomina',
+      );
+    }
+    await captureP2pOrder(capture, 'O1', at: orderTime);
+    await captureBankIncome(capture, '100000000003', at: bankTime);
+
+    final candidate = (await union.candidatesFor(await orderRow())).single;
+
+    expect((await union.accountsFor(candidate)).bank, 'BDV Nomina');
+  });
+
   test('does not offer another amount, time or direction', () async {
     final capture = catchUpCapture();
     await captureP2pOrder(capture, 'O1', at: orderTime);

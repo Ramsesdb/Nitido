@@ -90,6 +90,24 @@ Future<bool> captureBankIncome(
   ),
 );
 
+/// The notification of BDV for a mobile payment received, the other message of
+/// [captureBankIncome].
+Future<bool> captureBankNotice(
+  CaptureOrchestrator orchestrator,
+  String ref, {
+  required DateTime at,
+  double amount = 5000,
+}) => orchestrator.handleEvent(
+  RawCaptureEvent(
+    rawText:
+        'PagomovilBDV\nRecibiste un PagomovilBDV por Bs. ${_bs(amount)} del '
+        '0412-0000001 Ref: $ref',
+    sender: 'com.bancodevenezuela.bdvdigital',
+    receivedAt: at,
+    channel: CaptureChannel.notification,
+  ),
+);
+
 /// The notification of BDV for a mobile payment sent.
 Future<bool> captureBankPayment(
   CaptureOrchestrator orchestrator,

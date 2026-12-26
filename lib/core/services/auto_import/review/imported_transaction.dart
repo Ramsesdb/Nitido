@@ -26,7 +26,8 @@ Map<String, dynamic> binanceItemOf(PendingImportInDB pending) {
   }
 }
 
-String _bankTag(String? sender) {
+/// The bank or app of the [sender] of a captured movement.
+String bankTag(String? sender) {
   if (sender == null) return 'unknown';
   if (sender.contains('bdv') || sender == '2661' || sender == '2662') {
     return 'bdv';
@@ -46,7 +47,7 @@ String importNotes(PendingImportInDB pending) {
       double.tryParse('${item['transactionFee'] ?? item['commission']}') ?? 0;
   final coin = item['coin'] ?? item['asset'];
 
-  return '[auto:${pending.channel}:${_bankTag(pending.sender)}] ref=$ref'
+  return '[auto:${pending.channel}:${bankTag(pending.sender)}] ref=$ref'
       '${fee > 0 ? ' comision=${formatImportAmount(fee)} $coin' : ''}';
 }
 

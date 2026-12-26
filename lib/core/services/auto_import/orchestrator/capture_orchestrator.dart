@@ -525,8 +525,11 @@ class CaptureOrchestrator {
     unawaited(_suggestCategory(proposal));
   }
 
-  /// The proposal with the accounts that can be guessed: the ones of the bank,
-  /// or the one that the user chose the last times for the same payee.
+  /// The proposal with the accounts that can be guessed from its bank.
+  ///
+  /// What was learned about the payee is not put here: the SMS and the
+  /// notification of a payment must keep the same account to be recognized. The
+  /// review and the batch propose it.
   Future<TransactionProposal> _withAccounts(
     TransactionProposal parsed,
     String bankName,
@@ -536,11 +539,8 @@ class CaptureOrchestrator {
       if (order != null) return _asTransfer(parsed, order);
     }
 
-    final choice = await _learned(parsed);
     return parsed.copyWith(
-      accountId:
-          choice?.accountId ??
-          await _resolveAccountId(bankName, parsed.currencyId),
+      accountId: await _resolveAccountId(bankName, parsed.currencyId),
     );
   }
 
@@ -567,17 +567,6 @@ class CaptureOrchestrator {
           : null,
     );
   }
-
-  Future<LearnedChoice?> _learned(TransactionProposal proposal) async =>
-      proposal.counterpartyName == null
-      ? null
-      : (await LearnedChoices(db).load()).find(
-          type: proposal.type,
-          counterparty: proposal.counterpartyName,
-          currencyId: proposal.currencyId,
-          sender: proposal.sender,
-          rawText: proposal.rawText,
-        );
 
   /// Returns false if there is already a row with the same reference.
   Future<bool> _insert(
@@ -608,7 +597,16 @@ class CaptureOrchestrator {
     }
 
     try {
-      if ((await _learned(proposal))?.categoryId != null) return;
+      final learned = proposal.counterpartyName == null
+          ? null
+          : (await LearnedChoices(db).load()).find(
+              type: proposal.type,
+              counterparty: proposal.counterpartyName,
+              currencyId: proposal.currencyId,
+              sender: proposal.sender,
+              rawText: proposal.rawText,
+            );
+      if (learned?.categoryId != null) return;
 
       final suggestion = await AutoCategorizationService.instance.suggest(
         proposal: proposal,

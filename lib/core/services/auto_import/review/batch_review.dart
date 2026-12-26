@@ -7,7 +7,6 @@ import 'package:nitido/core/database/services/transaction/transaction_service.da
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
-import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/dedupe/dedupe_checker.dart';
@@ -132,13 +131,7 @@ class BatchReview {
         }
         if (!(p.amount > 0) || !p.amount.isFinite) return SkipReason.noAmount;
 
-        final choice = learned.find(
-          type: type,
-          counterparty: p.counterpartyName,
-          currencyId: p.currencyId,
-          sender: p.sender,
-          rawText: p.rawText,
-        );
+        final choice = learned.forPending(p);
         final account = accounts[choice?.accountId ?? p.accountId];
         if (account == null) return SkipReason.noAccount;
 
@@ -197,17 +190,16 @@ class BatchReview {
           valueInDestiny: destination == null ? null : p.valueInDestiny,
         );
 
-        final isRegistered = await DedupeChecker.instance.isAlreadyRegistered(
+        final registered = await DedupeChecker.instance.registeredAs(
+          p,
           type: type,
-          accountId: account.id,
+          // What was written by hand can be in either of them
+          accountIds: {account.id, ?p.accountId},
           amount: amount,
-          date: p.date,
-          channel: CaptureChannel.fromDbValue(p.channel),
-          bankRef: p.bankRef,
           receivingAccountId: destination?.id,
           valueInDestiny: item.valueInDestiny,
         );
-        if (isRegistered || _isLikeAny(item, ready)) {
+        if (registered.isNotEmpty || _isLikeAny(item, ready)) {
           return SkipReason.possibleDuplicate;
         }
 
@@ -228,18 +220,20 @@ class BatchReview {
       ? null
       : categoryId;
 
-  /// The same payment can arrive by SMS and by notification.
+  /// The same payment can arrive by SMS and by notification, and each message
+  /// may go to its own account: what is learned is kept by sender.
   static bool _isLikeAny(PlannedImport item, List<PlannedImport> others) =>
       others.any(
         (other) =>
+            DedupeChecker.areTwoMessages(other.pending, item.pending) ||
             other.account.id == item.account.id &&
-            other.type == item.type &&
-            (other.amount - item.amount).abs() < 0.01 &&
-            other.pending.date.difference(item.pending.date).abs() <=
-                const Duration(hours: 4) &&
-            (other.pending.channel != item.pending.channel ||
-                other.pending.bankRef == null ||
-                item.pending.bankRef == null),
+                other.type == item.type &&
+                (other.amount - item.amount).abs() < 0.01 &&
+                other.pending.date.difference(item.pending.date).abs() <=
+                    const Duration(hours: 4) &&
+                (other.pending.channel != item.pending.channel ||
+                    other.pending.bankRef == null ||
+                    item.pending.bankRef == null),
       );
 
   /// Saves the [items] that are still waiting, all of them or, if something

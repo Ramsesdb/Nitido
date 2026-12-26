@@ -5,6 +5,7 @@ import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
 import 'package:nitido/core/services/auto_import/review/p2p_order.dart';
 
 enum DedupeResult {
@@ -171,13 +172,30 @@ class DedupeChecker {
               .get())
           .isNotEmpty;
 
+  static CaptureChannel? _otherMessage(CaptureChannel channel) =>
+      switch (channel) {
+        CaptureChannel.sms => CaptureChannel.notification,
+        CaptureChannel.notification => CaptureChannel.sms,
+        _ => null,
+      };
+
+  /// Whether they can be the SMS and the notification of the same payment,
+  /// whatever the account of each one.
+  static bool areTwoMessages(PendingImportInDB a, PendingImportInDB b) =>
+      _otherMessage(CaptureChannel.fromDbValue(a.channel))?.dbValue ==
+          b.channel &&
+      a.type == b.type &&
+      a.currencyId == b.currencyId &&
+      _sameAmount(a.amount, b.amount) &&
+      bankTag(a.sender) == bankTag(b.sender) &&
+      a.date.difference(b.date).abs() <= _messageWindow;
+
+  /// The time between the dates of two records of the same message.
+  static const _messageWindow = Duration(hours: 4);
+
   /// The SMS and the notification of one payment carry different references.
   Future<bool> _isInOtherChannel(TransactionProposal proposal) async {
-    final other = switch (proposal.channel) {
-      CaptureChannel.sms => CaptureChannel.notification,
-      CaptureChannel.notification => CaptureChannel.sms,
-      _ => null,
-    };
+    final other = _otherMessage(proposal.channel);
 
     return other != null &&
         await _hasPendingImport(
@@ -258,31 +276,36 @@ class DedupeChecker {
     });
   }
 
-  /// Stricter than [check], for what is saved without looking at each one: any
-  /// movement of the account with the same money around that time, unless it has
-  /// another reference of the same [channel].
-  Future<bool> isAlreadyRegistered({
+  /// The transactions that may already have the movement of [pending], for what
+  /// is saved or united without comparing one by one. Stricter than [check]: any
+  /// movement of [accountIds] with the same money around that time, unless it
+  /// has another reference of the same channel, and the one saved from the other
+  /// message of the payment, whatever its account.
+  Future<List<TransactionInDB>> registeredAs(
+    PendingImportInDB pending, {
     required TransactionType type,
-    required String accountId,
+    required Set<String> accountIds,
     required double amount,
-    required DateTime date,
-    required CaptureChannel channel,
-    String? bankRef,
     String? receivingAccountId,
     double? valueInDestiny,
   }) async {
     // What the user wrote by hand may have only the day right
     const manualWindow = Duration(hours: 24);
+    final channel = CaptureChannel.fromDbValue(pending.channel);
     final window = channel == CaptureChannel.api
         ? manualWindow
-        : const Duration(hours: 4);
-    final ref = bankRef?.split('@').first;
+        : _messageWindow;
+    final date = pending.date;
+    final ref = pending.bankRef?.split('@').first;
+    final involved = [...accountIds, ?receivingAccountId];
+    final ofOtherMessage = await _savedFromOtherMessage(pending);
 
     final rows =
         await (db.select(db.transactions)..where(
               (t) => buildDriftExpr([
-                t.accountID.isIn([accountId, ?receivingAccountId]) |
-                    t.receivingAccountID.isIn([accountId, ?receivingAccountId]),
+                t.accountID.isIn(involved) |
+                    t.receivingAccountID.isIn(involved) |
+                    t.id.isIn(ofOtherMessage),
                 t.date.isBetweenValues(
                   date.subtract(manualWindow),
                   date.add(manualWindow),
@@ -291,28 +314,19 @@ class DedupeChecker {
             ))
             .get();
 
-    bool isSameMoney(TransactionInDB t) {
-      final isTransfer = t.type == TransactionType.transfer;
-      final leaves =
-          t.type != TransactionType.income && t.accountID == accountId;
-      bool arrives(String? account, double value) => isTransfer
-          ? t.receivingAccountID == account &&
-                _sameAmount(t.valueInDestiny ?? t.value, value)
-          : t.type == TransactionType.income &&
-                t.accountID == account &&
-                _sameAmount(t.value, value);
+    bool isSameMoney(TransactionInDB t) => switch (type) {
+      TransactionType.expense => _moves(t, false, accountIds, amount),
+      TransactionType.income => _moves(t, true, accountIds, amount),
+      TransactionType.transfer =>
+        _moves(t, false, accountIds, amount) ||
+            valueInDestiny != null &&
+                _moves(t, true, [?receivingAccountId], valueInDestiny),
+    };
 
-      return switch (type) {
-        TransactionType.expense => leaves && _sameAmount(t.value.abs(), amount),
-        TransactionType.income => arrives(accountId, amount),
-        TransactionType.transfer =>
-          leaves && _sameAmount(t.value.abs(), amount) ||
-              valueInDestiny != null &&
-                  arrives(receivingAccountId, valueInDestiny),
-      };
-    }
+    return rows.where((t) {
+      if (ofOtherMessage.contains(t.id)) return true;
+      if (!isSameMoney(t)) return false;
 
-    return rows.where(isSameMoney).any((t) {
       final notes = t.notes ?? '';
       // Only the ones of the auto-import tell their movement apart
       final otherChannel = _autoChannel.firstMatch(notes)?.group(1);
@@ -329,7 +343,51 @@ class DedupeChecker {
         return false;
       }
       return t.date.difference(date).abs() <= window;
-    });
+    }).toList();
+  }
+
+  /// Whether [t] takes [amount] out of one of [accountIds] or, if [isIncome],
+  /// brings it into one of them.
+  static bool _moves(
+    TransactionInDB t,
+    bool isIncome,
+    Iterable<String> accountIds,
+    double amount,
+  ) {
+    final isTransfer = t.type == TransactionType.transfer;
+
+    if (!isIncome) {
+      return t.type != TransactionType.income &&
+          accountIds.contains(t.accountID) &&
+          _sameAmount(t.value.abs(), amount);
+    }
+    return isTransfer
+        ? accountIds.contains(t.receivingAccountID) &&
+              _sameAmount(t.valueInDestiny ?? t.value, amount)
+        : t.type == TransactionType.income &&
+              accountIds.contains(t.accountID) &&
+              _sameAmount(t.value, amount);
+  }
+
+  /// The transactions saved from the SMS of the payment of a notification, or
+  /// the other way around.
+  Future<Set<String>> _savedFromOtherMessage(PendingImportInDB pending) async {
+    final rows =
+        await (db.select(db.pendingImports)..where(
+              (p) => buildDriftExpr([
+                p.createdTransactionId.isNotNull(),
+                p.date.isBetweenValues(
+                  pending.date.subtract(_messageWindow),
+                  pending.date.add(_messageWindow),
+                ),
+              ]),
+            ))
+            .get();
+
+    return {
+      for (final p in rows)
+        if (areTwoMessages(pending, p)) p.createdTransactionId!,
+    };
   }
 
   static final _autoChannel = RegExp(r'^\[auto:([a-z_]+):');
@@ -411,5 +469,5 @@ class DedupeChecker {
     ];
   }
 
-  bool _sameAmount(double a, double b) => (a - b).abs() < 0.01;
+  static bool _sameAmount(double a, double b) => (a - b).abs() < 0.01;
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
@@ -294,6 +295,80 @@ void main() {
     expect(saved.single.transaction.receivingAccountID, 'bank');
     expect(await balanceOf('bank'), 10500);
     expect(await balanceOf('Binance'), 90);
+  });
+
+  group('a payment told by SMS and by notification, to another account', () {
+    const bank = 'Banco de Venezuela';
+    const payroll = 'BDV Nomina';
+    final at = DateTime.now().subtract(const Duration(hours: 3));
+
+    Future<PendingImportInDB> row(String ref) async =>
+        (await proposals()).singleWhere((p) => p.bankRef == ref);
+
+    setUp(() async {
+      await db.delete(db.accounts).go();
+      await addAccount(bank, currency: 'VES');
+      await addAccount(payroll, currency: 'VES');
+      // Twice before, the user put these payments in the other account
+      for (final (i, ref) in ['200000000001', '200000000002'].indexed) {
+        await captureBankNotice(
+          catchUpCapture(),
+          ref,
+          at: at.subtract(Duration(days: 3 - i)),
+        );
+        await confirmAs(await row(ref), account: payroll);
+      }
+    });
+
+    Future<void> confirmAllAndExpectOnce() async {
+      await batch.confirm((await planAll()).ready);
+      expect(await balanceOf(bank) + await balanceOf(payroll), 3 * 5000);
+    }
+
+    test('is saved once, in the account that was learned', () async {
+      final capture = catchUpCapture();
+      await captureBankNotice(capture, '200000000003', at: at);
+      await captureBankIncome(capture, '100000000003', at: at);
+
+      // The capture keeps the account of the bank, to tell them apart
+      expect((await row('100000000003')).accountId, bank);
+      expect((await row('100000000003')).status, 'duplicate');
+      await confirmAllAndExpectOnce();
+      expect(await balanceOf(payroll), 3 * 5000);
+    });
+
+    test('is saved once when the SMS comes long after', () async {
+      final capture = catchUpCapture();
+      await captureBankNotice(capture, '200000000003', at: at);
+      await captureBankIncome(
+        capture,
+        '100000000003',
+        at: at.add(const Duration(minutes: 30)),
+      );
+      // Too late for the capture to see it
+      expect((await row('100000000003')).status, 'pending');
+
+      final plan = await planAll();
+      expect(plan.ready, hasLength(1));
+      expect(plan.skipped, containsPair(SkipReason.possibleDuplicate, 1));
+      await confirmAllAndExpectOnce();
+    });
+
+    test('is not saved again after the first one', () async {
+      final capture = catchUpCapture();
+      await captureBankNotice(capture, '200000000003', at: at);
+      await confirmAs(await row('200000000003'), account: payroll);
+      await captureBankIncome(
+        capture,
+        '100000000003',
+        at: at.add(const Duration(minutes: 30)),
+      );
+
+      final plan = await planAll();
+      expect(plan.ready, isEmpty);
+      expect(plan.skipped, containsPair(SkipReason.possibleDuplicate, 1));
+      await confirmAllAndExpectOnce();
+    });
   });
 
   test('does not save blind into an account that is hidden', () async {

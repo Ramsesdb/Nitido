@@ -214,39 +214,36 @@ void main() {
       ),
     );
 
-    test(
-      'uses the account that the user chose, without asking the AI',
-      () async {
-        appStateSettings[SettingKey.nexusAiEnabled] = '1';
-        appStateSettings[SettingKey.aiCategorizationEnabled] = '1';
+    test('proposes what the user chose without asking the AI, and keeps the '
+        'account of the bank', () async {
+      appStateSettings[SettingKey.nexusAiEnabled] = '1';
+      appStateSettings[SettingKey.aiCategorizationEnabled] = '1';
 
-        final firstSent = await withFakeAi(() async {
-          await purchase('111111111111');
-          await Future<void>.delayed(const Duration(milliseconds: 200));
-        }, answer: {'categoryId': 'food', 'confidence': 0.9});
-        expect(firstSent, hasLength(1));
-        final first = (await proposals()).single;
-        expect(first.accountId, 'Banco de Venezuela');
-        expect(first.counterpartyName, isNotNull);
-        await confirmAs(first, account: 'BDV Nomina', category: 'health');
+      final firstSent = await withFakeAi(() async {
+        await purchase('111111111111');
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }, answer: {'categoryId': 'food', 'confidence': 0.9});
+      expect(firstSent, hasLength(1));
+      final first = (await proposals()).single;
+      expect(first.accountId, 'Banco de Venezuela');
+      expect(first.counterpartyName, isNotNull);
+      await confirmAs(first, account: 'BDV Nomina', category: 'health');
 
-        final sent = await withFakeAi(() async {
-          await purchase('222222222222');
-          await Future<void>.delayed(const Duration(milliseconds: 200));
-        }, answer: {'categoryId': 'food', 'confidence': 0.9});
+      final sent = await withFakeAi(() async {
+        await purchase('222222222222');
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }, answer: {'categoryId': 'food', 'confidence': 0.9});
 
-        expect(sent, isEmpty);
-        final second = (await proposals()).firstWhere((p) => p.id != first.id);
-        expect(second.accountId, 'BDV Nomina');
-        expect(
-          (await learned(
-            second.counterpartyName!,
-            currency: 'VES',
-            rawText: second.rawText,
-          ))?.categoryId,
-          'health',
-        );
-      },
-    );
+      expect(sent, isEmpty);
+      final second = (await proposals()).firstWhere((p) => p.id != first.id);
+      // The review and the batch propose what was learned
+      expect(second.accountId, 'Banco de Venezuela');
+      final choice = await learned(
+        second.counterpartyName!,
+        currency: 'VES',
+        rawText: second.rawText,
+      );
+      expect((choice?.categoryId, choice?.accountId), ('health', 'BDV Nomina'));
+    });
   });
 }
