@@ -595,9 +595,9 @@ void main() {
         'INSERT INTO transactions (id, date, accountID, value, type, '
         'categoryID, exchangeRateApplied, exchangeRateSource, debtId) VALUES '
         "('$id', '2026-06-10T09:30:00.000Z', '$account', $value, 'E', "
-        "(SELECT id FROM categories LIMIT 1), $rate, "
-        "${source == null ? 'NULL' : "'$source'"}, "
-        "${debt == null ? 'NULL' : "'$debt'"})";
+        '(SELECT id FROM categories LIMIT 1), $rate, '
+        '${source == null ? 'NULL' : "'$source'"}, '
+        '${debt == null ? 'NULL' : "'$debt'"})';
 
     Future<void> migrate(String preferredCurrency, List<String> rows) async {
       await restore(
