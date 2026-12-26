@@ -1,6 +1,4 @@
-import 'dart:convert';
-
-import 'package:flutter/material.dart' show DateUtils;
+import 'package:flutter/material.dart' show DateUtils, StringCharacters;
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/models/account/account.dart';
@@ -9,9 +7,11 @@ import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/ai/tools/ai_tool_data.dart';
+import 'package:nitido/core/services/auto_import/ai_paste/ai_block.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_choices.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_share.dart';
 import 'package:nitido/core/services/auto_import/review/captured_currency.dart';
+import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
 import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
 
 /// The sender of the proposals that were pasted.
@@ -45,7 +45,7 @@ class AiCatalog {
     required this.closedAccounts,
     required this.categories,
     required this.currencies,
-    this.nicknames = const {},
+    this.choices = const AiChoices(),
   });
 
   final List<Account> accounts;
@@ -53,8 +53,8 @@ class AiCatalog {
   final List<Category> categories;
   final Set<String> currencies;
 
-  /// The names that the AI knows the accounts by, by account id.
-  final Map<String, String> nicknames;
+  /// What the user chose to tell the AI.
+  final AiChoices choices;
 
   static Future<AiCatalog> load() async {
     final visible = (await readAccountsForAi()).visible;
@@ -67,7 +67,7 @@ class AiCatalog {
       currencies: {
         for (final c in await db.select(db.currencies).get()) c.code,
       },
-      nicknames: (await AiChoices.load()).nicknames,
+      choices: await AiChoices.load(),
     );
   }
 
@@ -129,12 +129,14 @@ class AiCatalog {
 
     double? received;
     if (isTransfer) {
-      received = _amountOf(row['importe_destino']);
+      final written = row['importe_destino'];
+      received = _amountOf(written);
       if (destination != null) {
         if (destination.currencyId == capturedCurrency(currency)) {
-          // What arrives can have lost a fee, but it can not be more
-          received ??= amount;
-          if (received > amount) received = null;
+          // What arrives can have lost a fee, but it can not be more. What was
+          // written and can not be read is not the amount sent
+          if (!isAiValueWritten(written)) received = amount;
+          if (received != null && received > amount) received = null;
         } else if (received == amount) {
           // The same number in another currency is not what arrived
           received = null;
@@ -160,7 +162,7 @@ class AiCatalog {
         type: type,
         counterpartyName: concept,
         bankRef: ref,
-        rawText: const JsonEncoder.withIndent('  ').convert(row),
+        rawText: AiBlock.textOf(row),
         channel: CaptureChannel.ai,
         sender: kAiPasteSender,
         confidence: 0.8,
@@ -173,21 +175,23 @@ class AiCatalog {
 
   static String? _textOf(Object? value, {int maxLength = 100}) {
     final text = value is String ? value.trim() : '';
-    if (text.isEmpty) return null;
-    return text.length > maxLength ? text.substring(0, maxLength) : text;
+    // By characters: half of an emoji can not be drawn
+    return text.isEmpty ? null : text.characters.take(maxLength).toString();
   }
 
   static final _number = RegExp(r'^\d+(\.\d+)?$');
 
+  /// A text like "1.500" is as likely one and a half as fifteen hundred.
+  static final _thousands = RegExp(r'^[1-9]\d{0,2}(\.\d{3})+$');
+
   /// Null if it is not a positive number.
   static double? _amountOf(Object? value) {
-    final amount = switch (value) {
-      num() => value.toDouble(),
-      String() when _number.hasMatch(value.trim()) => double.parse(
-        value.trim(),
-      ),
-      _ => null,
-    };
+    final text = value is String ? value.trim() : '';
+    final amount = value is num
+        ? value.toDouble()
+        : _number.hasMatch(text) && !_thousands.hasMatch(text)
+        ? double.parse(text)
+        : null;
     return amount != null && amount.isFinite && amount > 0 ? amount : null;
   }
 
@@ -219,10 +223,8 @@ class AiCatalog {
 
   /// The one of [items] that is named [said], or null if it is none or several.
   static T? _named<T>(String said, Iterable<T> items, String Function(T) name) {
-    final exact = items.where(
-      (item) => name(item).trim().toLowerCase() == said.toLowerCase(),
-    );
-    if (exact.length == 1) return exact.first;
+    final exact = _exact(said, items, name);
+    if (exact != null) return exact;
 
     final normalized = LearnedChoices.normalizedPayee(said);
     if (normalized == null) return null;
@@ -232,24 +234,39 @@ class AiCatalog {
     return similar.length == 1 ? similar.first : null;
   }
 
+  /// [_named] with the very name, capitals aside.
+  static T? _exact<T>(String said, Iterable<T> items, String Function(T) name) {
+    // Nothing is left of "(USD)": no name is that
+    if (said.isEmpty) return null;
+    final exact = items.where(
+      (item) => name(item).trim().toLowerCase() == said.toLowerCase(),
+    );
+    return exact.length == 1 ? exact.first : null;
+  }
+
   static final _brackets = RegExp(r'\s*[(\[][^()\[\]]*[)\]]$');
 
   /// The account that [said] names, and whether it only names a closed one.
   (Account?, bool) _accountOf(String? said) {
     if (said == null) return (null, false);
 
+    // The AI was not told about the ones that the user left out
+    final told = accounts
+        .where((a) => !choices.excludedAccounts.contains(a.id))
+        .toList();
+    // The instructions leave out the numbers of the names
+    String cleanName(Account a) => shareableName(a.name);
+
     // The models also copy what the instructions write after a name
     final names = {said, said.replaceFirst(_brackets, '')};
     for (final name in names) {
       final account =
-          _named(
-            name,
-            accounts.where((a) => nicknames.containsKey(a.id)),
-            (a) => nicknames[a.id]!,
-          ) ??
-          _named(name, accounts, (a) => a.name) ??
-          // The instructions leave out the numbers of the names
-          _named(name, accounts, (a) => shareableName(a.name));
+          // What the instructions call each one
+          _named(name, told, (a) => choices.nicknames[a.id] ?? cleanName(a)) ??
+          _named(name, told, (a) => a.name) ??
+          // One that was left out is only known by its very name
+          _exact(name, accounts, (a) => a.name) ??
+          _named(name, told, cleanName);
       if (account != null) return (account, false);
     }
 

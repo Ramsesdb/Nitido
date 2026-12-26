@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:intl/intl.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
@@ -26,21 +27,41 @@ Map<String, dynamic> binanceItemOf(PendingImportInDB pending) {
   }
 }
 
+/// The row that the AI wrote, while its text is kept.
+Map<String, dynamic> _aiRowOf(PendingImportInDB pending) {
+  if (pending.channel != CaptureChannel.ai.dbValue) return const {};
+  try {
+    final row = jsonDecode(pending.rawText);
+    return row is Map<String, dynamic> ? row : const {};
+  } on FormatException {
+    // The old texts are forgotten
+    return const {};
+  }
+}
+
 /// The note that an AI wrote for the movement. Without the text of what tells
 /// apart the movements, which the dedupe reads in the notes.
 String? aiNoteOf(PendingImportInDB pending) {
-  if (pending.channel != CaptureChannel.ai.dbValue) return null;
-  try {
-    var note = (jsonDecode(pending.rawText) as Map)['nota'];
-    if (note is! String || note.trim().isEmpty) return null;
-    note = note.trim();
-    if (note.length > 500) note = note.substring(0, 500);
-    return note.replaceAll('[auto:', '[auto ').replaceAll('ref=', 'ref ');
-  } on FormatException {
-    // The old texts are forgotten
-    return null;
-  }
+  final note = _aiRowOf(pending)['nota'];
+  if (note is! String || note.trim().isEmpty) return null;
+  return note
+      .trim()
+      .characters
+      .take(500)
+      .toString()
+      .replaceAll('[auto:', '[auto ')
+      .replaceAll('ref=', 'ref ');
 }
+
+/// Whether the AI wrote something in a field, readable or not.
+bool isAiValueWritten(Object? value) =>
+    value != null && (value is! String || value.trim().isNotEmpty);
+
+/// Whether the AI wrote what arrives of a transfer and it could not be used:
+/// nothing else is filled in instead.
+bool isAiReceivedUnclear(PendingImportInDB pending) =>
+    pending.valueInDestiny == null &&
+    isAiValueWritten(_aiRowOf(pending)['importe_destino']);
 
 /// The bank or app of the [sender] of a captured movement.
 String bankTag(String? sender) {

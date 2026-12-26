@@ -13,6 +13,7 @@ import 'package:nitido/core/services/auto_import/ai_paste/ai_catalog.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_choices.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_paste_import.dart';
 import 'package:nitido/core/services/auto_import/review/batch_review.dart';
+import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
 
 import '../support/app_database.dart';
 import '../support/hidden_mode.dart';
@@ -250,6 +251,129 @@ void main() {
       );
 
       expect(pending.accountId, 'Banco de Venezuela');
+    });
+
+    test('an account left out does not take what is of another', () async {
+      await addAccount('Banesco');
+      await addAccount('Banesco 5678');
+      await addAccount('BDV 0102');
+      await addAccount('BDV 0134');
+      await addAccount('Visa 9999');
+      await const AiChoices(
+        excludedAccounts: {'Banesco 5678', 'BDV 0134', 'Visa 9999'},
+      ).save();
+
+      expect(
+        {
+          for (final said in [
+            'Banesco',
+            'BDV (USD)',
+            // Left out, it is only known by its very name
+            'BDV 0134',
+            'Visa',
+          ])
+            said: (await pasteOne(row(cuenta: said))).accountId,
+        },
+        {
+          'Banesco': 'Banesco',
+          'BDV (USD)': 'BDV 0102',
+          'BDV 0134': 'BDV 0134',
+          'Visa': null,
+        },
+      );
+    });
+
+    test('tells apart an account renamed from one with its numbers', () async {
+      await addAccount('BDV 0102');
+      await addAccount('BDV 0134');
+      await const AiChoices(nicknames: {'BDV 0134': 'BDV dos'}).save();
+
+      expect((await pasteOne(row(cuenta: 'BDV'))).accountId, 'BDV 0102');
+      expect((await pasteOne(row(cuenta: 'BDV dos'))).accountId, 'BDV 0134');
+    });
+
+    test('what is left of a currency alone names no account', () async {
+      await addAccount('0102-0000-00-0000000001');
+
+      expect((await pasteOne(row(cuenta: '(USD)'))).accountId, isNull);
+    });
+
+    test('what arrives and can not be read is not what was sent', () async {
+      await addAccount('Otra', iniValue: 0);
+      Future<PendingImportInDB> transfer(double sent, Object? arrives) =>
+          pasteOne(
+            row(
+              tipo: 'transferencia',
+              importe: sent,
+              destino: 'Otra',
+              importeDestino: arrives,
+            ),
+          );
+
+      final unread = [
+        await transfer(100, '97,00'),
+        await transfer(101, '97 USD'),
+        await transfer(102, 0),
+        await transfer(103, -97),
+      ];
+      final unsaid = [await transfer(104, null), await transfer(105, ' ')];
+
+      expect(unread.map((p) => p.valueInDestiny), [null, null, null, null]);
+      expect(unsaid.map((p) => p.valueInDestiny), [104, 105]);
+      final plan = await batch.plan([for (final p in unread) p.id]);
+      expect(plan.skipped, {SkipReason.noDestination: 4});
+    });
+
+    test('an amount that may be in thousands is not read', () async {
+      final result = await paste([
+        row(importe: '1.500'),
+        row(importe: '12.500'),
+        row(importe: '0.500'),
+        row(importe: '1234.500'),
+      ]);
+
+      expect(result.rejected.map((r) => r.error), [
+        AiRowError.amount,
+        AiRowError.amount,
+      ]);
+      expect(
+        [for (final id in result.added) (await proposalById(id)).amount]
+          ..sort(),
+        [0.5, 1234.5],
+      );
+    });
+
+    test('long texts are cut between characters', () async {
+      // Each of these emojis takes two units
+      final concept = '${'a' * 199}\u{1F600}';
+      final note = '${'b' * 499}\u{1F600}';
+
+      final pending = await pasteOne(
+        row(concepto: '$concept fin', nota: '$note fin'),
+      );
+
+      expect(pending.counterpartyName, concept);
+      expect(aiNoteOf(pending), note);
+    });
+
+    test('only the fields of the format are kept, with plain values', () async {
+      // Written again with indentation, each level would take more space
+      final deep = '${'[' * 20000}${']' * 20000}';
+      final text =
+          '{"v":1,"movimientos":[{"tipo":"gasto","importe":1,"moneda":"USD",'
+          '"fecha":"${day(1)}","nota":$deep,"otro":$deep}]}';
+
+      final result = await AiPasteImport.instance.import(text);
+
+      final pending = await proposalById(result.added.single);
+      expect(jsonDecode(pending.rawText), {
+        'tipo': 'gasto',
+        'importe': 1,
+        'moneda': 'USD',
+        'fecha': day(1),
+        'nota': '…',
+      });
+      expect(aiNoteOf(pending), '…');
     });
 
     test('does not tell which accounts are hidden', () async {

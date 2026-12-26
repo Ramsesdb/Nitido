@@ -244,15 +244,25 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     _selectedTransferAccount = account;
 
     final pi = widget.pendingImport;
+    final currency = account.currency.code;
     if (pi.type == TransactionType.transfer.databaseValue &&
-        pi.valueInDestiny != null &&
-        pi.receivingAccountId == account.id) {
-      return;
+        pi.valueInDestiny != null) {
+      // What the AI said arrives is of the account that it named or, if the app
+      // does not have it, of one in the currency of the amount
+      if (_isFromAi &&
+          (pi.receivingAccountId == account.id ||
+              pi.receivingAccountId == null &&
+                  currency == capturedCurrency(pi.currencyId))) {
+        _valueInDestinyController.text = _formatAmount(pi.valueInDestiny!);
+        return;
+      }
+      if (pi.receivingAccountId == account.id) return;
     }
 
-    final currency = account.currency.code;
     final order = _p2pOrder;
     _valueInDestinyController.text = switch (_p2pPrice) {
+      // What arrived is not what was sent: only the user knows it
+      _ when isAiReceivedUnclear(pi) => '',
       _ when _received?.currency == currency => _received!.amount,
       _ when currency == _currencyId => _amountController.text,
       final price? when price.currency == currency => _formatAmount(

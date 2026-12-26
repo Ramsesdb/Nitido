@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:nitido/app/transactions/auto_import/ai_paste/ai_share.page.dart';
 import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
 import 'package:nitido/app/transactions/auto_import/proposal_review.page.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
@@ -106,6 +107,14 @@ void main() {
     await waitFor(tester, answer);
   }
 
+  Future<List<PendingImportInDB>> pasted(
+    WidgetTester tester,
+    List<Map<String, Object?>> rows,
+  ) => onDb(tester, () async {
+    final result = await AiPasteImport.instance.import(block(rows));
+    return [for (final id in result.added) await proposalById(id)];
+  });
+
   testWidgets('what is pasted is told, and saved only if the user says', (
     tester,
   ) async {
@@ -176,6 +185,61 @@ void main() {
 
     expect(isTold, isTrue);
     expect(saved, isEmpty);
+  });
+
+  testWidgets('keeps what the AI said arrives of a transfer', (tester) async {
+    Map<String, Object?> transfer(
+      double sent,
+      Object arrives, {
+      String to = 'Zinli',
+    }) => {
+      ...expense(sent),
+      'tipo': 'transferencia',
+      'cuenta_destino': to,
+      'importe_destino': arrives,
+    };
+    await onDb(tester, () => addAccount('Zinli'));
+    final rows = await pasted(tester, [
+      transfer(100, 97, to: 'Zinly'),
+      transfer(50, 48),
+      transfer(20, '19,50'),
+    ]);
+
+    Future<void> tap(String text) async {
+      // The last one is the one of the sheet that is open
+      await tester.tap(find.text(text).last);
+      await settle(tester);
+    }
+
+    String arrives() => tester
+        .widget<TextFormField>(
+          find.widgetWithText(TextFormField, 'Monto recibido (neto)'),
+        )
+        .controller!
+        .text;
+
+    // It did not name an account that the app has
+    await openPages(tester, [ProposalReviewPage(pendingImport: rows[0])]);
+    await tap('Seleccionar cuenta destino');
+    await tap('Zinli');
+    final ofUnknown = arrives();
+    await closeApp(tester);
+
+    // Also after trying another account
+    await openPages(tester, [ProposalReviewPage(pendingImport: rows[1])]);
+    await tap('Zinli');
+    await tap('Efectivo');
+    await tap('Efectivo');
+    await tap('Zinli');
+    final afterAnother = arrives();
+    await closeApp(tester);
+
+    // What can not be read is not the amount sent
+    await openPages(tester, [ProposalReviewPage(pendingImport: rows[2])]);
+    final ofUnreadable = arrives();
+    await closeApp(tester);
+
+    expect((ofUnknown, afterAnother, ofUnreadable), ('97.00', '48.00', ''));
   });
 
   testWidgets('tells why the account that the AI named is not chosen', (
@@ -275,6 +339,10 @@ void main() {
 
       expect(text, isNot(contains('0102')));
       expect(text, matches(RegExp(r'- Account \d \(USD\)')));
+      // The number given to it is known when the AI answers
+      final name = RegExp(r'- (Account \d) ').firstMatch(text)![1]!;
+      final answered = await pasted(tester, [expense(5, account: name)]);
+      expect(answered.single.accountId, '0102-0000-00-0000000001');
     });
 
     testWidgets('keep the numbers out also when the name is erased', (

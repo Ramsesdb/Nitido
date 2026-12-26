@@ -69,7 +69,7 @@ class AiBlock {
       if (e.error != AiBlockError.notFound || straight == text) rethrow;
       block = _find(straight);
     }
-    if ('${block['v'] ?? 1}' != '1') {
+    if ('${_plain(block['v']) ?? 1}' != '1') {
       throw AiBlockException(AiBlockError.unknownVersion);
     }
     final rows = block['movimientos'];
@@ -81,6 +81,18 @@ class AiBlock {
 
     return AiBlock._(rows, _fingerprintOf(rows));
   }
+
+  /// What is kept of a row as its original text: the fields of the format.
+  static String textOf(Map<dynamic, dynamic> row) =>
+      const JsonEncoder.withIndent('  ').convert({
+        for (final field in _fields)
+          if (row.containsKey(field)) field: _plain(row[field]),
+      });
+
+  /// A list or an object is not read, and writing it again, or as text, could
+  /// take all the memory: the ones inside of others grow as the square.
+  static Object? _plain(Object? value) =>
+      value is Map || value is List ? '…' : value;
 
   /// The only object of [text] with movements.
   static Map<String, dynamic> _find(String text) {
@@ -187,7 +199,7 @@ class AiBlock {
   static String _fingerprintOf(List<Object?> rows) {
     String? normalized(Object? value) {
       if (value is num) return '${value.toDouble()}';
-      final text = value?.toString().trim() ?? '';
+      final text = _plain(value)?.toString().trim() ?? '';
       return text.isEmpty ? null : text;
     }
 
@@ -201,7 +213,7 @@ class AiBlock {
                       ? normalized(row[field])?.toLowerCase()
                       : normalized(row[field]),
               ]
-            : '$row',
+            : '${_plain(row)}',
     ];
 
     return '${sha256.convert(utf8.encode(jsonEncode(data)))}'.substring(0, 16);
