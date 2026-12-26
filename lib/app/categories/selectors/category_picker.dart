@@ -149,7 +149,8 @@ class _CategoryPickerState extends State<CategoryPicker>
                         catTable.parentCategoryID.isValue(
                           selectedCategory!.parentCategoryID ??
                               selectedCategory!.id,
-                        ),
+                        ) &
+                        catTable.id.isNotIn(widget.excludeCategoriesWithId),
                   ),
                   builder: (context, snapshot) {
                     final subcategories = snapshot.data;

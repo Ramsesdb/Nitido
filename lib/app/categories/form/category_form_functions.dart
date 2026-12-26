@@ -111,6 +111,23 @@ class CategoryFormFunctions {
               );
             },
           ),
+          StreamBuilder(
+            stream: CategoryService.instance.getChildCategories(
+              parentId: category.id,
+            ),
+            builder: (context, snapshot) {
+              if (snapshot.data?.isNotEmpty != true) {
+                return const SizedBox.shrink();
+              }
+
+              return HTMLText(
+                htmlString: t.categories.merge_subcategories(
+                  destiny: selCategory.parentCategory?.name ?? selCategory.name,
+                ),
+                tags: const {'b': TextStyle(fontWeight: FontWeight.bold)},
+              );
+            },
+          ),
           HTMLText(
             htmlString: t.categories.merge_warning2(from: category.name),
             tags: const {'b': TextStyle(fontWeight: FontWeight.bold)},
@@ -119,27 +136,15 @@ class CategoryFormFunctions {
       ).then((isConfirmed) async {
         if (isConfirmed != true) return;
 
-        List<Future<int>> futures = [];
-
-        futures.add(CategoryService.instance.deleteCategory(category.id));
-
-        for (final tr
-            in await TransactionService.instance
-                .getTransactions(
-                  filters: TransactionFilterSet(
-                    categoriesIds: [category.id],
-                    includeParentCategoriesInSearch: true,
-                  ),
-                )
-                .first) {
-          futures.add(
-            TransactionService.instance.updateTransaction(
-              tr.copyWith(categoryID: drift.Value(selCategory.id)),
-            ),
+        try {
+          await CategoryService.instance.mergeCategory(
+            fromId: category.id,
+            toId: selCategory.id,
           );
+        } catch (error) {
+          NitidoSnackbar.error(SnackbarParams.fromError(error));
+          return;
         }
-
-        await Future.wait(futures);
 
         RouteUtils.popRoute();
         NitidoSnackbar.success(SnackbarParams(t.categories.merge_success));

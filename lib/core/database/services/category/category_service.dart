@@ -5,6 +5,7 @@ import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/services/user-setting/default_transaction_values.service.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -36,6 +37,99 @@ class CategoryService {
     unawaited(FirebaseSyncService.instance.deleteCategory(categoryId));
     await AttachmentsService.instance.cleanUpDeletedOwners();
     return toReturn;
+  }
+
+  /// Moves everything that uses the category [fromId] to [toId], and deletes it.
+  ///
+  /// Its subcategories are kept, next to the ones of the destination.
+  Future<void> mergeCategory({
+    required String fromId,
+    required String toId,
+  }) async {
+    final (transactions, subcategories) = await db.transaction(() async {
+      final destiny = await (db.select(
+        db.categories,
+      )..where((c) => c.id.equals(toId))).getSingle();
+
+      if (toId == fromId || destiny.parentCategoryID == fromId) {
+        throw ArgumentError('A category can not be merged into itself');
+      }
+
+      final isMoved = db.transactions.categoryID.equals(fromId);
+      final transactions = await (db.select(
+        db.transactions,
+      )..where((_) => isMoved)).get();
+
+      await (db.update(db.transactions)..where((_) => isMoved)).write(
+        TransactionsCompanion(categoryID: Value(toId)),
+      );
+
+      final subcategories = await (db.select(
+        db.categories,
+      )..where((c) => c.parentCategoryID.equals(fromId))).get();
+      final parentId = destiny.parentCategoryID ?? toId;
+
+      await (db.update(db.categories)
+            ..where((c) => c.parentCategoryID.equals(fromId)))
+          .write(CategoriesCompanion(parentCategoryID: Value(parentId)));
+
+      await (db.update(db.pendingImports)
+            ..where((p) => p.proposedCategoryId.equals(fromId)))
+          .write(PendingImportsCompanion(proposedCategoryId: Value(toId)));
+
+      // The filters of the budgets, the goals and the ones saved by the user
+      for (final filter in await db.select(db.transactionFilterSets).get()) {
+        final ids = filter.categoriesIds;
+        if (ids == null || !ids.contains(fromId)) continue;
+
+        await db
+            .update(db.transactionFilterSets)
+            .replace(
+              filter.copyWith(
+                categoriesIds: Value(
+                  {for (final id in ids) id == fromId ? toId : id}.toList(),
+                ),
+              ),
+            );
+      }
+
+      await (db.delete(db.categories)..where((c) => c.id.equals(fromId))).go();
+
+      final defaults = await DefaultTransactionValuesService.instance
+          .getValues()
+          .first;
+
+      if (defaults.categoryId == fromId) {
+        await DefaultTransactionValuesService.instance.updateValues(
+          DefaultTransactionValues(
+            categoryId: toId,
+            rawStatus: defaults.rawStatus,
+            tagIds: defaults.tagIds,
+          ),
+        );
+      }
+
+      return (
+        [
+          for (final transaction in transactions)
+            transaction.copyWith(categoryID: Value(toId)),
+        ],
+        [
+          for (final subcategory in subcategories)
+            subcategory.copyWith(parentCategoryID: Value(parentId)),
+        ],
+      );
+    });
+
+    final sync = FirebaseSyncService.instance;
+
+    // The category goes last: nothing in the cloud can point to a deleted one
+    unawaited(
+      Future.wait([
+        ...subcategories.map(sync.pushCategory),
+        ...transactions.map(sync.pushTransaction),
+      ]).then((_) => sync.deleteCategory(fromId)),
+    );
   }
 
   Stream<List<Category>> getCategories({
