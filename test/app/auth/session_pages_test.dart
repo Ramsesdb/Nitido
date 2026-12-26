@@ -320,6 +320,40 @@ void main() {
         );
         await closePage(tester);
       });
+
+      testWidgets('a double tap does not skip the second question, '
+          '${isCloudEmpty ? 'starting clean' : 'using the cloud'}', (
+        tester,
+      ) async {
+        if (isCloudEmpty) device.clouds['me'] = MemoryCloud();
+        await tester.runAsync(() => addAccount('mine'));
+        await pumpPage(tester, const WelcomeScreen());
+        final t = data.buildSync();
+        final discard = isCloudEmpty
+            ? t.more.account.unowned_discard
+            : t.more.account.both_cloud;
+
+        await tap(tester, 'Iniciar con Google');
+        await waitFor(tester, find.text(discard));
+        await tester.runAsync(() => tester.tap(find.text(discard)));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 250));
+
+        // The second tap of a double one. On a phone the button that deletes
+        // can appear right under the finger
+        final delete = find.widgetWithText(
+          FilledButton,
+          t.more.account.discard_confirm,
+        );
+        await tester.runAsync(() => tester.tapAt(tester.getCenter(delete)));
+        await settle(tester);
+
+        expect(delete, findsOneWidget);
+        expect((await tester.runAsync(device.accounts))!.keys, ['mine']);
+
+        await tap(tester, t.ui_actions.cancel);
+        await closePage(tester);
+      });
     }
 
     testWidgets('stays there if no backup is picked', (tester) async {

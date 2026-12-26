@@ -9,13 +9,15 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 typedef DialogChoice<T> = ({String label, T value, bool isDangerous});
 
 /// Asks something that has more than one answer. It returns `null` if the user
-/// cancels it.
+/// cancels it. The dangerous answers can not be tapped until [dangerousAfter]
+/// has passed.
 Future<T?> showChoiceDialog<T>(
   BuildContext context, {
   required String title,
   required String message,
   required List<DialogChoice<T>> choices,
   String? cancelText,
+  Duration dangerousAfter = Duration.zero,
 }) => showDialog<T>(
   context: context,
   builder: (context) => AlertDialog(
@@ -34,14 +36,19 @@ Future<T?> showChoiceDialog<T>(
         child: Text(cancelText ?? Translations.of(context).ui_actions.cancel),
       ),
       for (final (:label, :value, :isDangerous) in choices)
-        FilledButton(
-          style: isDangerous
-              ? FilledButton.styleFrom(
-                  backgroundColor: AppColors.of(context).danger,
-                )
-              : null,
-          onPressed: () => Navigator.of(context).pop(value),
-          child: Text(label),
+        _EnabledAfter(
+          delay: isDangerous ? dangerousAfter : Duration.zero,
+          builder: (isEnabled) => FilledButton(
+            style: isDangerous
+                ? FilledButton.styleFrom(
+                    backgroundColor: AppColors.of(context).danger,
+                  )
+                : null,
+            onPressed: isEnabled
+                ? () => Navigator.of(context).pop(value)
+                : null,
+            child: Text(label),
+          ),
         ),
     ],
   ),
@@ -52,11 +59,13 @@ Future<bool> showDangerDialog(
   required String title,
   required String message,
   String? confirmText,
+  Duration confirmAfter = Duration.zero,
 }) async =>
     await showChoiceDialog(
       context,
       title: title,
       message: message,
+      dangerousAfter: confirmAfter,
       choices: [
         (
           label: confirmText ?? Translations.of(context).ui_actions.confirm,
@@ -77,7 +86,43 @@ Future<bool> confirmDiscardingData(BuildContext context) {
     title: t.discard_confirm_title,
     message: t.discard_confirm_message,
     confirmText: t.discard_confirm,
+    // It can appear where the first answer was, and a double tap would reach it.
+    // A timer, not an animation: the phone can make those instant
+    confirmAfter: const Duration(seconds: 1),
   );
+}
+
+/// What [builder] makes can not be used until [delay] has passed.
+class _EnabledAfter extends StatefulWidget {
+  const _EnabledAfter({required this.delay, required this.builder});
+
+  final Duration delay;
+  final Widget Function(bool isEnabled) builder;
+
+  @override
+  State<_EnabledAfter> createState() => _EnabledAfterState();
+}
+
+class _EnabledAfterState extends State<_EnabledAfter> {
+  late var _isEnabled = widget.delay == Duration.zero;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isEnabled) return;
+
+    _timer = Timer(widget.delay, () => setState(() => _isEnabled = true));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_isEnabled);
 }
 
 /// Covers the screen while [action] is running.
