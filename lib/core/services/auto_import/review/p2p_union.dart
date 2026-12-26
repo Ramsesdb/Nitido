@@ -107,8 +107,7 @@ class P2pUnion {
       return const [];
     }
 
-    Duration distance(P2pCandidate c) => c.date.difference(c.order.date).abs();
-    return found..sort((a, b) => distance(a).compareTo(distance(b)));
+    return found.sortedBy((c) => c.date.difference(c.order.date).abs());
   }
 
   /// The ids of [proposals] that can be united with something.
