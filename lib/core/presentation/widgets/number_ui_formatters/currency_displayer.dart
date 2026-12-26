@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -93,7 +94,10 @@ class CurrencyDisplayer extends StatelessWidget {
       final displayer = _amountDisplayer(context, currency: currency!);
 
       if (followPrivateMode) {
-        return BlurBasedOnPrivateMode(child: displayer);
+        return BlurBasedOnPrivateMode(
+          fontSize: integerStyle.fontSize,
+          child: displayer,
+        );
       } else {
         return displayer;
       }
@@ -115,7 +119,10 @@ class CurrencyDisplayer extends StatelessWidget {
         final displayer = _amountDisplayer(context, currency: snapshot.data!);
 
         if (followPrivateMode) {
-          return BlurBasedOnPrivateMode(child: displayer);
+          return BlurBasedOnPrivateMode(
+            fontSize: integerStyle.fontSize,
+            child: displayer,
+          );
         } else {
           return displayer;
         }
@@ -125,19 +132,31 @@ class CurrencyDisplayer extends StatelessWidget {
 }
 
 class BlurBasedOnPrivateMode extends StatelessWidget {
-  const BlurBasedOnPrivateMode({super.key, required this.child});
+  const BlurBasedOnPrivateMode({super.key, required this.child, this.fontSize});
 
   final Widget child;
 
+  /// The size of the text of the child before the text scaling of the phone,
+  /// the one of the surrounding text by default. The blur grows with it: a big
+  /// amount with the blur of a small one can still be read.
+  final double? fontSize;
+
   @override
   Widget build(BuildContext context) {
+    final textScaler =
+        MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
+    final textSize = textScaler.scale(
+      fontSize ?? DefaultTextStyle.of(context).style.fontSize ?? 14,
+    );
+    final sigma = max(7.5, textSize * 0.38);
+
     return StreamBuilder(
       stream: PrivateModeService.instance.privateModeStream,
       initialData: appStateSettings[SettingKey.privateModeAtLaunch] == '1',
       builder: (context, snapshot) {
         return ImageFiltered(
           enabled: snapshot.data ?? false,
-          imageFilter: ImageFilter.blur(sigmaX: 7.5, sigmaY: 7.5),
+          imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
           child: child,
         );
       },

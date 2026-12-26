@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:nitido/app/chat/theme/nitido_ai_tokens.dart';
@@ -8,12 +7,11 @@ import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
-import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
-import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/models/currency/currency.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/styles/card_surface.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
 import 'package:nitido/core/services/ai/category_stats.dart';
 
@@ -331,16 +329,6 @@ class _PromptPill extends StatelessWidget {
 
     if (!prompt.blurWithPrivateMode || preview == null) return text;
 
-    return StreamBuilder<bool>(
-      stream: PrivateModeService.instance.privateModeStream,
-      initialData: appStateSettings[SettingKey.privateModeAtLaunch] == '1',
-      builder: (context, snapshot) {
-        final sigma = (snapshot.data ?? false) ? 7.5 : 0.0;
-        return ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-          child: text,
-        );
-      },
-    );
+    return BlurBasedOnPrivateMode(fontSize: 13, child: text);
   }
 }
