@@ -9737,6 +9737,10 @@ abstract class _$AppDB extends GeneratedDatabase {
   late final UserSettings userSettings = UserSettings(this);
   late final AppData appData = AppData(this);
   late final PendingImports pendingImports = PendingImports(this);
+  late final Index idxPendingImportsBankrefAccountUnique = Index(
+    'idx_pending_imports_bankref_account_unique',
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_imports_bankref_account_unique ON pendingImports (bankRef, accountId) WHERE bankRef IS NOT NULL',
+  );
   late final Attachments attachments = Attachments(this);
   late final Index idxAttachmentsOwner = Index(
     'idx_attachments_owner',
@@ -10381,6 +10385,7 @@ abstract class _$AppDB extends GeneratedDatabase {
     userSettings,
     appData,
     pendingImports,
+    idxPendingImportsBankrefAccountUnique,
     attachments,
     idxAttachmentsOwner,
     statementImportBatches,

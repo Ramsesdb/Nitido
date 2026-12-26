@@ -15,27 +15,32 @@
 --   - NULL bankRef rows (SMS without a reference, manual additions) are
 --     excluded by the WHERE clause and never collide.
 --
--- BEFORE creating the index we collapse any pre-existing duplicate rows so
--- the CREATE doesn't fail on legacy data. We keep the OLDEST pending row
--- per (bankRef, accountId) and DELETE the rest. Confirmed/rejected rows
--- are NOT touched — they reflect user decisions and must survive.
+-- BEFORE creating the index we collapse any pre-existing duplicate rows, or
+-- the CREATE would fail and leave the app unable to open its database. We
+-- DELETE the `pending` rows that have another row, reviewed or older, with
+-- the same (bankRef, accountId). Confirmed/rejected rows reflect user
+-- decisions and must survive: if there are several of them, only the oldest
+-- keeps its bankRef.
 --
 -- Idempotent: re-running this migration is a no-op once the index exists.
 
--- (1) Collapse legacy duplicates among status='pending' rows. Keep the row
---     with the smallest rowid (oldest) per (bankRef, accountId) and delete
---     the others. This is conservative — we never touch confirmed or
---     rejected rows.
+-- (1) Collapse legacy duplicates.
 DELETE FROM pendingImports
  WHERE status = 'pending'
-   AND bankRef IS NOT NULL
+   AND EXISTS (
+     SELECT 1 FROM pendingImports other
+      WHERE other.bankRef = pendingImports.bankRef
+        AND other.accountId = pendingImports.accountId
+        AND (other.status <> 'pending' OR other.rowid < pendingImports.rowid)
+   );
+
+UPDATE pendingImports SET bankRef = NULL
+ WHERE bankRef IS NOT NULL
    AND accountId IS NOT NULL
    AND rowid NOT IN (
      SELECT MIN(rowid)
        FROM pendingImports
-      WHERE status = 'pending'
-        AND bankRef IS NOT NULL
-        AND accountId IS NOT NULL
+      WHERE bankRef IS NOT NULL AND accountId IS NOT NULL
       GROUP BY bankRef, accountId
    );
 

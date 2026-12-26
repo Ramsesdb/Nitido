@@ -65,6 +65,10 @@ class AppDB extends _$AppDB {
   Future<String> get databasePath async =>
       join((await getApplicationDocumentsDirectory()).path, dbName);
 
+  /// Get the path to the copy of the DB made before the last migration
+  Future<String> get preMigrationBackupPath async =>
+      join((await getApplicationDocumentsDirectory()).path, 'pre_migration.db');
+
   /// Version numbers that are permanently skipped in the migration sequence.
   ///
   /// v10 — Introduced by upstream branch `feat/debts` (table `debts` +
@@ -72,7 +76,7 @@ class AppDB extends _$AppDB {
   /// The gap is **intentional and permanent**. Users skip from v9 → v11
   /// without issue because Nitido never shipped v10.
   ///
-  /// IMPORTANT: Any future migration must renumber from v30+ to avoid
+  /// IMPORTANT: Any future migration must renumber from v31+ to avoid
   /// accidentally filling this gap and corrupting existing installs.
   static const _kSkippedMigrations = {10};
 
@@ -82,50 +86,147 @@ class AppDB extends _$AppDB {
     await UserSettingService.instance.initializeGlobalStateMap();
     await AppDataService.instance.initializeGlobalStateMap();
 
-    for (var i = from + 1; i <= to; i++) {
-      // v10 is permanently skipped — see _kSkippedMigrations comment above.
-      if (_kSkippedMigrations.contains(i)) {
-        Logger.printDebug('Skipping migration v$i (permanently excluded).');
-        continue;
+    await _backupBeforeMigrating();
+
+    // SQLite ignores this pragma inside a transaction, so the one of the
+    // scripts had no effect: with the foreign keys on, dropping a table to
+    // rebuild it also deletes the rows of other tables that point to it.
+    await customStatement('PRAGMA foreign_keys = OFF');
+
+    try {
+      final brokenReferences = await _countBrokenReferences();
+
+      for (var i = from + 1; i <= to; i++) {
+        // v10 is permanently skipped — see _kSkippedMigrations comment above.
+        if (_kSkippedMigrations.contains(i)) {
+          Logger.printDebug('Skipping migration v$i (permanently excluded).');
+          continue;
+        }
+
+        if (i == 17) await _addMissingAuditData();
+
+        await _migrateToVersion(i, from: from, to: to);
       }
 
-      Logger.printDebug('Migrating database to v$i...');
+      final newBrokenReferences =
+          await _countBrokenReferences() - brokenReferences;
 
-      try {
-        final initialSQL = await rootBundle.loadString(
-          'assets/sql/migrations/v$i.sql',
-        );
-
-        await transaction(() async {
-          for (final sqlStatement in splitSQLStatements(initialSQL)) {
-            Logger.printDebug(
-              'Running custom statement: ${sqlStatement.substring(0, sqlStatement.length > 30 ? 30 : sqlStatement.length)}...',
-            );
-            await customStatement(sqlStatement);
-          }
-
-          await AppDataService.instance.setItem(
-            AppDataKey.dbVersion,
-            i.toStringAsFixed(0),
-          );
-        });
-      } catch (e, stack) {
+      if (newBrokenReferences > 0) {
         Logger.recordError(
-          e,
-          stack,
-          reason:
-              'Migration v$i failed (from=$from, to=$to). '
-              'DB version NOT advanced.',
+          StateError('$newBrokenReferences new broken references'),
+          StackTrace.current,
+          reason: 'Migration from v$from to v$to',
         );
-        rethrow;
       }
+    } finally {
+      await customStatement('PRAGMA foreign_keys = ON');
     }
 
     Logger.printDebug('Migration completed!');
   }
 
+  Future<void> _migrateToVersion(
+    int version, {
+    required int from,
+    required int to,
+  }) async {
+    Logger.printDebug('Migrating database to v$version...');
+
+    try {
+      final initialSQL = await rootBundle.loadString(
+        'assets/sql/migrations/v$version.sql',
+      );
+
+      await transaction(() async {
+        // The auto-import service opens the database from another process, and
+        // it could be migrating it too. This waits for it, as it needs the
+        // write lock, and only then we can trust the version that we read.
+        await customStatement(
+          'UPDATE appData SET appDataValue = appDataValue '
+          "WHERE appDataKey = '${AppDataKey.dbVersion.name}'",
+        );
+
+        final currentVersion = await customSelect(
+          'SELECT CAST(appDataValue AS INTEGER) AS version FROM appData '
+          "WHERE appDataKey = '${AppDataKey.dbVersion.name}'",
+        ).map((row) => row.read<int>('version')).getSingle();
+
+        if (currentVersion >= version) return;
+
+        for (final sqlStatement in splitSQLStatements(initialSQL)) {
+          Logger.printDebug(
+            'Running custom statement: ${sqlStatement.substring(0, sqlStatement.length > 30 ? 30 : sqlStatement.length)}...',
+          );
+          await customStatement(sqlStatement);
+        }
+
+        await AppDataService.instance.setItem(
+          AppDataKey.dbVersion,
+          version.toStringAsFixed(0),
+        );
+      });
+    } catch (e, stack) {
+      Logger.recordError(
+        e,
+        stack,
+        reason:
+            'Migration v$version failed (from=$from, to=$to). '
+            'DB version NOT advanced.',
+      );
+      rethrow;
+    }
+  }
+
+  /// Keeps a copy of the database as it was before the last migration. A
+  /// migration that fails is rolled back, but this is the only way to recover
+  /// the data if one of them succeeds and turns out to be wrong.
+  Future<void> _backupBeforeMigrating() async {
+    try {
+      final backup = File(await preMigrationBackupPath);
+      if (await backup.exists()) await backup.delete();
+
+      await customStatement('VACUUM INTO ?', [backup.path]);
+    } catch (e, stack) {
+      Logger.recordError(e, stack, reason: 'Pre-migration backup failed');
+    }
+  }
+
+  Future<int> _countBrokenReferences() async =>
+      (await customSelect('PRAGMA foreign_key_check').get()).length;
+
+  /// Adds the `users` table and the audit columns of the transactions, that no
+  /// migration creates: v17 and v18 expect them, but the databases that come
+  /// from Monekin do not have them.
+  Future<void> _addMissingAuditData() => transaction(() async {
+    await customStatement(
+      'CREATE TABLE IF NOT EXISTS users ('
+      'id TEXT NOT NULL PRIMARY KEY, email TEXT NOT NULL, displayName TEXT, '
+      "role TEXT NOT NULL DEFAULT 'user', createdAt TEXT NOT NULL, "
+      'lastLogin TEXT)',
+    );
+
+    final columns = await customSelect(
+      'PRAGMA table_info(transactions)',
+    ).map((row) => row.read<String>('name')).get();
+
+    for (final column in ['createdBy', 'modifiedBy', 'modifiedAt']) {
+      if (!columns.contains(column)) {
+        await customStatement(
+          'ALTER TABLE transactions ADD COLUMN $column TEXT',
+        );
+      }
+    }
+
+    if (!columns.contains('createdAt')) {
+      await customStatement(
+        "ALTER TABLE transactions ADD COLUMN createdAt TEXT NOT NULL DEFAULT ''",
+      );
+      await customStatement('UPDATE transactions SET createdAt = date');
+    }
+  });
+
   @override
-  int get schemaVersion => 29;
+  int get schemaVersion => 30;
 
   @override
   MigrationStrategy get migration {

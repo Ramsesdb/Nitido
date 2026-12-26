@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/shared/key_value_pair.dart';
+import 'package:nitido/core/utils/logger.dart';
 
 /// Hook invoked by [KeyValueService.setItem] when `updateGlobalState` is
 /// true. The app's root state widget assigns this in `main.dart` so the
@@ -33,13 +34,22 @@ abstract class KeyValueService<
   });
 
   Future<void> initializeGlobalStateMap() async {
-    final savedSettings = await db.select(table).get();
+    final rows = await db
+        .customSelect('SELECT * FROM ${table.actualTableName}')
+        .get();
 
     // Drop the keys that are not in the DB anymore (e.g. after a restore)
     globalStateMap.clear();
 
-    for (final savedSetting in savedSettings.map(rowToKeyPairInstance)) {
-      globalStateMap[savedSetting.key] = savedSetting.value;
+    for (final row in rows) {
+      try {
+        final item = rowToKeyPairInstance(await table.map(row.data));
+        globalStateMap[item.key] = item.value;
+      } on ArgumentError {
+        // A key that this version does not know: the database comes from an
+        // older or a newer one. The app has to start anyway.
+        Logger.printDebug('Unknown key in ${table.actualTableName}');
+      }
     }
   }
 

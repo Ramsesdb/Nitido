@@ -12,7 +12,12 @@ class Logger {
     if (kDebugMode) {
       print('ERROR: $error\n$stack');
     } else {
-      FirebaseCrashlytics.instance.recordError(error, stack, reason: reason);
+      try {
+        FirebaseCrashlytics.instance.recordError(error, stack, reason: reason);
+      } catch (_) {
+        // Firebase may not be initialized (yet). Being unable to report an
+        // error should not become another one.
+      }
     }
   }
 }
