@@ -11,6 +11,10 @@ class NitidoAnimatedLogo extends StatefulWidget {
   /// false → solo guiña (ya está colocada) — onboarding
   final bool animateIn;
 
+  /// Color of the name and the subtitle. By default, the one of the texts of
+  /// the theme.
+  final Color? color;
+
   const NitidoAnimatedLogo({
     super.key,
     this.showIcon = true,
@@ -18,6 +22,7 @@ class NitidoAnimatedLogo extends StatefulWidget {
     this.iconSize = 96,
     this.fontSize = 40,
     this.animateIn = true,
+    this.color,
   });
 
   @override
@@ -171,17 +176,18 @@ class _NitidoAnimatedLogoState extends State<NitidoAnimatedLogo>
 
   @override
   Widget build(BuildContext context) {
+    final color = widget.color ?? Theme.of(context).colorScheme.onSurface;
     final textStyle = GoogleFonts.gabarito(
       fontWeight: FontWeight.w900,
       fontSize: widget.fontSize,
-      color: Colors.white,
+      color: color,
       letterSpacing: -1.0,
     );
 
     final subtitleStyle = GoogleFonts.gabarito(
       fontWeight: FontWeight.w400,
       fontSize: widget.fontSize * 0.42,
-      color: Colors.white.withValues(alpha: 0.65),
+      color: color.withValues(alpha: 0.65),
       letterSpacing: 0.2,
     );
 
