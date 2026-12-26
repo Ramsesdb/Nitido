@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart' as drift;
@@ -1174,20 +1175,36 @@ class _TransactionFormPageState extends State<TransactionFormPage>
                 ),
               ],
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildHeader(context),
-                if (widget.linkedDebt != null)
-                  DebtLinkBanner(debt: widget.linkedDebt!),
-                //   const Divider(),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.only(top: 4, bottom: 12),
-                    child: Column(children: formFields),
+            child: LayoutBuilder(
+              builder: (context, constraints) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // With the keyboard open on a small screen, the header gives
+                  // up room so that the field being typed stays visible
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: math.max(0, constraints.maxHeight - 72),
+                    ),
+                    child: SingleChildScrollView(
+                      primary: false,
+                      child: Column(
+                        children: [
+                          _buildHeader(context),
+                          if (widget.linkedDebt != null)
+                            DebtLinkBanner(debt: widget.linkedDebt!),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  //   const Divider(),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.only(top: 4, bottom: 12),
+                      child: Column(children: formFields),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
