@@ -84,7 +84,8 @@ class S1WelcomeStep extends StatelessWidget {
           const _Feature(
             icon: Icons.notifications_active_outlined,
             title: 'Parser de notificaciones',
-            body: 'Lee notificaciones de bancos y crea transacciones por vos.',
+            body:
+                'Entiende los avisos de tu banco que Nitido no reconoce. Vos los confirmás.',
           ),
           const SizedBox(height: V3Tokens.space16),
           const _Feature(
@@ -94,8 +95,7 @@ class S1WelcomeStep extends StatelessWidget {
                 'Hacé preguntas como "¿cuánto gasté en comida este mes?" y obtené respuestas al instante.',
           ),
           const SizedBox(height: V3Tokens.space24),
-          // Small reassurance row mirroring s06_privacy's "datos en tu
-          // dispositivo" framing — keeps the BYOK story honest.
+          // Says where the key is stored and who receives it.
           _Reassurance(text: t.nitido_ai.wizard_key_privacy),
         ],
       ),

@@ -77,7 +77,7 @@ class Slide11Ready extends StatelessWidget {
           const SizedBox(height: V3Tokens.spaceMd),
           const _Feature(
             icon: Icons.shield_outlined,
-            text: 'Tus datos en tu dispositivo',
+            text: 'Tus datos en tu teléfono; en la nube solo si tú lo activas',
           ),
         ],
       ),
