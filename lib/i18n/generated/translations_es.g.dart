@@ -684,7 +684,7 @@ class _TranslationsStatementImportEs extends TranslationsStatementImportEn {
 	// Translations
 	@override String get title => 'Importar estado de cuenta';
 	@override String get subtitle => 'Procesaremos los movimientos con IA';
-	@override String get ai_badge => 'IA privada · tu infraestructura';
+	@override String get ai_badge => 'La imagen se envía al servidor de Nexus (api.ramsesdb.tech) para leerla';
 	@override late final _TranslationsStatementImportCaptureEs capture = _TranslationsStatementImportCaptureEs._(_root);
 	@override late final _TranslationsStatementImportProcessingEs processing = _TranslationsStatementImportProcessingEs._(_root);
 	@override late final _TranslationsStatementImportReviewEs review = _TranslationsStatementImportReviewEs._(_root);
@@ -694,6 +694,8 @@ class _TranslationsStatementImportEs extends TranslationsStatementImportEn {
 	@override late final _TranslationsStatementImportUndoEs undo = _TranslationsStatementImportUndoEs._(_root);
 	@override late final _TranslationsStatementImportPreFreshEs pre_fresh = _TranslationsStatementImportPreFreshEs._(_root);
 	@override String get entry_point => 'Importar estado de cuenta';
+	@override String get ai_unavailable => 'Para leer estados de cuenta necesitas activar la IA y configurar una clave de Nexus. No se ha enviado nada.';
+	@override String get ai_settings_cta => 'Abrir ajustes de IA';
 }
 
 // Path: more
@@ -1160,6 +1162,7 @@ class _TranslationsTransactionReceiptImportEs extends TranslationsTransactionRec
 	@override String get review_cta_retry => 'Reintentar';
 	@override late final _TranslationsTransactionReceiptImportErrorEs error = _TranslationsTransactionReceiptImportErrorEs._(_root);
 	@override late final _TranslationsTransactionReceiptImportFieldEs field = _TranslationsTransactionReceiptImportFieldEs._(_root);
+	@override String original_amount({required Object amount}) => 'Monto original: ${amount}';
 }
 
 // Path: transaction.reversed
@@ -1328,6 +1331,7 @@ class _TranslationsAccountRetroactiveEs extends TranslationsAccountRetroactiveEn
 	@override String get strong_confirm_mismatch => 'El texto no coincide. Se canceló el cambio.';
 	@override String get accept => 'Aceptar';
 	@override String get cancel => 'Cancelar';
+	@override String new_visible_rows({required Object n}) => '${n} movimientos empezarán a contar para el balance.';
 }
 
 // Path: account.delete
@@ -1907,6 +1911,12 @@ class _TranslationsStatementImportReviewEs extends TranslationsStatementImportRe
 	@override String get tag_fee => 'Comisión';
 	@override String get tag_prefresh => 'Pre-Fresh';
 	@override String image_failed({required Object index}) => 'Imagen ${index}: no se extrajeron movimientos';
+	@override String get incomplete => 'No se pudo leer el documento completo. Pueden faltar movimientos.';
+	@override String existing_skipped({required Object n}) => '${n} movimientos parecen estar ya en la app y quedaron sin marcar.';
+	@override String unknown_dates({required Object n}) => '${n} movimientos no tienen una fecha legible y quedaron sin marcar. Toca la fecha para corregirla.';
+	@override String repeated_hidden({required Object n}) => '${n} movimientos parecían repetidos y se ocultaron. Comprueba que no falte ninguno.';
+	@override String get tag_unknown_date => 'Fecha dudosa';
+	@override String get tag_maybe_exists => 'Puede que ya exista';
 }
 
 // Path: statement_import.modes
@@ -1942,6 +1952,12 @@ class _TranslationsStatementImportConfirmEs extends TranslationsStatementImportC
 	@override String get back => 'Volver';
 	@override String get import_cta => 'Importar';
 	@override String get error => 'No se pudo guardar. Reintenta.';
+	@override String existing_warning({required Object n}) => '${n} de estos movimientos parecen estar ya en la app. Si los importas, quedarán duplicados.';
+	@override String get before_opening_title => 'Movimientos anteriores a la cuenta';
+	@override String before_opening_body({required Object n, required Object date, required Object balance}) => '${n} movimientos son anteriores a la apertura de la cuenta (${date}). ¿El saldo actual (${balance}) ya los incluye?';
+	@override String before_opening_new_balance({required Object balance}) => 'Si no los incluye, el saldo pasará a ser ${balance}.';
+	@override String get before_opening_yes => 'Sí, ya los incluye';
+	@override String get before_opening_no => 'No, cambiar el saldo';
 }
 
 // Path: statement_import.success
@@ -2402,6 +2418,10 @@ class _TranslationsTransactionReceiptImportErrorEs extends TranslationsTransacti
 	@override String get image_corrupt => 'La imagen parece estar dañada';
 	@override String get no_amount => 'No se pudo detectar un monto';
 	@override String get ambiguous_currency => 'Moneda ambigua, revísala antes de continuar';
+	@override String get date_missing => 'No se pudo leer la fecha. Revísala.';
+	@override String no_account({required Object currency}) => 'No tienes una cuenta en ${currency}. Elige otra y revisa el monto.';
+	@override String amount_converted({required Object from, required Object to}) => 'El monto se convirtió de ${from} a ${to} con la tasa del día. Revísalo.';
+	@override String amount_without_rate({required Object from, required Object to}) => 'El monto está en ${from} y no se pudo convertir a ${to}. Escríbelo antes de guardar.';
 }
 
 // Path: transaction.receipt_import.field
@@ -3202,12 +3222,17 @@ extension on TranslationsEs {
 			'transaction.receipt_import.error.image_corrupt' => 'La imagen parece estar dañada',
 			'transaction.receipt_import.error.no_amount' => 'No se pudo detectar un monto',
 			'transaction.receipt_import.error.ambiguous_currency' => 'Moneda ambigua, revísala antes de continuar',
+			'transaction.receipt_import.error.date_missing' => 'No se pudo leer la fecha. Revísala.',
+			'transaction.receipt_import.error.no_account' => ({required Object currency}) => 'No tienes una cuenta en ${currency}. Elige otra y revisa el monto.',
+			'transaction.receipt_import.error.amount_converted' => ({required Object from, required Object to}) => 'El monto se convirtió de ${from} a ${to} con la tasa del día. Revísalo.',
+			'transaction.receipt_import.error.amount_without_rate' => ({required Object from, required Object to}) => 'El monto está en ${from} y no se pudo convertir a ${to}. Escríbelo antes de guardar.',
 			'transaction.receipt_import.field.amount' => 'Monto',
 			'transaction.receipt_import.field.currency' => 'Moneda',
 			'transaction.receipt_import.field.date' => 'Fecha',
 			'transaction.receipt_import.field.type' => 'Tipo',
 			'transaction.receipt_import.field.counterparty' => 'Contraparte',
 			'transaction.receipt_import.field.reference' => 'Referencia',
+			'transaction.receipt_import.original_amount' => ({required Object amount}) => 'Monto original: ${amount}',
 			'transaction.reversed.title' => 'Transacción invertida',
 			'transaction.reversed.title_short' => 'Tr. invertida',
 			'transaction.reversed.description_for_expenses' => 'A pesar de ser una transacción de tipo gasto, esta transacción tiene un monto positivo. Este tipo de transacciones pueden usarse para representar la devolución de un gasto previamente registrado, como un reembolso o que te realicen el pago de una deuda.',
@@ -3344,13 +3369,13 @@ extension on TranslationsEs {
 			'account.add_money' => 'Añadir dinero',
 			'account.withdraw_money' => 'Retirar dinero',
 			'account.no_accounts' => 'No se han encontrado cuentas que mostrar aquí. Añade una cuenta pulsando el botón \'+\' de la parte inferior',
+			_ => null,
+		} ?? switch (path) {
 			'account.types.title' => 'Tipo de cuenta',
 			'account.types.warning' => 'Una vez elegido el tipo de cuenta este no podrá cambiarse en un futuro',
 			'account.types.normal' => 'Cuenta corriente',
 			'account.types.normal_descr' => 'Útil para registrar tus finanzas del día a día. Es la cuenta mas común, permite añadir gastos, ingresos...',
 			'account.types.saving' => 'Cuenta de ahorros',
-			_ => null,
-		} ?? switch (path) {
 			'account.types.saving_descr' => 'Solo podrás añadir y retirar dinero de ella desde otras cuentas. Perfecta para empezar a ahorrar',
 			'account.form.name' => 'Nombre de la cuenta',
 			'account.form.name_placeholder' => 'Ej: Cuenta de ahorros',
@@ -3377,6 +3402,7 @@ extension on TranslationsEs {
 			'account.retroactive.strong_confirm_mismatch' => 'El texto no coincide. Se canceló el cambio.',
 			'account.retroactive.accept' => 'Aceptar',
 			'account.retroactive.cancel' => 'Cancelar',
+			'account.retroactive.new_visible_rows' => ({required Object n}) => '${n} movimientos empezarán a contar para el balance.',
 			'account.delete.warning_header' => '¿Eliminar cuenta?',
 			'account.delete.warning_text' => 'Esta acción borrara esta cuenta y todas sus transacciones. No podrás volver a recuperar esta información tras el borrado.',
 			'account.delete.success' => 'Cuenta eliminada correctamente',
@@ -3772,7 +3798,7 @@ extension on TranslationsEs {
 			'settings.appearance.font_platform' => 'Plataforma',
 			'statement_import.title' => 'Importar estado de cuenta',
 			'statement_import.subtitle' => 'Procesaremos los movimientos con IA',
-			'statement_import.ai_badge' => 'IA privada · tu infraestructura',
+			'statement_import.ai_badge' => 'La imagen se envía al servidor de Nexus (api.ramsesdb.tech) para leerla',
 			'statement_import.capture.cta_camera' => 'Tomar foto',
 			'statement_import.capture.cta_file' => 'Subir PDF o imagen',
 			'statement_import.capture.pdf_warning_title' => 'PDF de varias páginas',
@@ -3814,6 +3840,12 @@ extension on TranslationsEs {
 			'statement_import.review.tag_fee' => 'Comisión',
 			'statement_import.review.tag_prefresh' => 'Pre-Fresh',
 			'statement_import.review.image_failed' => ({required Object index}) => 'Imagen ${index}: no se extrajeron movimientos',
+			'statement_import.review.incomplete' => 'No se pudo leer el documento completo. Pueden faltar movimientos.',
+			'statement_import.review.existing_skipped' => ({required Object n}) => '${n} movimientos parecen estar ya en la app y quedaron sin marcar.',
+			'statement_import.review.unknown_dates' => ({required Object n}) => '${n} movimientos no tienen una fecha legible y quedaron sin marcar. Toca la fecha para corregirla.',
+			'statement_import.review.repeated_hidden' => ({required Object n}) => '${n} movimientos parecían repetidos y se ocultaron. Comprueba que no falte ninguno.',
+			'statement_import.review.tag_unknown_date' => 'Fecha dudosa',
+			'statement_import.review.tag_maybe_exists' => 'Puede que ya exista',
 			'statement_import.modes.missing' => 'Faltantes',
 			'statement_import.modes.income' => 'Ingresos',
 			'statement_import.modes.expense' => 'Gastos',
@@ -3831,6 +3863,12 @@ extension on TranslationsEs {
 			'statement_import.confirm.back' => 'Volver',
 			'statement_import.confirm.import_cta' => 'Importar',
 			'statement_import.confirm.error' => 'No se pudo guardar. Reintenta.',
+			'statement_import.confirm.existing_warning' => ({required Object n}) => '${n} de estos movimientos parecen estar ya en la app. Si los importas, quedarán duplicados.',
+			'statement_import.confirm.before_opening_title' => 'Movimientos anteriores a la cuenta',
+			'statement_import.confirm.before_opening_body' => ({required Object n, required Object date, required Object balance}) => '${n} movimientos son anteriores a la apertura de la cuenta (${date}). ¿El saldo actual (${balance}) ya los incluye?',
+			'statement_import.confirm.before_opening_new_balance' => ({required Object balance}) => 'Si no los incluye, el saldo pasará a ser ${balance}.',
+			'statement_import.confirm.before_opening_yes' => 'Sí, ya los incluye',
+			'statement_import.confirm.before_opening_no' => 'No, cambiar el saldo',
 			'statement_import.success.title' => ({required Object n}) => '${n} movimientos importados',
 			'statement_import.success.view_history' => 'Ver en el historial',
 			'statement_import.success.done' => 'Listo',
@@ -3845,6 +3883,10 @@ extension on TranslationsEs {
 			'statement_import.pre_fresh.auto_adjust_title' => 'Ajustar fecha de seguimiento',
 			'statement_import.pre_fresh.auto_adjust_body' => ({required Object date}) => 'Estos movimientos son anteriores a tu fecha de seguimiento. ¿Mover el inicio de tracking a ${date}?',
 			'statement_import.entry_point' => 'Importar estado de cuenta',
+			_ => null,
+		} ?? switch (path) {
+			'statement_import.ai_unavailable' => 'Para leer estados de cuenta necesitas activar la IA y configurar una clave de Nexus. No se ha enviado nada.',
+			'statement_import.ai_settings_cta' => 'Abrir ajustes de IA',
 			'more.title' => 'Más',
 			'more.title_long' => 'Más acciones',
 			'more.search.hint' => 'Buscar en ajustes…',
@@ -3863,8 +3905,6 @@ extension on TranslationsEs {
 			'more.theme.title' => 'Tema',
 			'more.theme.system' => 'Sistema',
 			'more.theme.light' => 'Claro',
-			_ => null,
-		} ?? switch (path) {
 			'more.theme.dark' => 'Oscuro',
 			'more.theme.amoled' => 'Modo AMOLED',
 			'more.theme.more_options' => 'Más opciones de apariencia',

@@ -1334,8 +1334,8 @@ class TranslationsStatementImportEn {
 	/// en: 'We will process the movements with AI'
 	String get subtitle => 'We will process the movements with AI';
 
-	/// en: 'Private AI · your infrastructure'
-	String get ai_badge => 'Private AI · your infrastructure';
+	/// en: 'The image is sent to the Nexus server (api.ramsesdb.tech) to read it'
+	String get ai_badge => 'The image is sent to the Nexus server (api.ramsesdb.tech) to read it';
 
 	late final TranslationsStatementImportCaptureEn capture = TranslationsStatementImportCaptureEn.internal(_root);
 	late final TranslationsStatementImportProcessingEn processing = TranslationsStatementImportProcessingEn.internal(_root);
@@ -1348,6 +1348,12 @@ class TranslationsStatementImportEn {
 
 	/// en: 'Import account statement'
 	String get entry_point => 'Import account statement';
+
+	/// en: 'To read statements you need to turn on the AI and set up a Nexus key. Nothing has been sent.'
+	String get ai_unavailable => 'To read statements you need to turn on the AI and set up a Nexus key. Nothing has been sent.';
+
+	/// en: 'Open AI settings'
+	String get ai_settings_cta => 'Open AI settings';
 }
 
 // Path: more
@@ -2116,6 +2122,9 @@ class TranslationsTransactionReceiptImportEn {
 
 	late final TranslationsTransactionReceiptImportErrorEn error = TranslationsTransactionReceiptImportErrorEn.internal(_root);
 	late final TranslationsTransactionReceiptImportFieldEn field = TranslationsTransactionReceiptImportFieldEn.internal(_root);
+
+	/// en: 'Original amount: {{amount}}'
+	String original_amount({required Object amount}) => 'Original amount: ${amount}';
 }
 
 // Path: transaction.reversed
@@ -2409,6 +2418,9 @@ class TranslationsAccountRetroactiveEn {
 
 	/// en: 'Cancel'
 	String get cancel => 'Cancel';
+
+	/// en: '{{n}} transactions will start to count for the balance.'
+	String new_visible_rows({required Object n}) => '${n} transactions will start to count for the balance.';
 }
 
 // Path: account.delete
@@ -3432,6 +3444,24 @@ class TranslationsStatementImportReviewEn {
 
 	/// en: 'Image {{index}}: no movements extracted'
 	String image_failed({required Object index}) => 'Image ${index}: no movements extracted';
+
+	/// en: 'The whole document could not be read. Some movements may be missing.'
+	String get incomplete => 'The whole document could not be read. Some movements may be missing.';
+
+	/// en: '{{n}} movements seem to be in the app already and were left unchecked.'
+	String existing_skipped({required Object n}) => '${n} movements seem to be in the app already and were left unchecked.';
+
+	/// en: '{{n}} movements do not have a readable date and were left unchecked. Tap the date to correct it.'
+	String unknown_dates({required Object n}) => '${n} movements do not have a readable date and were left unchecked. Tap the date to correct it.';
+
+	/// en: '{{n}} movements seemed to be repeated and were hidden. Check that none is missing.'
+	String repeated_hidden({required Object n}) => '${n} movements seemed to be repeated and were hidden. Check that none is missing.';
+
+	/// en: 'Unclear date'
+	String get tag_unknown_date => 'Unclear date';
+
+	/// en: 'May already exist'
+	String get tag_maybe_exists => 'May already exist';
 }
 
 // Path: statement_import.modes
@@ -3501,6 +3531,24 @@ class TranslationsStatementImportConfirmEn {
 
 	/// en: 'Could not save. Try again.'
 	String get error => 'Could not save. Try again.';
+
+	/// en: '{{n}} of these movements seem to be in the app already. If you import them, they will be duplicated.'
+	String existing_warning({required Object n}) => '${n} of these movements seem to be in the app already. If you import them, they will be duplicated.';
+
+	/// en: 'Movements before the account'
+	String get before_opening_title => 'Movements before the account';
+
+	/// en: '{{n}} movements are from before the account was opened ({{date}}). Does the current balance ({{balance}}) already include them?'
+	String before_opening_body({required Object n, required Object date, required Object balance}) => '${n} movements are from before the account was opened (${date}). Does the current balance (${balance}) already include them?';
+
+	/// en: 'If it does not, the balance will become {{balance}}.'
+	String before_opening_new_balance({required Object balance}) => 'If it does not, the balance will become ${balance}.';
+
+	/// en: 'Yes, it includes them'
+	String get before_opening_yes => 'Yes, it includes them';
+
+	/// en: 'No, change the balance'
+	String get before_opening_no => 'No, change the balance';
 }
 
 // Path: statement_import.success
@@ -4283,6 +4331,18 @@ class TranslationsTransactionReceiptImportErrorEn {
 
 	/// en: 'Ambiguous currency, please review it before continuing'
 	String get ambiguous_currency => 'Ambiguous currency, please review it before continuing';
+
+	/// en: 'The date could not be read. Please check it.'
+	String get date_missing => 'The date could not be read. Please check it.';
+
+	/// en: 'You do not have an account in {{currency}}. Choose another one and check the amount.'
+	String no_account({required Object currency}) => 'You do not have an account in ${currency}. Choose another one and check the amount.';
+
+	/// en: 'The amount was converted from {{from}} to {{to}} with the rate of the day. Please check it.'
+	String amount_converted({required Object from, required Object to}) => 'The amount was converted from ${from} to ${to} with the rate of the day. Please check it.';
+
+	/// en: 'The amount is in {{from}} and it could not be converted to {{to}}. Type it before saving.'
+	String amount_without_rate({required Object from, required Object to}) => 'The amount is in ${from} and it could not be converted to ${to}. Type it before saving.';
 }
 
 // Path: transaction.receipt_import.field
@@ -5362,12 +5422,17 @@ extension on Translations {
 			'transaction.receipt_import.error.image_corrupt' => 'The image appears to be corrupted',
 			'transaction.receipt_import.error.no_amount' => 'Could not detect an amount',
 			'transaction.receipt_import.error.ambiguous_currency' => 'Ambiguous currency, please review it before continuing',
+			'transaction.receipt_import.error.date_missing' => 'The date could not be read. Please check it.',
+			'transaction.receipt_import.error.no_account' => ({required Object currency}) => 'You do not have an account in ${currency}. Choose another one and check the amount.',
+			'transaction.receipt_import.error.amount_converted' => ({required Object from, required Object to}) => 'The amount was converted from ${from} to ${to} with the rate of the day. Please check it.',
+			'transaction.receipt_import.error.amount_without_rate' => ({required Object from, required Object to}) => 'The amount is in ${from} and it could not be converted to ${to}. Type it before saving.',
 			'transaction.receipt_import.field.amount' => 'Amount',
 			'transaction.receipt_import.field.currency' => 'Currency',
 			'transaction.receipt_import.field.date' => 'Date',
 			'transaction.receipt_import.field.type' => 'Type',
 			'transaction.receipt_import.field.counterparty' => 'Counterparty',
 			'transaction.receipt_import.field.reference' => 'Reference',
+			'transaction.receipt_import.original_amount' => ({required Object amount}) => 'Original amount: ${amount}',
 			'transaction.reversed.title' => 'Inverse transaction',
 			'transaction.reversed.title_short' => 'Inverse tr.',
 			'transaction.reversed.description_for_expenses' => 'Despite being an expense transaction, it has a positive amount. These types of transactions can be used to represent the return of a previously recorded expense, such as a refund or having the payment of a debt.',
@@ -5504,13 +5569,13 @@ extension on Translations {
 			'account.add_money' => 'Add money',
 			'account.withdraw_money' => 'Withdraw money',
 			'account.no_accounts' => 'No accounts found to display here. Add an account by clicking the \'+\' button at the bottom',
+			_ => null,
+		} ?? switch (path) {
 			'account.types.title' => 'Account type',
 			'account.types.warning' => 'Once the type of account has been chosen, it cannot be changed in the future',
 			'account.types.normal' => 'Normal account',
 			'account.types.normal_descr' => 'Useful to record your day-to-day finances. It is the most common account, it allows you to add expenses, income...',
 			'account.types.saving' => 'Savings account',
-			_ => null,
-		} ?? switch (path) {
 			'account.types.saving_descr' => 'You will only be able to add and withdraw money from it from other accounts. Perfect to start saving money',
 			'account.form.name' => 'Account name',
 			'account.form.name_placeholder' => 'Ex: Savings account',
@@ -5537,6 +5602,7 @@ extension on Translations {
 			'account.retroactive.strong_confirm_mismatch' => 'Text does not match. Change canceled.',
 			'account.retroactive.accept' => 'Accept',
 			'account.retroactive.cancel' => 'Cancel',
+			'account.retroactive.new_visible_rows' => ({required Object n}) => '${n} transactions will start to count for the balance.',
 			'account.delete.warning_header' => 'Delete account?',
 			'account.delete.warning_text' => 'This action will delete this account and all its transactions',
 			'account.delete.success' => 'Account deleted successfully',
@@ -5932,7 +5998,7 @@ extension on Translations {
 			'settings.appearance.font_platform' => 'Platform',
 			'statement_import.title' => 'Import account statement',
 			'statement_import.subtitle' => 'We will process the movements with AI',
-			'statement_import.ai_badge' => 'Private AI · your infrastructure',
+			'statement_import.ai_badge' => 'The image is sent to the Nexus server (api.ramsesdb.tech) to read it',
 			'statement_import.capture.cta_camera' => 'Take a photo',
 			'statement_import.capture.cta_file' => 'Upload PDF or image',
 			'statement_import.capture.pdf_warning_title' => 'Multi-page PDF',
@@ -5974,6 +6040,12 @@ extension on Translations {
 			'statement_import.review.tag_fee' => 'Fee',
 			'statement_import.review.tag_prefresh' => 'Pre-Fresh',
 			'statement_import.review.image_failed' => ({required Object index}) => 'Image ${index}: no movements extracted',
+			'statement_import.review.incomplete' => 'The whole document could not be read. Some movements may be missing.',
+			'statement_import.review.existing_skipped' => ({required Object n}) => '${n} movements seem to be in the app already and were left unchecked.',
+			'statement_import.review.unknown_dates' => ({required Object n}) => '${n} movements do not have a readable date and were left unchecked. Tap the date to correct it.',
+			'statement_import.review.repeated_hidden' => ({required Object n}) => '${n} movements seemed to be repeated and were hidden. Check that none is missing.',
+			'statement_import.review.tag_unknown_date' => 'Unclear date',
+			'statement_import.review.tag_maybe_exists' => 'May already exist',
 			'statement_import.modes.missing' => 'Missing',
 			'statement_import.modes.income' => 'Income',
 			'statement_import.modes.expense' => 'Expenses',
@@ -5991,6 +6063,12 @@ extension on Translations {
 			'statement_import.confirm.back' => 'Back',
 			'statement_import.confirm.import_cta' => 'Import',
 			'statement_import.confirm.error' => 'Could not save. Try again.',
+			'statement_import.confirm.existing_warning' => ({required Object n}) => '${n} of these movements seem to be in the app already. If you import them, they will be duplicated.',
+			'statement_import.confirm.before_opening_title' => 'Movements before the account',
+			'statement_import.confirm.before_opening_body' => ({required Object n, required Object date, required Object balance}) => '${n} movements are from before the account was opened (${date}). Does the current balance (${balance}) already include them?',
+			'statement_import.confirm.before_opening_new_balance' => ({required Object balance}) => 'If it does not, the balance will become ${balance}.',
+			'statement_import.confirm.before_opening_yes' => 'Yes, it includes them',
+			'statement_import.confirm.before_opening_no' => 'No, change the balance',
 			'statement_import.success.title' => ({required Object n}) => '${n} movements imported',
 			'statement_import.success.view_history' => 'View in history',
 			'statement_import.success.done' => 'Done',
@@ -6005,6 +6083,10 @@ extension on Translations {
 			'statement_import.pre_fresh.auto_adjust_title' => 'Adjust tracking date',
 			'statement_import.pre_fresh.auto_adjust_body' => ({required Object date}) => 'These movements are older than your tracking date. Move the tracking start to ${date}?',
 			'statement_import.entry_point' => 'Import account statement',
+			_ => null,
+		} ?? switch (path) {
+			'statement_import.ai_unavailable' => 'To read statements you need to turn on the AI and set up a Nexus key. Nothing has been sent.',
+			'statement_import.ai_settings_cta' => 'Open AI settings',
 			'more.title' => 'More',
 			'more.title_long' => 'More actions',
 			'more.search.hint' => 'Search settings…',
@@ -6023,8 +6105,6 @@ extension on Translations {
 			'more.theme.title' => 'Theme',
 			'more.theme.system' => 'System',
 			'more.theme.light' => 'Light',
-			_ => null,
-		} ?? switch (path) {
 			'more.theme.dark' => 'Dark',
 			'more.theme.amoled' => 'AMOLED mode',
 			'more.theme.more_options' => 'More appearance options',
