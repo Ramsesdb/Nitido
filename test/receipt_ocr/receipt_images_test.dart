@@ -107,6 +107,18 @@ void main() {
     );
   });
 
+  test('a rotated photo is sent upright', () async {
+    final photo = _photo(1600, 1200)..exif.imageIfd.orientation = 6;
+    final receipt = await ReceiptImageService().compressToTemp(
+      File('${tmp.path}/rotated.jpg')..writeAsBytesSync(img.encodeJpg(photo)),
+    );
+    final bytes = receipt.readAsBytesSync();
+    final size = img.JpegDecoder().startDecode(bytes)!;
+
+    expect((size.width, size.height), (1200, 1600));
+    expect(img.decodeJpgExif(bytes)?.imageIfd.orientation, anyOf(isNull, 1));
+  });
+
   test('the transparent background becomes white', () async {
     final receipt = File('${tmp.path}/transparent.png')
       ..writeAsBytesSync(
