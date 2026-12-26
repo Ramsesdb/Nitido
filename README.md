@@ -23,13 +23,13 @@ Licensed under AGPL-3.0 (inherited from Monekin).
 - Voice input for transactions
 - Hidden mode: PIN + avatar gesture hides savings accounts from the main view
 - Biometric lock screen
-- Local-first SQLite via Drift ORM; optional Firebase sync (Auth + Firestore + Storage)
+- Local-first SQLite via Drift ORM; optional Firebase sync (Auth + Firestore)
 - Android (iOS / Web / Windows: partial or planned)
 
 ## Stack
 
 Flutter 3.35, Dart >=3.8, Drift ORM (SQLite), fl_chart, slang (i18n), Google ML Kit
-(text recognition), Firebase Auth + Firestore + Storage (optional), google_sign_in,
+(text recognition), Firebase Auth + Firestore (optional), google_sign_in,
 rxdart, file_picker, csv, excel, image_picker.
 
 ## Build
@@ -48,11 +48,11 @@ tags with Venezuela-specific defaults (BDV, Binance, etc.) and applies seed bala
 It guards against double-run by checking existing account count. Invoke from the
 debug page or welcome screen; do not call in automated tests.
 
-**Firebase opt-in** — Firebase is compiled in but sync is user-toggled at runtime via
-Settings > Backup. To develop without Firebase, skip replacing `google-services.json`;
-the app runs fully offline. For sync testing, supply your own Firebase project config
-and enable sync from the Backup settings page
-(`lib/app/settings/pages/backup/backup_settings.page.dart`).
+**Firebase sync** — signing in is optional, and without a session nothing is uploaded.
+With a session, the data is always synchronized with `users/{uid}` in Firestore (see
+`lib/core/services/firebase_sync_service.dart`), except the receipts, the API keys, the PIN
+and the settings that only make sense in one device. To test it, supply your own Firebase
+project config and deploy `firestore.rules` with `firebase deploy --only firestore:rules`.
 
 **Auto-import profiles** — Bank notification parsing profiles live in
 `lib/core/services/auto_import/profiles/`. `BdvNotifProfile` targets Banco de Venezuela

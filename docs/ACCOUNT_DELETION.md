@@ -28,9 +28,8 @@ We will verify the request and process the deletion within **30 days**, then rep
 
 When your account is deleted, the following are permanently removed:
 
-- All financial transactions, categories, accounts, and budgets stored in **Firebase Firestore**.
+- Everything that was synchronized with **Firebase Firestore**: transactions, categories, accounts, budgets, goals, debts, exchange rates, preferences and your profile photo.
 - Your authentication record (email, display name) in **Firebase Authentication**.
-- Any synced attachments (e.g. receipt images) in **Firebase Storage**.
 - Device-specific identifiers used to correlate your data across Firebase services.
 
 **What Data Is Retained**
@@ -50,7 +49,7 @@ If you delete your account but keep the app installed, the local SQLite database
 - Uninstall the app, or
 - Clear app data manually via **Android Settings → Apps → Nitido → Storage → Clear data**.
 
-Local data never leaves your device unless you explicitly enable cloud sync.
+Receipt images are only stored on your device. The rest of the local data is synchronized while you are signed in; without a session, it never leaves your device.
 
 **Contact**
 
