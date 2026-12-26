@@ -177,7 +177,7 @@
     "title": "Dashboard",
     "filter-transactions": "Filter transactions",
     "hello-day": "Good morning,",
-    "hello-night": "Good night,",
+    "hello-night": "Good evening,",
     "total-balance": "Total balance",
     "my-accounts": "My accounts",
     "active-accounts": "Active accounts",
@@ -278,7 +278,8 @@
       "other": "Other period"
     },
     "vs-previous": "vs prev.",
-    "balance-history": "Balance history"
+    "balance-history": "Balance history",
+    "hello-afternoon": "Good afternoon,"
   },
   "CALCULATOR": {
     "title": "Calculator",

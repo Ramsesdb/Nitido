@@ -570,7 +570,9 @@ class _DashboardPageState extends State<DashboardPage>
     final t = Translations.of(context).home;
     final hour = DateTime.now().hour;
 
-    return hour >= 5 && hour < 19 ? t.hello_day : t.hello_night;
+    if (hour >= 5 && hour < 12) return t.hello_day;
+    if (hour >= 12 && hour < 19) return t.hello_afternoon;
+    return t.hello_night;
   }
 
   /// Long-press handler of the avatar. Silently no-ops when Hidden
