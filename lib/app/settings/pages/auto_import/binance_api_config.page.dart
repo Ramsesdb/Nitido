@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/core/presentation/app_colors.dart';
+import 'package:nitido/core/presentation/widgets/card_with_header.dart';
+import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_api_client.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_api_exception.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
@@ -61,7 +64,10 @@ class _BinanceApiConfigPageState extends State<BinanceApiConfigPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final appColors = AppColors.of(context);
+    // The colors of the warnings, readable in both themes
+    final warningBg = InlineInfoCardMode.warn.resolveBgColor(context);
+    final warningFg = InlineInfoCardMode.warn.resolveIconColor(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Configurar Binance API')),
@@ -69,17 +75,17 @@ class _BinanceApiConfigPageState extends State<BinanceApiConfigPage> {
         padding: const EdgeInsets.all(16),
         children: [
           // Warning card
-          Card(
-            color: Colors.amber.shade50,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: warningBg,
+              borderRadius: BorderRadius.circular(16),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.warning_amber_rounded,
-                    color: Colors.amber.shade800,
-                  ),
+                  Icon(Icons.warning_amber_rounded, color: warningFg),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text.rich(
@@ -90,7 +96,7 @@ class _BinanceApiConfigPageState extends State<BinanceApiConfigPage> {
                                 'Crea tu API key con SOLO permiso de Lectura. ',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: Colors.amber.shade900,
+                              color: warningFg,
                             ),
                           ),
                           TextSpan(
@@ -98,7 +104,7 @@ class _BinanceApiConfigPageState extends State<BinanceApiConfigPage> {
                                 'Nunca marques "Habilitar retiros" ni "Trading" '
                                 '-- si se filtra, no podran mover tus fondos. '
                                 'Las credenciales se guardan encriptadas en el dispositivo.',
-                            style: TextStyle(color: Colors.amber.shade900),
+                            style: TextStyle(color: warningFg),
                           ),
                         ],
                       ),
@@ -109,162 +115,172 @@ class _BinanceApiConfigPageState extends State<BinanceApiConfigPage> {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
 
           // Current state
           if (_hasSavedCredentials) ...[
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Estado actual', style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        const Icon(Icons.key, size: 18),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'API Key: ${_maskedApiKey ?? '...'}',
-                            style: const TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 13,
-                            ),
+            CardWithHeader(
+              title: 'Estado actual',
+              bodyPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              body: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.key, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'API Key: ${_maskedApiKey ?? '...'}',
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 13,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(Icons.lock, size: 18),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'API Secret: configurado',
-                          style: TextStyle(fontSize: 13),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: _deleteCredentials,
-                      icon: const Icon(Icons.delete_outline, size: 18),
-                      label: const Text('Eliminar credenciales'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red,
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(Icons.lock, size: 18),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'API Secret: configurado',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _deleteCredentials,
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: const Text('Eliminar credenciales'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: appColors.dangerText,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
           ],
 
           // Form
-          Text('Nuevas credenciales', style: theme.textTheme.titleSmall),
-          const SizedBox(height: 12),
-
-          TextFormField(
-            controller: _apiKeyController,
-            obscureText: _obscureApiKey,
-            decoration: InputDecoration(
-              labelText: 'API Key',
-              border: const OutlineInputBorder(),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscureApiKey ? Icons.visibility_off : Icons.visibility,
-                  size: 20,
-                ),
-                onPressed: () {
-                  setState(() => _obscureApiKey = !_obscureApiKey);
-                },
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          TextFormField(
-            controller: _apiSecretController,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'API Secret',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Test connection button
-          OutlinedButton.icon(
-            onPressed: _isTesting ? null : _testConnection,
-            icon: _isTesting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.wifi_tethering, size: 18),
-            label: Text(_isTesting ? 'Probando...' : 'Probar conexion'),
-          ),
-
-          // Test result
-          if (_testResultMessage != null) ...[
-            const SizedBox(height: 8),
-            Card(
-              color: _testResultSuccess == true
-                  ? Colors.green.shade50
-                  : Colors.red.shade50,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Icon(
-                      _testResultSuccess == true
-                          ? Icons.check_circle
-                          : Icons.error,
-                      color: _testResultSuccess == true
-                          ? Colors.green
-                          : Colors.red,
-                      size: 20,
+          CardWithHeader(
+            title: 'Nuevas credenciales',
+            bodyPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _apiKeyController,
+                  obscureText: _obscureApiKey,
+                  decoration: InputDecoration(
+                    labelText: 'API Key',
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscureApiKey
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                        size: 20,
+                      ),
+                      onPressed: () {
+                        setState(() => _obscureApiKey = !_obscureApiKey);
+                      },
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _testResultMessage!,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: _testResultSuccess == true
-                              ? Colors.green.shade900
-                              : Colors.red.shade900,
-                        ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                TextFormField(
+                  controller: _apiSecretController,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'API Secret',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Test connection button
+                OutlinedButton.icon(
+                  onPressed: _isTesting ? null : _testConnection,
+                  icon: _isTesting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.wifi_tethering, size: 18),
+                  label: Text(_isTesting ? 'Probando...' : 'Probar conexion'),
+                ),
+
+                // Test result
+                if (_testResultMessage != null) ...[
+                  const SizedBox(height: 8),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color:
+                          (_testResultSuccess == true
+                                  ? appColors.successText
+                                  : appColors.dangerText)
+                              .withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _testResultSuccess == true
+                                ? Icons.check_circle
+                                : Icons.error,
+                            color: _testResultSuccess == true
+                                ? appColors.successText
+                                : appColors.dangerText,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _testResultMessage!,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: _testResultSuccess == true
+                                    ? appColors.successText
+                                    : appColors.dangerText,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
+                ],
+
+                const SizedBox(height: 20),
+
+                // Save button
+                FilledButton.icon(
+                  onPressed: _isSaving ? null : _saveCredentials,
+                  icon: _isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.save),
+                  label: const Text('Guardar'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
                 ),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 20),
-
-          // Save button
-          FilledButton.icon(
-            onPressed: _isSaving ? null : _saveCredentials,
-            icon: _isSaving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Icon(Icons.save),
-            label: const Text('Guardar'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
+              ],
             ),
           ),
         ],

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/core/presentation/app_colors.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
+import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/services/auto_import/capture/device_quirks_service.dart';
 import 'package:nitido/core/services/auto_import/capture/native_capture.dart';
 import 'package:nitido/core/services/auto_import/capture/permission_coordinator.dart';
@@ -240,8 +243,8 @@ class _StatusBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ok = allGranted && allQuirksConfirmed;
-    final bg = ok ? Colors.green.shade50 : Colors.red.shade50;
-    final fg = ok ? Colors.green.shade900 : Colors.red.shade900;
+    final appColors = AppColors.of(context);
+    final fg = ok ? appColors.successText : appColors.dangerText;
     final icon = ok ? Icons.check_circle : Icons.error_outline;
     final isSpanish = LocaleSettings.currentLocale == AppLocale.es;
 
@@ -265,8 +268,8 @@ class _StatusBanner extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
+        color: fg.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -318,14 +321,15 @@ class _PermissionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = granted ? Colors.green.shade700 : Colors.red.shade700;
-    final trailingIcon = granted
-        ? const Icon(Icons.check_circle, color: Colors.green)
-        : const Icon(Icons.cancel_outlined, color: Colors.red);
-    return Card(
+    final appColors = AppColors.of(context);
+    final color = granted ? appColors.successText : appColors.dangerText;
+    final trailingIcon = Icon(
+      granted ? Icons.check_circle : Icons.cancel_outlined,
+      color: color,
+    );
+    return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      elevation: 0,
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      decoration: cardSurfaceDecoration(context),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(
@@ -389,62 +393,68 @@ class _QuirkTile extends StatelessWidget {
     final desc = isSpanish ? instruction.descEs : instruction.descEn;
     final cta = isSpanish ? instruction.ctaEs : instruction.ctaEn;
 
-    return Card(
+    final appColors = AppColors.of(context);
+    final warning = isAppInDarkBrightness(context)
+        ? Colors.orange.shade300
+        : Colors.orange.shade800;
+    final card = cardSurfaceDecoration(context);
+
+    return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      elevation: 0,
-      color: confirmed
-          ? Colors.green.shade50
-          : theme.colorScheme.surfaceContainerLow,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.warning_amber_outlined,
-                  color: confirmed
-                      ? Colors.green.shade700
-                      : Colors.orange.shade700,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
+      decoration: confirmed
+          ? card.copyWith(color: appColors.successText.withValues(alpha: 0.10))
+          : card,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_outlined,
+                    color: confirmed ? appColors.successText : warning,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
-                ),
-                if (confirmed)
-                  const Icon(Icons.check_circle, color: Colors.green),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(desc, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.open_in_new, size: 18),
-                  label: Text(cta),
-                  onPressed: onOpen,
-                ),
-              ],
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              value: confirmed,
-              onChanged: (v) => onConfirmChanged(v),
-              title: Text(
-                isSpanish ? 'Ya lo activé' : 'I already enabled it',
-                style: const TextStyle(fontSize: 13),
+                  if (confirmed)
+                    Icon(Icons.check_circle, color: appColors.successText),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(desc, style: theme.textTheme.bodySmall),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: Text(cta),
+                    onPressed: onOpen,
+                  ),
+                ],
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: confirmed,
+                onChanged: (v) => onConfirmChanged(v),
+                title: Text(
+                  isSpanish ? 'Ya lo activé' : 'I already enabled it',
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

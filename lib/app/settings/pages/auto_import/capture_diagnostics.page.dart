@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nitido/app/settings/pages/auto_import/widgets/listener_status_card.dart';
+import 'package:nitido/core/presentation/app_colors.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
+import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/services/auto_import/capture/capture_event_log.dart';
 import 'package:nitido/core/services/auto_import/capture/models/capture_event.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -38,11 +41,14 @@ class _CaptureDiagnosticsPageState extends State<CaptureDiagnosticsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          _tr(es: 'Diagnóstico de capturas', en: 'Capture diagnostics'),
+        // Smaller instead of cut, next to the two actions
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            _tr(es: 'Diagnóstico de capturas', en: 'Capture diagnostics'),
+          ),
         ),
         actions: [
           IconButton(
@@ -66,13 +72,18 @@ class _CaptureDiagnosticsPageState extends State<CaptureDiagnosticsPage> {
                 // Newest first for display.
                 final reversed = events.reversed.toList();
                 return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const ListenerStatusCard(),
-                    _DiagnosticsHeader(
-                      counters: counters,
-                      isSpanish: _isSpanish,
+                    const ListenerStatusCard(
+                      margin: EdgeInsets.fromLTRB(16, 8, 16, 0),
                     ),
-                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: _DiagnosticsHeader(
+                        counters: counters,
+                        isSpanish: _isSpanish,
+                      ),
+                    ),
                     Expanded(
                       child: reversed.isEmpty
                           ? _EmptyState(isSpanish: _isSpanish)
@@ -94,7 +105,6 @@ class _CaptureDiagnosticsPageState extends State<CaptureDiagnosticsPage> {
                 );
               },
             ),
-      backgroundColor: theme.colorScheme.surface,
     );
   }
 
@@ -174,56 +184,61 @@ class _DiagnosticsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _tr(es: 'Actividad últimas 24 h', en: 'Activity last 24 h'),
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w600,
+    final appColors = AppColors.of(context);
+    final decoration = cardSurfaceDecoration(context);
+
+    return DecoratedBox(
+      decoration: decoration,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _tr(es: 'Actividad últimas 24 h', en: 'Activity last 24 h'),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
             ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              _StatusChip(
-                icon: Icons.inbox_outlined,
-                color: theme.colorScheme.primary,
-                label: _tr(es: 'Recibidas', en: 'Received'),
-                value: counters.received,
-              ),
-              _StatusChip(
-                icon: Icons.check_circle_outline,
-                color: Colors.green,
-                label: _tr(es: 'Parseadas', en: 'Parsed'),
-                value: counters.parsedSuccess,
-              ),
-              _StatusChip(
-                icon: Icons.error_outline,
-                color: theme.colorScheme.error,
-                label: _tr(es: 'Fallaron', en: 'Failed'),
-                value: counters.parsedFailed,
-              ),
-              _StatusChip(
-                icon: Icons.content_copy_outlined,
-                color: Colors.grey,
-                label: _tr(es: 'Duplicadas', en: 'Duplicate'),
-                value: counters.duplicate,
-              ),
-              _StatusChip(
-                icon: Icons.filter_alt_outlined,
-                color: Colors.amber.shade800,
-                label: _tr(es: 'Filtradas', en: 'Filtered'),
-                value: counters.filteredOut,
-              ),
-            ],
-          ),
-        ],
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _StatusChip(
+                  icon: Icons.inbox_outlined,
+                  color: theme.colorScheme.primary,
+                  label: _tr(es: 'Recibidas', en: 'Received'),
+                  value: counters.received,
+                ),
+                _StatusChip(
+                  icon: Icons.check_circle_outline,
+                  color: appColors.successText,
+                  label: _tr(es: 'Parseadas', en: 'Parsed'),
+                  value: counters.parsedSuccess,
+                ),
+                _StatusChip(
+                  icon: Icons.error_outline,
+                  color: appColors.dangerText,
+                  label: _tr(es: 'Fallaron', en: 'Failed'),
+                  value: counters.parsedFailed,
+                ),
+                _StatusChip(
+                  icon: Icons.content_copy_outlined,
+                  color: theme.colorScheme.onSurfaceVariant,
+                  label: _tr(es: 'Duplicadas', en: 'Duplicate'),
+                  value: counters.duplicate,
+                ),
+                _StatusChip(
+                  icon: Icons.filter_alt_outlined,
+                  color: isAppInDarkBrightness(context)
+                      ? Colors.amber.shade300
+                      : Colors.amber.shade900,
+                  label: _tr(es: 'Filtradas', en: 'Filtered'),
+                  value: counters.filteredOut,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

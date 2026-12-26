@@ -5,9 +5,11 @@ import 'package:nitido/app/settings/pages/auto_import/binance_api_config.page.da
 import 'package:nitido/app/settings/pages/auto_import/capture_diagnostics.page.dart';
 import 'package:nitido/app/settings/pages/auto_import/capture_permissions.page.dart';
 import 'package:nitido/app/settings/pages/auto_import/widgets/listener_status_card.dart';
+import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
@@ -107,242 +109,237 @@ class _AutoImportSettingsPageState extends State<AutoImportSettingsPage> {
 
     return Scaffold(
       appBar: AppBar(title: Text(t.settings.auto_import.menu_title)),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+      body: SettingsPageBody(
         children: [
-          // Header
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.auto_mode,
-                  size: 40,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    'Captura automatica de movimientos bancarios '
-                    'desde SMS, notificaciones y APIs.',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
           // iOS banner
           if (isIOS)
-            Card(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              color: Colors.blue.shade50,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Icon(Icons.info_outline, color: Colors.blue.shade700),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'SMS y notificaciones push solo funcionan en Android. '
-                        'Binance API funciona en todas las plataformas.',
-                        style: TextStyle(
-                          color: Colors.blue.shade900,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            const InlineInfoCard(
+              mode: InlineInfoCardMode.info,
+              text:
+                  'SMS y notificaciones push solo funcionan en Android. '
+                  'Binance API funciona en todas las plataformas.',
             ),
 
           // Master toggle
-          SwitchListTile(
-            secondary: Icon(
-              Icons.auto_mode,
-              color: _autoImportEnabled ? theme.colorScheme.primary : null,
-            ),
-            title: const Text(
-              'Auto-import activo',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(
-              _autoImportEnabled ? 'Capturando movimientos' : 'Desactivado',
-            ),
-            value: _autoImportEnabled,
-            onChanged: (v) => _saveSetting(SettingKey.autoImportEnabled, v),
+          SettingsSection(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Text(
+                  'Captura automatica de movimientos bancarios '
+                  'desde SMS, notificaciones y APIs.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              SwitchListTile(
+                secondary: Icon(
+                  Icons.auto_mode,
+                  color: _autoImportEnabled ? theme.colorScheme.primary : null,
+                ),
+                title: const Text('Auto-import activo'),
+                subtitle: Text(
+                  _autoImportEnabled ? 'Capturando movimientos' : 'Desactivado',
+                ),
+                value: _autoImportEnabled,
+                onChanged: (v) => _saveSetting(SettingKey.autoImportEnabled, v),
+              ),
+            ],
           ),
-
-          const Divider(),
 
           // Channels section — only visible when master toggle is ON
           if (_autoImportEnabled) ...[
-            if (isAndroid) const ListenerStatusCard(),
-
-            _sectionLabel(context, 'Canales de captura'),
-
-            if (isAndroid) ...[
-              SwitchListTile(
-                secondary: const Icon(Icons.notifications_outlined),
-                title: const Text('Notificaciones push'),
-                value: _notifEnabled,
-                onChanged: (v) =>
-                    _saveSetting(SettingKey.notifListenerEnabled, v),
-              ),
-              SwitchListTile(
-                secondary: const Icon(Icons.sms_outlined),
-                title: Text(t.settings.auto_import.sms),
-                subtitle: Text(t.settings.auto_import.sms_descr),
-                value: _smsEnabled,
-                onChanged: (v) => _saveSetting(SettingKey.smsImportEnabled, v),
-              ),
-            ],
-
-            // Binance API (all platforms)
-            SwitchListTile(
-              secondary: Icon(Icons.sync, color: _binanceStatusColor()),
-              title: const Text('Binance API'),
-              subtitle: Text(_binanceStatusText()),
-              value: _binanceApiEnabled,
-              onChanged: (v) => _saveSetting(SettingKey.binanceApiEnabled, v),
-            ),
-            if (_binanceApiEnabled)
-              Padding(
-                padding: const EdgeInsets.only(left: 72, right: 16, bottom: 8),
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.key, size: 18),
-                  label: Text(
-                    _hasBinanceCreds
-                        ? 'Configurar credenciales'
-                        : 'Agregar credenciales',
-                  ),
-                  onPressed: () async {
-                    final store = BinanceCredentialsStore.instance;
-                    final old = await store.load();
-                    await RouteUtils.pushRoute(const BinanceApiConfigPage());
-                    await _checkBinance();
-                    await AutoImportController.instance.refresh(
-                      isNewBinanceKey: await store.load() != old,
-                    );
-                  },
-                ),
-              ),
-
-            const Divider(),
-
-            // Bank profiles section
-            _sectionLabel(context, 'Perfiles de banco'),
-
-            if (isAndroid) ...[
-              SwitchListTile(
-                title: const Text('BDV (SMS)'),
-                subtitle: const Text('Banco de Venezuela via SMS'),
-                value: _bdvSmsProfileEnabled,
-                onChanged: (v) =>
-                    _saveSetting(SettingKey.bdvSmsProfileEnabled, v),
-              ),
-              SwitchListTile(
-                title: const Text('BDV (Notificaciones)'),
-                subtitle: const Text('Banco de Venezuela via notificaciones'),
-                value: _bdvNotifProfileEnabled,
-                onChanged: (v) =>
-                    _saveSetting(SettingKey.bdvNotifProfileEnabled, v),
-              ),
-            ],
-            SwitchListTile(
-              title: const Text('Binance (API)'),
-              subtitle: const Text('Binance via API REST'),
-              value: _binanceApiProfileEnabled,
-              onChanged: (v) =>
-                  _saveSetting(SettingKey.binanceApiProfileEnabled, v),
-            ),
-            if (isAndroid) ..._aiSection(t),
-
-            const Divider(),
-
-            // Pending imports link
-            _sectionLabel(context, 'Bandeja de movimientos'),
-            StreamBuilder<int>(
-              stream: PendingImportService.instance.watchPendingCount(),
-              builder: (context, snapshot) {
-                final count = snapshot.data ?? 0;
-                return ListTile(
-                  leading: const Icon(Icons.inbox),
-                  title: const Text('Ver bandeja de movimientos'),
-                  subtitle: Text('$count pendiente(s)'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => RouteUtils.pushRoute(const PendingImportsPage()),
-                );
-              },
-            ),
-
-            const Divider(),
-
-            // Diagnostics section
-            ExpansionTile(
-              title: const Text('Diagnostico'),
-              leading: const Icon(Icons.bug_report_outlined),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ListTile(
-                  title: const Text('Forzar sincronizacion ahora'),
-                  leading: const Icon(Icons.refresh),
-                  onTap: () async {
-                    try {
-                      final result = await CaptureOrchestrator.instance
-                          .pollNow();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              !result.isActive
-                                  ? 'Binance no esta activado'
-                                  : result.error != null
-                                  ? 'No se pudo consultar Binance'
-                                  : 'Sincronizacion completada '
-                                        '(${result.added} nuevos)',
-                            ),
+                if (isAndroid)
+                  const ListenerStatusCard(margin: EdgeInsets.only(bottom: 12)),
+                SettingsSection(
+                  title: 'Canales de captura',
+                  children: [
+                    if (isAndroid) ...[
+                      SwitchListTile(
+                        secondary: const Icon(Icons.notifications_outlined),
+                        title: const Text('Notificaciones push'),
+                        value: _notifEnabled,
+                        onChanged: (v) =>
+                            _saveSetting(SettingKey.notifListenerEnabled, v),
+                      ),
+                      SwitchListTile(
+                        secondary: const Icon(Icons.sms_outlined),
+                        title: Text(t.settings.auto_import.sms),
+                        subtitle: Text(t.settings.auto_import.sms_descr),
+                        value: _smsEnabled,
+                        onChanged: (v) =>
+                            _saveSetting(SettingKey.smsImportEnabled, v),
+                      ),
+                    ],
+
+                    // Binance API (all platforms)
+                    SwitchListTile(
+                      secondary: Icon(Icons.sync, color: _binanceStatusColor()),
+                      title: const Text('Binance API'),
+                      subtitle: Text(_binanceStatusText()),
+                      value: _binanceApiEnabled,
+                      onChanged: (v) =>
+                          _saveSetting(SettingKey.binanceApiEnabled, v),
+                    ),
+                    if (_binanceApiEnabled)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          left: 52,
+                          right: 16,
+                          bottom: 8,
+                        ),
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.key, size: 18),
+                          label: Text(
+                            _hasBinanceCreds
+                                ? 'Configurar credenciales'
+                                : 'Agregar credenciales',
                           ),
-                        );
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(
-                          context,
-                        ).showSnackBar(SnackBar(content: Text('Error: $e')));
-                      }
-                    }
-                  },
-                ),
-                ListTile(
-                  title: const Text('Ver historial de capturas'),
-                  leading: const Icon(Icons.history),
-                  subtitle: const Text(
-                    'Diagnostico detallado de cada notificacion/SMS',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () =>
-                      RouteUtils.pushRoute(const CaptureDiagnosticsPage()),
+                          onPressed: () async {
+                            final store = BinanceCredentialsStore.instance;
+                            final old = await store.load();
+                            await RouteUtils.pushRoute(
+                              const BinanceApiConfigPage(),
+                            );
+                            await _checkBinance();
+                            await AutoImportController.instance.refresh(
+                              isNewBinanceKey: await store.load() != old,
+                            );
+                          },
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
 
-            // Permissions checklist entry, with the extra steps of each OEM.
-            if (isAndroid)
-              ListTile(
-                leading: Icon(
-                  Icons.shield_outlined,
-                  color: theme.colorScheme.primary,
+            // Bank profiles section
+            SettingsSection(
+              title: 'Perfiles de banco',
+              children: [
+                if (isAndroid) ...[
+                  SwitchListTile(
+                    title: const Text('BDV (SMS)'),
+                    subtitle: const Text('Banco de Venezuela via SMS'),
+                    value: _bdvSmsProfileEnabled,
+                    onChanged: (v) =>
+                        _saveSetting(SettingKey.bdvSmsProfileEnabled, v),
+                  ),
+                  SwitchListTile(
+                    title: const Text('BDV (Notificaciones)'),
+                    subtitle: const Text(
+                      'Banco de Venezuela via notificaciones',
+                    ),
+                    value: _bdvNotifProfileEnabled,
+                    onChanged: (v) =>
+                        _saveSetting(SettingKey.bdvNotifProfileEnabled, v),
+                  ),
+                ],
+                SwitchListTile(
+                  title: const Text('Binance (API)'),
+                  subtitle: const Text('Binance via API REST'),
+                  value: _binanceApiProfileEnabled,
+                  onChanged: (v) =>
+                      _saveSetting(SettingKey.binanceApiProfileEnabled, v),
                 ),
-                title: const Text('Permisos del listener'),
-                subtitle: const Text(
-                  'Acceso a notificaciones, y pasos extra de Xiaomi y otros',
+                if (isAndroid) ..._aiSection(t),
+              ],
+            ),
+
+            // Pending imports link
+            SettingsSection(
+              title: 'Bandeja de movimientos',
+              children: [
+                StreamBuilder<int>(
+                  stream: PendingImportService.instance.watchPendingCount(),
+                  builder: (context, snapshot) {
+                    final count = snapshot.data ?? 0;
+                    return ListTile(
+                      leading: const Icon(Icons.inbox),
+                      title: const Text('Ver bandeja de movimientos'),
+                      subtitle: Text('$count pendiente(s)'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () =>
+                          RouteUtils.pushRoute(const PendingImportsPage()),
+                    );
+                  },
                 ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () =>
-                    RouteUtils.pushRoute(const CapturePermissionsPage()),
-              ),
+              ],
+            ),
+
+            SettingsSection(
+              children: [
+                // Diagnostics section
+                ExpansionTile(
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  title: const Text('Diagnostico'),
+                  leading: const Icon(Icons.bug_report_outlined),
+                  children: [
+                    ListTile(
+                      title: const Text('Forzar sincronizacion ahora'),
+                      leading: const Icon(Icons.refresh),
+                      onTap: () async {
+                        try {
+                          final result = await CaptureOrchestrator.instance
+                              .pollNow();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  !result.isActive
+                                      ? 'Binance no esta activado'
+                                      : result.error != null
+                                      ? 'No se pudo consultar Binance'
+                                      : 'Sincronizacion completada '
+                                            '(${result.added} nuevos)',
+                                ),
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Error: $e')),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                    ListTile(
+                      title: const Text('Ver historial de capturas'),
+                      leading: const Icon(Icons.history),
+                      subtitle: const Text(
+                        'Diagnostico detallado de cada notificacion/SMS',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () =>
+                          RouteUtils.pushRoute(const CaptureDiagnosticsPage()),
+                    ),
+                  ],
+                ),
+
+                // Permissions checklist entry, with the extra steps of each OEM.
+                if (isAndroid)
+                  ListTile(
+                    leading: Icon(
+                      Icons.shield_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: const Text('Permisos del listener'),
+                    subtitle: const Text(
+                      'Acceso a notificaciones, y pasos extra de Xiaomi y otros',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () =>
+                        RouteUtils.pushRoute(const CapturePermissionsPage()),
+                  ),
+              ],
+            ),
           ],
         ],
       ),
@@ -391,19 +388,6 @@ class _AutoImportSettingsPageState extends State<AutoImportSettingsPage> {
             },
           ),
     ];
-  }
-
-  Widget _sectionLabel(BuildContext context, String label) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 16, top: 12, bottom: 4),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
   }
 
   // Binance status helpers
