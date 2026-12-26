@@ -49,6 +49,9 @@ ThemeData getThemeData(
   required ColorScheme? lightDynamic,
   required ColorScheme? darkDynamic,
   required String accentColor,
+
+  /// Instead of the one of the settings, which are not read then.
+  String? fontFamily,
 }) {
   ThemeData theme;
 
@@ -117,15 +120,15 @@ ThemeData getThemeData(
     isDark ? darkColorScheme : lightColorScheme,
   );
 
-  final fontFamily = AppFonts.fromDB(
-    appStateSettings[SettingKey.font],
-  )?.fontFamilyName;
+  final font =
+      fontFamily ??
+      AppFonts.fromDB(appStateSettings[SettingKey.font])?.fontFamilyName;
 
   theme = ThemeData(
     colorScheme: isDark ? darkColorScheme : lightColorScheme,
     brightness: isDark ? Brightness.dark : Brightness.light,
     useMaterial3: true,
-    fontFamily: fontFamily,
+    fontFamily: font,
     //materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     extensions: [customAppColors],
   );

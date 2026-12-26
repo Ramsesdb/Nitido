@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/app/auth/auth_widgets.dart';
 import 'package:nitido/core/database/backup/database_rescue.dart';
 import 'package:nitido/core/database/services/user-setting/app_lock_service.dart';
+import 'package:nitido/core/database/services/user-setting/enum/app-fonts.enum.dart';
+import 'package:nitido/core/presentation/app_colors.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
+import 'package:nitido/core/presentation/theme.dart';
+import 'package:nitido/core/presentation/widgets/fit_words.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:share_plus/share_plus.dart';
@@ -14,12 +20,25 @@ class StartupErrorApp extends StatelessWidget {
   final Future<void> Function() onRetry;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData.light(),
-    darkTheme: ThemeData.dark(),
-    home: StartupErrorScreen(onRetry: onRetry),
-  );
+  Widget build(BuildContext context) {
+    // The theme of a new installation, as the settings can not be trusted
+    ThemeData theme({required bool isDark}) => getThemeData(
+      context,
+      isDark: isDark,
+      amoledMode: true,
+      lightDynamic: null,
+      darkDynamic: null,
+      accentColor: 'auto',
+      fontFamily: AppFonts.nunito.fontFamilyName,
+    );
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: theme(isDark: false),
+      darkTheme: theme(isDark: true),
+      home: StartupErrorScreen(onRetry: onRetry),
+    );
+  }
 }
 
 class StartupErrorScreen extends StatefulWidget {
@@ -70,41 +89,58 @@ class _StartupErrorScreenState extends State<StartupErrorScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              children: [
-                const Icon(Icons.warning_amber_rounded, size: 64),
-                const SizedBox(height: 24),
-                Text(
-                  t.startup_error.title,
-                  style: textTheme.headlineSmall,
-                  textAlign: TextAlign.center,
+    return AuthScaffold(
+      body: AuthLayout(
+        // The buttons stay in the middle, away from the notice of a failed
+        // export
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DecoratedBox(
+              decoration: cardSurfaceDecoration(context),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: 56,
+                      color: AppColors.of(context).danger,
+                    ),
+                    const SizedBox(height: 16),
+                    FitWords(
+                      minScale: 0.5,
+                      child: Text(
+                        t.startup_error.title,
+                        style: textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      t.startup_error.description,
+                      style: textTheme.bodyMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  t.startup_error.description,
-                  style: textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-                FilledButton.icon(
-                  onPressed: _isBusy ? null : () => _run(widget.onRetry),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: Text(t.ui_actions.retry),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: _isBusy ? null : () => _run(_export),
-                  icon: const Icon(Icons.save_alt_rounded),
-                  label: Text(t.startup_error.export),
-                ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: _isBusy ? null : () => _run(widget.onRetry),
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(t.ui_actions.retry),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _isBusy ? null : () => _run(_export),
+              icon: const Icon(Icons.save_alt_rounded),
+              label: Text(t.startup_error.export, textAlign: TextAlign.center),
+            ),
+          ],
         ),
       ),
     );
