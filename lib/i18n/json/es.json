@@ -1792,7 +1792,8 @@
       "no_account": "Sin cuenta",
       "no_category": "Sin categoría",
       "no_rate": "En otra moneda, sin tasa para convertirla",
-      "no_destination": "Transferencia sin cuenta destino"
+      "no_destination": "Transferencia sin cuenta destino",
+      "low_confidence": "Lectura dudosa"
     },
     "learned": "Como la última vez con esta contraparte",
     "forget": "Olvidar",

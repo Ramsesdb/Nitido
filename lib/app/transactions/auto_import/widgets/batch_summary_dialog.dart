@@ -45,6 +45,7 @@ class BatchSummaryDialog extends StatelessWidget {
       SkipReason.possibleDuplicate => texts.reasons.possible_duplicate,
       SkipReason.p2p => texts.reasons.p2p,
       SkipReason.noAmount => texts.reasons.no_amount,
+      SkipReason.lowConfidence => texts.reasons.low_confidence,
       SkipReason.noAccount => texts.reasons.no_account,
       SkipReason.noCategory => texts.reasons.no_category,
       SkipReason.noRate => texts.reasons.no_rate,

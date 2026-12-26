@@ -1790,7 +1790,8 @@
       "no_account": "No account",
       "no_category": "No category",
       "no_rate": "Another currency, with no rate to convert it",
-      "no_destination": "Transfer without a destination account"
+      "no_destination": "Transfer without a destination account",
+      "low_confidence": "Not read for sure"
     },
     "learned": "As the last time with this payee",
     "forget": "Forget",

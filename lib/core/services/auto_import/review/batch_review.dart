@@ -22,6 +22,7 @@ enum SkipReason {
   possibleDuplicate,
   p2p,
   noAmount,
+  lowConfidence,
   noAccount,
   noCategory,
   noRate,
@@ -81,6 +82,10 @@ class BatchReview {
   BatchReview._();
   static final BatchReview instance = BatchReview._();
 
+  /// Below this, part of the reading is a guess: the type, or even that it is a
+  /// movement at all (see `MovementText`). It has to be looked at.
+  static const _minConfidence = 0.75;
+
   AppDB get _db => AppDB.instance;
   PendingImportService get _pending => PendingImportService.instance;
 
@@ -130,6 +135,7 @@ class BatchReview {
           return SkipReason.p2p;
         }
         if (!(p.amount > 0) || !p.amount.isFinite) return SkipReason.noAmount;
+        if (p.confidence < _minConfidence) return SkipReason.lowConfidence;
 
         final choice = learned.forPending(p);
         final account = accounts[choice?.accountId ?? p.accountId];

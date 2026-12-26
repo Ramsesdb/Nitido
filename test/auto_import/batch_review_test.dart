@@ -4,6 +4,7 @@ import 'package:nitido/core/database/services/transaction/transaction_service.da
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
+import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_sync_state.dart';
@@ -113,6 +114,31 @@ void main() {
       expect(confirmed.createdTransactionId, isNotNull);
     },
   );
+
+  test('leaves for review what was not read for sure', () async {
+    await db.delete(db.accounts).go();
+    await addAccount('Banco de Venezuela', currency: 'VES', iniValue: 10000);
+    // Not a movement, but it has an amount
+    await catchUpCapture().handleEvent(
+      RawCaptureEvent(
+        rawText:
+            'BDV: Tu limite para compras en cuotas es de Bs. 5.000,00. '
+            'Disfrutalo en la app.',
+        sender: '2661',
+        receivedAt: DateTime.now(),
+        channel: CaptureChannel.sms,
+      ),
+    );
+    // As the category that the AI puts on what has none
+    await db.customStatement(
+      "UPDATE pendingImports SET proposedCategoryId = 'category'",
+    );
+
+    final plan = await planAll();
+
+    expect(plan.ready, isEmpty);
+    expect(plan.skipped, {SkipReason.lowConfidence: 1});
+  });
 
   test('tapping twice saves each movement once', () async {
     await expense(10);
