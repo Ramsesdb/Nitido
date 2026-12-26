@@ -375,6 +375,38 @@ void main() {
     expect(await balanceOf(bank), 5000);
   });
 
+  test('does not offer a transfer written by hand of other coins', () async {
+    await addAccount('Cash', iniValue: 1000);
+    // Other dollars for the same bolivars: the order would not leave Binance
+    await addTransaction(
+      'other',
+      100,
+      account: 'Cash',
+      to: bank,
+      valueInDestiny: 5000,
+      date: bankTime,
+    );
+
+    await captureP2pOrder(catchUpCapture(), 'O1', at: orderTime);
+
+    expect(await union.candidatesFor(await orderRow()), isEmpty);
+  });
+
+  test('offers it when only the commission is between them', () async {
+    await addTransaction(
+      'hand',
+      10.05,
+      account: coins,
+      to: bank,
+      valueInDestiny: 5000,
+      date: bankTime,
+    );
+
+    await captureP2pOrder(catchUpCapture(), 'O1', at: orderTime);
+
+    expect(await union.candidatesFor(await orderRow()), hasLength(1));
+  });
+
   test(
     'offers every movement that can be, and uses only the chosen one',
     () async {

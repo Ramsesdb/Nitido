@@ -270,17 +270,18 @@ class P2pUnion {
                 ? TransactionType.income
                 : TransactionType.expense) &&
         isFiat(t.accountID);
-    // Or both sides written by hand
+    // Or both sides written by hand, with the coins of this order: with or
+    // without its commission
+    final written = P2pCandidate(order: order, details: details, saved: t);
     final isWholeTransfer =
         t.type == TransactionType.transfer &&
         (details.isSale
             ? isCrypto(t.accountID) && isFiat(t.receivingAccountID)
-            : isFiat(t.accountID) && isCrypto(t.receivingAccountID));
+            : isFiat(t.accountID) && isCrypto(t.receivingAccountID)) &&
+        (written.cryptoAmount - details.cryptoAmount).abs() <=
+            details.cryptoAmount * 0.02;
     return (isBankMoney || isWholeTransfer) &&
-        _isSameAmount(
-          P2pCandidate(order: order, details: details, saved: t).fiatAmount,
-          details.total,
-        );
+        _isSameAmount(written.fiatAmount, details.total);
   }
 
   /// The saved transactions that may already have the money of the message [p].
