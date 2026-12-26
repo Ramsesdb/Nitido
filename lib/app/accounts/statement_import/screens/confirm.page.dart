@@ -8,6 +8,7 @@ import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/extensions/numbers.extensions.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
@@ -42,7 +43,11 @@ bool shouldEscalatePreFreshDialog({
       (currentBalance.abs() == 0 && simulatedBalance < 0);
 }
 
-typedef _AccountDates = ({DateTime? openingDate, DateTime? trackedSince});
+typedef _AccountChanges = ({
+  DateTime? openingDate,
+  DateTime? trackedSince,
+  double initialBalanceChange,
+});
 
 enum _PreFreshAnswer { adjust, keep, abort }
 
@@ -76,11 +81,11 @@ class _ConfirmPageState extends State<ConfirmPage> {
         .fold(0, (a, b) => a + b);
   }
 
-  /// Asks the user everything that is needed to know the dates that the account
-  /// should have after the import. The ones that are null do not change.
+  /// Asks the user everything that is needed to know how the account should be
+  /// after the import. The dates that are null do not change.
   ///
   /// Returns null if the user does not want to go on.
-  Future<_AccountDates?> _askForAccountDates(
+  Future<_AccountChanges?> _askForAccountChanges(
     Account account,
     List<MatchingResult> approved,
   ) async {
@@ -100,13 +105,15 @@ class _ConfirmPageState extends State<ConfirmPage> {
         // The opening balance was the one of that day, so it is from then on
         // when the transactions have to count
         final trackedSince = account.trackedSince;
+        final hasToMove =
+            trackedSince == null || trackedSince.isBefore(account.date);
 
         return (
           openingDate: openingDate,
-          trackedSince:
-              trackedSince == null || trackedSince.isBefore(account.date)
-              ? account.date
-              : null,
+          trackedSince: hasToMove ? account.date : null,
+          initialBalanceChange: hasToMove
+              ? await _balanceBefore(account.date, account)
+              : 0.0,
         );
       }
     }
@@ -115,7 +122,11 @@ class _ConfirmPageState extends State<ConfirmPage> {
     if (!kEnablePreFreshAutoAdjust ||
         trackedSince == null ||
         !first.isBefore(trackedSince)) {
-      return (openingDate: openingDate, trackedSince: null);
+      return (
+        openingDate: openingDate,
+        trackedSince: null,
+        initialBalanceChange: 0.0,
+      );
     }
 
     final answer = await _askToTrackFrom(
@@ -127,12 +138,38 @@ class _ConfirmPageState extends State<ConfirmPage> {
 
     return switch (answer) {
       _PreFreshAnswer.abort => null,
-      _PreFreshAnswer.keep => (openingDate: openingDate, trackedSince: null),
+      _PreFreshAnswer.keep => (
+        openingDate: openingDate,
+        trackedSince: null,
+        initialBalanceChange: 0.0,
+      ),
       _PreFreshAnswer.adjust => (
         openingDate: openingDate,
         trackedSince: DateUtils.dateOnly(first),
+        initialBalanceChange: 0.0,
       ),
     };
+  }
+
+  /// The part of the balance of the account that comes from transactions older
+  /// than [date], which it can have from previous versions of the app
+  Future<double> _balanceBefore(DateTime date, Account account) async {
+    final accountService = AccountService.instance;
+    final all = await accountService
+        .getAccountsMoney(
+          accountIds: [account.id],
+          convertToPreferredCurrency: false,
+        )
+        .first;
+    final later = await accountService
+        .getAccountsMoneyPreview(
+          accountId: account.id,
+          simulatedTrackedSince: date,
+          convertToPreferredCurrency: false,
+        )
+        .first;
+
+    return (all - later).roundWithDecimals(8);
   }
 
   /// Whether the balance of the account already includes the movements that are
@@ -268,8 +305,8 @@ class _ConfirmPageState extends State<ConfirmPage> {
     setState(() => _committing = true);
 
     try {
-      final dates = await _askForAccountDates(account, approved);
-      if (!mounted || dates == null) return;
+      final changes = await _askForAccountChanges(account, approved);
+      if (!mounted || changes == null) return;
 
       // Pre-resolve fallback categories so every transaction satisfies
       // the XOR constraint (categoryID vs receivingAccountID).
@@ -319,8 +356,9 @@ class _ConfirmPageState extends State<ConfirmPage> {
         accountId: account.id,
         transactionsToInsert: txs,
         activeModes: flow.activeModes.toList(),
-        newOpeningDate: dates.openingDate,
-        newTrackedSince: dates.trackedSince,
+        newOpeningDate: changes.openingDate,
+        newTrackedSince: changes.trackedSince,
+        initialBalanceChange: changes.initialBalanceChange,
       );
       if (!mounted) return;
       flow.goToSuccess(batchId: batchId, count: txs.length);

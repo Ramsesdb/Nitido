@@ -126,7 +126,7 @@ El cancel MUST NO bloquear el import; solo significa "el usuario eligió mantene
 
 No pueden existir transacciones anteriores a `account.date`. Si alguna fila aprobada lo es, el sistema MUST preguntar si el saldo actual ya incluye esos movimientos, y en ambos casos `account.date` pasa a ser el día de la primera fila:
 
-- **Sí**: el saldo no cambia por las filas anteriores a la apertura; `trackedSince` pasa a ser la apertura anterior (salvo que ya fuera posterior).
+- **Sí**: el saldo no cambia por las filas anteriores a la apertura; `trackedSince` pasa a ser la apertura anterior (salvo que ya fuera posterior). Si la cuenta ya tenía transacciones anteriores a la apertura que contaban, su neto pasa al saldo inicial, para que el saldo confirmado por el usuario no cambie; deshacer la importación lo restaura.
 - **No**: las filas cuentan para el saldo; el diálogo MUST mostrar el saldo resultante.
 - **Cancelar**: no se importa nada.
 

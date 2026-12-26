@@ -78,6 +78,7 @@ class _ProcessingPageState extends State<ProcessingPage>
     final accumulated = <List<ExtractedRow>>[];
     final failed = <int>[];
     var isIncomplete = false;
+    var repeated = 0;
 
     for (var i = 0; i < images.length; i++) {
       if (_cancelled || !mounted) return;
@@ -88,6 +89,7 @@ class _ProcessingPageState extends State<ProcessingPage>
           imageBase64: img.base64,
           pivotDate: img.resolvedPivot,
           onIncomplete: () => isIncomplete = true,
+          onRepeated: (count) => repeated += count,
           isCancelled: () => _cancelled || !mounted,
         );
         accumulated.add(rows);
@@ -122,7 +124,7 @@ class _ProcessingPageState extends State<ProcessingPage>
     });
     flow.onRowsExtracted(
       deduped.rows,
-      repeatedRows: deduped.collisions,
+      repeatedRows: deduped.collisions + repeated,
       isIncomplete: isIncomplete,
     );
     await _onRowsReady(deduped.rows);

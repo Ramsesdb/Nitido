@@ -359,6 +359,46 @@ void main() {
       ));
     });
 
+    testWidgets('do not change a balance that already had older ones', (
+      tester,
+    ) async {
+      final flow = await import(
+        tester,
+        [_row('may', amount: 50, date: DateTime(2026, 5, 10))],
+        date: _june,
+        before: () => addTransaction(
+          'old',
+          -300,
+          account: 'bank',
+          date: DateTime(2026, 5, 15),
+        ),
+      );
+      await settle(tester, done: () => has(find.byType(AlertDialog)));
+      expect(find.textContaining('700.00'), findsOneWidget);
+      await answer(tester, t.statement_import.confirm.before_opening_yes);
+      await waitForSuccess(tester);
+      final batchId = flow.batchId!;
+      await closeApp(tester);
+
+      expect(await state(tester), (
+        balance: 700.0,
+        date: DateTime(2026, 5, 10),
+        trackedSince: _june,
+      ));
+
+      await tester.runAsync(
+        () => StatementBatchesService.instance.undo(batchId),
+      );
+      final account = await tester.runAsync(() => readAccount('bank'));
+
+      expect(account!.iniValue, 1000);
+      expect(await state(tester), (
+        balance: 700.0,
+        date: _june,
+        trackedSince: null,
+      ));
+    });
+
     testWidgets('can change its balance', (tester) async {
       await import(tester, rows, date: _june);
       await settle(tester, done: () => has(find.byType(AlertDialog)));

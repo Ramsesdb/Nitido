@@ -10,12 +10,17 @@ import 'package:nitido/core/services/ai/nexus_ai_service.dart';
 import 'package:nitido/core/services/statement_import/models/extracted_row.dart';
 import 'package:nitido/core/services/statement_import/statement_extractor_service.dart';
 
-Map<String, Object?> _movement(int i, {String? date = '2026-04-10'}) => {
+Map<String, Object?> _movement(
+  int i, {
+  String? date = '2026-04-10',
+  double confidence = 0.9,
+}) => {
   'amount': 100 + i,
   'kind': 'expense',
   'date_hint': date,
   'time_hint': null,
   'description': 'PAGO MOVIL $i',
+  'confidence': confidence,
 };
 
 void main() {
@@ -23,10 +28,12 @@ void main() {
 
   final prompts = <String>[];
   var isIncomplete = false;
+  var repeated = 0;
 
   setUp(() {
     prompts.clear();
     isIncomplete = false;
+    repeated = 0;
     appStateSettings[SettingKey.nexusAiEnabled] = '1';
   });
   tearDown(appStateSettings.clear);
@@ -53,6 +60,7 @@ void main() {
         imageBase64: '',
         pivotDate: on ?? DateTime(2026, 12, 26),
         onIncomplete: () => isIncomplete = true,
+        onRepeated: (count) => repeated += count,
         isCancelled: isCancelled,
       );
 
@@ -112,14 +120,71 @@ void main() {
 
     test('are not duplicated if the AI starts again', () async {
       final rows = await extract(
-        (_, _) => jsonEncode({
-          'transactions': [for (var i = 0; i < 15; i++) _movement(i)],
+        (_, call) => jsonEncode({
+          'transactions': [
+            for (var i = 0; i < 15; i++)
+              _movement(i, confidence: 0.9 + call / 1000),
+          ],
           'more': true,
         }),
       );
 
       expect(rows, hasLength(15));
+      expect(prompts, hasLength(2));
       expect(isIncomplete, isTrue);
+    });
+
+    for (final overlap in [1, 3]) {
+      test('leave out the last $overlap when they are repeated', () async {
+        final rows = await extract((_, call) {
+          final first = call == 1 ? 0 : 15 - overlap;
+          return jsonEncode({
+            'transactions': [
+              for (var i = first; i < (call == 1 ? 15 : 20); i++)
+                {
+                  ..._movement(i, confidence: 1 / call),
+                  if (call == 2) 'description': ' Pago  movil $i',
+                },
+            ],
+            'more': call == 1,
+          });
+        });
+
+        expect(rows.map((r) => r.amount), [
+          for (var i = 0; i < 20; i++) 100 + i,
+        ]);
+        expect(repeated, overlap);
+        expect(isIncomplete, isFalse);
+      });
+    }
+
+    test('are not duplicated if the AI goes back some rows', () async {
+      final rows = await extract((prompt, call) {
+        return call < 3
+            ? page(prompt, 30 + 10)
+            : jsonEncode({
+                'transactions': [for (var i = 5; i < 20; i++) _movement(i)],
+                'more': true,
+              });
+      });
+
+      expect(rows, hasLength(30));
+      expect(isIncomplete, isTrue);
+    });
+
+    test('keep a movement equal to an older one', () async {
+      final rows = await extract(
+        (_, call) => jsonEncode({
+          'transactions': call == 1
+              ? [for (var i = 0; i < 15; i++) _movement(i)]
+              : [_movement(3), _movement(4)],
+          'more': call == 1,
+        }),
+      );
+
+      expect(rows, hasLength(17));
+      expect(repeated, 0);
+      expect(isIncomplete, isFalse);
     });
 
     test('are not sent anymore once the user cancels', () async {

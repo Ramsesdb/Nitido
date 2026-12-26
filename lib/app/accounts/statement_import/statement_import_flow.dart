@@ -40,7 +40,8 @@ class StatementImportFlowState extends State<StatementImportFlow> {
   /// Rows that will not be imported, even if they are visible
   Set<String> deselectedRowIds = <String>{};
 
-  /// Rows removed because another image has them too
+  /// Rows removed because another image has them too, or because the AI seems
+  /// to have returned them twice
   int repeatedRows = 0;
 
   /// Whether some movements of the images could not be read

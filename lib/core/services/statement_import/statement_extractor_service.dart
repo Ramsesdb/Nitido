@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter/material.dart' show DateUtils, debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, listEquals;
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/services/ai/ai_credentials_store.dart';
 import 'package:nitido/core/services/ai/ai_provider_type.dart';
@@ -96,12 +97,15 @@ class StatementExtractorService {
 
   /// Sends the image to the AI and returns the movements that it has.
   ///
-  /// [onIncomplete] is called when some movements may be missing, and nothing
-  /// else is sent once [isCancelled] returns true.
+  /// [onIncomplete] is called when some movements may be missing, and
+  /// [onRepeated] with the number of the ones that were left out because the AI
+  /// seems to have returned them twice. Nothing else is sent once [isCancelled]
+  /// returns true.
   Future<List<ExtractedRow>> extractFromImage({
     required String imageBase64,
     required DateTime pivotDate,
     void Function()? onIncomplete,
+    void Function(int count)? onRepeated,
     bool Function()? isCancelled,
   }) async {
     if (_needsKey ? !await isAvailable() : !_isAiEnabled) {
@@ -109,6 +113,7 @@ class StatementExtractorService {
     }
 
     final rawRows = <dynamic>[];
+    var repeated = 0;
     var rowsPerAnswer = _rowsPerAnswer;
     var isComplete = false;
 
@@ -141,19 +146,24 @@ class StatementExtractorService {
         );
       }
 
-      // Instead of going on, it has started again
-      if (_isRepeated(rawRows, answer.rows)) break;
+      final overlap = _findOverlap(rawRows, answer.rows, pivotDate);
+      final newRows = answer.rows.sublist(overlap.length);
 
-      rawRows.addAll(answer.rows);
+      // Instead of going on, it has started again
+      if (newRows.isEmpty && overlap.isRestart) break;
+
+      repeated += overlap.length;
+      rawRows.addAll(newRows);
       isComplete =
           !answer.isCut &&
           !(answer.hasMore ?? answer.rows.length == rowsPerAnswer);
 
-      if (answer.rows.isEmpty) break;
+      if (newRows.isEmpty) break;
     }
 
-    final rows = _mapRows(rawRows, pivotDate);
+    final rows = [for (final raw in rawRows) ?_mapRow(raw, pivotDate)];
     if (!isComplete || rows.length < rawRows.length) onIncomplete?.call();
+    if (repeated > 0) onRepeated?.call(repeated);
 
     return rows;
   }
@@ -194,59 +204,92 @@ class StatementExtractorService {
     return null;
   }
 
-  static bool _isRepeated(List<dynamic> previous, List<dynamic> rows) {
-    // A single equal row can be another movement
-    final length = min(previous.length, rows.length);
+  /// How many of the first [rows] are movements that the AI had returned before,
+  /// in [previous], and whether it went back instead of repeating the last ones.
+  ({int length, bool isRestart}) _findOverlap(
+    List<dynamic> previous,
+    List<dynamic> rows,
+    DateTime pivotDate,
+  ) {
+    final before = [for (final raw in previous) _keyOf(raw, pivotDate)];
+    final after = [for (final raw in rows) _keyOf(raw, pivotDate)];
 
-    return length > 1 &&
-        jsonEncode(previous.sublist(0, length)) ==
-            jsonEncode(rows.sublist(0, length));
+    // The first match is the one with more rows in common
+    for (var start = 0; start < before.length; start++) {
+      final length = min(before.length - start, after.length);
+      final isAtTheEnd = start + length == before.length;
+
+      // One or two movements can be equal to some older ones by chance
+      if (length == 0 || (!isAtTheEnd && length < 3)) continue;
+
+      if (listEquals(
+        before.sublist(start, start + length),
+        after.sublist(0, length),
+      )) {
+        return (length: length, isRestart: start == 0 || !isAtTheEnd);
+      }
+    }
+
+    return (length: 0, isRestart: false);
   }
 
-  List<ExtractedRow> _mapRows(List<dynamic> rawRows, DateTime pivotDate) {
-    final result = <ExtractedRow>[];
-    for (final raw in rawRows) {
-      if (raw is! Map) continue;
-      final map = raw.cast<String, dynamic>();
+  /// What identifies a movement, however the AI writes it. The confidence, for
+  /// example, changes each time.
+  Object _keyOf(dynamic raw, DateTime pivotDate) {
+    final row = _mapRow(raw, pivotDate);
 
-      final amountRaw = map['amount'];
-      final amountNum = amountRaw is num
-          ? amountRaw.toDouble()
-          : parsePrintedAmount(amountRaw?.toString() ?? '');
-      if (amountNum == null) continue;
-      final amount = amountNum.abs();
+    return row == null
+        ? jsonEncode(raw)
+        : (
+            row.amount,
+            row.kind == 'income',
+            row.date,
+            row.description.trim().toLowerCase().replaceAll(
+              RegExp(r'\s+'),
+              ' ',
+            ),
+          );
+  }
 
-      final rawKind = map['kind']?.toString().toLowerCase();
-      final kind =
-          (rawKind == 'income' || rawKind == 'expense' || rawKind == 'fee')
-          ? rawKind!
-          : 'expense';
+  /// Returns null if it is not a movement with an amount
+  ExtractedRow? _mapRow(dynamic raw, DateTime pivotDate) {
+    if (raw is! Map) return null;
+    final map = raw.cast<String, dynamic>();
 
-      final dateHint = map['date_hint']?.toString();
-      final timeHint = map['time_hint']?.toString();
-      final day = _resolveDay(dateHint, pivotDate);
-      final date = _addTime(day ?? DateUtils.dateOnly(pivotDate), timeHint);
+    final amountRaw = map['amount'];
+    final amountNum = amountRaw is num
+        ? amountRaw.toDouble()
+        : parsePrintedAmount(amountRaw?.toString() ?? '');
+    if (amountNum == null) return null;
+    final amount = amountNum.abs();
 
-      final description = map['description']?.toString() ?? '';
+    final rawKind = map['kind']?.toString().toLowerCase();
+    final kind =
+        (rawKind == 'income' || rawKind == 'expense' || rawKind == 'fee')
+        ? rawKind!
+        : 'expense';
 
-      final confidenceRaw = map['confidence'];
-      final confidence = confidenceRaw is num
-          ? confidenceRaw.toDouble().clamp(0.0, 1.0).toDouble()
-          : null;
+    final dateHint = map['date_hint']?.toString();
+    final timeHint = map['time_hint']?.toString();
+    final day = _resolveDay(dateHint, pivotDate);
+    final date = _addTime(day ?? DateUtils.dateOnly(pivotDate), timeHint);
 
-      result.add(
-        ExtractedRow(
-          id: generateUUID(),
-          amount: amount,
-          kind: kind,
-          date: date,
-          description: description,
-          confidence: confidence,
-          isDateUnknown: day == null,
-        ),
-      );
-    }
-    return result;
+    final description = map['description']?.toString() ?? '';
+
+    final confidenceRaw = map['confidence'];
+    final confidence = confidenceRaw is num
+        ? confidenceRaw.toDouble().clamp(0.0, 1.0).toDouble()
+        : null;
+
+    return ExtractedRow(
+      id: generateUUID(),
+      amount: amount,
+      kind: kind,
+      date: date,
+      description: description,
+      confidence: confidence,
+      isDateUnknown: day == null,
+    );
   }
 
   /// Returns null if the date can not be read, or if it is later than the

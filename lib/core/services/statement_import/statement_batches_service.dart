@@ -17,28 +17,36 @@ class StatementBatchesService {
 
   /// Saves the transactions of an import and, at once, the dates that the
   /// account needs to have them. The dates that are null do not change.
+  ///
+  /// [initialBalanceChange] is added to the initial balance of the account, to
+  /// keep in it the transactions that stop counting with the new dates.
   Future<String> commit({
     required String accountId,
     required List<TransactionInDB> transactionsToInsert,
     required List<String> activeModes,
     DateTime? newOpeningDate,
     DateTime? newTrackedSince,
+    double initialBalanceChange = 0,
   }) async {
     final batchId = generateUUID();
     final now = DateTime.now();
     final insertedIds = <String>[];
     AccountInDB? updatedAccount;
+    final hasNewBalance = initialBalanceChange != 0;
 
     await _db.transaction(() async {
       final previousAccount = await _getAccount(accountId);
 
-      if (newOpeningDate != null || newTrackedSince != null) {
+      if (newOpeningDate != null || newTrackedSince != null || hasNewBalance) {
         await (_db.update(
           _db.accounts,
         )..where((a) => a.id.equals(accountId))).write(
           AccountsCompanion(
             date: Value.absentIfNull(newOpeningDate),
             trackedSince: Value.absentIfNull(newTrackedSince),
+            iniValue: hasNewBalance
+                ? Value(previousAccount.iniValue + initialBalanceChange)
+                : const Value.absent(),
           ),
         );
         updatedAccount = await _getAccount(accountId);
@@ -61,8 +69,14 @@ class StatementBatchesService {
                     ? activeModes
                     : {
                         'modes': activeModes,
-                        'before': _datesToJson(previousAccount),
-                        'after': _datesToJson(updatedAccount!),
+                        'before': _toJson(
+                          previousAccount,
+                          withBalance: hasNewBalance,
+                        ),
+                        'after': _toJson(
+                          updatedAccount!,
+                          withBalance: hasNewBalance,
+                        ),
                       },
               ),
               transactionIds: jsonEncode(insertedIds),
@@ -127,8 +141,8 @@ class StatementBatchesService {
     await AttachmentsService.instance.cleanUpDeletedOwners();
   }
 
-  /// Returns the account with the dates that it had before the import, or null
-  /// if they do not have to change
+  /// Returns the account as it was before the import, or null if it does not
+  /// have to change
   Future<AccountInDB?> _restoreAccount(StatementImportBatchInDB batch) async {
     final decoded = _decodeMode(batch);
     if (decoded is! Map) return null;
@@ -137,10 +151,13 @@ class StatementBatchesService {
     final before = decoded['before'];
     final after = decoded['after'];
 
-    if (before is! Map ||
-        after is! Map ||
-        jsonEncode(after) != jsonEncode(_datesToJson(account))) {
-      // The user has changed them later
+    if (before is! Map || after is! Map) return null;
+
+    final iniValue = before['iniValue'] as num?;
+
+    if (jsonEncode(after) !=
+        jsonEncode(_toJson(account, withBalance: iniValue != null))) {
+      // The user has changed it later
       return null;
     }
 
@@ -172,6 +189,7 @@ class StatementBatchesService {
         trackedSince: Value(
           trackedSince == null ? null : DateTime.parse(trackedSince),
         ),
+        iniValue: Value.absentIfNull(iniValue?.toDouble()),
       ),
     );
 
@@ -181,9 +199,13 @@ class StatementBatchesService {
   Future<AccountInDB> _getAccount(String id) =>
       (_db.select(_db.accounts)..where((a) => a.id.equals(id))).getSingle();
 
-  static Map<String, String?> _datesToJson(AccountInDB account) => {
+  static Map<String, Object?> _toJson(
+    AccountInDB account, {
+    required bool withBalance,
+  }) => {
     'date': account.date.toIso8601String(),
     'trackedSince': account.trackedSince?.toIso8601String(),
+    if (withBalance) 'iniValue': account.iniValue,
   };
 
   static Object? _decodeMode(StatementImportBatchInDB batch) {

@@ -40,7 +40,7 @@ El flujo MUST aceptar tres fuentes: cámara, galería, archivo PDF. Si el PDF ti
 
 ### Requirement: Extracción vía Nexus AI multimodal
 
-El Screen 2 MUST llamar `NexusAiService.completeMultimodal` con prompt que solicite JSON `{transactions: [...]}`. El parser MUST tolerar markdown/prosa alrededor del JSON. MUST permitir cancelar la operación. Los estados largos MUST leerse por partes (15 movimientos por respuesta); si una parte falla se conservan las anteriores y la revisión MUST avisar de que pueden faltar movimientos. El tiempo máximo es por respuesta, no por imagen, con reintento manual.
+El Screen 2 MUST llamar `NexusAiService.completeMultimodal` con prompt que solicite JSON `{transactions: [...]}`. El parser MUST tolerar markdown/prosa alrededor del JSON. MUST permitir cancelar la operación. Los estados largos MUST leerse por partes (15 movimientos por respuesta); si una parte falla se conservan las anteriores y la revisión MUST avisar de que pueden faltar movimientos. Los movimientos que una parte repite de las anteriores MUST quitarse, y la revisión MUST decir cuántos. El tiempo máximo es por respuesta, no por imagen, con reintento manual.
 
 Con la IA apagada o sin clave MUST NOT enviarse nada, y la pantalla MUST explicarlo con un enlace a los ajustes de IA. La captura MUST decir a qué servidor se envía la imagen.
 
