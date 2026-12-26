@@ -23,6 +23,22 @@ class DatePeriodState {
   DateTime? get startDate => getDates().$1;
   DateTime? get endDate => getDates().$2;
 
+  /// End date to show to the user. Weekly and "last N days" periods end at the
+  /// (exclusive) midnight of the next day, so their last day is the one before.
+  DateTime? get displayEndDate {
+    final end = endDate;
+    final isWeek =
+        datePeriod.periodType == PeriodType.cycle &&
+        datePeriod.periodicity == Periodicity.week;
+
+    if (end == null ||
+        !(isWeek || datePeriod.periodType == PeriodType.lastDays)) {
+      return end;
+    }
+
+    return DateTime(end.year, end.month, end.day - 1);
+  }
+
   @override
   String toString() {
     return 'DatePeriodState(datePeriod: $datePeriod, modifier $periodModifier) -> [$startDate, $endDate]';
@@ -67,15 +83,18 @@ class DatePeriodState {
             DateTime(currentYear, currentMonth + periodModifier, 1),
             DateTime(currentYear, currentMonth + 1 + periodModifier, 1),
           ),
+          // From Monday at midnight to the next Monday at midnight
           Periodicity.week => (
-            DateTime.now()
-                .subtract(Duration(days: DateTime.now().weekday - 1))
-                .add(Duration(days: 7 * periodModifier)),
-            DateTime.now()
-                .add(
-                  Duration(days: DateTime.daysPerWeek - DateTime.now().weekday),
-                )
-                .add(Duration(days: 7 * periodModifier)),
+            DateTime(
+              currentYear,
+              currentMonth,
+              currentDayOfMonth - currentWeekday + 1 + 7 * periodModifier,
+            ),
+            DateTime(
+              currentYear,
+              currentMonth,
+              currentDayOfMonth - currentWeekday + 8 + 7 * periodModifier,
+            ),
           ),
           Periodicity.day => (
             DateTime(
@@ -113,8 +132,14 @@ class DatePeriodState {
         );
 
       case PeriodType.lastDays:
-        final currentEndDate = DateTime.now().copyWith(
-          day: currentDayOfMonth + periodModifier * datePeriod.lastDays,
+        // The end bound is exclusive and must be the start of the next day,
+        // not the current instant. Otherwise the ranges are frozen at build
+        // time and a transaction created right after is left out until the
+        // widget rebuilds.
+        final currentEndDate = DateTime(
+          currentYear,
+          currentMonth,
+          currentDayOfMonth + 1 + periodModifier * datePeriod.lastDays,
         );
 
         return (
@@ -145,12 +170,13 @@ class DatePeriodState {
                     : withYearDateFormat)
                 .format(startDate!);
 
-      final endDateStr = endDate == null
+      final lastDate = displayEndDate;
+      final endDateStr = lastDate == null
           ? '---'
-          : (endDate!.year == currentYear
+          : (lastDate.year == currentYear
                     ? withoutYearDateFormat
                     : withYearDateFormat)
-                .format(endDate!);
+                .format(lastDate);
 
       return '$startDateStr - $endDateStr';
     }

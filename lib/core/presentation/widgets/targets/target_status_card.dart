@@ -109,7 +109,11 @@ class FinancialTargetStatusCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(DateFormat.yMMMd().format(startDate)),
-                  Text(DateFormat.yMMMd().format(endDate)),
+                  Text(
+                    DateFormat.yMMMd().format(
+                      target.periodState.displayEndDate ?? endDate,
+                    ),
+                  ),
                 ],
               ),
             ),
