@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nitido/app/chat/models/chat_card_payload.dart';
 import 'package:nitido/app/chat/theme/nitido_ai_tokens.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 
 class ExpenseCard extends StatelessWidget {
@@ -21,11 +22,7 @@ class ExpenseCard extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: width * 0.88),
       child: Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: tokens.bubbleAi,
-          borderRadius: BorderRadius.circular(NitidoAiTokens.cardRadius),
-          border: Border.all(color: tokens.border, width: 1),
-        ),
+        decoration: cardSurfaceDecoration(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -196,7 +193,7 @@ class _CategoryRow extends StatelessWidget {
         Expanded(
           child: Text(
             row.label,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13,

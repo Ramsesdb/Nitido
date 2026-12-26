@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/chat/models/chat_card_payload.dart';
 import 'package:nitido/app/chat/theme/nitido_ai_tokens.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -19,18 +20,7 @@ class BalanceCard extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: width * 0.88),
       child: Container(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [tokens.surfaceAlt, tokens.bubbleAi],
-          ),
-          borderRadius: BorderRadius.circular(NitidoAiTokens.cardRadius),
-          border: Border.all(
-            color: tokens.accent.withValues(alpha: 0.3),
-            width: 1,
-          ),
-        ),
+        decoration: cardSurfaceDecoration(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,

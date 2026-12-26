@@ -13,6 +13,7 @@ import 'package:nitido/core/database/services/user-setting/user_setting_service.
 import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/models/currency/currency.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
 import 'package:nitido/core/services/ai/category_stats.dart';
 
@@ -165,51 +166,56 @@ class _ChatEmptyStateState extends State<ChatEmptyState> {
       ),
     ];
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        children: [
-          const Spacer(),
-          const NitidoAiOrb(size: 120, showGlow: true, animated: true),
-          const SizedBox(height: 24),
-          RichText(
-            textAlign: TextAlign.center,
-            text: TextSpan(
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
-                color: tokens.text,
-                height: 1.15,
-              ),
-              children: [
-                const TextSpan(text: 'Qué quieres saber\n'),
-                const TextSpan(text: 'de '),
+    // Centered, and it can be scrolled when it does not fit
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const NitidoAiOrb(size: 120, showGlow: true, animated: true),
+              const SizedBox(height: 24),
+              Text.rich(
                 TextSpan(
-                  text: 'tu dinero hoy',
-                  style: TextStyle(color: accentDeep),
+                  children: [
+                    const TextSpan(text: 'Qué quieres saber\n'),
+                    const TextSpan(text: 'de '),
+                    TextSpan(
+                      text: 'tu dinero hoy',
+                      style: TextStyle(color: accentDeep),
+                    ),
+                    const TextSpan(text: '?'),
+                  ],
                 ),
-                const TextSpan(text: '?'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                  color: tokens.text,
+                  height: 1.15,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Pregunta con texto o voz · Responde con datos reales',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: tokens.muted,
+                ),
+              ),
+              const SizedBox(height: 28),
+              for (int i = 0; i < prompts.length; i++) ...[
+                if (i > 0) const SizedBox(height: 8),
+                _PromptPill(prompt: prompts[i], onTap: widget.onSuggestionTap),
               ],
-            ),
+            ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            'Pregunta con texto o voz · Responde con datos reales',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: tokens.muted,
-            ),
-          ),
-          const SizedBox(height: 28),
-          for (int i = 0; i < prompts.length; i++) ...[
-            if (i > 0) const SizedBox(height: 8),
-            _PromptPill(prompt: prompts[i], onTap: widget.onSuggestionTap),
-          ],
-          const Spacer(),
-        ],
+        ),
       ),
     );
   }
@@ -240,48 +246,50 @@ class _PromptPill extends StatelessWidget {
     final tokens = NitidoAiTokens.of(context);
     final preview = prompt.preview;
 
-    return Material(
-      color: tokens.bubbleAi,
-      borderRadius: BorderRadius.circular(NitidoAiTokens.innerCardRadius),
-      child: InkWell(
-        onTap: () => onTap(prompt.label),
-        borderRadius: BorderRadius.circular(NitidoAiTokens.innerCardRadius),
-        child: Container(
-          height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(NitidoAiTokens.innerCardRadius),
-            border: Border.all(color: tokens.border, width: 1),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: tokens.accent.withValues(alpha: 0.12),
+    final decoration = cardSurfaceDecoration(context);
+    final radius = decoration.borderRadius! as BorderRadius;
+
+    return DecoratedBox(
+      decoration: decoration,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: () => onTap(prompt.label),
+          borderRadius: radius,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: tokens.accent.withValues(alpha: 0.12),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(prompt.icon, size: 12, color: tokens.accent),
                 ),
-                alignment: Alignment.center,
-                child: Icon(prompt.icon, size: 12, color: tokens.accent),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  prompt.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: tokens.text,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    prompt.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.text,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              _buildPreview(context, tokens, preview),
-            ],
+                const SizedBox(width: 10),
+                _buildPreview(context, tokens, preview),
+              ],
+            ),
           ),
         ),
       ),

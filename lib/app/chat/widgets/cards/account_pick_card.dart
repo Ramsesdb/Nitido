@@ -1,7 +1,9 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/chat/models/chat_card_payload.dart';
 import 'package:nitido/app/chat/theme/nitido_ai_tokens.dart';
 import 'package:nitido/app/chat/widgets/hex_tile.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 
 class AccountPickCard extends StatelessWidget {
   const AccountPickCard(this.payload, {super.key, required this.onTap});
@@ -18,24 +20,29 @@ class AccountPickCard extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: width * 0.88),
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: tokens.bubbleAi,
-          borderRadius: BorderRadius.circular(NitidoAiTokens.cardRadius),
-          border: Border.all(color: tokens.border, width: 1),
-        ),
-        child: GridView.count(
-          crossAxisCount: 2,
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.9,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
+        decoration: cardSurfaceDecoration(context),
+        // Two per row, as tall as their names need
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 10,
           children: [
-            for (final item in payload.accounts)
-              _AccountTile(
-                item: item,
-                tokens: tokens,
-                onTap: () => onTap(item.id),
+            for (final pair in payload.accounts.slices(2))
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 10,
+                  children: [
+                    for (final item in pair)
+                      Expanded(
+                        child: _AccountTile(
+                          item: item,
+                          tokens: tokens,
+                          onTap: () => onTap(item.id),
+                        ),
+                      ),
+                    if (pair.length == 1) const Spacer(),
+                  ],
+                ),
               ),
           ],
         ),
@@ -87,7 +94,7 @@ class _AccountTile extends StatelessWidget {
                   children: [
                     Text(
                       item.name,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
