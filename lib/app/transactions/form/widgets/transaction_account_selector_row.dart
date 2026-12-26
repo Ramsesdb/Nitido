@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
@@ -95,7 +97,7 @@ class TransactionAccountSelectorRow extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              // With a long name, each one takes a row instead of breaking it
+              // With a long name, each one takes a row of its own
               final halfWidth = (constraints.maxWidth - 1) / 2;
               if (!from.fitsIn(context, halfWidth) ||
                   !to.fitsIn(context, halfWidth)) {
@@ -164,7 +166,7 @@ class _Selector extends StatelessWidget {
     context,
   ).textTheme.titleSmall!.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 
-  /// Whether no word of the name is broken in a selector of this [width].
+  /// Whether the name shows whole in a selector of this [width].
   bool fitsIn(BuildContext context, double width) {
     final painter = TextPainter(
       text: TextSpan(
@@ -173,12 +175,18 @@ class _Selector extends StatelessWidget {
       ),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 2,
     )..layout();
-    final longestWord = painter.minIntrinsicWidth;
-    painter.dispose();
 
     // Without the padding, the icon and the space after it
-    return longestWord * _minScale <= width - 20 - 38 - 8;
+    final room = width - 20 - 38 - 8;
+    final longestWord = painter.minIntrinsicWidth;
+    painter.layout(maxWidth: max(room, longestWord));
+    final isWhole =
+        longestWord * _minScale <= room && !painter.didExceedMaxLines;
+    painter.dispose();
+
+    return isWhole;
   }
 
   @override
