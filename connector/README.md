@@ -46,7 +46,13 @@ repositorio. Los nombres de los botones de Cloudflare pueden variar un poco.
 
 El buzón se vuelve a desplegar solo cuando cambia la rama principal. Para que no
 lo haga con cada cambio de la app, en **Settings > Build > Build watch paths**
-incluye solo `connector/*`, y desactiva las compilaciones de otras ramas.
+incluye solo `connector/*`, y en **Branch control** desactiva las compilaciones
+de otras ramas.
+
+Como el repositorio es público, las marcas de despliegue y los comentarios que
+Cloudflare deja en GitHub se ven desde fuera, y sus enlaces pueden llevar datos
+de tu cuenta. Si no quieres, desconecta el repositorio en los ajustes de
+compilación después de desplegar: el Worker sigue funcionando.
 
 ## Conectarlo a Claude
 
