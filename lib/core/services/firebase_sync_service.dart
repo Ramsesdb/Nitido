@@ -193,6 +193,11 @@ class FirebaseSyncService with WidgetsBindingObserver {
         await _forgetSerial();
       });
 
+  /// Runs [action], that replaces the data of this device, when nothing is
+  /// being synchronized, and nothing starts until it ends: what was downloaded
+  /// for the old data would be applied to the new one.
+  Future<T> withoutSyncing<T>(Future<T> Function() action) => _enqueue(action);
+
   // ----------------------------- Synchronization -----------------------------
 
   Stream<SyncState> watchState() => Rx.combineLatest3(
@@ -393,15 +398,18 @@ class FirebaseSyncService with WidgetsBindingObserver {
   });
 
   Future<void> _queue = Future.value();
+  int _queued = 0;
 
   /// Waits for the previous operations, so there is only one at the same time.
   Future<T> _enqueue<T>(Future<T> Function() action) {
-    final result = _queue
-        .then((_) => action())
-        .whenComplete(
-          // The synchronization writes there without telling it
-          () => _db.markTablesUpdated([_db.appData]),
-        );
+    // When nothing is pending, the last one is not waited for: its future
+    // belongs to the zone where it ran, that in the widget tests may be gone
+    final previous = _queued++ == 0 ? Future<void>.value() : _queue;
+    final result = previous.then((_) => action()).whenComplete(() {
+      _queued--;
+      // The synchronization writes there without telling it
+      _db.markTablesUpdated([_db.appData]);
+    });
     _queue = result.then((_) {}, onError: (_) {});
 
     return result;

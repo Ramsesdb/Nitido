@@ -19,6 +19,7 @@ import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
+import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:path/path.dart' as path;
@@ -37,6 +38,12 @@ class InvalidBackupException implements Exception {
 }
 
 class BackupDatabaseService {
+  BackupDatabaseService({FirebaseSyncService? sync}) : _sync = sync;
+
+  /// The synchronization of the data, that waits while it is replaced. The one
+  /// of the app, unless the tests set another.
+  final FirebaseSyncService? _sync;
+
   static const _databaseInZip = 'database.db';
   static const _attachmentsFolder = 'attachments';
 
@@ -409,17 +416,21 @@ class BackupDatabaseService {
     // It is replaced from another connection, under the one of the app. Until
     // the new data is ready nothing else reads or writes: a transaction open
     // meanwhile could not write anymore, and what was written could be lost or
-    // land in a schema that is not migrated yet
-    try {
-      await db.exclusively(
-        () => _replaceData(selectedPath, attachmentsFolder: attachmentsFolder),
-      );
-    } finally {
-      // What was written meanwhile is saved now, after the settings were
-      // loaded. And the screens can read again
-      await _reloadCachedState();
-      db.markTablesUpdated(db.allTables);
-    }
+    // land in a schema that is not migrated yet. A synchronization that had
+    // already started ends first
+    await (_sync ?? FirebaseSyncService.instance).withoutSyncing(() async {
+      try {
+        await db.exclusively(
+          () =>
+              _replaceData(selectedPath, attachmentsFolder: attachmentsFolder),
+        );
+      } finally {
+        // What was written meanwhile is saved now, after the settings were
+        // loaded. And the screens can read again
+        await _reloadCachedState();
+        db.markTablesUpdated(db.allTables);
+      }
+    });
 
     onGlobalAppStateRefresh?.call();
   }
