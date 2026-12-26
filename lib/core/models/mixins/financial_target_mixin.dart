@@ -67,6 +67,8 @@ mixin FinancialTargetMixin implements FinancialTarget {
   /// Get the amount of money relative to this target for a given date, or for
   /// the current moment if it is null. What is out of the range of the target
   /// never counts.
+  ///
+  /// It can be listened to again, as the tabs do when they come back.
   Stream<double> getValueOnDate(DateTime? date) {
     var filters = trFilters;
     final end = filters.maxDate;
@@ -77,9 +79,12 @@ mixin FinancialTargetMixin implements FinancialTarget {
       filters = filters.copyWith(maxDate: date);
     }
 
-    return TransactionService.instance
-        .getTransactionsValueBalance(filters: filters)
-        .map(_valueFromBalance);
+    return Rx.defer(
+      () => TransactionService.instance
+          .getTransactionsValueBalance(filters: filters)
+          .map(_valueFromBalance),
+      reusable: true,
+    );
   }
 
   /// Same as [getValueOnDate] for several [dates], that must be sorted, with a
