@@ -244,15 +244,13 @@ class FirebaseSyncService with WidgetsBindingObserver {
   );
 
   /// Brings everything from the cloud again, over what this device has. Only
-  /// the changes that were not uploaded yet are kept, except after restoring a
-  /// backup: those are older than the cloud.
-  Future<SyncResult> downloadEverything() => _sync((engine) async {
-    if (await _isRestoredBackup()) {
-      await _db.customStatement('DELETE FROM syncPending');
-    }
-
-    return engine.download(everything: true, preference: SyncPreference.cloud);
-  }, acceptsRestoredBackup: true);
+  /// the changes that were not uploaded yet are kept: after restoring a backup,
+  /// the ones made since then.
+  Future<SyncResult> downloadEverything() => _sync(
+    (engine) =>
+        engine.download(everything: true, preference: SyncPreference.cloud),
+    acceptsRestoredBackup: true,
+  );
 
   /// Leaves the cloud exactly like this device, deleting whatever is not here.
   /// It is for after restoring a backup, and the user has to confirm it.

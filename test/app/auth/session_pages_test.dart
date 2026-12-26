@@ -553,13 +553,9 @@ void main() {
       // The same from the settings
       await tap(tester, t.backup.sync.download);
       expect(find.textContaining('se borrará también aquí'), findsOneWidget);
-      expect(
-        find.textContaining('salvo si acabas de restaurar una copia'),
-        findsOneWidget,
-      );
       await tap(tester, t.ui_actions.continue_text);
       await waitFor(tester, find.byType(SnackBar));
-      expect(await tester.runAsync(device.transactions), {'lunch': -5.0});
+      expect(await tester.runAsync(device.transactions), {'lunch': -7.0});
       await closePage(tester);
     });
 

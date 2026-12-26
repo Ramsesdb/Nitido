@@ -316,7 +316,9 @@ class BackupDatabaseService {
       final wasEnabled = autoBackup.isEnabled;
 
       await _withTempFolder((folder) async {
-        if (!await _isZip(selected)) return _restore(selected);
+        if (!await _isZip(selected)) {
+          return _restore(selected, isBackup: true);
+        }
 
         try {
           await _extractZip(selected, folder);
@@ -330,6 +332,7 @@ class BackupDatabaseService {
         await _restore(
           path.join(folder, _databaseInZip),
           attachmentsFolder: folder,
+          isBackup: true,
         );
       });
 
@@ -448,10 +451,13 @@ class BackupDatabaseService {
     }
   });
 
-  /// Replaces the current database with the one of [selectedPath].
+  /// Replaces the current database with the one of [selectedPath]. With
+  /// [isBackup] its changes that were not uploaded are forgotten, as they are
+  /// older than the cloud. Undoing keeps them.
   Future<void> _restore(
     String selectedPath, {
     String? attachmentsFolder,
+    bool isBackup = false,
   }) async {
     await _checkBackup(selectedPath);
 
@@ -463,8 +469,11 @@ class BackupDatabaseService {
     await (_sync ?? FirebaseSyncService.instance).withoutSyncing(() async {
       try {
         await db.exclusively(
-          () =>
-              _replaceData(selectedPath, attachmentsFolder: attachmentsFolder),
+          () => _replaceData(
+            selectedPath,
+            attachmentsFolder: attachmentsFolder,
+            isBackup: isBackup,
+          ),
         );
       } finally {
         // What was written meanwhile is saved now, after the settings were
@@ -482,6 +491,7 @@ class BackupDatabaseService {
   Future<void> _replaceData(
     String selectedPath, {
     String? attachmentsFolder,
+    required bool isBackup,
   }) async {
     final dbPath = await db.databasePath;
     final previousPath = await db.preRestoreBackupPath;
@@ -532,6 +542,10 @@ class BackupDatabaseService {
       if (attachmentsFolder != null) {
         await _restoreAttachments(attachmentsFolder);
       }
+
+      // From now on the outbox only has what changes in this phone, and that
+      // is kept when downloading
+      if (isBackup) await db.customStatement('DELETE FROM syncPending');
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Restoring a backup failed');
 
