@@ -154,6 +154,31 @@ void main() {
     await closeSnackbar(tester);
   });
 
+  testWidgets('a restore says that the automatic copies are off', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final folder = File(await db.databasePath).parent;
+      final backup = await BackupDatabaseService().exportDatabaseFile(
+        folder.path,
+      );
+      await settings.setItem(SettingKey.autoBackupFolder, folder.path);
+      await settings.setItem(SettingKey.autoBackupEnabled, '1');
+      selectFile(backup.path);
+    });
+
+    await open(tester, const BackupSettingsPage());
+    expect(find.text(t.backup.auto.enabled), findsOneWidget);
+
+    await tap(tester, t.backup.import.restore_backup);
+    await tap(tester, t.general.understood);
+    expect(find.text(t.backup.auto.off_after_restore), findsOneWidget);
+
+    await tap(tester, t.general.understood);
+    expect(appStateSettings[SettingKey.autoBackupEnabled], '0');
+    await closeSnackbar(tester);
+  });
+
   testWidgets('a wrong file is explained to the user', (tester) async {
     await tester.runAsync(() async {
       final folder = File(await db.databasePath).parent;

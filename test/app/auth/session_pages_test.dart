@@ -121,6 +121,27 @@ void main() {
       await closePage(tester);
     });
 
+    testWidgets('says that the automatic copies will be off', (tester) async {
+      Future<void> set(String? value) => tester.runAsync(
+        () => UserSettingService.instance.setItem(
+          SettingKey.autoBackupEnabled,
+          value,
+        ),
+      );
+      await set('1');
+      await open(tester);
+      final t = data.buildSync();
+
+      await tap(tester, t.more.data.delete_all);
+      expect(
+        find.textContaining(t.backup.auto.deletion_notice),
+        findsOneWidget,
+      );
+      await tap(tester, t.ui_actions.cancel);
+      await set(null);
+      await closePage(tester);
+    });
+
     testWidgets('cancelling keeps everything', (tester) async {
       await open(tester);
       final t = data.buildSync();
