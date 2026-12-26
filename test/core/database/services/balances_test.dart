@@ -27,6 +27,17 @@ void main() {
       .getAccountMoney(account: (await accounts.getAccountById(id).first)!)
       .first;
 
+  test('a huge balance, as of bolivars, is not cut', () async {
+    // More than 92.233.720.368,55: eight decimals of it do not fit in an int
+    await addAccount('ves', currency: 'VES', iniValue: 98765432109.55);
+
+    expect(await balance('ves'), money(98765432109.55));
+    expect(
+      await accounts.getAccountsMoney(convertToPreferredCurrency: false).first,
+      money(98765432109.55),
+    );
+  });
+
   test('every screen gives the same amount of money', () async {
     await addRate(40, date: daysAgo(30));
     await addRate(50);

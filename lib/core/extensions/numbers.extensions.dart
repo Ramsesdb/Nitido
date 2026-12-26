@@ -18,7 +18,10 @@ extension FileFormatter on num {
       return toDouble();
     }
 
-    num mod = pow(10.0, decimalPlaces);
-    return ((this * mod).round().toDouble() / mod);
+    final mod = pow(10.0, decimalPlaces);
+    // Not `round()`: an int stops at 92.233.720.368,54775807 with 8 decimals
+    final rounded = (this * mod).roundToDouble();
+    // Never `-0.0`, which is shown with a minus sign
+    return rounded == 0 ? 0 : rounded / mod;
   }
 }
