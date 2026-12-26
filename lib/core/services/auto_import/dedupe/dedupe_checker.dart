@@ -62,12 +62,15 @@ class DedupeChecker {
   }
 
   /// The banks use the same reference again after a while, sooner if it is short
-  /// (the ones of the points of sale have four digits).
+  /// (the ones of the points of sale have four digits, and they may even be the
+  /// number of the terminal). The orders of Binance are never repeated, whatever
+  /// the account where they were saved.
   Future<DedupeResult> _checkReference(
     TransactionProposal proposal,
     String ref,
   ) async {
-    final isShort = ref.replaceAll('#', '').length <= 6;
+    final isBinance = proposal.channel == CaptureChannel.api;
+    final isShort = !isBinance && ref.replaceAll('#', '').length <= 6;
     final window = Duration(days: isShort ? 1 : 30);
 
     final imports =
@@ -79,33 +82,48 @@ class DedupeChecker {
                   proposal.date.subtract(window),
                   proposal.date.add(window),
                 ),
-                if (proposal.accountId != null)
-                  p.accountId.equals(proposal.accountId!) |
-                      p.accountId.isNull(),
               ]),
             ))
             .get();
 
-    if (imports.any((p) => _sameAmount(p.amount, proposal.amount))) {
-      return DedupeResult.duplicate;
-    }
-
     final transactions = await _transactionsAround(
       proposal,
       window,
-      (t) => t.notes.contains('ref=$ref'),
+      withNotes: 'ref=$ref',
     );
     final notesRef = RegExp('ref=${RegExp.escape(ref)}(?![0-9A-Za-z])');
-    final withRef = transactions.where((t) => notesRef.hasMatch(t.notes ?? ''));
 
-    if (withRef.any((t) => _sameAmount(t.amount, proposal.amount))) {
-      return DedupeResult.duplicate;
+    final withRef = [
+      for (final p in imports)
+        (amount: p.amount, date: p.date, accountId: p.accountId),
+      for (final t in transactions)
+        if (notesRef.hasMatch(t.notes ?? ''))
+          (amount: t.amount, date: t.date, accountId: t.accountId),
+    ];
+
+    var result = DedupeResult.unique;
+    for (final other in withRef) {
+      final isSameAccount =
+          isBinance ||
+          proposal.accountId == null ||
+          other.accountId == null ||
+          other.accountId == proposal.accountId;
+      final isSameAmount = _sameAmount(other.amount, proposal.amount);
+      final isSameTime =
+          other.date.difference(proposal.date).abs() <
+          const Duration(minutes: 1);
+
+      if (isSameAccount && isSameAmount && (!isShort || isSameTime)) {
+        return DedupeResult.duplicate;
+      }
+
+      // A long reference is hardly a coincidence: maybe the user corrected the
+      // amount, or the account is another one now
+      if (!isShort || (isSameAccount && isSameAmount)) {
+        result = DedupeResult.suspicious;
+      }
     }
-
-    // A long reference with another amount: maybe the user corrected it
-    return !isShort && (imports.isNotEmpty || withRef.isNotEmpty)
-        ? DedupeResult.suspicious
-        : DedupeResult.unique;
+    return result;
   }
 
   /// The same event delivered again.
@@ -207,14 +225,26 @@ class DedupeChecker {
 
   /// The transactions of the account of the [proposal] that move the money in
   /// the same direction, with the amount in the currency of that account.
-  Future<List<({double amount, String? notes, bool isIncomingTransfer})>>
+  ///
+  /// With [withNotes], the ones of any account whose notes have that text.
+  Future<
+    List<
+      ({
+        String? accountId,
+        double amount,
+        DateTime date,
+        String? notes,
+        bool isIncomingTransfer,
+      })
+    >
+  >
   _transactionsAround(
     TransactionProposal proposal,
-    Duration window, [
-    Expression<bool> Function(Transactions t)? filter,
-  ]) async {
-    final accountId = proposal.accountId;
-    if (accountId == null && filter == null) return const [];
+    Duration window, {
+    String? withNotes,
+  }) async {
+    final accountId = withNotes == null ? proposal.accountId : null;
+    if (accountId == null && withNotes == null) return const [];
 
     final isIncome = proposal.type == TransactionType.income;
 
@@ -239,7 +269,7 @@ class DedupeChecker {
                   proposal.date.subtract(window),
                   proposal.date.add(window),
                 ),
-                if (filter != null) filter(t),
+                if (withNotes != null) t.notes.contains(withNotes),
               ]);
             }))
             .get();
@@ -247,6 +277,10 @@ class DedupeChecker {
     return [
       for (final t in rows)
         (
+          accountId: isIncome && t.type == TransactionType.transfer
+              ? t.receivingAccountID
+              : t.accountID,
+          date: t.date,
           amount: (isIncome ? t.valueInDestiny ?? t.value : t.value).abs(),
           notes: t.notes,
           isIncomingTransfer: isIncome && t.type == TransactionType.transfer,

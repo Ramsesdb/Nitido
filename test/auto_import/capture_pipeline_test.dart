@@ -98,6 +98,38 @@ void main() {
       expect(await p.rows(), hasLength(2));
     });
 
+    test('a short reference at another time is a possible duplicate', () async {
+      final morning = _pos('500,00', '4321', '06-04-26');
+      final evening = morning.replaceFirst(RegExp(r'\d{2}:\d{2}'), '18:45');
+      expect(evening, isNot(morning));
+
+      for (var i = 0; i < 2; i++) {
+        await p.notify(morning);
+        await p.notify(evening);
+      }
+      expect(await p.amounts(), [500]);
+      expect(await p.amounts('duplicate'), [500]);
+    });
+
+    test(
+      'a long reference in another account is a possible duplicate',
+      () async {
+        String transfer(String body) =>
+            'Transferencia BDV recibida\n'
+            'Recibiste una transferencia por Bs. 500,00 $body Ref: 123456789012';
+        await p.notify(transfer('hoy'));
+        await (p.db.update(p.db.accounts)..where((a) => a.id.equals('bdv')))
+            .write(AccountsCompanion(closingDate: Value(DateTime.now())));
+        await p.addAccount('new', 'Banco de Venezuela 2', 'VES');
+        await p.notify(transfer('ahora'));
+
+        expect((await p.rows()).map((r) => (r.accountId, r.status)), [
+          ('bdv', 'pending'),
+          ('new', 'duplicate'),
+        ]);
+      },
+    );
+
     test('a reference that only shares its first digits is another', () async {
       await addTransaction(
         value: -4500,
@@ -252,6 +284,28 @@ void main() {
       expect(await p.rows(), isEmpty);
       await p2p('SELL', '100', '2');
       expect(await p.amounts(), [100]);
+    });
+
+    test('an order is the same one in another account', () async {
+      await p2p('SELL', '100', '123456789');
+      final saved = (await p.rows()).single;
+      await (p.db.update(p.db.accounts)..where((a) => a.id.equals('binance')))
+          .write(AccountsCompanion(closingDate: Value(noon)));
+      await p.addAccount('new', 'Binance 2', 'USD');
+      await p2p('SELL', '100', '123456789');
+      expect((await p.rows()).map((r) => r.id), [saved.id]);
+
+      // Also when only the transaction is left
+      await p.db.delete(p.db.pendingImports).go();
+      await addTransaction(
+        account: 'binance',
+        value: -100,
+        type: TransactionType.expense,
+        date: noon,
+        notes: '[auto:api:binance] ref=123456789',
+      );
+      await p2p('SELL', '100', '123456789');
+      expect(await p.rows(), isEmpty);
     });
 
     test('what the user already wrote is a possible duplicate', () async {
