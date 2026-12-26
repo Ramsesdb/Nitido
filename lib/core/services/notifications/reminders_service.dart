@@ -211,28 +211,17 @@ class RemindersService with WidgetsBindingObserver {
   }
 
   /// The payments due on each of the next [daysAhead] days: every date of the
-  /// recurring rules, the pending transactions and the ones written down for a
-  /// later day.
+  /// recurring rules, and the transactions that are pending or in the future.
   Future<Map<DateTime, _DuePayments>> _duePaymentsByDay(DateTime now) async {
     final today = DateUtils.dateOnly(now);
     final end = DateTime(today.year, today.month, today.day + daysAhead);
     final byDay = <DateTime, _DuePayments>{};
 
-    for (final transaction in await _unpaidFrom(today)) {
+    for (final transaction in await _unpaid(now)) {
       final isRecurring = transaction.recurrentInfo.isRecurrent;
-      final day = DateUtils.dateOnly(transaction.date);
-
-      final Iterable<DateTime> dates;
-      if (isRecurring) {
-        dates = transaction.getNextDatesOfRecurrency(untilDate: end);
-      } else if (transaction.status == TransactionStatus.pending ||
-          transaction.date.isAfter(now) ||
-          // Not one that has been paid today
-          DateUtils.dateOnly(transaction.createdAt).isBefore(day)) {
-        dates = [day];
-      } else {
-        continue;
-      }
+      final dates = isRecurring
+          ? transaction.getNextDatesOfRecurrency(untilDate: end)
+          : [transaction.date];
 
       for (final date in dates.map(DateUtils.dateOnly)) {
         if (date.isBefore(today) || !date.isBefore(end)) continue;
@@ -249,8 +238,8 @@ class RemindersService with WidgetsBindingObserver {
   }
 
   /// The expenses and transfers (the money that goes out) that are recurring,
-  /// pending or dated from [today] on, and not voided.
-  Future<List<MoneyTransaction>> _unpaidFrom(DateTime today) async {
+  /// pending or dated after [now], and not voided.
+  Future<List<MoneyTransaction>> _unpaid(DateTime now) async {
     // A notification is seen with the app locked, so what the Hidden Mode hides
     // then is left out, even if it is unlocked now
     final hidden = await HiddenModeService.instance.isEnabled()
@@ -276,7 +265,7 @@ class RemindersService with WidgetsBindingObserver {
                       t.status.equalsValue(TransactionStatus.voided).not(),
                   t.intervalPeriod.isNotNull() |
                       t.status.equalsValue(TransactionStatus.pending) |
-                      t.date.isBiggerOrEqualValue(today),
+                      t.date.isBiggerThanValue(now),
                 ],
               ),
           limit: (_, _, _, _, _, _, _) => Limit(-1, null),

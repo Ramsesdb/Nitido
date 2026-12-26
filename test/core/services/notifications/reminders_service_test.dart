@@ -48,20 +48,14 @@ void main() {
     required DateTime date,
     TransactionStatus? status,
     Periodicity? repeatEach,
-    DateTime? createdAt,
-  }) async {
-    await addTransaction(
-      id,
-      -500,
-      account: 'account',
-      date: date,
-      status: status,
-      repeatEach: repeatEach,
-    );
-    if (createdAt != null) {
-      await edit(id, TransactionsCompanion(createdAt: Value(createdAt)));
-    }
-  }
+  }) => addTransaction(
+    id,
+    -500,
+    account: 'account',
+    date: date,
+    status: status,
+    repeatEach: repeatEach,
+  );
 
   /// The text of the reminder of the payments of a day of March or April.
   String dueOn(int days, [int count = 1]) {
@@ -125,7 +119,7 @@ void main() {
     await addTransaction('salary', 900, account: 'account', date: at(3));
     await addExpense('voided', date: at(4), status: TransactionStatus.voided);
     await addExpense('late', date: at(-3), status: TransactionStatus.pending);
-    await addExpense('lunch', date: at(0, 7), createdAt: at(0, 7));
+    await addExpense('lunch', date: at(0, 7));
 
     await service.sync();
 
@@ -216,12 +210,23 @@ void main() {
     expect(payments().keys, contains(at(59)));
   });
 
-  test('written down for later, and dated today', () async {
-    await addExpense('today', date: at(0, 8), createdAt: at(-4));
+  test('a pending payment is due until it is accepted', () async {
+    service.clock = () => at(0, 8, 30);
+    await addExpense('gas', date: at(0, 8), status: TransactionStatus.pending);
+    final today = RemindersService.paymentsId(at(0));
+    await service.sync();
+    expect(payments(), {at(0): (dueOn(0), due)});
 
+    final gas = await TransactionService.instance
+        .getTransactionById('gas')
+        .first;
+    await TransactionService.instance.acceptPendingTransaction(
+      gas!,
+      date: at(0, 8, 30),
+    );
     await service.sync();
 
-    expect(payments(), {at(0): (dueOn(0), due)});
+    expect(plugin.scheduled, isNot(contains(today)));
   });
 
   test('the one of today stays until there is nothing left to pay', () async {
@@ -240,9 +245,6 @@ void main() {
         .getTransactionById('rent')
         .first;
     await TransactionService.instance.acceptNextPayment(rent!, date: at(0, 10));
-    // Written down today, not before
-    await (db.update(db.transactions)..where((t) => t.intervalPeriod.isNull()))
-        .write(TransactionsCompanion(createdAt: Value(at(0, 10))));
     await service.sync();
 
     expect(plugin.shown, isEmpty);
