@@ -268,6 +268,34 @@ void main() {
       expect(await used(), 77);
     });
 
+    test('get_budgets does not mention the ones of a hidden account', () async {
+      await db
+          .into(db.transactionFilterSets)
+          .insert(
+            const TransactionFilterSetInDB(
+              id: 'secret-filter',
+              accountsIDs: ['secret'],
+            ),
+          );
+      await db
+          .into(db.budgets)
+          .insert(
+            const BudgetInDB(
+              id: 'budget',
+              name: 'hidden-plan',
+              limitAmount: 5000,
+              intervalPeriod: Periodicity.year,
+              filterID: 'secret-filter',
+            ),
+          );
+      addTearDown(() => db.delete(db.budgets).go());
+
+      expect(
+        (await GetBudgetsTool().execute({})).toModelJson(),
+        isNot(contains('hidden-plan')),
+      );
+    });
+
     test('unlocked, everything is there', () async {
       HiddenModeService.instance.unlockWithBiometric();
 
