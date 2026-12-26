@@ -21,25 +21,29 @@ class LabelValueInfoTable extends StatelessWidget {
         border: TableBorder(
           borderRadius: BorderRadius.circular(0),
           horizontalInside: BorderSide(
-            width: 1,
-            color: Theme.of(context).dividerColor,
+            color: Theme.of(
+              context,
+            ).colorScheme.outlineVariant.withValues(alpha: 0.35),
           ),
         ),
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-        columnWidths: const {0: FlexColumnWidth(3), 1: FlexColumnWidth(7)},
+        // The labels on one line, unless they are too long
+        columnWidths: const {
+          0: MinColumnWidth(IntrinsicColumnWidth(), FractionColumnWidth(0.45)),
+          1: FlexColumnWidth(),
+        },
         children: items
             .mapIndexed(
               (i, e) => TableRow(
                 children: [
                   TableCell(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 12,
-                        horizontal: 4,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(4, 12, 12, 12),
                       child: Text(
                         e.label,
-                        style: const TextStyle(fontWeight: FontWeight.w300),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/core/presentation/theme.dart';
 
 class TranslucentTransactionStatusCard extends StatelessWidget {
   const TranslucentTransactionStatusCard({
@@ -19,15 +20,17 @@ class TranslucentTransactionStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(getCardBorderRadius()),
+    );
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: ExpansionTile(
-        title: Text(title),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         leading: Icon(icon, size: 24, color: color),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        collapsedShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: shape,
+        collapsedShape: shape,
         backgroundColor: color.withValues(alpha: 0.125),
         collapsedBackgroundColor: color.withValues(alpha: 0.125),
         iconColor: color,

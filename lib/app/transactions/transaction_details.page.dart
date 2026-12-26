@@ -197,7 +197,7 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
         tileColor: transaction.nextPayStatus!
             .color(context)
             .withValues(alpha: 0.1),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         leading: Icon(
           isNext ? transaction.nextPayStatus!.icon : Icons.access_time,
           color: transaction.nextPayStatus!.color(context),
@@ -410,6 +410,9 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
 
         return PageFramework(
           title: t.transaction.details,
+          // As the header below it, also when the page is scrolled
+          appBarBackgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          appBarScrolledUnderElevation: 0,
           body: CustomScrollView(
             slivers: [
               SliverPersistentHeader(
@@ -417,6 +420,7 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
                 delegate: _TransactionDetailHeader(
                   heroTag: widget.heroTag,
                   transaction: transaction,
+                  textScale: MediaQuery.textScalerOf(context).scale(14) / 14,
                 ),
               ),
               SliverToBoxAdapter(
@@ -536,16 +540,12 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
                                     DateFormat.yMMMMd().format(
                                       transaction.date,
                                     ),
-                                    softWrap: false,
-                                    overflow: TextOverflow.fade,
                                   ),
                                   label: t.general.time.date,
                                 ),
                                 LabelValueInfoItem(
                                   value: Text(
                                     DateFormat.Hm().format(transaction.date),
-                                    softWrap: false,
-                                    overflow: TextOverflow.fade,
                                   ),
                                   label: t.general.time.time,
                                 ),
@@ -574,8 +574,6 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
                                                     from: currencies.from,
                                                     to: currencies.to,
                                                   ),
-                                                  softWrap: false,
-                                                  overflow: TextOverflow.fade,
                                                 ),
                                               ),
                                               if (transaction
@@ -634,12 +632,10 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
                                 return const SizedBox.shrink();
                               }
 
-                              return Align(
-                                alignment: Alignment.centerLeft,
-                                child: ActionChip(
-                                  avatar: const Icon(
-                                    Icons.receipt_long_outlined,
-                                  ),
+                              return SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  icon: const Icon(Icons.receipt_long_outlined),
                                   label: Text(t.transaction.view_receipt),
                                   onPressed: () async {
                                     final file = await AttachmentsService
@@ -790,10 +786,26 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
       children: [
         icon.display(color: color),
         const SizedBox(width: 8),
-        Text(data, style: TextStyle(color: color)),
+        Flexible(
+          child: Text(data, style: TextStyle(color: color)),
+        ),
       ],
     );
   }
+}
+
+/// The colors of the chip of a tag: a tint of its color, with the name readable
+/// on it in light and dark mode.
+({Color background, Color foreground}) tagChipColors(
+  BuildContext context,
+  Tag tag,
+) {
+  final isDark = isAppInDarkBrightness(context);
+
+  return (
+    background: tag.colorData.withValues(alpha: isDark ? 0.24 : 0.14),
+    foreground: isDark ? tag.colorData.lighten(0.5) : tag.colorData.darken(0.2),
+  );
 }
 
 class TransactionTagChip extends StatelessWidget {
@@ -808,24 +820,26 @@ class TransactionTagChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = tagChipColors(context, tag);
+
     if (visualDensity == VisualDensity.compact) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
-          color: tag.colorData.lighten(0.8),
-          borderRadius: BorderRadius.circular(4),
+          color: colors.background,
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Row(
           spacing: 2,
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Tag.icon, color: tag.colorData, size: 14),
+            Icon(Tag.icon, color: colors.foreground, size: 14),
             Text(
               tag.name,
               style: Theme.of(
                 context,
-              ).textTheme.labelMedium!.copyWith(color: tag.colorData),
+              ).textTheme.labelMedium!.copyWith(color: colors.foreground),
             ),
           ],
         ),
@@ -833,24 +847,17 @@ class TransactionTagChip extends StatelessWidget {
     }
 
     return Chip(
-      backgroundColor: tag.colorData.lighten(0.8),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
-        side: const BorderSide(
-          width: 0,
-          color: Colors.transparent,
-          style: BorderStyle.none,
-        ),
-      ),
+      backgroundColor: colors.background,
+      shape: const StadiumBorder(side: BorderSide.none),
       elevation: 0,
       label: Text(
         tag.name,
         style: Theme.of(
           context,
-        ).textTheme.labelMedium!.copyWith(color: tag.colorData),
+        ).textTheme.labelMedium!.copyWith(color: colors.foreground),
       ),
       visualDensity: visualDensity,
-      avatar: Icon(Tag.icon, color: tag.colorData),
+      avatar: Icon(Tag.icon, color: colors.foreground),
     );
   }
 }
@@ -859,119 +866,165 @@ class _TransactionDetailHeader extends SliverPersistentHeaderDelegate {
   const _TransactionDetailHeader({
     required this.transaction,
     required this.heroTag,
+    required this.textScale,
   });
 
   final MoneyTransaction transaction;
   final Object? heroTag;
 
+  /// The heights grow with the texts, so that they are not cut.
+  final double textScale;
+
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlap) {
     final shrinkPercent = shrinkOffset / maxExtent;
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    final detailStyle = textTheme.bodySmall!.copyWith(
+      fontSize: 13,
+      color: colors.onSurfaceVariant,
+    );
 
-    return Container(
-      color: Theme.of(context).colorScheme.surface,
-      padding: const EdgeInsets.only(left: 24, right: 24, top: 16, bottom: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 100),
-                  style: Theme.of(context).textTheme.headlineMedium!.copyWith(
-                    fontSize: 34 - (1 - pow(1 - shrinkPercent, 4)) * 16,
-                    fontWeight: FontWeight.bold,
-                    color: transaction.status == TransactionStatus.voided
-                        ? Colors.grey.shade400
-                        : transaction.type == TransactionType.transfer
-                        ? null
-                        : transaction.type.color(context),
-                    decoration: transaction.status == TransactionStatus.voided
-                        ? TextDecoration.lineThrough
-                        : null,
-                  ),
-                  child: CurrencyDisplayer(
-                    amountToConvert: transaction.value,
-                    currency: transaction.account.currency,
-                  ),
-                ),
-                Text(
-                  transaction.displayName(context),
-                  softWrap: true,
-                  overflow: TextOverflow.fade,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                if (transaction.recurrentInfo.isNoRecurrent)
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    transitionBuilder:
-                        (Widget child, Animation<double> animation) {
-                          return SizeTransition(
-                            sizeFactor: animation,
-                            child: ScaleTransition(
-                              scale: animation,
-                              alignment: Alignment.centerLeft,
-                              child: child,
-                            ),
-                          );
-                        },
-                    child: shrinkPercent > 0.3
-                        ? const SizedBox.shrink()
-                        : Text(
-                            transaction.date.year == currentYear
-                                ? DateFormat.MMMMEEEEd().format(
-                                    transaction.date,
-                                  )
-                                : DateFormat.yMMMEd().format(transaction.date),
+    final amount = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: AnimatedDefaultTextStyle(
+        duration: const Duration(milliseconds: 100),
+        style: textTheme.headlineMedium!.copyWith(
+          fontSize: 34 - (1 - pow(1 - shrinkPercent, 4)) * 16,
+          fontWeight: FontWeight.bold,
+          color: transaction.status == TransactionStatus.voided
+              ? Colors.grey.shade400
+              : transaction.type == TransactionType.transfer
+              ? null
+              : transaction.type.color(context),
+          decoration: transaction.status == TransactionStatus.voided
+              ? TextDecoration.lineThrough
+              : null,
+        ),
+        child: CurrencyDisplayer(
+          amountToConvert: transaction.value,
+          currency: transaction.account.currency,
+        ),
+      ),
+    );
+
+    // It has to fill the height that the header has
+    return SizedBox.expand(
+      child: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          border: Border(
+            // Only when there is something scrolled under it
+            bottom: BorderSide(
+              color: colors.outlineVariant.withValues(
+                alpha: shrinkOffset > 0 ? 0.4 : 0,
+              ),
+            ),
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          spacing: 16,
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                // Smaller when there is no space, and never cut
+                builder: (context, constraints) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.bottomStart,
+                  child: SizedBox(
+                    width: constraints.maxWidth,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        amount,
+                        Text(
+                          transaction.displayName(context),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleMedium!.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
-                  )
-                else
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.repeat_rounded,
-                        size: 14,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        transaction.recurrentInfo.formText(context),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w300,
-                          color: Theme.of(context).colorScheme.primary,
                         ),
-                      ),
-                    ],
+                        if (transaction.recurrentInfo.isNoRecurrent)
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            transitionBuilder:
+                                (Widget child, Animation<double> animation) {
+                                  return SizeTransition(
+                                    sizeFactor: animation,
+                                    child: ScaleTransition(
+                                      scale: animation,
+                                      alignment: Alignment.centerLeft,
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                            child: shrinkPercent > 0.3
+                                ? const SizedBox.shrink()
+                                : Text(
+                                    transaction.date.year == currentYear
+                                        ? DateFormat.MMMMEEEEd().format(
+                                            transaction.date,
+                                          )
+                                        : DateFormat.yMMMEd().format(
+                                            transaction.date,
+                                          ),
+                                    style: detailStyle,
+                                  ),
+                          )
+                        else
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.repeat_rounded,
+                                size: 14,
+                                color: colors.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  transaction.recurrentInfo.formText(context),
+                                  style: detailStyle.copyWith(
+                                    color: colors.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
                   ),
-              ],
+                ),
+              ),
             ),
-          ),
-          const SizedBox(width: 24),
-          Hero(
-            tag: heroTag ?? UniqueKey(),
-            child: transaction.getDisplayIcon(
-              context,
-              size: 42 - (1 - pow(1 - shrinkPercent, 4)) * 16,
+            Hero(
+              tag: heroTag ?? UniqueKey(),
+              child: transaction.getDisplayIcon(
+                context,
+                size: 42 - (1 - pow(1 - shrinkPercent, 4)) * 16,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   @override
-  double get maxExtent => 120;
+  double get maxExtent => 120 * textScale;
 
   @override
-  double get minExtent => 80;
+  double get minExtent => 80 * textScale;
 
   @override
   bool shouldRebuild(covariant _TransactionDetailHeader oldDelegate) =>
-      oldDelegate.transaction != transaction || oldDelegate.heroTag != heroTag;
+      oldDelegate.transaction != transaction ||
+      oldDelegate.heroTag != heroTag ||
+      oldDelegate.textScale != textScale;
 }
 
 class _LinkedDebtCard extends StatelessWidget {

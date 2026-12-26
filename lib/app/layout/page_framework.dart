@@ -12,6 +12,7 @@ class PageFramework extends StatelessWidget {
     this.appBarBuilder,
     this.appBarBackgroundColor,
     this.appBarForegroundColor,
+    this.appBarScrolledUnderElevation,
     this.enableAppBar = true,
     this.largeTitle = false,
     this.persistentFooterButtons,
@@ -32,6 +33,10 @@ class PageFramework extends StatelessWidget {
   appBarBuilder;
   final Color? appBarBackgroundColor;
   final Color? appBarForegroundColor;
+
+  /// Zero keeps the [appBarBackgroundColor] without a tint when the [body] is
+  /// scrolled.
+  final double? appBarScrolledUnderElevation;
   final bool enableAppBar;
 
   /// The [title] is big at the top of the page, and goes into the bar when the
@@ -72,6 +77,7 @@ class PageFramework extends StatelessWidget {
         bottom: tabBar,
         backgroundColor: appBarBackgroundColor,
         foregroundColor: appBarForegroundColor,
+        scrolledUnderElevation: appBarScrolledUnderElevation,
         actions: appBarActions,
       );
     }
