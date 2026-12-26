@@ -167,45 +167,37 @@ class _GoalFormPageState extends State<GoalFormPage> {
               ),
               const SizedBox(height: 8),
 
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: amountController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: '${t.goals.form.target_amount} *',
-                        suffix: _buildCurrencySuffix(),
-                      ),
-                      validator: (value) => fieldValidator(
-                        value,
-                        isRequired: true,
-                        validator: ValidatorType.double,
-                      ),
-                    ),
+              _FieldPair(
+                first: TextFormField(
+                  controller: amountController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: TextFormField(
-                      controller: initialAmountController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: t.goals.form.initial_amount,
-                        suffix: _buildCurrencySuffix(),
-                      ),
-                      validator: (value) => fieldValidator(
-                        value,
-                        isRequired: false,
-                        validator: ValidatorType.double,
-                      ),
-                    ),
+                  decoration: InputDecoration(
+                    labelText: '${t.goals.form.target_amount} *',
+                    suffix: _buildCurrencySuffix(),
                   ),
-                ],
+                  validator: (value) => fieldValidator(
+                    value,
+                    isRequired: true,
+                    validator: ValidatorType.double,
+                  ),
+                ),
+                second: TextFormField(
+                  controller: initialAmountController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: t.goals.form.initial_amount,
+                    suffix: _buildCurrencySuffix(),
+                  ),
+                  validator: (value) => fieldValidator(
+                    value,
+                    isRequired: false,
+                    validator: ValidatorType.double,
+                  ),
+                ),
               ),
 
               const SizedBox(height: 16),
@@ -249,46 +241,39 @@ class _GoalFormPageState extends State<GoalFormPage> {
 
               const SizedBox(height: 16),
 
-              Row(
-                children: [
-                  Expanded(
-                    child: DateTimeFormField(
-                      decoration: InputDecoration(
-                        suffixIcon: const Icon(Icons.event),
-                        labelText: '${t.general.time.start_date} *',
-                      ),
-                      mode: DateTimeFieldPickerMode.date,
-                      initialDate: startDate,
-                      lastDate: endDate,
-                      dateFormat: DateFormat.yMMMd(),
-                      validator: (e) =>
-                          e == null ? t.general.validations.required : null,
-                      onDateSelected: (DateTime value) {
-                        setState(() {
-                          startDate = value;
-                        });
-                      },
-                    ),
+              _FieldPair(
+                first: DateTimeFormField(
+                  decoration: InputDecoration(
+                    suffixIcon: const Icon(Icons.event),
+                    labelText: '${t.general.time.start_date} *',
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: DateTimeFormField(
-                      decoration: InputDecoration(
-                        suffixIcon: const Icon(Icons.event),
-                        labelText: t.general.time.end_date,
-                      ),
-                      mode: DateTimeFieldPickerMode.date,
-                      initialDate: endDate,
-                      firstDate: startDate,
-                      dateFormat: DateFormat.yMMMd(),
-                      onDateSelected: (DateTime value) {
-                        setState(() {
-                          endDate = value;
-                        });
-                      },
-                    ),
+                  mode: DateTimeFieldPickerMode.date,
+                  initialDate: startDate,
+                  lastDate: endDate,
+                  dateFormat: DateFormat.yMMMd(),
+                  validator: (e) =>
+                      e == null ? t.general.validations.required : null,
+                  onDateSelected: (DateTime value) {
+                    setState(() {
+                      startDate = value;
+                    });
+                  },
+                ),
+                second: DateTimeFormField(
+                  decoration: InputDecoration(
+                    suffixIcon: const Icon(Icons.event),
+                    labelText: t.general.time.end_date,
                   ),
-                ],
+                  mode: DateTimeFieldPickerMode.date,
+                  initialDate: endDate,
+                  firstDate: startDate,
+                  dateFormat: DateFormat.yMMMd(),
+                  onDateSelected: (DateTime value) {
+                    setState(() {
+                      endDate = value;
+                    });
+                  },
+                ),
               ),
 
               const SizedBox(height: 16),
@@ -362,6 +347,36 @@ class _GoalFormPageState extends State<GoalFormPage> {
       stream: CurrencyService.instance.ensureAndGetPreferredCurrency(),
       builder: (context, snapshot) {
         return Text(snapshot.data?.symbol ?? '');
+      },
+    );
+  }
+}
+
+/// Two fields side by side, or one under the other if they would be cut.
+class _FieldPair extends StatelessWidget {
+  const _FieldPair({required this.first, required this.second});
+
+  final Widget first;
+  final Widget second;
+
+  @override
+  Widget build(BuildContext context) {
+    final sideBySideWidth = MediaQuery.textScalerOf(context).scale(380);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < sideBySideWidth) {
+          return Column(spacing: 16, children: [first, second]);
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 16,
+          children: [
+            Expanded(child: first),
+            Expanded(child: second),
+          ],
+        );
       },
     );
   }
