@@ -168,7 +168,15 @@ class P2pUnion {
     bool isCrypto(String? id) => accounts[id]?.currencyId == 'USD';
 
     final ofOrders = await _linked(toOrders: true);
-    final transactions = await _db.select(_db.transactions).get();
+    // A wider window: [_isNear] tells the exact one
+    final transactions =
+        await (_db.select(_db.transactions)..where(
+              (t) => t.date.isBetweenValues(
+                proposal.date.subtract(const Duration(days: 1)),
+                proposal.date.add(const Duration(days: 2)),
+              ),
+            ))
+            .get();
 
     bool isOtherSide(TransactionInDB t) {
       if (ofOrders.contains(t.id) ||
