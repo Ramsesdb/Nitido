@@ -40,7 +40,7 @@ Once the AI is on, reading receipts and voice input start on, and the rest start
 - **Spending insights**: the totals of the categories that changed the most, the currency and the dates.
 - **Receipts**: the image and the text that Google ML Kit reads from it on your phone.
 - **Bank statements**: the images of the statement, or of the pages of its PDF.
-- **Voice input**: the text of what you said, and the names of your accounts and categories.
+- **Voice input**: the text of what you said, the names and currencies of your accounts and the names of your categories.
 
 The accounts hidden by Hidden Mode, and what is saved in them, are not sent while it is locked, and the chat starts over when it locks. Budget predictions are computed on your phone. Google ML Kit reads the text on the phone; Google may collect usage data of that library, not your images.
 
