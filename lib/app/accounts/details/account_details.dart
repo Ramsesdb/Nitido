@@ -30,6 +30,7 @@ import 'package:nitido/core/presentation/widgets/nitido_quick_actions_buttons.da
 import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
+import 'package:nitido/core/presentation/widgets/transaction_filter/visible_filters_builder.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:rxdart/rxdart.dart';
@@ -182,59 +183,54 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
                       ),
                       const SizedBox(height: 16),
                       StatementImportUndoBanner(accountId: account.id),
-                      CardWithHeader(
-                        title: t.home.last_transactions,
-                        bodyPadding: const EdgeInsets.symmetric(vertical: 6),
-                        footer: StreamBuilder(
-                          stream: TransactionService.instance.countTransactions(
-                            filters: TransactionFilterSet(
-                              status: TransactionStatus.notIn({
-                                TransactionStatus.pending,
-                                TransactionStatus.voided,
-                              }),
-                              accountsIDs: [widget.account.id],
-                            ),
-                          ),
-                          builder: (context, snapshot) {
-                            if (!snapshot.hasData || snapshot.data! < 5) {
-                              return const SizedBox.shrink();
-                            }
-
-                            return CardFooterWithSingleButton(
-                              onButtonClick: () {
-                                RouteUtils.pushRoute(
-                                  TransactionsPage(
-                                    filters: TransactionFilterSet(
-                                      accountsIDs: [widget.account.id],
-                                    ),
-                                  ),
-                                );
-                              },
-                            );
-                          },
+                      VisibleFiltersBuilder(
+                        filters: TransactionFilterSet(
+                          status: TransactionStatus.notIn({
+                            TransactionStatus.pending,
+                            TransactionStatus.voided,
+                          }),
+                          accountsIDs: [widget.account.id],
                         ),
-                        body: TransactionListComponent(
-                          tileBuilder: (transaction) => TransactionListTile(
-                            transaction: transaction,
-                            showAccount: false,
-                            heroTag:
-                                'account-details-page__tr-icon-${transaction.id}',
-                          ),
-                          filters: TransactionFilterSet(
-                            status: TransactionStatus.notIn({
-                              TransactionStatus.pending,
-                              TransactionStatus.voided,
-                            }),
-                            accountsIDs: [widget.account.id],
-                          ),
-                          limit: 5,
-                          showGroupDivider: false,
+                        builder: (context, filters) => CardWithHeader(
+                          title: t.home.last_transactions,
+                          bodyPadding: const EdgeInsets.symmetric(vertical: 6),
+                          footer: StreamBuilder(
+                            stream: TransactionService.instance
+                                .countTransactions(filters: filters),
+                            builder: (context, snapshot) {
+                              if (!snapshot.hasData || snapshot.data! < 5) {
+                                return const SizedBox.shrink();
+                              }
 
-                          onEmptyList: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              t.transaction.list.empty,
-                              textAlign: TextAlign.center,
+                              return CardFooterWithSingleButton(
+                                onButtonClick: () {
+                                  RouteUtils.pushRoute(
+                                    TransactionsPage(
+                                      filters: TransactionFilterSet(
+                                        accountsIDs: [widget.account.id],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                          body: TransactionListComponent(
+                            tileBuilder: (transaction) => TransactionListTile(
+                              transaction: transaction,
+                              showAccount: false,
+                              heroTag:
+                                  'account-details-page__tr-icon-${transaction.id}',
+                            ),
+                            filters: filters,
+                            limit: 5,
+                            showGroupDivider: false,
+                            onEmptyList: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                t.transaction.list.empty,
+                                textAlign: TextAlign.center,
+                              ),
                             ),
                           ),
                         ),

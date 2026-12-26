@@ -9,6 +9,7 @@ import 'package:nitido/core/database/services/transaction/transaction_service.da
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
+import 'package:nitido/core/presentation/widgets/transaction_filter/visible_filters_builder.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -77,32 +78,38 @@ class RecentTransactionsWidget extends StatelessWidget {
     final effectiveLimit = clampLimit(limit);
     final filters = _filters();
 
-    return CardWithHeader(
-      title: t.home.last_transactions,
-      bodyPadding: const EdgeInsets.symmetric(vertical: 6),
-      footer: StreamBuilder<int>(
-        stream: TransactionService.instance.countTransactions(filters: filters),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData || snapshot.data! <= effectiveLimit) {
-            return const SizedBox.shrink();
-          }
-          return CardFooterWithSingleButton(
-            onButtonClick: () =>
-                RouteUtils.pushRoute(TransactionsPage(filters: filters)),
-          );
-        },
-      ),
-      body: TransactionListComponent(
-        filters: filters,
-        limit: effectiveLimit,
-        showGroupDivider: false,
-        tileBuilder: (transaction) => TransactionListTile(
-          transaction: transaction,
-          heroTag: 'dashboard__recent-tr-icon-${transaction.id}',
+    return VisibleFiltersBuilder(
+      filters: filters,
+      builder: (context, visibleFilters) => CardWithHeader(
+        title: t.home.last_transactions,
+        bodyPadding: const EdgeInsets.symmetric(vertical: 6),
+        footer: StreamBuilder<int>(
+          stream: TransactionService.instance.countTransactions(
+            filters: visibleFilters,
+          ),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData || snapshot.data! <= effectiveLimit) {
+              return const SizedBox.shrink();
+            }
+            return CardFooterWithSingleButton(
+              // That page hides by itself what it has to
+              onButtonClick: () =>
+                  RouteUtils.pushRoute(TransactionsPage(filters: filters)),
+            );
+          },
         ),
-        onEmptyList: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(t.transaction.list.empty, textAlign: TextAlign.center),
+        body: TransactionListComponent(
+          filters: visibleFilters,
+          limit: effectiveLimit,
+          showGroupDivider: false,
+          tileBuilder: (transaction) => TransactionListTile(
+            transaction: transaction,
+            heroTag: 'dashboard__recent-tr-icon-${transaction.id}',
+          ),
+          onEmptyList: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(t.transaction.list.empty, textAlign: TextAlign.center),
+          ),
         ),
       ),
     );

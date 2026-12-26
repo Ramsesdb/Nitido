@@ -8,6 +8,7 @@ import 'package:nitido/app/accounts/all_accounts_page.dart';
 import 'package:nitido/app/accounts/details/account_details.dart';
 import 'package:nitido/app/budgets/budget_form_page.dart';
 import 'package:nitido/app/goals/goal_form_page.dart';
+import 'package:nitido/app/home/dashboard_widgets/widgets/recent_transactions_widget.dart';
 import 'package:nitido/app/settings/pages/backup/export_page.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/app/transactions/recurrent_transactions_page.dart';
@@ -402,6 +403,47 @@ void main() {
       expect(find.text('Savings'), findsOneWidget);
       await close(tester);
     });
+
+    for (final (name, build) in <(String, Future<Widget> Function())>[
+      (
+        'the last transactions of the home',
+        () async => const Scaffold(
+          body: RecentTransactionsWidget(accountIds: ['Wallet']),
+        ),
+      ),
+      (
+        'the last transactions of an account',
+        () async => AccountDetailsPage(
+          account: (await AccountService.instance
+              .getAccountById('Wallet')
+              .first)!,
+          accountIconHeroTag: null,
+        ),
+      ),
+    ]) {
+      testWidgets('$name leave out the transfers to the savings', (
+        tester,
+      ) async {
+        final page = (await tester.runAsync(() async {
+          await addTransaction('t', 25, account: 'Wallet', to: 'Savings');
+          return build();
+        }))!;
+
+        await pump(tester, page);
+        expect(
+          find.textContaining('Savings', findRichText: true),
+          findsNothing,
+        );
+
+        await tester.runAsync(() => service.unlock(pin));
+        await settle(tester);
+        expect(
+          find.textContaining('Savings', findRichText: true),
+          findsWidgets,
+        );
+        await close(tester);
+      });
+    }
 
     testWidgets('the recurring payments leave out the savings', (tester) async {
       await tester.runAsync(() async {
