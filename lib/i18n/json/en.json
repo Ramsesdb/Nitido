@@ -1531,7 +1531,7 @@
       "binance_descr": "Checked when you open the app, and every 15 minutes while you use it",
       "AI": {
         "title": "Read other banks with AI",
-        "descr": "The text of the notification is sent to your AI provider. The ones that seem to have codes are not sent.",
+        "descr": "The text of the notification is sent to your AI provider, also that of the Banco de Venezuela notifications that the app does not understand. The ones that seem to have codes are not sent.",
         "needs_ai": "The AI is off",
         "needs_ai_descr": "Without it, these banks are not read",
         "badge": "Needs AI",
@@ -1830,7 +1830,7 @@
       "sell_nitido_body": "Tap it to confirm it",
       "listener_descr": "With the notification access, Nitido only reads the notifications of the banks that you choose, and the SMS of your bank from your messages app. It ignores the rest.",
       "open_extra_steps": "Open these settings",
-      "ai_banks_note": "The banks with \"Needs AI\" work once you turn on the AI in Settings. The text of their notifications is sent to your AI provider.",
+      "ai_banks_note": "The banks with \"Needs AI\" work once you turn on the AI in Settings. The text of their notifications, and of the Banco de Venezuela ones that the app does not understand, is sent to your AI provider.",
       "binance_badge": "With your API key",
       "ready_on": "The movements of your bank, ready to confirm",
       "ready_off": "The reading of bank notifications is off. You can turn it on in Settings."
