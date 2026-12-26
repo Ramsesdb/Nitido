@@ -36,7 +36,7 @@ final List<AccountInDB> _accountsToCreate = [
     currencyId: _prefCurrencyCode,
     iniValue: 5000,
     date: DateTime(2023),
-    iconId: 'bank',
+    iconId: 'account_balance',
   ),
 ];
 
