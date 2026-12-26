@@ -7,7 +7,6 @@ import 'package:nitido/core/presentation/widgets/choice_pills.dart';
 import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/presentation/widgets/trending_value.dart';
 
-import '../support/app_database.dart';
 import '../support/widgets.dart';
 
 void main() {

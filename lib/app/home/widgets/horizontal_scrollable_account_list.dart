@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/accounts/account_form.dart';
 import 'package:nitido/app/accounts/details/account_details.dart';
+import 'package:nitido/app/home/widgets/account_balance_builder.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
@@ -57,7 +58,8 @@ class _HorizontalScrollableAccountListState
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        // The dashboard has the margins
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: StreamBuilder(
           stream: _accounts,
           builder: (context, snapshot) {
@@ -75,12 +77,17 @@ class _HorizontalScrollableAccountListState
             return Row(
               children: [
                 for (final account in accounts)
-                  _AccountCard(
+                  AccountBalanceBuilder(
                     key: ValueKey(account.id),
                     account: account,
                     startDate: widget.dateRangeService.startDate,
                     endDate: widget.dateRangeService.endDate,
                     refreshTick: widget.refreshTick,
+                    builder: (context, balance, variation) => _AccountCard(
+                      account: account,
+                      balance: balance,
+                      variation: variation,
+                    ),
                   ),
                 // Add account card
                 Opacity(
@@ -126,60 +133,19 @@ class _HorizontalScrollableAccountListState
   }
 }
 
-class _AccountCard extends StatefulWidget {
+class _AccountCard extends StatelessWidget {
   const _AccountCard({
-    super.key,
     required this.account,
-    required this.startDate,
-    required this.endDate,
-    required this.refreshTick,
+    required this.balance,
+    required this.variation,
   });
 
   final Account account;
-  final DateTime? startDate;
-  final DateTime? endDate;
-  final int refreshTick;
-
-  @override
-  State<_AccountCard> createState() => _AccountCardState();
-}
-
-class _AccountCardState extends State<_AccountCard> {
-  late Stream<double> _balance = _getBalance();
-  late Stream<double> _variation = _getVariation();
-
-  Stream<double> _getBalance() =>
-      AccountService.instance.getAccountMoney(account: widget.account);
-
-  Stream<double> _getVariation() =>
-      AccountService.instance.getAccountsMoneyVariation(
-        accounts: [widget.account],
-        startDate: widget.startDate,
-        endDate: widget.endDate,
-        convertToPreferredCurrency: false,
-      );
-
-  @override
-  void didUpdateWidget(_AccountCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    final accountChanged =
-        oldWidget.refreshTick != widget.refreshTick ||
-        oldWidget.account.currencyId != widget.account.currencyId ||
-        oldWidget.account.date != widget.account.date;
-
-    if (accountChanged) _balance = _getBalance();
-
-    if (accountChanged ||
-        oldWidget.startDate != widget.startDate ||
-        oldWidget.endDate != widget.endDate) {
-      _variation = _getVariation();
-    }
-  }
+  final Stream<double> balance;
+  final Stream<double> variation;
 
   @override
   Widget build(BuildContext context) {
-    final account = widget.account;
     final borderRadius = BorderRadius.circular(getCardBorderRadius());
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primary = Theme.of(context).colorScheme.primary;
@@ -218,20 +184,20 @@ class _AccountCardState extends State<_AccountCard> {
                   Row(
                     children: [
                       StreamBuilder(
-                        stream: _balance,
+                        stream: balance,
                         builder: (context, snapshot) {
-                          final balance = snapshot.data;
+                          final amount = snapshot.data;
 
-                          if (balance == null) {
+                          if (amount == null) {
                             return const Skeletonizer(
                               child: Bone(width: 80, height: 20),
                             );
                           }
 
                           return CurrencyDisplayer(
-                            amountToConvert: balance,
+                            amountToConvert: amount,
                             currency: account.currency,
-                            compactView: balance >= 10000000,
+                            compactView: amount >= 10000000,
                             integerStyle: Theme.of(context)
                                 .textTheme
                                 .titleMedium!
@@ -241,7 +207,7 @@ class _AccountCardState extends State<_AccountCard> {
                       ),
                       const SizedBox(width: 8),
                       StreamBuilder(
-                        stream: _variation,
+                        stream: variation,
                         // Nothing until it is known, or with no money before
                         builder: (context, snapshot) => TrendingValue(
                           percentage: snapshot.data,

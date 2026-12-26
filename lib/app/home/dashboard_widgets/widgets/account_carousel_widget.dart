@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/home/dashboard_widgets/dashboard_scope.dart';
+import 'package:nitido/app/home/dashboard_widgets/edit/accounts_config_sheet.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
+import 'package:nitido/app/home/widgets/account_list_card.dart';
 import 'package:nitido/app/home/widgets/horizontal_scrollable_account_list.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
-/// Wrapper público de [HorizontalScrollableAccountList] para que el
-/// dashboard dinámico pueda renderizarlo desde un `WidgetDescriptor`.
-///
-/// Wave 1B sólo registra el spec — la composición actual del dashboard
-/// sigue invocando [HorizontalScrollableAccountList] inline. Wave 2 cambia
-/// el body a `StreamBuilder<DashboardLayout>` y delega aquí.
+/// Las cuentas del dashboard, como lista ([AccountListCard]) o carrusel
+/// ([HorizontalScrollableAccountList]).
 ///
 /// El filtro de `accountIds` (config) actúa como capa adicional sobre el
 /// stream de visibilidad ya compartido (`HiddenModeService
@@ -23,9 +21,12 @@ class AccountCarouselWidget extends StatelessWidget {
     super.key,
     required this.dateRangeService,
     required this.visibleAccountIds,
+    this.mode = AccountsViewMode.list,
     this.configAccountIds,
     this.refreshTick = 0,
   });
+
+  final AccountsViewMode mode;
 
   /// Periodo activo del dashboard (forwardeado a la lista para calcular
   /// variación por cuenta).
@@ -54,13 +55,18 @@ class AccountCarouselWidget extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return HorizontalScrollableAccountList(
+  Widget build(BuildContext context) => switch (mode) {
+    AccountsViewMode.list => AccountListCard(
       dateRangeService: dateRangeService,
       visibleAccountIds: _effectiveVisibleIds,
       refreshTick: refreshTick,
-    );
-  }
+    ),
+    AccountsViewMode.carousel => HorizontalScrollableAccountList(
+      dateRangeService: dateRangeService,
+      visibleAccountIds: _effectiveVisibleIds,
+      refreshTick: refreshTick,
+    ),
+  };
 }
 
 /// Registra el spec del widget `accountCarousel`. Invocado desde
@@ -77,7 +83,10 @@ void registerAccountCarouselWidget() {
       icon: Icons.credit_card_rounded,
       defaultSize: WidgetSize.fullWidth,
       allowedSizes: const <WidgetSize>{WidgetSize.fullWidth},
-      defaultConfig: const <String, dynamic>{'accountIds': null},
+      defaultConfig: const <String, dynamic>{
+        'accountIds': null,
+        'mode': 'list',
+      },
       recommendedFor: const <String>{'save_usd', 'reduce_debt'},
       builder: (context, descriptor, {required editing}) {
         // Wave 2 — render real. Lee `dateRangeService` / `visibleAccountIds`
@@ -93,12 +102,15 @@ void registerAccountCarouselWidget() {
           key: ValueKey('${descriptor.type.name}-${descriptor.instanceId}'),
           child: AccountCarouselWidget(
             dateRangeService: scope.dateRangeService,
+            mode: AccountsViewMode.fromConfig(descriptor.config['mode']),
             visibleAccountIds: scope.visibleAccountIds,
             configAccountIds: configIds,
             refreshTick: scope.refreshTick,
           ),
         );
       },
+      configEditor: (context, descriptor) =>
+          AccountsConfigSheet(descriptor: descriptor),
     ),
   );
 }

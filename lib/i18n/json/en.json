@@ -205,7 +205,9 @@
       },
       "account-carousel": {
         "name": "My accounts",
-        "description": "Quick access to each of your accounts."
+        "description": "Quick access to each of your accounts.",
+        "list": "List",
+        "carousel": "Carousel"
       },
       "income-expense-period": {
         "name": "Income & expenses",

@@ -1,12 +1,19 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/home/dashboard.page.dart';
+import 'package:nitido/app/home/dashboard_widgets/edit/accounts_config_sheet.dart';
+import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
+import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry_bootstrap.dart';
+import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/total_balance_summary_widget.dart';
+import 'package:nitido/app/home/widgets/account_list_card.dart';
 import 'package:nitido/app/home/widgets/balance_history_chart.dart';
 import 'package:nitido/app/home/widgets/converted_amount.dart';
+import 'package:nitido/app/home/widgets/horizontal_scrollable_account_list.dart';
 import 'package:nitido/app/home/widgets/income_or_expense_card.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
@@ -31,6 +38,25 @@ String _chosenPeriod(WidgetTester tester) {
 
 BalanceHistoryChart _chart(WidgetTester tester) =>
     tester.widget(find.byType(BalanceHistoryChart));
+
+/// Saves a dashboard with only the accounts, without the view mode, like the
+/// ones of the previous versions
+Future<WidgetDescriptor> _saveAccountsLayout() async {
+  final descriptor = WidgetDescriptor.create(
+    type: WidgetType.accountCarousel,
+    size: WidgetSize.fullWidth,
+    config: const {'accountIds': null},
+  );
+  DashboardLayoutService.instance.save(
+    DashboardLayout(
+      schemaVersion: DashboardLayout.currentSchemaVersion,
+      widgets: [descriptor],
+    ),
+  );
+  await DashboardLayoutService.instance.flush();
+
+  return descriptor;
+}
 
 void main() {
   useAppDatabaseInWidgets();
@@ -188,6 +214,55 @@ void main() {
     expect(warnings, greaterThan(0));
   });
 
+  testWidgets('the accounts are a list, or a carousel if chosen', (
+    tester,
+  ) async {
+    late WidgetDescriptor descriptor;
+    await tester.runAsync(() async {
+      descriptor = await _saveAccountsLayout();
+      await addAccount('cash', iniValue: 100);
+      await addAccount(
+        'bank',
+        currency: 'VES',
+        iniValue: 48500,
+        type: AccountType.saving,
+      );
+    });
+    await showDashboard(tester);
+    final list = textOf(tester, find.byType(AccountListCard));
+    await unmount(tester);
+
+    await tester.pumpWidget(
+      wrapWithApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              builder: (_) => AccountsConfigSheet(descriptor: descriptor),
+            ),
+            child: const Text('config'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('config'));
+    await settle(tester);
+    await tester.tap(find.text('Carrusel'));
+    await settle(tester);
+    await unmount(tester);
+    await showDashboard(tester);
+    final carousels = find
+        .byType(HorizontalScrollableAccountList)
+        .evaluate()
+        .length;
+    await unmount(tester);
+
+    expect(list, contains('Mis cuentas|Crear cuenta'));
+    expect(list, contains(r'cash|USD|$100.00'));
+    expect(list, contains('bank|VES · Cuenta de ahorros|Bs.S48,500.00'));
+    expect(carousels, 1);
+  });
+
   testWidgets('Hidden Mode keeps the whole history and the savings out', (
     tester,
   ) async {
@@ -202,8 +277,10 @@ void main() {
       await enableHiddenMode();
     });
     addTearDown(hiddenMode.unlockWithBiometric);
+    await tester.runAsync(_saveAccountsLayout);
 
     await showDashboard(tester);
+    final lockedAccounts = textOf(tester, find.byType(AccountListCard));
     final offersEverything = find.text('MAX').evaluate().isNotEmpty;
     final lockedPeriod = _chosenPeriod(tester);
     final locked = _chart(tester).values.last;
@@ -214,6 +291,8 @@ void main() {
     final unlocked = _chart(tester).values.last;
     await unmount(tester);
 
+    expect(lockedAccounts, contains('normal'));
+    expect(lockedAccounts, isNot(contains('saving')));
     expect(offersEverything, isFalse);
     expect(lockedPeriod, '1M');
     expect(locked, 100);

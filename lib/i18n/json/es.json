@@ -180,8 +180,8 @@
     "total-balance": "Saldo total",
     "my-accounts": "Mis cuentas",
     "active-accounts": "Cuentas activas",
-    "no-accounts": "Aun no hay cuentas creadas",
-    "no-accounts.descr": "Empieza a usar toda la magia de NITIDO. Crea al menos una cuenta para empezar a añadir tranacciones",
+    "no-accounts": "Aún no hay cuentas creadas",
+    "no-accounts.descr": "Empieza a usar toda la magia de NITIDO. Crea al menos una cuenta para empezar a añadir transacciones",
     "last-transactions": "Últimas transacciones",
     "should-create-account.header": "Ops!",
     "should-create-account.message": "Debes tener al menos una cuenta no archivada que no sea de ahorros antes de empezar a crear transacciones",
@@ -205,7 +205,9 @@
       },
       "account-carousel": {
         "name": "Mis cuentas",
-        "description": "Acceso rápido a cada una de tus cuentas."
+        "description": "Acceso rápido a cada una de tus cuentas.",
+        "list": "Lista",
+        "carousel": "Carrusel"
       },
       "income-expense-period": {
         "name": "Ingresos y gastos",
