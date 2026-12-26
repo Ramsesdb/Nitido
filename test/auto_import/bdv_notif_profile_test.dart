@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
+import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/profiles/bdv_notif_profile.dart';
 
@@ -183,11 +184,10 @@ void main() {
       expect(proposal!.amount, 300.00);
       expect(proposal.currencyId, 'USD');
       expect(proposal.type, TransactionType.expense);
-      // Dynamic parser picks up #1234 (card fragment) as a ref
-      expect(proposal.bankRef, '#1234');
+      // The digits of the card are not a reference
+      expect(proposal.bankRef, isNull);
       expect(proposal.counterpartyName, isNull);
-      // bankRef + type detected → 0.95
-      expect(proposal.confidence, 0.95);
+      expect(proposal.confidence, 0.85);
       expect(proposal.channel, CaptureChannel.notification);
       expect(proposal.date, DateTime(2026, 4, 6, 12, 10));
       expect(proposal.parsedBySender, 'bdv_notif_v2_dynamic');
@@ -265,6 +265,73 @@ void main() {
         expect(proposal.confidence, 0.85);
       },
     );
+  });
+
+  group('BdvNotifProfile — amounts and types', () {
+    Future<TransactionProposal?> parse(String body) =>
+        profile.tryParse(makeEvent('Aviso BDV\n$body'), accountId: 'a');
+
+    test('amounts are read whole or not at all', () async {
+      for (final (text, amount) in [
+        ('Bs. 1,234.56', 1234.56),
+        ('Bs. 1.234,56', 1234.56),
+        ('Bs. 5.000', 5000),
+        ('Bs 5.000,00', 5000),
+        ('Bs. 1.234.567,89', 1234567.89),
+        ('Bs. 500', 500),
+      ]) {
+        final proposal = await parse('Pago realizado por $text Ref: 99');
+        expect(proposal?.amount, amount, reason: text);
+      }
+    });
+
+    test('money that comes in is an income', () async {
+      for (final body in [
+        'Se acredito un abono a tu cuenta por Bs. 500,00 Ref: 99',
+        'Se acreditó Bs. 500,00 Ref: 99',
+        'Depósito por Bs. 500,00 Ref: 99',
+        'Te transfirieron Bs. 500,00 Ref: 99',
+      ]) {
+        expect((await parse(body))?.type, TransactionType.income, reason: body);
+      }
+    });
+
+    test('a payment that failed is not a movement', () async {
+      for (final body in [
+        'Tu operacion por Bs. 500,00 fue RECHAZADA por saldo insuficiente',
+        'Transferencia por Bs. 500,00 no procesada',
+        'Pago fallido por Bs. 500,00',
+      ]) {
+        final result = await profile.tryParseWithDetails(
+          makeEvent('Aviso BDV\n$body'),
+          accountId: 'a',
+        );
+        expect(result.transaction, isNull, reason: body);
+        expect(result.understood, isTrue, reason: body);
+      }
+    });
+
+    test('the balance is never the amount of a movement', () async {
+      expect(await parse('Su saldo disponible es Bs. 9.000,00'), isNull);
+
+      final proposal = await parse(
+        'Saldo disponible Bs. 9.000,00. Pago realizado por Bs. 100,00',
+      );
+      expect(proposal?.amount, 100);
+    });
+
+    test('a guessed type never gets a high confidence', () async {
+      final proposal = await parse('Operacion por Bs. 500,00 Ref: 99');
+      expect(proposal!.confidence, lessThanOrEqualTo(0.70));
+    });
+
+    test('a reversal has to be reviewed', () async {
+      final proposal = await parse(
+        'Reverso de pago realizado por Bs. 500,00 Ref: 99',
+      );
+      expect(proposal!.type, TransactionType.income);
+      expect(proposal.confidence, lessThan(0.6));
+    });
   });
 
   group('BdvNotifProfile — accountId passthrough', () {

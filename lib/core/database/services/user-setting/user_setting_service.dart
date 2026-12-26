@@ -191,6 +191,11 @@ enum SettingKey {
   /// activates the lock; null (fresh install) or '0' both skip
   /// [BiometricLockScreen] entirely. The toggle lives in Settings.
   biometricEnabled,
+
+  /// Banks without a parser of their own whose notifications the user lets the
+  /// AI read, as a comma separated list of profile ids (`banesco_notif,...`).
+  /// Null means none. It has no effect while the AI parser is off.
+  aiParsedBanks,
 }
 
 final Map<SettingKey, String?> appStateSettings = {};
@@ -250,5 +255,18 @@ class UserSettingService
     }
     if (key == null) return true;
     return appStateSettings[key] != '0';
+  }
+
+  /// See [SettingKey.aiParsedBanks].
+  Set<String> get aiParsedBanks => {
+    ...?appStateSettings[SettingKey.aiParsedBanks]
+        ?.split(',')
+        .where((id) => id.isNotEmpty),
+  };
+
+  Future<void> setAiParsedBank(String profileId, bool enabled) async {
+    final banks = aiParsedBanks;
+    enabled ? banks.add(profileId) : banks.remove(profileId);
+    await setItem(SettingKey.aiParsedBanks, banks.join(','));
   }
 }

@@ -3,6 +3,7 @@ import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 
+import '../parsing.dart';
 import 'bank_profile.dart';
 
 /// Bank profile for Banco de Venezuela (BDV) SMS messages.
@@ -36,9 +37,7 @@ class BdvSmsProfile implements BankProfile {
   ///
   /// Matches patterns like:
   ///   Recibiste un PagomovilBDV por Bs.11.000,00 del 0412-0000001 Ref: 100000000001 en fecha: 10-03-26 hora: 08:15.
-  ///   Recibiste un PagomovilBDV por Bs. 210,00 del 0412-0000002 Ref: 000000000002 en fecha: 05-10-23 hora: 11:20
-  ///   Recibiste un PagomovilBDV por Bs. 900,00 del 0412-0000001 Ref: 000000000003 en fecha: 14-01-25 hora: 16:40
-  ///   Recibiste un PagomovilBDV por Bs.15.500,00 del 0412-0000001 Ref: 100000000005 en fecha 12-03-26 hora: 10:05.
+  ///   Recibiste un PagomovilBDV por Bs. 210,00 del 0412-0000002 Ref: 000000000002 en fecha 05-10-23 hora: 11:20
   ///
   /// Note: The `:` after "fecha" and "hora" is optional (some messages omit it).
   ///
@@ -93,7 +92,7 @@ class BdvSmsProfile implements BankProfile {
     final dateStr = match.group(4)!;
     final timeStr = match.group(5)!;
 
-    final amount = parseVenezuelanNumber(amountStr);
+    final amount = parseAmount(amountStr);
     if (amount == null) return null;
 
     final date = parseDate(dateStr, timeStr);
@@ -113,23 +112,6 @@ class BdvSmsProfile implements BankProfile {
       confidence: 0.95,
       parsedBySender: 'bdv_sms_v1_pagomovil_recibido',
     );
-  }
-
-  /// Converts a Venezuelan-formatted number string to a double.
-  ///
-  /// Venezuelan format uses `.` as thousands separator and `,` as decimal separator.
-  /// Examples:
-  /// - `'11.000,00'` -> `11000.0`
-  /// - `'210,00'` -> `210.0`
-  /// - `'1.234.567,89'` -> `1234567.89`
-  static double? parseVenezuelanNumber(String s) {
-    try {
-      // Remove thousands separator (dots), then replace decimal comma with dot
-      final normalized = s.replaceAll('.', '').replaceAll(',', '.');
-      return double.parse(normalized);
-    } catch (_) {
-      return null;
-    }
   }
 
   /// Parses a date string in `DD-MM-YY` format and time in `HH:MM` format.
@@ -156,7 +138,12 @@ class BdvSmsProfile implements BankProfile {
       final hour = int.parse(timeParts[0]);
       final minute = int.parse(timeParts[1]);
 
-      return DateTime(year, month, day, hour, minute);
+      final result = DateTime(year, month, day, hour, minute);
+
+      // DateTime turns the 31st of February into a day of March
+      final isValid =
+          result.month == month && result.day == day && result.hour == hour;
+      return isValid ? result : null;
     } catch (_) {
       return null;
     }

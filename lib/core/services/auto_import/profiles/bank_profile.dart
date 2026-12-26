@@ -18,11 +18,21 @@ class ParseResult {
   /// Used by the orchestrator to resolve the account when no profile matched.
   final String? resolvedBankName;
 
+  /// The parser read the text and there is nothing to import from it (e.g. a
+  /// rejected payment), so there is no point in asking the AI.
+  final bool understood;
+
+  /// The text could not be read this time (e.g. without network): the event has
+  /// to be processed again later.
+  final bool canRetry;
+
   const ParseResult._({
     required this.success,
     this.transaction,
     this.failureReason,
     this.resolvedBankName,
+    this.understood = false,
+    this.canRetry = false,
   });
 
   factory ParseResult.parsed(
@@ -32,10 +42,19 @@ class ParseResult {
     success: true,
     transaction: proposal,
     resolvedBankName: resolvedBankName,
+    understood: true,
   );
 
-  factory ParseResult.failed(String reason) =>
-      ParseResult._(success: false, failureReason: reason);
+  factory ParseResult.failed(
+    String reason, {
+    bool understood = false,
+    bool canRetry = false,
+  }) => ParseResult._(
+    success: false,
+    failureReason: reason,
+    understood: understood,
+    canRetry: canRetry,
+  );
 }
 
 /// Abstract interface for a bank-specific message parser.

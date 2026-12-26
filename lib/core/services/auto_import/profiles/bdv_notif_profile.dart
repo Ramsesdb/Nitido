@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 
+import '../parsing.dart';
 import 'bank_profile.dart';
 import 'bdv_sms_profile.dart';
 
@@ -12,14 +12,12 @@ const List<String> _bdvPackageCandidates = ['com.bancodevenezuela.bdvdigital'];
 
 /// Bank profile for Banco de Venezuela (BDV) push notifications.
 ///
-/// Uses a dynamic extraction approach instead of exact title matching.
-/// Any notification from the BDV app is attempted — the parser extracts
-/// whatever structured data it can find (amount, type, reference,
-/// counterparty, date) and returns a [TransactionProposal] with a
-/// confidence score reflecting how much was extracted.
+/// It does not look for an exact title: it takes the data that it finds in any
+/// notification of the app (amount, type, reference, counterparty, date), and
+/// the confidence tells how much of it was there.
 ///
-/// If no monetary amount can be found, the notification is rejected
-/// (returns `null`) — it's likely promotional or informational.
+/// Notifications without an amount, about failed payments or that only tell the
+/// balance are not movements.
 class BdvNotifProfile implements BankProfile {
   @override
   String get profileId => 'bdv_notif';
@@ -39,43 +37,59 @@ class BdvNotifProfile implements BankProfile {
   @override
   int get profileVersion => 2;
 
-  // ── Amount extraction regexes ──────────────────────────────────────────────
+  // ── Amount ─────────────────────────────────────────────────────────────────
 
-  /// Matches VES amounts: `Bs.\s*<amount>` where amount uses dots as
-  /// thousands separator and comma as decimal (e.g. `Bs. 4.500,00`).
+  /// `Bs. 4.500,00`, `Bs 4.500`, `Bs.4,500.00`
   static final _amountVesRegex = RegExp(
-    r'Bs\.\s*([\d.]+,\d{2})',
+    r'\bBs\.?\s*(' + amountPattern + ')',
     caseSensitive: false,
   );
 
-  /// Matches USD amounts: `$.\s*<amount>` (tarjeta internacional format).
-  static final _amountUsdRegex = RegExp(
-    r'\$\.\s*([\d.]+,\d{2})',
+  /// `$.300,00` (international card)
+  static final _amountUsdRegex = RegExp(r'\$\.?\s*(' + amountPattern + ')');
+
+  /// The amount that comes right after is not the one of the movement
+  static final _otherAmountRegex = RegExp(
+    r'(?:saldo|disp\.?|disponible|comisi[oó]n)[^\d]*$',
     caseSensitive: false,
   );
 
-  // ── Transaction type keywords ──────────────────────────────────────────────
+  // ── Type ───────────────────────────────────────────────────────────────────
 
   static final _incomeKeywords = RegExp(
-    r'recibido|recibida|recibiste',
+    r'recibid[oa]|recibiste|abono|abonad[oa]|acreditad[oa]|acredit[oó]|'
+    r'dep[oó]sito|te transfirieron',
     caseSensitive: false,
   );
 
   static final _expenseKeywords = RegExp(
-    r'realizado|realizada|realizaste|pago sin contacto|punto de venta|consumo|pago en linea',
+    r'realizad[oa]|realizaste|pago sin contacto|punto de venta|consumo|pago en linea',
     caseSensitive: false,
   );
 
-  // ── Reference extraction regexes (tried in order) ──────────────────────────
+  static final _failedKeywords = RegExp(
+    r'rechazad[oa]|fallid[oa]|denegad[oa]|insuficiente|no se pudo|'
+    r'no (?:ha sido |fue |pudo ser )?(?:procesad[oa]|realizad[oa]|exitos[oa])',
+    caseSensitive: false,
+  );
 
-  static final _refPatterns = [
-    RegExp(r'Ref:\s*(\d+)', caseSensitive: false),
-    RegExp(r'n.mero de operaci.n\s+(\d+)', caseSensitive: false),
-    RegExp(r'numero de operacion\s+(\d+)', caseSensitive: false),
-    RegExp(r'#(\d+)', caseSensitive: false),
-  ];
+  static final _reversalKeywords = RegExp(
+    r'\brevers[oa]\b|reversad[oa]|devoluci[oó]n',
+    caseSensitive: false,
+  );
 
-  // ── Counterparty extraction regexes (tried in order) ───────────────────────
+  // ── Reference (tried in order) ─────────────────────────────────────────────
+
+  static final _refRegex = RegExp(
+    r'(?:Ref:|n.mero de operaci.n)\s*(\d+)',
+    caseSensitive: false,
+  );
+
+  /// Short number of the points of sale. The digits after "Tarjeta
+  /// Internacional #" are the ones of the card, not a reference.
+  static final _posRefRegex = RegExp(r'bajo el #(\d+)', caseSensitive: false);
+
+  // ── Counterparty (tried in order) ──────────────────────────────────────────
 
   /// Name in CAPS followed by "por" — e.g. "de MARIA GOMEZ ... por"
   static final _counterpartyNameRegex = RegExp(
@@ -83,29 +97,17 @@ class BdvNotifProfile implements BankProfile {
     caseSensitive: true,
   );
 
-  /// Phone number after "del" — e.g. "del 0412-0000005"
-  static final _counterpartyPhoneFromRegex = RegExp(
-    r'del\s+(\d{4}-\d{7})',
+  /// Phone number after "del" or "al" — e.g. "del 0412-0000005"
+  static final _counterpartyPhoneRegex = RegExp(
+    r'\b(?:del|al)\s+(\d{4}-\d{7})',
     caseSensitive: false,
   );
 
-  /// Phone number after "al" — e.g. "al 0412-0000005"
-  static final _counterpartyPhoneToRegex = RegExp(
-    r'al\s+(\d{4}-\d{7})',
-    caseSensitive: false,
-  );
+  // ── Date ───────────────────────────────────────────────────────────────────
 
-  // ── Date extraction regexes (tried in order) ───────────────────────────────
-
-  /// SMS-style: "en fecha[:] DD-MM-YY hora[:] HH:MM"
-  static final _dateSmsStyleRegex = RegExp(
-    r'en fecha:?\s*(\d{2}-\d{2}-\d{2})\s*hora:?\s*(\d{2}:\d{2})',
-    caseSensitive: false,
-  );
-
-  /// Push-style: "el DD-MM-YY a las HH:MM"
-  static final _datePushStyleRegex = RegExp(
-    r'el\s+(\d{2}-\d{2}-\d{2})\s+a las\s+(\d{2}:\d{2})',
+  /// `en fecha[:] DD-MM-YY hora[:] HH:MM` or `el DD-MM-YY a las HH:MM`
+  static final _dateRegex = RegExp(
+    r'(?:en fecha:?|el)\s*(\d{2}-\d{2}-\d{2})\s*(?:hora:?|a las)\s*(\d{2}:\d{2})',
     caseSensitive: false,
   );
 
@@ -136,166 +138,69 @@ class BdvNotifProfile implements BankProfile {
       return ParseResult.failed('Cuerpo de la notificación vacío');
     }
 
-    // Combine title + body for flexible extraction
     final fullText = '$title\n$body';
 
-    debugPrint('BdvNotifProfile: attempting parse — title="$title"');
-
-    // ── 1. Amount extraction (required) ──────────────────────────────────────
-
-    double? amount;
-    String currencyId;
-
-    final vesMatch = _amountVesRegex.firstMatch(fullText);
-    final usdMatch = _amountUsdRegex.firstMatch(fullText);
-
-    if (usdMatch != null) {
-      // Prefer USD match (more specific — `$.` prefix)
-      amount = BdvSmsProfile.parseVenezuelanNumber(usdMatch.group(1)!);
-      currencyId = 'USD';
-    } else if (vesMatch != null) {
-      amount = BdvSmsProfile.parseVenezuelanNumber(vesMatch.group(1)!);
-      currencyId = 'VES';
-    } else {
-      debugPrint('BdvNotifProfile: no amount found — skipping notification');
+    if (_failedKeywords.hasMatch(fullText)) {
       return ParseResult.failed(
-        'No se encontró monto (Bs. o \$.) en la notificación',
+        'La operación no se completó',
+        understood: true,
       );
     }
 
-    if (amount == null) {
-      debugPrint('BdvNotifProfile: amount parsing failed — skipping');
+    // The dollar sign is the most specific one
+    var amount = _findAmount(_amountUsdRegex, fullText);
+    final currencyId = amount != null ? 'USD' : 'VES';
+    amount ??= _findAmount(_amountVesRegex, fullText);
+
+    if (amount == null || amount <= 0) {
+      final onlyBalance = fullText.toLowerCase().contains('saldo');
       return ParseResult.failed(
-        'Monto encontrado pero no se pudo interpretar como número',
+        onlyBalance
+            ? 'La notificación solo informa el saldo'
+            : 'No se encontró monto (Bs. o \$.) en la notificación',
+        understood: onlyBalance,
       );
     }
 
-    debugPrint('BdvNotifProfile: amount=$amount $currencyId');
-
-    // ── 2. Transaction type detection ────────────────────────────────────────
-
-    TransactionType type;
+    final isReversal = _reversalKeywords.hasMatch(fullText);
     final hasIncome = _incomeKeywords.hasMatch(fullText);
     final hasExpense = _expenseKeywords.hasMatch(fullText);
 
-    if (hasIncome && !hasExpense) {
-      type = TransactionType.income;
-    } else if (hasExpense && !hasIncome) {
-      type = TransactionType.expense;
-    } else if (hasExpense && hasIncome) {
-      // Both keywords present — expense is safer default
-      type = TransactionType.expense;
-    } else {
-      // No keywords — default to expense (user can correct in review)
-      type = TransactionType.expense;
-    }
+    // What is reversed is normally a payment, so the money comes back
+    final type = isReversal || (hasIncome && !hasExpense)
+        ? TransactionType.income
+        : TransactionType.expense;
+    final isTypeKnown = !isReversal && hasIncome != hasExpense;
 
-    debugPrint('BdvNotifProfile: type=$type');
+    final posRef = _posRefRegex.firstMatch(fullText)?[1];
+    final bankRef =
+        _refRegex.firstMatch(fullText)?[1] ??
+        (posRef != null ? '#$posRef' : null);
 
-    // ── 3. Reference extraction ──────────────────────────────────────────────
+    final counterpartyName =
+        _counterpartyNameRegex.firstMatch(fullText)?[1]?.trim() ??
+        _counterpartyPhoneRegex.firstMatch(fullText)?[1];
 
-    String? bankRef;
-    for (final pattern in _refPatterns) {
-      final match = pattern.firstMatch(fullText);
-      if (match != null) {
-        final refValue = match.group(1)!;
-        // Preserve the '#' prefix for POS references
-        if (pattern.pattern.contains('#')) {
-          bankRef = '#$refValue';
-        } else {
-          bankRef = refValue;
-        }
-        debugPrint('BdvNotifProfile: bankRef=$bankRef');
-        break;
-      }
-    }
+    final dateMatch = _dateRegex.firstMatch(fullText);
+    final date = dateMatch != null
+        ? BdvSmsProfile.parseDate(dateMatch[1]!, dateMatch[2]!)
+        : null;
 
-    if (bankRef == null) {
-      debugPrint('BdvNotifProfile: no bankRef found');
-    }
-
-    // ── 4. Counterparty extraction ───────────────────────────────────────────
-
-    String? counterpartyName;
-
-    final nameMatch = _counterpartyNameRegex.firstMatch(fullText);
-    if (nameMatch != null) {
-      counterpartyName = nameMatch.group(1)!.trim();
-      debugPrint('BdvNotifProfile: counterparty (name)=$counterpartyName');
-    } else {
-      final phoneFromMatch = _counterpartyPhoneFromRegex.firstMatch(fullText);
-      if (phoneFromMatch != null) {
-        counterpartyName = phoneFromMatch.group(1)!;
-        debugPrint(
-          'BdvNotifProfile: counterparty (phone from)=$counterpartyName',
-        );
-      } else {
-        final phoneToMatch = _counterpartyPhoneToRegex.firstMatch(fullText);
-        if (phoneToMatch != null) {
-          counterpartyName = phoneToMatch.group(1)!;
-          debugPrint(
-            'BdvNotifProfile: counterparty (phone to)=$counterpartyName',
-          );
-        } else {
-          debugPrint('BdvNotifProfile: no counterparty found');
-        }
-      }
-    }
-
-    // ── 5. Date extraction ───────────────────────────────────────────────────
-
-    DateTime? date;
-
-    final smsDateMatch = _dateSmsStyleRegex.firstMatch(fullText);
-    if (smsDateMatch != null) {
-      date = BdvSmsProfile.parseDate(
-        smsDateMatch.group(1)!,
-        smsDateMatch.group(2)!,
-      );
-      debugPrint('BdvNotifProfile: date (sms-style)=$date');
-    } else {
-      final pushDateMatch = _datePushStyleRegex.firstMatch(fullText);
-      if (pushDateMatch != null) {
-        date = BdvSmsProfile.parseDate(
-          pushDateMatch.group(1)!,
-          pushDateMatch.group(2)!,
-        );
-        debugPrint('BdvNotifProfile: date (push-style)=$date');
-      } else {
-        debugPrint('BdvNotifProfile: no date found — using receivedAt');
-      }
-    }
-
-    date ??= event.receivedAt;
-
-    // ── 6. Confidence scoring ────────────────────────────────────────────────
-
-    double confidence;
-    if (bankRef != null && type == TransactionType.income ||
-        bankRef != null && type == TransactionType.expense) {
-      // amount + bankRef + type detected
-      confidence = 0.95;
-    } else if (bankRef == null && (hasIncome || hasExpense)) {
-      // amount + type detected but no bankRef
-      confidence = 0.85;
-    } else {
-      // only amount
+    final double confidence;
+    if (isReversal) {
+      confidence = 0.50;
+    } else if (!isTypeKnown) {
       confidence = 0.70;
+    } else {
+      confidence = bankRef != null ? 0.95 : 0.85;
     }
-
-    debugPrint(
-      'BdvNotifProfile: confidence=$confidence '
-      '(bankRef=${bankRef != null}, typeDetected=${hasIncome || hasExpense})',
-    );
-
-    // ── 7. Build proposal ────────────────────────────────────────────────────
 
     return ParseResult.parsed(
       TransactionProposal.newProposal(
         accountId: accountId,
         amount: amount,
         currencyId: currencyId,
-        date: date,
+        date: date ?? event.receivedAt,
         type: type,
         counterpartyName: counterpartyName,
         bankRef: bankRef,
@@ -306,5 +211,14 @@ class BdvNotifProfile implements BankProfile {
         parsedBySender: 'bdv_notif_v2_dynamic',
       ),
     );
+  }
+
+  double? _findAmount(RegExp regex, String text) {
+    for (final match in regex.allMatches(text)) {
+      if (!_otherAmountRegex.hasMatch(text.substring(0, match.start))) {
+        return parseAmount(match[1]!);
+      }
+    }
+    return null;
   }
 }

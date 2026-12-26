@@ -209,20 +209,6 @@ void main() {
     });
   });
 
-  group('BdvSmsProfile — parseVenezuelanNumber', () {
-    test('11.000,00 -> 11000.0', () {
-      expect(BdvSmsProfile.parseVenezuelanNumber('11.000,00'), 11000.0);
-    });
-
-    test('210,00 -> 210.0', () {
-      expect(BdvSmsProfile.parseVenezuelanNumber('210,00'), 210.0);
-    });
-
-    test('1.234.567,89 -> 1234567.89', () {
-      expect(BdvSmsProfile.parseVenezuelanNumber('1.234.567,89'), 1234567.89);
-    });
-  });
-
   group('BdvSmsProfile — parseDate', () {
     test('10-03-26 08:15 -> DateTime(2026, 3, 10, 8, 15)', () {
       expect(
@@ -236,6 +222,10 @@ void main() {
         BdvSmsProfile.parseDate('05-10-23', '11:20'),
         DateTime(2023, 10, 5, 11, 20),
       );
+    });
+
+    test('a date that does not exist is rejected', () {
+      expect(BdvSmsProfile.parseDate('31-02-26', '08:15'), isNull);
     });
   });
 
