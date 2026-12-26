@@ -165,7 +165,9 @@ class _IncomePieChartState extends State<IncomePieChart> {
                 alignment: Alignment.center,
                 child: Text(
                   Translations.of(context).general.insufficient_data,
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall!.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
             ),

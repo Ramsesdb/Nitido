@@ -5,6 +5,7 @@ import 'package:nitido/core/database/services/transaction/transaction_service.da
 import 'package:nitido/core/extensions/lists.extensions.dart';
 import 'package:nitido/core/presentation/widgets/animated_progress_bar.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/headline_amount.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:rxdart/rxdart.dart';
@@ -29,41 +30,31 @@ class IncomeExpenseComparason extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Translations.of(context);
 
+    final colors = Theme.of(context).colorScheme;
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 16, right: 16, top: 12),
-          child: Row(
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(t.general.balance),
-                  StreamBuilder(
-                    stream: TransactionService.instance
-                        .getTransactionsValueBalance(
-                          filters: filters.copyWith(
-                            minDate: startDate,
-                            maxDate: endDate,
-                          ),
-                        ),
-                    builder: (context, snapshot) {
-                      return Skeletonizer(
-                        enabled: !snapshot.hasData,
-                        child: CurrencyDisplayer(
-                          amountToConvert: snapshot.data ?? 22,
-                          integerStyle: Theme.of(
-                            context,
-                          ).textTheme.headlineSmall!,
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ],
+        Text(
+          t.general.balance,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: colors.onSurfaceVariant,
           ),
         ),
+        StreamBuilder(
+          stream: TransactionService.instance.getTransactionsValueBalance(
+            filters: filters.copyWith(minDate: startDate, maxDate: endDate),
+          ),
+          builder: (context, snapshot) {
+            return Skeletonizer(
+              enabled: !snapshot.hasData,
+              child: HeadlineAmount(amount: snapshot.data ?? 22),
+            );
+          },
+        ),
+        const SizedBox(height: 4),
         StreamBuilder(
           stream: Rx.combineLatest2(
             TransactionService.instance.getTransactionsValueBalance(
@@ -130,35 +121,43 @@ class IncomeExpenseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Translations.of(context);
+    final color = type.color(context);
 
     return ListTile(
+      contentPadding: EdgeInsets.zero,
       leading: Container(
-        padding: const EdgeInsets.all(4),
+        width: 32,
+        height: 32,
         decoration: BoxDecoration(
-          color: type.color(context).withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(4),
+          color: color.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(type.icon, color: type.color(context)),
+        child: Icon(type.icon, size: 20, color: color),
       ),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      title: Row(
+        spacing: 8,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                type == TransactionType.expense
-                    ? t.transaction.types.expense(n: 1)
-                    : t.transaction.types.income(n: 1),
-              ),
-              CurrencyDisplayer(amountToConvert: value),
-            ],
+          Expanded(
+            child: Text(
+              type == TransactionType.expense
+                  ? t.transaction.types.expense(n: 1)
+                  : t.transaction.types.income(n: 1),
+            ),
+          ),
+          CurrencyDisplayer(
+            amountToConvert: value,
+            integerStyle: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ],
       ),
-      subtitle: AnimatedProgressBar(
-        value: total > 0 ? max(value / total, 0) : 0,
-        color: type.color(context),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: AnimatedProgressBar(
+          value: total > 0 ? max(value / total, 0) : 0,
+          radius: 99,
+          width: 6,
+          color: color,
+        ),
       ),
     );
   }

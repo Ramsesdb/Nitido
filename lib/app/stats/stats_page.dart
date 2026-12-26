@@ -11,6 +11,7 @@ import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
+import 'package:nitido/core/presentation/styles/button_styles.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/core/presentation/widgets/dates/segmented_calendar_button.dart';
 import 'package:nitido/core/presentation/widgets/filter_row_indicator.dart';
@@ -98,6 +99,27 @@ class _StatsPageState extends State<StatsPage>
     );
   }
 
+  Widget _buildPeriodButton({
+    required double borderRadius,
+    required double height,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+
+    return SegmentedCalendarButton(
+      initialDatePeriodService: dateRangeService,
+      borderRadius: borderRadius,
+      buttonHeight: height,
+      border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+      mainButtonColor: colors.primary,
+      mainButtonBackgroundColor: colors.primary.withValues(alpha: 0.16),
+      onChanged: (value) {
+        setState(() {
+          dateRangeService = value;
+        });
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Translations.of(context);
@@ -108,16 +130,7 @@ class _StatsPageState extends State<StatsPage>
         if (BreakPoint.of(context).isLargerOrEqualTo(BreakpointID.md)) ...[
           SizedBox(
             width: 300,
-            child: SegmentedCalendarButton(
-              initialDatePeriodService: dateRangeService,
-              borderRadius: 499,
-              buttonHeight: 32,
-              onChanged: (value) {
-                setState(() {
-                  dateRangeService = value;
-                });
-              },
-            ),
+            child: _buildPeriodButton(borderRadius: 499, height: 32),
           ),
           const SizedBox(width: 12),
         ],
@@ -148,10 +161,7 @@ class _StatsPageState extends State<StatsPage>
         controller: _tabController,
         tabs: [
           Tab(text: t.financial_health.display),
-          Tab(
-            text: t.stats.income,
-            icon: const Icon(Icons.trending_up, size: 18),
-          ),
+          Tab(text: t.stats.income),
           Tab(text: t.stats.distribution),
           Tab(text: t.stats.balance),
           Tab(text: t.stats.cash_flow),
@@ -162,19 +172,9 @@ class _StatsPageState extends State<StatsPage>
           ? null
           : [
               PersistentFooterButton(
-                child: SegmentedCalendarButton(
-                  initialDatePeriodService: dateRangeService,
-                  borderRadius: 8,
-                  buttonHeight: 44,
-                  border: Border.all(
-                    width: 2,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  onChanged: (value) {
-                    setState(() {
-                      dateRangeService = value;
-                    });
-                  },
+                child: _buildPeriodButton(
+                  borderRadius: buttonBorderRadius,
+                  height: buttonHeight,
                 ),
               ),
             ],

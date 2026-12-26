@@ -9,69 +9,56 @@ class FinanceHealthMainInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final scoreColor = FinanceHealthData.getHealthyValueColor(
+      financeHealthData.healthyScore,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text.rich(
           TextSpan(
+            style: TextStyle(
+              fontSize: 40,
+              fontWeight: FontWeight.w700,
+              color: scoreColor,
+            ),
             children: [
-              TextSpan(
-                text: financeHealthData.healthyScoreString(),
-                style: Theme.of(context).textTheme.headlineLarge!.copyWith(
-                  color: FinanceHealthData.getHealthyValueColor(
-                    financeHealthData.healthyScore,
-                  ),
-                ),
-              ),
+              TextSpan(text: financeHealthData.healthyScoreString()),
               TextSpan(
                 text: ' / 100',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w300),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 8),
         AnimatedProgressBar(
-          value: (financeHealthData.healthyScore ?? 20) / 100,
-          direction: Axis.horizontal,
-          radius: 24,
-          width: 4,
-          color: FinanceHealthData.getHealthyValueColor(
-            financeHealthData.healthyScore,
+          value: (financeHealthData.healthyScore ?? 0) / 100,
+          radius: 99,
+          color: scoreColor,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          financeHealthData.getHealthyScoreReviewTitle(context),
+          style: theme.textTheme.titleSmall!.copyWith(
+            fontWeight: FontWeight.w700,
+            color: scoreColor,
           ),
         ),
         const SizedBox(height: 4),
         Text(
-          financeHealthData.getHealthyScoreReviewTitle(context),
-          style: Theme.of(context).textTheme.labelLarge!.copyWith(
-            color: FinanceHealthData.getHealthyValueColor(
-              financeHealthData.healthyScore,
-            ),
+          financeHealthData.getHealthyScoreReviewDescr(context),
+          style: theme.textTheme.bodySmall!.copyWith(
+            color: colors.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 12),
-        Text(
-          financeHealthData.getHealthyScoreReviewDescr(context),
-          style: Theme.of(context).textTheme.bodySmall!,
-        ),
-        const SizedBox(height: 2),
-        // Row(
-        //   children: [
-        //     Icon(
-        //       Icons.chair_rounded,
-        //       size: 12,
-        //     ),
-        //     const SizedBox(width: 4),
-        //     Text(
-        //       "High confidence",
-        //       style: Theme.of(context)
-        //           .textTheme
-        //           .labelMedium!
-        //           .copyWith(fontWeight: FontWeight.w300, fontSize: 13.2),
-        //     )
-        //   ],
-        // )
       ],
     );
   }

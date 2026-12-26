@@ -6,6 +6,7 @@ import 'package:nitido/core/database/services/transaction/balance_changes.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/models/tags/tag.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
+import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -46,13 +47,10 @@ class TagStats extends StatelessWidget {
         }
 
         if (trSnapshot.data!.isEmpty) {
-          return Container(
-            alignment: Alignment.center,
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              t.general.insufficient_data,
-              textAlign: TextAlign.center,
-            ),
+          return NoResults(
+            showIllustration: false,
+            icon: Icons.label_outline_rounded,
+            description: t.general.insufficient_data,
           );
         }
 
@@ -73,15 +71,12 @@ class TagStats extends StatelessWidget {
             tagsInfo.sort((a, b) => a.value.compareTo(b.value));
 
             if (tags.isEmpty || tagsInfo.isEmpty) {
-              return Container(
-                alignment: Alignment.center,
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  tags.isEmpty
-                      ? t.tags.empty_list
-                      : t.general.insufficient_data,
-                  textAlign: TextAlign.center,
-                ),
+              return NoResults(
+                showIllustration: false,
+                icon: Icons.label_outline_rounded,
+                description: tags.isEmpty
+                    ? t.tags.empty_list
+                    : t.general.insufficient_data,
               );
             }
 
@@ -93,12 +88,17 @@ class TagStats extends StatelessWidget {
                 final dataTag = tagsInfo[index];
 
                 return ListTile(
+                  contentPadding: EdgeInsets.zero,
                   title: Text(dataTag.category.name),
                   subtitle: Text(
                     '${dataTag.transactions.length} ${t.transaction.display(n: dataTag.transactions.length)}'
                         .toLowerCase(),
                   ),
-                  trailing: CurrencyDisplayer(amountToConvert: dataTag.value),
+                  trailing: CurrencyDisplayer(
+                    amountToConvert: dataTag.value,
+                    integerStyle: Theme.of(context).textTheme.bodyLarge!
+                        .copyWith(fontWeight: FontWeight.w700),
+                  ),
                   leading: dataTag.category.displayIcon(),
                 );
               },

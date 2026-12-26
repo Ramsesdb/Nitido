@@ -14,6 +14,7 @@ import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/models/date-utils/date_range_buckets.dart';
 import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/headline_amount.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
 import 'package:nitido/core/presentation/widgets/private_mode_builder.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
@@ -60,130 +61,132 @@ class FundEvolutionInfo extends StatelessWidget {
                 builder: (context) {
                   final accounts = accountsSnapshot.data;
 
+                  final labelStyle = TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  );
+
+                  // The comparison goes below the balance when they do not fit
                   return Skeletonizer(
                     enabled: accounts == null,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              t.stats.final_balance,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            if (accounts == null)
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.end,
+                        spacing: 16,
+                        runSpacing: 8,
+                        children: [
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(t.stats.final_balance, style: labelStyle),
+                              if (accounts == null)
+                                Text(
+                                  '--',
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineSmall,
+                                ),
+                              if (accounts != null)
+                                StreamBuilder(
+                                  stream:
+                                      Rx.combineLatest2<
+                                        double,
+                                        double,
+                                        ({double converted, double native})
+                                      >(
+                                        accountService.getAccountsMoney(
+                                          accountIds: accounts.map((e) => e.id),
+                                          trFilters: filters,
+                                          date: dateRange.endDate,
+                                        ),
+                                        accountService.getAccountsMoney(
+                                          accountIds: accounts.map((e) => e.id),
+                                          trFilters: filters,
+                                          date: dateRange.endDate,
+                                          convertToPreferredCurrency: false,
+                                        ),
+                                        (converted, native) => (
+                                          converted: converted,
+                                          native: native,
+                                        ),
+                                      ),
+                                  builder: (context, snapshot) {
+                                    if (!snapshot.hasData) {
+                                      return const Bone(width: 70, height: 40);
+                                    }
+
+                                    final preferredCurrency =
+                                        appStateSettings[SettingKey
+                                            .preferredCurrency] ??
+                                        'USD';
+                                    final selectedCurrencies = accounts
+                                        .map((e) => e.currencyId)
+                                        .toSet();
+
+                                    final singleNativeCurrencyCode =
+                                        selectedCurrencies.length == 1
+                                        ? selectedCurrencies.first
+                                        : null;
+
+                                    final showNativeFallback =
+                                        singleNativeCurrencyCode != null &&
+                                        singleNativeCurrencyCode !=
+                                            preferredCurrency &&
+                                        snapshot.data!.converted == 0 &&
+                                        snapshot.data!.native != 0;
+
+                                    final fallbackCurrency = showNativeFallback
+                                        ? accounts.first.currency
+                                        : null;
+
+                                    return HeadlineAmount(
+                                      amount: showNativeFallback
+                                          ? snapshot.data!.native
+                                          : snapshot.data!.converted,
+                                      currency: fallbackCurrency,
+                                    );
+                                  },
+                                ),
+                            ],
+                          ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
                               Text(
-                                '--',
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.headlineSmall,
+                                t.stats.compared_to_previous_period,
+                                style: labelStyle,
                               ),
-                            if (accounts != null)
-                              StreamBuilder(
-                                stream:
-                                    Rx.combineLatest2<
-                                      double,
-                                      double,
-                                      ({double converted, double native})
-                                    >(
-                                      accountService.getAccountsMoney(
-                                        accountIds: accounts.map((e) => e.id),
+                              if (accounts != null)
+                                StreamBuilder(
+                                  stream: accountService
+                                      .getAccountsMoneyVariation(
+                                        accounts: accounts,
+                                        startDate: dateRange.startDate,
+                                        endDate: dateRange.endDate,
                                         trFilters: filters,
-                                        date: dateRange.endDate,
+                                        convertToPreferredCurrency: true,
                                       ),
-                                      accountService.getAccountsMoney(
-                                        accountIds: accounts.map((e) => e.id),
-                                        trFilters: filters,
-                                        date: dateRange.endDate,
-                                        convertToPreferredCurrency: false,
-                                      ),
-                                      (converted, native) => (
-                                        converted: converted,
-                                        native: native,
-                                      ),
-                                    ),
-                                builder: (context, snapshot) {
-                                  if (!snapshot.hasData) {
-                                    return const Bone(width: 70, height: 40);
-                                  }
+                                  builder: (context, snapshot) {
+                                    if (!snapshot.hasData) {
+                                      return const Bone(width: 52, height: 22);
+                                    }
 
-                                  final preferredCurrency =
-                                      appStateSettings[SettingKey
-                                          .preferredCurrency] ??
-                                      'USD';
-                                  final selectedCurrencies = accounts
-                                      .map((e) => e.currencyId)
-                                      .toSet();
-
-                                  final singleNativeCurrencyCode =
-                                      selectedCurrencies.length == 1
-                                      ? selectedCurrencies.first
-                                      : null;
-
-                                  final showNativeFallback =
-                                      singleNativeCurrencyCode != null &&
-                                      singleNativeCurrencyCode !=
-                                          preferredCurrency &&
-                                      snapshot.data!.converted == 0 &&
-                                      snapshot.data!.native != 0;
-
-                                  final fallbackCurrency = showNativeFallback
-                                      ? accounts.first.currency
-                                      : null;
-
-                                  return CurrencyDisplayer(
-                                    amountToConvert: showNativeFallback
-                                        ? snapshot.data!.native
-                                        : snapshot.data!.converted,
-                                    currency: fallbackCurrency,
-                                    integerStyle: Theme.of(
-                                      context,
-                                    ).textTheme.headlineSmall!,
-                                  );
-                                },
-                              ),
-                          ],
-                        ),
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              t.stats.compared_to_previous_period,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            if (accounts != null)
-                              StreamBuilder(
-                                stream: accountService
-                                    .getAccountsMoneyVariation(
-                                      accounts: accounts,
-                                      startDate: dateRange.startDate,
-                                      endDate: dateRange.endDate,
-                                      trFilters: filters,
-                                      convertToPreferredCurrency: true,
-                                    ),
-                                builder: (context, snapshot) {
-                                  if (!snapshot.hasData) {
-                                    return const Bone(width: 52, height: 22);
-                                  }
-
-                                  return TrendingValue(
-                                    percentage: snapshot.data,
-                                    filled: false,
-                                    fontWeight: Theme.of(
-                                      context,
-                                    ).textTheme.headlineSmall!.fontWeight!,
-                                    fontSize: Theme.of(
-                                      context,
-                                    ).textTheme.headlineSmall!.fontSize!,
-                                  );
-                                },
-                              ),
-                          ],
-                        ),
-                      ],
+                                    return TrendingValue(
+                                      percentage: snapshot.data,
+                                      filled: false,
+                                      fontSize: 20,
+                                    );
+                                  },
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },

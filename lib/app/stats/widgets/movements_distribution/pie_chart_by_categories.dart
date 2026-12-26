@@ -12,6 +12,7 @@ import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
+import 'package:nitido/core/presentation/widgets/choice_pills.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
@@ -242,22 +243,24 @@ class _PieChartByCategoriesState extends State<PieChartByCategories> {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 16),
-              child: SegmentedButton(
-                segments: [
-                  ButtonSegment(
-                    value: TransactionType.expense,
-                    label: Text(t.transaction.types.expense(n: 1)),
+              child: ChoicePills<TransactionType>(
+                framed: true,
+                options: [
+                  ChoicePill(
+                    TransactionType.expense,
+                    t.transaction.types.expense(n: 1),
                   ),
-                  ButtonSegment(
-                    value: TransactionType.income,
-                    label: Text(t.transaction.types.income(n: 1)),
+                  ChoicePill(
+                    TransactionType.income,
+                    t.transaction.types.income(n: 1),
                   ),
                 ],
-                showSelectedIcon: false,
-                selected: {transactionsType},
-                onSelectionChanged: (newSelection) {
+                selected: transactionsType,
+                onSelected: (type) {
+                  if (type == transactionsType) return;
+
                   setState(() {
-                    transactionsType = newSelection.first;
+                    transactionsType = type;
                     _loadData();
                   });
                 },
@@ -317,7 +320,8 @@ class _PieChartByCategoriesState extends State<PieChartByCategories> {
                         alignment: Alignment.center,
                         child: Text(
                           t.general.insufficient_data,
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: Theme.of(context).textTheme.titleSmall!
+                              .copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -337,19 +341,27 @@ class _PieChartByCategoriesState extends State<PieChartByCategories> {
                   final dataCategory = snapshot.data![index];
 
                   return ListTile(
+                    contentPadding: EdgeInsets.zero,
                     title: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      spacing: 8,
                       children: [
-                        Text(dataCategory.category.name),
-                        CurrencyDisplayer(amountToConvert: dataCategory.value),
+                        Expanded(child: Text(dataCategory.category.name)),
+                        CurrencyDisplayer(
+                          amountToConvert: dataCategory.value,
+                          integerStyle: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ],
                     ),
                     subtitle: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      spacing: 8,
                       children: [
-                        Text(
-                          '${dataCategory.transactions.length} ${t.transaction.display(n: dataCategory.transactions.length)}'
-                              .toLowerCase(),
+                        Expanded(
+                          child: Text(
+                            '${dataCategory.transactions.length} ${t.transaction.display(n: dataCategory.transactions.length)}'
+                                .toLowerCase(),
+                          ),
                         ),
                         Text(
                           NumberFormat.decimalPercentPattern(

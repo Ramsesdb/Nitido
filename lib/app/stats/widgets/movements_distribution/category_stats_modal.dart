@@ -11,6 +11,7 @@ import 'package:nitido/core/models/supported-icon/supported_icon.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/widgets/animated_progress_bar.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/headline_amount.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -82,116 +83,134 @@ class CategoryStatsModal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Translations.of(context);
+    final theme = Theme.of(context);
+    final greyText = theme.textTheme.bodyMedium!.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      IconDisplayer.fromCategory(
-                        context,
-                        category: categoryData.category,
-                        size: 34,
-                      ),
-                      const SizedBox(width: 16),
-                      Column(
+    // Scrolls when there are many subcategories
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 16,
+                  children: [
+                    IconDisplayer.fromCategory(
+                      context,
+                      category: categoryData.category,
+                      size: 34,
+                    ),
+                    Expanded(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             categoryData.category.name,
-                            style: Theme.of(context).textTheme.headlineSmall,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleLarge!.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           Text(
                             '${categoryData.transactions.length} ${t.transaction.display(n: categoryData.transactions.length)}'
                                 .toLowerCase(),
+                            style: greyText,
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                  IconButton(
-                    onPressed: () => RouteUtils.pushRoute(
-                      TransactionsPage(
-                        filters: filters.copyWith(
-                          categoriesIds: [categoryData.category.id],
-                          includeParentCategoriesInSearch: true,
+                    ),
+                    IconButton(
+                      onPressed: () => RouteUtils.pushRoute(
+                        TransactionsPage(
+                          filters: filters.copyWith(
+                            categoriesIds: [categoryData.category.id],
+                            includeParentCategoriesInSearch: true,
+                          ),
                         ),
                       ),
+                      icon: const Icon(Icons.open_in_new),
                     ),
-                    icon: const Icon(Icons.open_in_new),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(dateRangeText),
-                  CurrencyDisplayer(
-                    amountToConvert: categoryData.value,
-                    integerStyle: Theme.of(context).textTheme.titleLarge!,
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 16,
+                  children: [
+                    Expanded(child: Text(dateRangeText, style: greyText)),
+                    HeadlineAmount(amount: categoryData.value, size: 24),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        const Divider(),
-        FutureBuilder(
-          future: getSubcategoriesData(context),
-          builder: (context, snapshot) {
-            if (!snapshot.hasData) {
-              return const LinearProgressIndicator();
-            }
+          const Divider(),
+          FutureBuilder(
+            future: getSubcategoriesData(context),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) {
+                return const LinearProgressIndicator();
+              }
 
-            final subcategories = snapshot.data!;
+              final subcategories = snapshot.data!;
 
-            // Filter subcategories with negative values to correctly display the bars:
-            final totalSum = subcategories
-                .where((e) => e.value > 0)
-                .map((e) => e.value)
-                .sum;
+              // Filter subcategories with negative values to correctly display
+              // the bars:
+              final totalSum = subcategories
+                  .where((e) => e.value > 0)
+                  .map((e) => e.value)
+                  .sum;
 
-            return Column(
-              children: List.generate(subcategories.length, (index) {
-                final subcategoryData = subcategories[index];
+              return Column(
+                children: List.generate(subcategories.length, (index) {
+                  final subcategoryData = subcategories[index];
 
-                return ListTile(
-                  leading: IconDisplayer.fromCategory(
-                    context,
-                    category: Category.fromDB(
-                      categoryData.category.copyWith(
-                        iconId: subcategoryData.icon.id,
+                  return ListTile(
+                    leading: IconDisplayer.fromCategory(
+                      context,
+                      category: Category.fromDB(
+                        categoryData.category.copyWith(
+                          iconId: subcategoryData.icon.id,
+                        ),
+                        categoryData.category,
                       ),
-                      categoryData.category,
                     ),
-                  ),
-                  title: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(subcategoryData.name),
-                      CurrencyDisplayer(amountToConvert: subcategoryData.value),
-                    ],
-                  ),
-                  subtitle: AnimatedProgressBar(
-                    value: max(subcategoryData.value / totalSum, 0),
-                    color: ColorHex.get(categoryData.category.color),
-                  ),
-                );
-              }),
-            );
-          },
-        ),
-      ],
+                    title: Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(child: Text(subcategoryData.name)),
+                        CurrencyDisplayer(
+                          amountToConvert: subcategoryData.value,
+                          integerStyle: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: AnimatedProgressBar(
+                        value: max(subcategoryData.value / totalSum, 0),
+                        radius: 99,
+                        width: 6,
+                        color: ColorHex.get(categoryData.category.color),
+                      ),
+                    ),
+                  );
+                }),
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

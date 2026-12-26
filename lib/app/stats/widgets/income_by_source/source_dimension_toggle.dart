@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/core/presentation/widgets/choice_pills.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Dimension for breaking down income data
 enum BreakdownDimension { tag, category }
 
-/// A Material 3 SegmentedButton that toggles between tags and categories.
+/// Toggles the breakdown between tags and categories.
 class SourceDimensionToggle extends StatelessWidget {
   const SourceDimensionToggle({
     super.key,
@@ -19,24 +20,14 @@ class SourceDimensionToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Translations.of(context);
 
-    return SegmentedButton<BreakdownDimension>(
-      segments: [
-        ButtonSegment(
-          value: BreakdownDimension.tag,
-          label: Text(t.stats.by_tags),
-          icon: const Icon(Icons.label_rounded),
-        ),
-        ButtonSegment(
-          value: BreakdownDimension.category,
-          label: Text(t.stats.by_categories),
-          icon: const Icon(Icons.category_rounded),
-        ),
+    return ChoicePills<BreakdownDimension>(
+      framed: true,
+      options: [
+        ChoicePill(BreakdownDimension.tag, t.stats.by_tags),
+        ChoicePill(BreakdownDimension.category, t.stats.by_categories),
       ],
-      showSelectedIcon: false,
-      selected: {value},
-      onSelectionChanged: (newSelection) {
-        onChanged(newSelection.first);
-      },
+      selected: value,
+      onSelected: onChanged,
     );
   }
 }

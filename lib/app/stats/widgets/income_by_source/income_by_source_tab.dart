@@ -11,7 +11,7 @@ import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
-import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/headline_amount.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -136,26 +136,13 @@ class _TotalIncomeKPI extends StatelessWidget {
   Widget build(BuildContext context) {
     final transactions = this.transactions;
 
-    if (transactions == null) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: LinearProgressIndicator(),
-      );
-    }
+    if (transactions == null) return const LinearProgressIndicator();
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-      child: Center(
-        child: CurrencyDisplayer(
-          amountToConvert: transactions
-              .map((tx) => tx.currentValueInPreferredCurrency ?? 0.0)
-              .sum,
-          integerStyle: Theme.of(context).textTheme.headlineMedium!.copyWith(
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-        ),
-      ),
+    return HeadlineAmount(
+      amount: transactions
+          .map((tx) => tx.currentValueInPreferredCurrency ?? 0.0)
+          .sum,
+      size: 32,
     );
   }
 }

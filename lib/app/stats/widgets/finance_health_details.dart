@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/stats/widgets/finance_health/finance_health_main_info.dart';
+import 'package:nitido/core/presentation/widgets/animated_progress_bar.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/core/presentation/widgets/html_text.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
@@ -64,25 +65,24 @@ class _FinanceHealthDetailsState extends State<FinanceHealthDetails> {
                   body: Column(
                     children: [
                       _FinanceHealthDetailTile(
+                        icon: Icons.hourglass_bottom_rounded,
                         attrScore: financeHealthData.monthsWithoutIncomeScore,
                         title: t.financial_health.months_without_income.title,
                         subtitle:
                             t.financial_health.months_without_income.subtitle,
                         text:
                             '${financeHealthData.getMonthsWithoutIncomeResume(context)}\n\n${t.financial_health.months_without_income.suggestion}',
-                        index: 0,
                       ),
                       _FinanceHealthDetailTile(
+                        icon: Icons.savings_rounded,
                         attrScore: financeHealthData.savingPercentageScore,
                         title: t.financial_health.savings_percentage.title,
                         subtitle:
                             t.financial_health.savings_percentage.subtitle,
                         text:
                             '$savingsText\n\n${t.financial_health.savings_percentage.suggestion}',
-                        index: 1,
                       ),
                     ],
-                    //elevation: 0,
                   ),
                 );
               },
@@ -96,59 +96,70 @@ class _FinanceHealthDetailsState extends State<FinanceHealthDetails> {
 
 class _FinanceHealthDetailTile extends StatelessWidget {
   const _FinanceHealthDetailTile({
+    required this.icon,
     required this.attrScore,
-    required this.index,
     required this.title,
     required this.subtitle,
     required this.text,
   });
 
+  final IconData icon;
   final FinanceHealthAttrScore attrScore;
-  final int index;
   final String title;
   final String subtitle;
   final String text;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = FinanceHealthData.getHealthyValueColor(attrScore.score);
+
     return ExpansionTile(
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
       expandedAlignment: Alignment.topLeft,
-
-      title: ListTile(
-        title: Text(title),
-        leading: SizedBox(
-          width: 32,
-          child: Column(
+      shape: const Border(),
+      collapsedShape: const Border(),
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(top: 8, bottom: 12),
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, size: 20, color: color),
+      ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Text(
+            subtitle,
+            style: theme.textTheme.bodySmall!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Row(
+            spacing: 8,
             children: [
-              Text(
-                attrScore.weightedValue?.toStringAsFixed(0) ?? '--',
-                style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                  color: FinanceHealthData.getHealthyValueColor(
-                    attrScore.score,
-                  ),
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: AnimatedProgressBar(
+                  value: (attrScore.score ?? 0) / 100,
+                  radius: 99,
+                  width: 6,
+                  color: color,
                 ),
               ),
               Text(
-                'pts',
-                style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                  color: FinanceHealthData.getHealthyValueColor(
-                    attrScore.score,
-                  ),
-                  fontWeight: FontWeight.bold,
-                ),
+                '${attrScore.weightedValue?.toStringAsFixed(0) ?? '--'} pts',
+                style: TextStyle(fontWeight: FontWeight.w700, color: color),
               ),
             ],
           ),
-        ),
-        minTileHeight: 20,
-        minVerticalPadding: 0,
-        contentPadding: const EdgeInsets.all(0),
-        subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
+        ],
       ),
-      //   subtitle: Text(subtitle),
-      childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       children: [
         HTMLText(
           tags: const {'b': TextStyle(fontWeight: FontWeight.bold)},
