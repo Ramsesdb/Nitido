@@ -18,6 +18,7 @@ import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:path/path.dart' as path;
@@ -260,7 +261,11 @@ class BackupDatabaseService {
   }
 
   /// Asks for a backup and restores it. Returns false if no file is selected.
-  Future<bool> importDatabase() async {
+  Future<bool> importDatabase() =>
+      // From before the picker: coming back from it collects from the mailbox
+      AiMailbox.instance.withoutCollecting(_importDatabase);
+
+  Future<bool> _importDatabase() async {
     final result = await FilePicker.platform.pickFiles(
       type: Platform.isWindows ? FileType.custom : FileType.any,
       allowedExtensions: Platform.isWindows ? ['zip', 'db'] : null,
@@ -328,7 +333,10 @@ class BackupDatabaseService {
 
   /// Goes back to the data that the user had before the last restore. The
   /// current one is kept instead, so this can be undone in the same way.
-  Future<void> undoLastRestore() => AutoBackupService.instance.withoutBackups(
+  Future<void> undoLastRestore() =>
+      AiMailbox.instance.withoutCollecting(_undoLastRestore);
+
+  Future<void> _undoLastRestore() => AutoBackupService.instance.withoutBackups(
     () => _withTempFolder((folder) async {
       final previous = File(await db.preRestoreBackupPath);
       final copy = await previous.copy(path.join(folder, _databaseInZip));

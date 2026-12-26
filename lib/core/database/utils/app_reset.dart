@@ -110,7 +110,10 @@ Future<bool> finishReset({bool isLastTry = false}) async {
 /// Empties only the database, to fill it again from the cloud. The settings
 /// that are only of this device stay, and the user does not see the intro
 /// again.
-Future<void> emptyDatabase(FirebaseSyncService sync) async {
+Future<void> emptyDatabase(FirebaseSyncService sync) =>
+    AiMailbox.instance.withoutCollecting(() => _emptyDatabase(sync));
+
+Future<void> _emptyDatabase(FirebaseSyncService sync) async {
   final db = AppDB.instance;
 
   await sync.forgetLocalData(() async {

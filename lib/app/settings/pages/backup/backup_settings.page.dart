@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+﻿import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -17,6 +18,7 @@ import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/routes/destinations.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
+import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
 import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -35,8 +37,12 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
 
   /// Runs an [action] that replaces the data, and returns whether it did.
   Future<void> _restore(Future<bool> Function(BuildContext) action) async {
-    if (!await action(context)) return;
-    if (mounted) await askAboutCloudAfterRestoring(context);
+    final isReplaced = await action(context);
+    if (isReplaced && mounted) await askAboutCloudAfterRestoring(context);
+    // Nothing was collected from the mailbox of Claude meanwhile. Now it goes
+    // to the data that the user keeps
+    unawaited(AiMailbox.instance.collect());
+    if (!isReplaced) return;
 
     RouteUtils.popAllRoutesExceptFirst();
     tabsPageKey.currentState?.changePage(AppMenuDestinationsID.dashboard);

@@ -1,18 +1,25 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/settings/pages/ai/claude_mailbox.page.dart';
+import 'package:nitido/app/settings/pages/backup/backup_settings.page.dart';
 import 'package:nitido/app/transactions/auto_import/ai_paste/ai_share.page.dart';
 import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
+import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
 import 'package:nitido/core/services/auto_import/ai_mailbox/mailbox_config.dart';
+import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 import '../../support/app_database.dart';
+import '../../support/file_picker.dart';
 import '../../support/hidden_mode.dart';
 import '../support/catch_up.dart';
 import '../support/fake_mailbox.dart';
@@ -235,6 +242,37 @@ void main() {
 
     expect(overflow, isNull);
     expect(shown, 3);
+  });
+
+  testWidgets('after restoring a backup from the settings it collects', (
+    tester,
+  ) async {
+    await connect(tester);
+    await onDb(tester, () async {
+      await db.customStatement(
+        "INSERT OR REPLACE INTO appData VALUES ('dbVersion', ?)",
+        ['${db.schemaVersion}'],
+      );
+      final folder = File(await db.databasePath).parent;
+      final backup = await BackupDatabaseService().exportDatabaseFile(
+        folder.path,
+      );
+      selectFile(backup.path);
+    });
+    server.propose([expenseOfClaude(12)]);
+    await openPages(tester, [const BackupSettingsPage()]);
+
+    await tester.tap(find.text(t.backup.import.restore_backup).last);
+    await settle(tester);
+    await tester.tap(find.text(t.general.understood));
+    for (var i = 0; i < 300 && server.pending.isNotEmpty; i++) {
+      await settle(tester, 1);
+    }
+    final saved = await onDb(tester, () => db.select(db.pendingImports).get());
+    await closeApp(tester);
+
+    expect(server.pending, isEmpty);
+    expect(saved.single.amount, 12);
   });
 
   testWidgets('disconnecting with no network asks before forgetting the keys', (

@@ -21,6 +21,9 @@ class FakeMailbox {
 
   bool isDown = false;
 
+  /// Runs before each answer, to make the network slow.
+  Future<void> Function(http.Request request)? beforeAnswer;
+
   /// What it answers instead, for the requests that it returns something for.
   http.Response? Function(http.Request request)? answer;
 
@@ -62,6 +65,7 @@ class FakeMailbox {
 
   Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
+    await beforeAnswer?.call(request);
     if (isDown) throw http.ClientException('Connection refused');
     if (answer?.call(request) case final response?) return response;
 

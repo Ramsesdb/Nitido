@@ -196,7 +196,7 @@ class AiMailbox with WidgetsBindingObserver {
 
   /// Brings what is waiting into the inbox, and tells the server that it is
   /// saved. It never throws. [isAsked] when the user is waiting for it. Null if
-  /// it is not connected.
+  /// it is not connected, or it can not collect now.
   Future<MailboxCollection?> collect({bool isAsked = false}) =>
       _serialize(() async {
         var config = await _load();
@@ -259,12 +259,13 @@ class AiMailbox with WidgetsBindingObserver {
         (id: row.ref.substring('ai:'.length), row: row),
     ]);
 
-    // Only what is saved now: the database may have been restored meanwhile
+    // Only what is saved. Paused meanwhile, it is going to be replaced: they
+    // stay in the server
     final saved = [
       for (final (:id, movement: _) in proposals)
         if (await DedupeChecker.instance.hasAiRow(refOf(id))) id,
     ];
-    if (saved.isNotEmpty) await client.collect(saved);
+    if (saved.isNotEmpty && !_isPaused) await client.collect(saved);
   }
 
   /// Takes out of the server the proposals that could not be added. Throws
@@ -314,6 +315,17 @@ class AiMailbox with WidgetsBindingObserver {
   void resume() {
     _isPaused = false;
     unawaited(load());
+  }
+
+  /// Runs [action], that replaces the data of the app, paused: what was saved
+  /// meanwhile would go with it, and the server would not have it anymore.
+  Future<T> withoutCollecting<T>(Future<T> Function() action) async {
+    await pause();
+    try {
+      return await action();
+    } finally {
+      resume();
+    }
   }
 
   /// Empties the server before its keys are deleted with the data of the app.

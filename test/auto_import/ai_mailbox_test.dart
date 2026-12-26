@@ -1,9 +1,16 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
+import 'package:nitido/core/database/utils/app_reset.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/category/category.dart';
@@ -16,6 +23,8 @@ import 'package:nitido/core/services/auto_import/review/batch_review.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../support/app_database.dart';
+import '../support/file_picker.dart';
+import '../support/memory_cloud.dart';
 import 'support/catch_up.dart';
 import 'support/fake_mailbox.dart';
 
@@ -48,6 +57,34 @@ Map<String, Object?> proposed({
 Matcher throwsProblem(MailboxProblem problem) => throwsA(
   isA<MailboxException>().having((e) => e.problem, 'problem', problem),
 );
+
+/// A file picker that runs [whileOpen] before the user picks the file of
+/// [path], as the app does while the real one is in front of it.
+class _SlowPicker extends FilePicker {
+  _SlowPicker(this.path, this.whileOpen);
+
+  final String path;
+  final Future<void> Function() whileOpen;
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    dynamic Function(FilePickerStatus)? onFileLoading,
+    bool? allowCompression = false,
+    int compressionQuality = 0,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async {
+    await whileOpen();
+    return FilePickerResult([PlatformFile(name: 'file', size: 0, path: path)]);
+  }
+}
 
 void main() {
   useCatchUpDatabase();
@@ -524,15 +561,130 @@ void main() {
     });
   });
 
-  test('collects nothing while the data is being deleted', () async {
-    await connect();
-    server.propose([proposed()]);
+  group('replacing or deleting the data', () {
+    late Completer<void> asked;
+    late Completer<void> answer;
 
-    await mailbox.pause();
-    expect(await mailbox.collect(), isNull);
-    mailbox.resume();
-    await mailbox.collect();
+    /// The server does not give the proposals until [answer].
+    void holdProposals() {
+      asked = Completer<void>();
+      answer = Completer<void>();
+      server.beforeAnswer = (request) async {
+        if (request.url.path != '/app/propuestas') return;
+        asked.complete();
+        await answer.future;
+      };
+    }
 
-    expect(await proposals(), hasLength(1));
+    /// A backup of the data as it is now.
+    Future<String> makeBackup() async {
+      await db.customStatement(
+        "INSERT OR REPLACE INTO appData VALUES ('dbVersion', ?)",
+        ['${db.schemaVersion}'],
+      );
+      final folder = await Directory.systemTemp.createTemp('mailbox_');
+      addTearDown(() => folder.delete(recursive: true));
+      final backup = await BackupDatabaseService().exportDatabaseFile(
+        folder.path,
+      );
+      return backup.path;
+    }
+
+    test('collects nothing while it is paused', () async {
+      await connect();
+      server.propose([proposed()]);
+
+      await mailbox.pause();
+      expect(await mailbox.collect(), isNull);
+      mailbox.resume();
+      await mailbox.collect();
+
+      expect(await proposals(), hasLength(1));
+    });
+
+    test('tells the server nothing if it is paused while saving', () async {
+      await connect();
+      server.propose([proposed()]);
+      // As if a restore was started just then
+      final saving = db
+          .tableUpdates(TableUpdateQuery.onTable(db.pendingImports))
+          .listen((_) => unawaited(mailbox.pause()));
+      addTearDown(saving.cancel);
+
+      await mailbox.collect();
+
+      expect(server.collected, isEmpty);
+      expect(await proposals(), hasLength(1));
+    });
+
+    test('keeps in the server what waits while a backup is restored', () async {
+      await connect();
+      final backup = await makeBackup();
+      final ids = server.propose([proposed()]);
+      // Coming back from the picker of the file collects
+      FilePicker.platform = _SlowPicker(backup, () async {
+        mailbox.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        // Waits for it
+        await mailbox.load();
+      });
+
+      expect(await BackupDatabaseService().importDatabase(), isTrue);
+      final kept = [...server.pending.keys];
+      await mailbox.collect();
+
+      expect(kept, ids);
+      expect(await proposals(), hasLength(1));
+    });
+
+    test(
+      'does not lose what was being collected when the restore starts',
+      () async {
+        await connect();
+        final backup = await makeBackup();
+        final ids = server.propose([proposed()]);
+        holdProposals();
+        final collecting = mailbox.collect();
+        await asked.future;
+
+        selectFile(backup);
+        final restoring = BackupDatabaseService().importDatabase();
+        answer.complete();
+        await restoring;
+        await collecting;
+        server.beforeAnswer = null;
+        final kept = [...server.pending.keys];
+        await mailbox.collect();
+
+        expect(kept, ids);
+        expect(await proposals(), hasLength(1));
+      },
+    );
+
+    test('collects nothing while a restore is undone', () async {
+      await connect();
+      selectFile(await makeBackup());
+      await BackupDatabaseService().importDatabase();
+      final ids = server.propose([proposed()]);
+
+      final undoing = BackupDatabaseService().undoLastRestore();
+      final during = await mailbox.collect();
+      await undoing;
+
+      expect(during, isNull);
+      expect(server.pending.keys, ids);
+    });
+
+    test('collects nothing while the data of the cloud replaces it', () async {
+      await connect();
+      final ids = server.propose([proposed()]);
+      final device = await Device.main(MemoryCloud());
+
+      final emptying = emptyDatabase(device.sync);
+      final during = await mailbox.collect();
+      await emptying;
+
+      expect(during, isNull);
+      expect(server.pending.keys, ids);
+    });
   });
 }
