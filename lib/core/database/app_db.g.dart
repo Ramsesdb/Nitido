@@ -7993,7 +7993,7 @@ class PendingImports extends Table
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     $customConstraints:
-        'NOT NULL CHECK (channel IN (\'sms\', \'notification\', \'api\'))',
+        'NOT NULL CHECK (channel IN (\'sms\', \'notification\', \'api\', \'receiptImage\', \'voice\', \'ai\'))',
   );
   static const VerificationMeta _senderMeta = const VerificationMeta('sender');
   late final GeneratedColumn<String> sender = GeneratedColumn<String>(
@@ -8371,7 +8371,7 @@ class PendingImportInDB extends DataClass
   /// Original raw text from the SMS or notification
   final String rawText;
 
-  /// Capture channel: 'sms', 'notification', or 'api'
+  /// Capture channel, see CaptureChannel
   final String channel;
 
   /// Sender identifier (SMS number or package name)

@@ -49,7 +49,7 @@ class PendingImportTile extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
         ),
         subtitle: Text(
-          _buildSubtitle(),
+          _buildSubtitle(context, channel),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         trailing: ProposalStatusChip(status: status),
@@ -70,6 +70,8 @@ class PendingImportTile extends StatelessWidget {
       CaptureChannel.api => (Icons.sync, Colors.teal),
       CaptureChannel.receiptImage => (Icons.receipt_long, Colors.orange),
       CaptureChannel.voice => (Icons.mic_none_rounded, Colors.deepPurple),
+      CaptureChannel.ai => (Icons.auto_awesome, Colors.indigo),
+      CaptureChannel.unknown => (Icons.help_outline, Colors.grey),
     };
 
     return CircleAvatar(
@@ -103,8 +105,16 @@ class PendingImportTile extends StatelessWidget {
     return formatImportMoney(value, order.isSale ? order.fiat : 'USD');
   }
 
-  String _buildSubtitle() {
+  String _buildSubtitle(BuildContext context, CaptureChannel channel) {
     final counterparty = pendingImport.counterpartyName ?? 'Sin contraparte';
+
+    // What an AI writes is usually of other days
+    if (channel == CaptureChannel.ai) {
+      final date = DateFormat('dd/MM/yyyy').format(pendingImport.date);
+      final label = Translations.of(context).ai_paste.added_by_ai;
+      return '$counterparty  -  $date  ·  $label';
+    }
+
     final relativeDate = _formatRelativeDate(pendingImport.createdAt);
     return '$counterparty  -  $relativeDate';
   }

@@ -284,6 +284,71 @@ void main() {
     );
   });
 
+  test('keeps the inbox when it starts to admit what an AI writes', () async {
+    // A real database of the v32, with proposals of every kind
+    String row(String id, String status, {String? ref, String type = 'E'}) =>
+        'INSERT INTO pendingImports (id, accountId, amount, currencyId, date, '
+        'type, counterpartyName, bankRef, rawText, channel, sender, confidence, '
+        'proposedCategoryId, status, createdTransactionId, createdAt, '
+        'receivingAccountId, valueInDestiny) SELECT '
+        "'$id', accountID, 12.5, 'VES', date, '$type', 'Kiosk', "
+        "${ref == null ? 'NULL' : "'$ref'"}, 'text $id', 'notification', "
+        "'bank', 0.9, (SELECT id FROM categories LIMIT 1), '$status', "
+        "CASE '$status' WHEN 'confirmed' THEN id END, '2026-06-01 10:00:00', "
+        "CASE '$type' WHEN 'T' THEN accountID END, "
+        "CASE '$type' WHEN 'T' THEN 3.25 END "
+        'FROM transactions ORDER BY id LIMIT 1';
+
+    final backup = await sample(
+      from: 8,
+      to: 32,
+      changes: {
+        16: auditData,
+        // The app adds them before running the v30
+        29: [
+          for (final table in ['exchangeRates', 'transactions'])
+            'ALTER TABLE $table ADD COLUMN exchangeRateCurrency TEXT',
+        ],
+        32: [
+          row('pending', 'pending', ref: '1'),
+          row('confirmed', 'confirmed', ref: '2'),
+          row('rejected', 'rejected'),
+          row('duplicate', 'duplicate', ref: '3', type: 'T'),
+        ],
+      },
+    );
+
+    const all = 'SELECT * FROM pendingImports ORDER BY id';
+    final original = sqlite3.open(backup.path);
+    final before = original.select(all).map(Map.of).toList();
+    original.dispose();
+    expect(before, hasLength(4));
+
+    await restore(backup);
+
+    expect(await select(all), before);
+    expect(await select('PRAGMA foreign_key_check'), isEmpty);
+
+    // What the AI writes is admitted, and only once
+    String insert(String id, String channel, String ref) =>
+        'INSERT INTO pendingImports (id, accountId, amount, currencyId, date, '
+        "type, rawText, channel, bankRef) SELECT '$id', accountID, 1, 'USD', "
+        "date, 'E', '', '$channel', '$ref' "
+        'FROM transactions ORDER BY id LIMIT 1';
+
+    for (final (i, channel) in ['ai', 'voice', 'receiptImage'].indexed) {
+      await db.customStatement(insert(channel, channel, 'new$i'));
+    }
+    await expectLater(
+      db.customStatement(insert('again', 'ai', 'new0')),
+      throwsA(anything),
+    );
+    await expectLater(
+      db.customStatement(insert('other', 'email', 'x')),
+      throwsA(anything),
+    );
+  });
+
   group('guesses the currency mode', () {
     Future<Map<Object?, Object?>> migrate(Map<String, String> settings) async {
       await restore(

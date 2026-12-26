@@ -421,8 +421,8 @@ CREATE TABLE IF NOT EXISTS pendingImports (
   -- Original raw text from the SMS or notification
   rawText TEXT NOT NULL,
 
-  -- Capture channel: 'sms', 'notification', or 'api'
-  channel TEXT NOT NULL CHECK(channel IN ('sms', 'notification', 'api')),
+  -- Capture channel, see CaptureChannel
+  channel TEXT NOT NULL CHECK(channel IN ('sms', 'notification', 'api', 'receiptImage', 'voice', 'ai')),
 
   -- Sender identifier (SMS number or package name)
   sender TEXT,

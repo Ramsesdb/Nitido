@@ -156,11 +156,9 @@ void main() {
       }
     });
 
-    test('fromDbValue throws on unknown value', () {
-      expect(
-        () => CaptureChannel.fromDbValue('email'),
-        throwsA(isA<ArgumentError>()),
-      );
+    // It must not break the inbox
+    test('fromDbValue reads an unknown value as unknown', () {
+      expect(CaptureChannel.fromDbValue('email'), CaptureChannel.unknown);
     });
   });
 

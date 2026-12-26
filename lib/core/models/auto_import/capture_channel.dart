@@ -1,42 +1,25 @@
 /// Capture channel from which a bank event was received.
 enum CaptureChannel {
-  sms,
-  notification,
-  api,
-  receiptImage,
-  voice;
+  sms('sms'),
+  notification('notification'),
+  api('api'),
+  receiptImage('receiptImage'),
+  voice('voice'),
+
+  /// Pasted from the chat of an AI. See `AiPasteImport`.
+  ai('ai'),
+
+  /// A value that this version does not know. It is never saved.
+  unknown('unknown');
+
+  const CaptureChannel(this.dbValue);
 
   /// Value stored in the database (matches CHECK constraint on `pending_imports.channel`).
-  String get dbValue {
-    switch (this) {
-      case CaptureChannel.sms:
-        return 'sms';
-      case CaptureChannel.notification:
-        return 'notification';
-      case CaptureChannel.api:
-        return 'api';
-      case CaptureChannel.receiptImage:
-        return 'receiptImage';
-      case CaptureChannel.voice:
-        return 'voice';
-    }
-  }
+  final String dbValue;
 
   /// Parse a database value back into a [CaptureChannel].
-  static CaptureChannel fromDbValue(String value) {
-    switch (value) {
-      case 'sms':
-        return CaptureChannel.sms;
-      case 'notification':
-        return CaptureChannel.notification;
-      case 'api':
-        return CaptureChannel.api;
-      case 'receiptImage':
-        return CaptureChannel.receiptImage;
-      case 'voice':
-        return CaptureChannel.voice;
-      default:
-        throw ArgumentError('Unknown CaptureChannel dbValue: $value');
-    }
-  }
+  static CaptureChannel fromDbValue(String value) => values.firstWhere(
+    (channel) => channel.dbValue == value,
+    orElse: () => unknown,
+  );
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Chip displaying the origin of a captured proposal (SMS, Notification, API).
 class ProposalOriginChip extends StatelessWidget {
@@ -11,7 +12,7 @@ class ProposalOriginChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final channelEnum = CaptureChannel.fromDbValue(channel);
-    final (icon, label) = _channelData(channelEnum);
+    final (icon, label) = _channelData(context, channelEnum);
 
     return Chip(
       avatar: Icon(icon, size: 16),
@@ -23,7 +24,9 @@ class ProposalOriginChip extends StatelessWidget {
     );
   }
 
-  (IconData, String) _channelData(CaptureChannel ch) {
+  (IconData, String) _channelData(BuildContext context, CaptureChannel ch) {
+    final texts = Translations.of(context).ai_paste;
+
     switch (ch) {
       case CaptureChannel.sms:
         final senderSuffix = sender != null ? ' ($sender)' : '';
@@ -38,6 +41,10 @@ class ProposalOriginChip extends StatelessWidget {
         return (Icons.receipt_long, 'Comprobante');
       case CaptureChannel.voice:
         return (Icons.mic_none_rounded, 'Voz');
+      case CaptureChannel.ai:
+        return (Icons.auto_awesome, texts.added_by_ai);
+      case CaptureChannel.unknown:
+        return (Icons.help_outline, texts.unknown_origin);
     }
   }
 

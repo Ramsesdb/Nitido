@@ -1899,5 +1899,9 @@
     "transfer_tile": "Transferencia {{sent}} → {{received}}",
     "transfer_tile_unknown": "Transferencia {{sent}}",
     "batch_categories": "Categorías: {{list}}"
+  },
+  "AI_PASTE": {
+    "added_by_ai": "Añadido por IA",
+    "unknown_origin": "Otro origen"
   }
 }

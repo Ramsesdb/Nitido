@@ -635,6 +635,9 @@ class CaptureOrchestrator {
         source = CaptureEventSource.sms;
         break;
       case CaptureChannel.api:
+      // What an AI writes is not captured: it never gets here
+      case CaptureChannel.ai:
+      case CaptureChannel.unknown:
         source = CaptureEventSource.api;
         break;
       case CaptureChannel.receiptImage:
