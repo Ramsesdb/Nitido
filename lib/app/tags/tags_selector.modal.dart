@@ -72,7 +72,7 @@ class _TagSelectorState extends State<TagSelector>
               : (title) {
                   return Row(
                     children: [
-                      Text(title),
+                      Flexible(child: Text(title)),
                       const SizedBox(width: 12),
                       CountIndicator(selectedTags.length),
                     ],

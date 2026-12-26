@@ -70,7 +70,7 @@ class _CategoryMultiSelectorModalState extends State<CategoryMultiSelectorModal>
               : (title) {
                   return Row(
                     children: [
-                      Text(title),
+                      Flexible(child: Text(title)),
                       const SizedBox(width: 12),
                       CountIndicator(selectedCategories.length),
                     ],

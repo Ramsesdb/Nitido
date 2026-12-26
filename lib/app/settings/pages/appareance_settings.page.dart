@@ -40,13 +40,14 @@ class AppareanceSettingsPage extends StatelessWidget {
 
                   return ListTile(
                     title: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(
+                        // The selector takes what it needs, or it does not fit
+                        // with big text
+                        Expanded(
                           child: Text(t.settings.appearance.theme.title),
                         ),
                         const SizedBox(width: 12),
-                        Flexible(child: _buildThemeDropdown(context, theme)),
+                        _buildThemeDropdown(context, theme),
                       ],
                     ),
                     onTap: () {

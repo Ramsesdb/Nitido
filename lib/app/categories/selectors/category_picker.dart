@@ -81,7 +81,7 @@ class _CategoryPickerState extends State<CategoryPicker>
           titleBuilder: (title) {
             return Row(
               children: [
-                Text(title),
+                Flexible(child: Text(title)),
                 // if (selectedCategory != null) ...[
                 //   const SizedBox(width: 8),
                 //   IconDisplayer.fromCategory(context,
