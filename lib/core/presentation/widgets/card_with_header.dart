@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/core/presentation/app_colors.dart';
+import 'package:nitido/core/presentation/styles/button_styles.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
-
-/// The radius of the `CardWithHeader` widget, a very useful widget through the app
-const cardWithHeaderRadius = 16.0;
 
 class CardWithHeader extends StatelessWidget {
   const CardWithHeader({
     super.key,
     required this.title,
     this.subtitle,
+    this.headerAction,
     required this.body,
     this.bodyPadding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     this.footer,
@@ -22,77 +23,97 @@ class CardWithHeader extends StatelessWidget {
   final Widget Function(String title)? titleBuilder;
   final String? subtitle;
 
+  /// Shown at the end of the header, usually a [CardHeaderAction].
+  final Widget? headerAction;
+
   final EdgeInsets bodyPadding;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textTheme = Theme.of(context).textTheme;
+    final decoration = cardSurfaceDecoration(context);
 
-    final column = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          clipBehavior: Clip.hardEdge,
-          padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
-          decoration: const BoxDecoration(
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(16),
-              topRight: Radius.circular(16),
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return DecoratedBox(
+      decoration: decoration,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: decoration.borderRadius,
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                headerAction == null ? 14 : 8,
+                8,
+                headerAction == null ? 8 : 2,
+              ),
+              child: Row(
                 children: [
-                  DefaultTextStyle(
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleMedium!.copyWith(fontSize: 18),
-                    child: titleBuilder != null
-                        ? titleBuilder!(title)
-                        : Text(title),
-                  ),
-                  if (subtitle != null)
-                    Text(
-                      subtitle!,
-                      style: Theme.of(context).textTheme.bodySmall!,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        DefaultTextStyle(
+                          style: textTheme.titleMedium!.copyWith(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          child: titleBuilder != null
+                              ? titleBuilder!(title)
+                              : Text(title),
+                        ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            style: textTheme.bodySmall!.copyWith(
+                              color: AppColors.of(context).textHint,
+                            ),
+                          ),
+                      ],
                     ),
+                  ),
+                  ?headerAction,
                 ],
               ),
-            ],
-          ),
+            ),
+            Padding(padding: bodyPadding, child: body),
+            ?footer,
+          ],
         ),
-        Material(
-          type: MaterialType.transparency,
-          clipBehavior: Clip.antiAliasWithSaveLayer,
-          child: Padding(padding: bodyPadding, child: body),
-        ),
-        ?footer,
-      ],
+      ),
     );
+  }
+}
 
-    if (isDark) {
-      // Glassmorphism card for dark mode
-      final primary = Theme.of(context).colorScheme.primary;
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: primary.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(cardWithHeaderRadius),
-          border: Border.all(color: primary.withValues(alpha: 0.1), width: 0.5),
-        ),
-        child: column,
-      );
-    }
+/// The action of the header of a [CardWithHeader]: a text button with an icon.
+class CardHeaderAction extends StatelessWidget {
+  const CardHeaderAction({
+    super.key,
+    required this.text,
+    this.icon = Icons.arrow_forward_rounded,
+    required this.onTap,
+  });
 
-    // Solid card for light mode (unchanged behavior)
-    return Card(
-      clipBehavior: Clip.hardEdge,
-      margin: const EdgeInsets.all(0),
-      elevation: 0,
-      color: Theme.of(context).cardColor,
-      child: column,
+  final String text;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(0, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        visualDensity: VisualDensity.compact,
+      ),
+      iconAlignment: IconAlignment.end,
+      icon: Icon(icon, size: 16),
+      label: Text(text),
     );
   }
 }
@@ -120,18 +141,18 @@ class CardFooterWithSingleButton extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Transform.translate(
-          offset: const Offset(0, 1),
-          child: Divider(
-            thickness: 2,
-            indent: indent,
-            endIndent: indent,
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.2),
-          ),
+        Divider(
+          height: 1,
+          thickness: 1,
+          indent: indent,
+          endIndent: indent,
+          color: Theme.of(
+            context,
+          ).colorScheme.outlineVariant.withValues(alpha: 0.35),
         ),
         TextButton.icon(
           style: TextButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
+            minimumSize: const Size.fromHeight(buttonHeight),
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.symmetric(
               horizontal: indent,
