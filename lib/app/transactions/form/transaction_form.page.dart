@@ -39,6 +39,7 @@ import 'package:nitido/core/presentation/animations/shake_widget.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/responsive/breakpoint_container.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
+import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
 import 'package:nitido/core/presentation/widgets/persistent_footer_button.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/attachments/attachment_model.dart';
@@ -266,58 +267,80 @@ class _TransactionFormPageState extends State<TransactionFormPage>
     });
   }
 
-  /// Keeps the value of the prefilled amount when the account that the user
-  /// chooses has another currency
-  void _setFromAccount(Account account) {
+  /// The prefilled amount as it was read, when the account has another currency
+  String? get _originalAmount {
     final prefilled = _prefilledAmount;
 
-    if (prefilled == null) {
-      _update(() => fromAccount = account);
-      return;
-    }
+    return prefilled == null ||
+            fromAccount == null ||
+            fromAccount!.currencyId == prefilled.currency
+        ? null
+        : '${prefilled.value.toStringAsFixed(2)} ${prefilled.currency}';
+  }
 
-    final converted = _rates?.convert(
-      prefilled.value,
-      from: prefilled.currency,
-      to: account.currencyId,
-      date: date,
-      source: appStateSettings[SettingKey.preferredRateSource],
+  /// Keeps the value of the prefilled amount when the account has another
+  /// currency. Without a rate the user has to type it: the number alone would
+  /// be another amount of money.
+  void _convertPrefilledAmount() {
+    final prefilled = _prefilledAmount;
+    final account = fromAccount;
+    if (prefilled == null || account == null) return;
+
+    final converted = prefilled.currency == account.currencyId
+        ? prefilled.value
+        : _rates?.convert(
+            prefilled.value,
+            from: prefilled.currency,
+            to: account.currencyId,
+            date: date,
+            source: appStateSettings[SettingKey.preferredRateSource],
+          );
+
+    transactionValue = (converted ?? 0).roundWithDecimals(
+      account.currency.decimalPlaces,
     );
+  }
 
-    _update(() {
-      fromAccount = account;
-      transactionValue = (converted ?? prefilled.value).roundWithDecimals(
-        account.currency.decimalPlaces,
-      );
-    });
+  void _warnAboutPrefilledAmount() {
+    if (_originalAmount == null) return;
 
-    if (prefilled.currency == account.currencyId) return;
-
+    final from = _prefilledAmount!.currency;
+    final to = fromAccount!.currencyId;
     final error = t.transaction.receipt_import.error;
+
     NitidoSnackbar.warning(
       SnackbarParams(
-        converted == null
-            ? error.amount_without_rate(
-                from: prefilled.currency,
-                to: account.currencyId,
-              )
-            : error.amount_converted(
-                from: prefilled.currency,
-                to: account.currencyId,
-              ),
+        transactionValue == 0
+            ? error.amount_without_rate(from: from, to: to)
+            : error.amount_converted(from: from, to: to),
       ),
     );
   }
 
-  void _setDate(DateTime newDate) => _update(() {
-    if (!DateUtils.isSameDay(newDate, date) &&
-        _chosenSource != RateSource.manual) {
-      // It was the rate of the previous day
-      _ownRate = null;
-    }
+  void _setFromAccount(Account account) {
+    _update(() {
+      fromAccount = account;
+      _convertPrefilledAmount();
+    });
+    _warnAboutPrefilledAmount();
+  }
 
-    date = newDate;
-  });
+  void _setDate(DateTime newDate) {
+    final previousValue = transactionValue;
+
+    _update(() {
+      if (!DateUtils.isSameDay(newDate, date) &&
+          _chosenSource != RateSource.manual) {
+        // It was the rate of the previous day
+        _ownRate = null;
+      }
+
+      date = newDate;
+      _convertPrefilledAmount();
+    });
+
+    if (transactionValue != previousValue) _warnAboutPrefilledAmount();
+  }
 
   // --- End Form Fields ---
 
@@ -359,7 +382,11 @@ class _TransactionFormPageState extends State<TransactionFormPage>
     _tabController.addListener(_onTabSelectionChanged);
 
     _ratesSubscription = ExchangeRateService.instance.watchRates().listen(
-      (rates) => _update(() => _rates = rates),
+      (rates) => _update(() {
+        _rates = rates;
+        // It may have been waiting for a rate
+        if (transactionValue == 0) _convertPrefilledAmount();
+      }),
     );
 
     if (widget.transactionToEdit != null) {
@@ -893,6 +920,12 @@ class _TransactionFormPageState extends State<TransactionFormPage>
           fromAccount: fromAccount,
           onTap: () => _displayAmountModal(context),
         ),
+        if (_originalAmount case final amount?)
+          InlineInfoCard(
+            mode: InlineInfoCardMode.info,
+            margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            text: t.transaction.receipt_import.original_amount(amount: amount),
+          ),
         TransactionAccountSelectorRow(
           transactionType: transactionType,
           fromAccount: fromAccount,

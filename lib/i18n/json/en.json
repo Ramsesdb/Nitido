@@ -518,7 +518,7 @@
         "date_missing": "The date could not be read. Please check it.",
         "no_account": "You do not have an account in {{currency}}. Choose another one and check the amount.",
         "amount_converted": "The amount was converted from {{from}} to {{to}} with the rate of the day. Please check it.",
-        "amount_without_rate": "The amount is in {{from}}, but the account uses {{to}} and there is no rate to convert it. Please correct it."
+        "amount_without_rate": "The amount is in {{from}} and it could not be converted to {{to}}. Type it before saving."
       },
       "field": {
         "amount": "Amount",
@@ -527,7 +527,8 @@
         "type": "Type",
         "counterparty": "Counterparty",
         "reference": "Reference"
-      }
+      },
+      "original-amount": "Original amount: {{amount}}"
     },
     "REVERSED": {
       "title": "Inverse transaction",
@@ -1342,7 +1343,7 @@
       "incomplete": "The whole document could not be read. Some movements may be missing.",
       "existing-skipped": "{{n}} movements seem to be in the app already and were left unchecked.",
       "unknown-dates": "{{n}} movements do not have a readable date and were left unchecked. Tap the date to correct it.",
-      "repeated-hidden": "{{n}} movements repeated between images were hidden.",
+      "repeated-hidden": "{{n}} movements seemed to be repeated and were hidden. Check that none is missing.",
       "tag-unknown-date": "Unclear date",
       "tag-maybe-exists": "May already exist"
     },

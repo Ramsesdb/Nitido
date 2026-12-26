@@ -13,13 +13,22 @@ void main() {
       '0,125': 0.125,
       '-300,10': -300.1,
       '1500.': 1500,
+      '1 234,56': 1234.56,
+      'Bs 12 500,00': 12500,
+      '1\u00A0234\u202F567,8': 1234567.8,
+      "1'234.56": 1234.56,
+      '-1 500': -1500,
+      '1.500,00 Bs.': 1500,
     };
 
     for (final MapEntry(key: text, value: amount) in amounts.entries) {
       expect(parsePrintedAmount(text), amount, reason: text);
     }
 
-    expect(parsePrintedAmount('sin monto'), isNull);
+    // Half of the number would be another amount
+    for (final text in ['sin monto', '1 23', '12 500 00', '1500 / 2']) {
+      expect(parsePrintedAmount(text), isNull, reason: text);
+    }
   });
 
   test('reads the dates that have a year', () {

@@ -1,11 +1,15 @@
 /// Reads an amount as it is printed in a receipt or a bank statement, where
-/// the thousands can be separated by dots or by commas: `1.500`, `1.500,00`,
-/// `1,500.00` or `Bs. 12,5`.
+/// the thousands can be separated by dots, commas, spaces or apostrophes:
+/// `1.500`, `1.500,00`, `1,500.00`, `1 500,00` or `Bs. 12,5`.
+///
+/// Returns null if there is something else that could be part of the amount.
 double? parsePrintedAmount(String raw) {
-  var value = RegExp(r'-?\s*\d[\d.,]*').firstMatch(raw)?.group(0);
-  if (value == null) return null;
+  final match = RegExp(
+    r"-?\s*(?:[1-9]\d{0,2}(?:[\s'’]\d{3})+(?!\d)(?:[.,]\d+)?|\d[\d.,]*)",
+  ).firstMatch(raw);
+  if (match == null || raw.contains(RegExp(r'\d'), match.end)) return null;
 
-  value = value.replaceAll(RegExp(r'\s|[.,]+$'), '');
+  var value = match.group(0)!.replaceAll(RegExp(r"[\s'’]|[.,]+$"), '');
 
   final comma = value.lastIndexOf(',');
   final dot = value.lastIndexOf('.');

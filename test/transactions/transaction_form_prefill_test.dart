@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/transactions/form/transaction_form.page.dart';
 import 'package:nitido/app/transactions/form/widgets/transaction_account_selector_row.dart';
+import 'package:nitido/app/transactions/form/widgets/transaction_date_selector.dart';
 import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
@@ -134,7 +135,25 @@ void main() {
       expect((saved.accountID, saved.value), ('dollars', -3));
     });
 
-    testWidgets('warns when there is no rate to convert it', (tester) async {
+    testWidgets('the amount follows the rate of the date', (tester) async {
+      await tester.runAsync(() async {
+        await addAccount('dollars');
+        await addRate(300, date: DateTime(2020));
+        await addRate(500);
+      });
+      await open(tester);
+      await chooseDollars(tester);
+      tester
+          .widget<TransactionDateSelector>(find.byType(TransactionDateSelector))
+          .onDateChanged(DateTime(2024, 5, 10));
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump(const Duration(seconds: 1));
+      final saved = await saveAndRead(tester);
+
+      expect((saved.date, saved.value), (DateTime(2024, 5, 10), -5));
+    });
+
+    testWidgets('has to type the amount without a rate', (tester) async {
       await tester.runAsync(() => addAccount('dollars'));
       await open(tester);
       await tester.pump(const Duration(seconds: 10));
@@ -144,7 +163,23 @@ void main() {
         error.amount_without_rate(from: 'VES', to: 'USD'),
       );
       expect(warning, findsOne);
-      await closeApp(tester);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('1500.00 VES'), findsOne);
+      await tester.tap(save);
+      await settle(tester, times: 20);
+      final saved = await tester.runAsync(
+        () => db.select(db.transactions).get(),
+      );
+      expect(saved, isEmpty);
+
+      // It is converted if the rate arrives
+      await tester.runAsync(() => addRate(500, date: DateTime(2020)));
+      await settle(tester, times: 20);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect((await saveAndRead(tester)).value, -3);
     });
   });
 }

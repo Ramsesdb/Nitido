@@ -140,7 +140,8 @@ The system MUST present an editable review step before transaction creation and 
 - WHEN the user reaches the form from review
 - THEN the first open, non-saving account with the currency of the receipt MUST be preselected
 - AND without one, `fromAccount` MUST be null and the form MUST block save until the user picks an account
-- AND when the picked account has another currency, the amount MUST be converted with the rate of the day, or the user MUST be warned if there is none
+- AND when the picked account has another currency, the amount MUST be converted with the rate of the date of the form, also when that date changes, and the original amount MUST stay visible
+- AND without a rate the amount MUST be empty until the user types it
 
 #### Scenario: The text of the receipt is private
 
