@@ -76,7 +76,7 @@ The retention of the data is set by the provider and its policy.
 
 ## User Rights
 
-- **Export**: More → Data → Export data (CSV or full ZIP backup).
+- **Export**: More → Data → Export your data (CSV or full ZIP backup).
 - **Delete account**: More → Data → Delete account (deletes the Firestore data and the account; shown while signed in).
 - **Delete data**: More → Data → Delete my data (deletes everything from the device and, if the user chooses it, from Firestore). Exported and backup files stay where the user saved them.
 

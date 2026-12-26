@@ -88,7 +88,7 @@ We do NOT sell user data to third parties. We do NOT share user data with advert
 
 **Your Rights**
 
-- **Export your data**: More → Data → Export data (CSV, or a full ZIP backup).
+- **Export your data**: More → Data → Export your data (CSV, or a full ZIP backup).
 - **Delete your account**: More → Data → Delete account, while signed in. It deletes your data in Firestore and the account. See [ACCOUNT_DELETION.md](ACCOUNT_DELETION.md).
 - **Delete your data**: More → Data → Delete my data. It removes everything from the phone and, if you choose it, from Firestore. The files that you exported or backed up stay where you put them.
 
