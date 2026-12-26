@@ -448,7 +448,10 @@
     },
     "STATUS": {
       "delayed_by": "Késés: {{x}}d",
-      "coming_in": "{{x}} napon belül"
+      "coming_in": {
+        "one": "{{n}} napon belül",
+        "other": "{{n}} napon belül"
+      }
     }
   },
   "ACCOUNT": {

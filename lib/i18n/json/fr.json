@@ -448,7 +448,10 @@
     },
     "STATUS": {
       "delayed_by": "Retard de {{x}} j",
-      "coming_in": "Dans {{x}} jours"
+      "coming_in": {
+        "one": "Dans {{n}} jour",
+        "other": "Dans {{n}} jours"
+      }
     }
   },
   "ACCOUNT": {

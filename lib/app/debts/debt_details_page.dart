@@ -9,6 +9,7 @@ import 'package:nitido/app/transactions/transaction_details.page.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
 import 'package:nitido/core/database/services/debts/debt_service.dart';
+import 'package:nitido/core/extensions/date.extensions.dart';
 import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/models/debt/debt.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
@@ -168,7 +169,9 @@ class DebtDetailsPage extends StatelessWidget {
         final progress = totalAmount <= 0 ? 0.0 : collectedAmount / totalAmount;
 
         final color = debt.type.color(context);
-        final int? daysLeft = debt.endDate?.difference(DateTime.now()).inDays;
+        final int? daysLeft = debt.endDate?.toLocal().dayDifference(
+          DateTime.now(),
+        );
 
         final labelStyle = Theme.of(context).textTheme.labelSmall!.copyWith(
           color: Theme.of(context).colorScheme.onSurfaceVariant,

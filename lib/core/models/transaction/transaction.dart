@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
+import 'package:nitido/core/extensions/date.extensions.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/date-utils/periodicity.dart';
@@ -163,7 +164,8 @@ class MoneyTransaction extends TransactionInDB {
 
   /// Get the days to the next payment. Will return an error in case of a non-recurrent transactions that is not pending
   ///
-  /// If the day has already passed, it will return a negative number
+  /// If the day has already passed, it will return a negative number. They are
+  /// days of the calendar: what is for tomorrow is one day away at any hour.
   int daysToPay() {
     if (recurrentInfo.isNoRecurrent && status != TransactionStatus.pending) {
       throw Exception(
@@ -171,7 +173,7 @@ class MoneyTransaction extends TransactionInDB {
       );
     }
 
-    return date.difference(DateTime.now()).inDays;
+    return date.toLocal().dayDifference(DateTime.now());
   }
 
   /// Get the money that this transaction would generate for a given periodicity, without taken into account the start and end dates of a recurrency.

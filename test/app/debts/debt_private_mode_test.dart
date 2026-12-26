@@ -41,7 +41,9 @@ void main() {
             currencyId: 'USD',
             initialAmount: 600,
             startDate: DateTime(2020),
-            endDate: DateTime.now().add(const Duration(days: 10, hours: 12)),
+            endDate: DateUtils.dateOnly(
+              DateTime.now().add(const Duration(days: 10)),
+            ),
           ),
         );
     await addTransaction('payment', 250, account: 'a', debtId: 'loan');

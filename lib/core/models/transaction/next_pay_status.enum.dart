@@ -43,6 +43,6 @@ enum NextPayStatus {
       return t.recurrent_transactions.status.delayed_by(x: days.abs());
     }
 
-    return t.recurrent_transactions.status.coming_in(x: days.abs());
+    return t.recurrent_transactions.status.coming_in(n: days.abs());
   }
 }

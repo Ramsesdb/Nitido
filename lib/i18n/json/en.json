@@ -761,7 +761,10 @@
     },
     "STATUS": {
       "delayed_by": "Delayed by {{x}}d",
-      "coming_in": "In {{x}} days"
+      "coming_in": {
+        "one": "In {{n}} day",
+        "other": "In {{n}} days"
+      }
     },
     "all": "All",
     "total-income.title": "Total income per period",

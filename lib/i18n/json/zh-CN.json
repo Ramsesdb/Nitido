@@ -448,7 +448,10 @@
     },
     "STATUS": {
       "delayed_by": "延迟 {{x}} 天",
-      "coming_in": "{{x}} 天内"
+      "coming_in": {
+        "one": "{{n}} 天内",
+        "other": "{{n}} 天内"
+      }
     }
   },
   "ACCOUNT": {

@@ -448,7 +448,10 @@
     },
     "STATUS": {
       "delayed_by": "{{x}}g gecikti",
-      "coming_in": "{{x}} gün içinde"
+      "coming_in": {
+        "one": "{{n}} gün içinde",
+        "other": "{{n}} gün içinde"
+      }
     }
   },
   "ACCOUNT": {
