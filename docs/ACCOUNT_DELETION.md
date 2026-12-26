@@ -29,19 +29,18 @@ We will verify the request and process the deletion within **30 days**, then rep
 
 When your account is deleted, the following are permanently removed:
 
-- Everything that was synchronized with **Firebase Firestore**: transactions, categories, accounts, budgets, goals, debts, exchange rates, preferences and your profile photo.
-- Your authentication record (email, display name) in **Firebase Authentication**.
-- Device-specific identifiers used to correlate your data across Firebase services.
+- Everything that was synchronized with **Firebase Firestore**: transactions, categories, accounts, tags, budgets, goals, debts, exchange rates, saved filters, preferences and your profile photo, and the API keys that older versions uploaded.
+- Your authentication record (name, email, photo) in **Firebase Authentication**.
 
 **What Data Is Retained**
 
-The following datasets may be retained after account deletion, but cannot be linked back to your identity:
+The following data is not linked to your account, and deleting it does not remove it:
 
-- **Firebase Analytics**: aggregate, anonymized usage metrics retained for up to **14 months** for app improvement (Firebase Analytics default retention).
-- **Firebase Crashlytics**: crash reports retained for up to **90 days** for debugging purposes.
-- **Server logs / rate-limit metadata** for the Nexus AI Gateway (`api.ramsesdb.tech`): retained up to **30 days** for abuse prevention. No transaction text is logged.
-
-These retained datasets are anonymized and contain no personal identifiers tying them back to you.
+- **Firebase Crashlytics**: crash reports, retained for up to **90 days** (you can turn them off in More → General Settings).
+- **Firebase Analytics**: only used by older versions of the app; what they collected expires with Google's retention (up to **14 months**).
+- **AI providers**: the requests that you sent to them are retained as their policies say.
+- **Connect with Claude**: the server is in your own Cloudflare account. Press **Disconnect** in Nitido (Delete my data also erases it) or delete the Worker in Cloudflare.
+- **Backups and exported files**: they stay where you saved them.
 
 **Local Data on Your Device**
 
@@ -51,7 +50,7 @@ If you delete your account but keep the app installed, the local SQLite database
 - Uninstall the app, or
 - Clear app data manually via **Android Settings → Apps → Nitido → Storage → Clear data**.
 
-Receipt images are only stored on your device. The rest of the local data is synchronized while you are signed in; without a session, it never leaves your device.
+Receipt images are only stored on your device. Without a session, your data is not synchronized.
 
 **Contact**
 
@@ -62,4 +61,4 @@ For questions about account deletion or data privacy:
 - **Repository**: https://github.com/Ramsesdb/Nitido
 - **Privacy Policy**: [PRIVACY_POLICY.md](./PRIVACY_POLICY.md)
 
-This document is effective as of 2026-05-05.
+This document is effective as of 2026-12-26.

@@ -2,6 +2,7 @@
 
 > Auditoría a fondo del repo previa a distribuir un APK a dos amigos para pruebas.
 > Generado: 2026-04-29
+> Histórico: describe el repo de esa fecha y muchos puntos ya no aplican.
 > Cubrimos: seguridad/secretos, hardcodeos/config, TODOs/bugs/análisis estático.
 
 ---

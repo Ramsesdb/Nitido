@@ -1,6 +1,6 @@
 # Terms of Use for Nitido
 
-**Effective date: 2026-05-01**
+**Effective date: 2026-12-26**
 
 Nitido is a free, open-source personal finance application for Android, licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
 
@@ -24,9 +24,7 @@ A copy of the AGPL-3.0 license is included with the app source code in the LICEN
 
 ## Data and Privacy
 
-Nitido stores all financial data locally on your device using SQLite. Optional cloud sync via Firebase is opt-in and stores data only in your personal Firebase project.
-
-Nitido does not collect, share, or sell any personal data.
+Nitido stores your financial data on your device. Signing in with Google is optional: if you do, your data is synchronized with a private space for your account in Firebase (Google), in the developer's project. The AI features, the crash reports and the other connections send the data described in the [Privacy Policy](PRIVACY_POLICY.md). We do not sell your data.
 
 ## Disclaimer of Warranty
 
