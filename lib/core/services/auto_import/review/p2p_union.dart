@@ -230,6 +230,7 @@ class P2pUnion {
 
   /// The orders that can be the other side of the bank movement [proposal].
   Future<List<P2pCandidate>> _orderSide(PendingImportInDB proposal) async {
+    // A wider window here too, see [_isNear]
     final orders =
         await (_db.select(_db.pendingImports)..where(
               (p) => buildDriftExpr([
@@ -237,6 +238,10 @@ class P2pUnion {
                 p.status
                     .equals(TransactionProposalStatus.rejected.dbValue)
                     .not(),
+                p.date.isBetweenValues(
+                  proposal.date.subtract(const Duration(days: 2)),
+                  proposal.date.add(const Duration(days: 1)),
+                ),
               ]),
             ))
             .get();
