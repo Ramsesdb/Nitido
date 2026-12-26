@@ -2037,6 +2037,7 @@ class _TranslationsBackupImportEs extends TranslationsBackupImportEn {
 	@override String get undo_restore_warn => 'Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer.';
 	@override String get copy_failed => 'No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.';
 	@override String get hidden_mode_lost => 'Esta copia tenía activado el modo oculto, pero su PIN no se guarda en ella. Ahora está desactivado, así que las cuentas ocultas se pueden ver.';
+	@override String get rollback_failed => 'No se pudo restaurar la copia ni dejar tus datos como estaban. Se guardó una copia de ellos: usa "Deshacer la última restauración" para recuperarlos.';
 }
 
 // Path: backup.about
@@ -4649,6 +4650,7 @@ extension on TranslationsEs {
 			'backup.import.undo_restore_warn' => 'Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer.',
 			'backup.import.copy_failed' => 'No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.',
 			'backup.import.hidden_mode_lost' => 'Esta copia tenía activado el modo oculto, pero su PIN no se guarda en ella. Ahora está desactivado, así que las cuentas ocultas se pueden ver.',
+			'backup.import.rollback_failed' => 'No se pudo restaurar la copia ni dejar tus datos como estaban. Se guardó una copia de ellos: usa "Deshacer la última restauración" para recuperarlos.',
 			'backup.about.title' => 'Información sobre tu base de datos',
 			'backup.about.create_date' => 'Fecha de creación',
 			'backup.about.modify_date' => 'Última modificación',
@@ -4716,9 +4718,9 @@ extension on TranslationsEs {
 			'backup.auto.errors.missing_files' => 'Faltan fotos de recibos en el teléfono, así que la última copia no las tiene. Se conserva la última copia que las tenía todas.',
 			'backup.reminder.title' => 'Haz una copia de seguridad',
 			'backup.reminder.descr' => ({required Object x}) => 'Tienes ${x} cambios o más sin copia de seguridad.',
-			'backup.reminder.action' => 'Hacer copia',
 			_ => null,
 		} ?? switch (path) {
+			'backup.reminder.action' => 'Hacer copia',
 			'backup.reminder.later' => 'Más tarde',
 			'backup.reminder.failing_title' => 'Revisa las copias automáticas',
 			'backup.reminder.review' => 'Revisar',
@@ -5230,9 +5232,9 @@ extension on TranslationsEs {
 			'ai_mailbox.disconnect' => 'Desconectar',
 			'ai_mailbox.disconnect_message' => 'Se borra lo que haya en el buzón y las claves de este teléfono; al volver a conectar se crean claves nuevas. En claude.ai, quita también el conector. Para quitar el buzón del todo, borra el Worker en Cloudflare.',
 			'ai_mailbox.disconnect_offline' => 'No se pudo vaciar el buzón. Si desconectas igual, lo que haya en él caduca en 30 días; también puedes borrar el Worker en Cloudflare.',
-			'ai_mailbox.disconnect_anyway' => 'Desconectar igual',
 			_ => null,
 		} ?? switch (path) {
+			'ai_mailbox.disconnect_anyway' => 'Desconectar igual',
 			'ai_mailbox.delete_keys' => 'Borrar las claves',
 			'ai_mailbox.delete_keys_message' => 'Se borran las claves de este teléfono y al empezar otra vez serán otras. Si ya las pusiste en Cloudflare o en Claude, habrá que cambiarlas allí.',
 			'ai_mailbox.review' => 'Revisar',

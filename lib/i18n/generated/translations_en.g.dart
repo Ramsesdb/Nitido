@@ -3754,6 +3754,9 @@ class TranslationsBackupImportEn {
 
 	/// en: 'The hidden mode was on in this backup, but its PIN is not saved in it. It is off now, so the hidden accounts can be seen.'
 	String get hidden_mode_lost => 'The hidden mode was on in this backup, but its PIN is not saved in it. It is off now, so the hidden accounts can be seen.';
+
+	/// en: 'The backup could not be restored, and your data could not be put back. A copy of it was saved: use "Undo the last restore" to get it back.'
+	String get rollback_failed => 'The backup could not be restored, and your data could not be put back. A copy of it was saved: use "Undo the last restore" to get it back.';
 }
 
 // Path: backup.about
@@ -7780,6 +7783,7 @@ extension on Translations {
 			'backup.import.undo_restore_warn' => 'The current data will be replaced by the data you had before the last restore. You can undo this too.',
 			'backup.import.copy_failed' => 'We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.',
 			'backup.import.hidden_mode_lost' => 'The hidden mode was on in this backup, but its PIN is not saved in it. It is off now, so the hidden accounts can be seen.',
+			'backup.import.rollback_failed' => 'The backup could not be restored, and your data could not be put back. A copy of it was saved: use "Undo the last restore" to get it back.',
 			'backup.about.title' => 'Information about your database',
 			'backup.about.create_date' => 'Creation date',
 			'backup.about.modify_date' => 'Last modified',
@@ -7847,9 +7851,9 @@ extension on Translations {
 			'backup.auto.errors.missing_files' => 'Some receipt photos are missing on this phone, so the last copy does not have them. The last copy that had them all is kept.',
 			'backup.reminder.title' => 'Back up your data',
 			'backup.reminder.descr' => ({required Object x}) => 'You have ${x} or more changes without a backup.',
-			'backup.reminder.action' => 'Back up',
 			_ => null,
 		} ?? switch (path) {
+			'backup.reminder.action' => 'Back up',
 			'backup.reminder.later' => 'Later',
 			'backup.reminder.failing_title' => 'Check your automatic backups',
 			'backup.reminder.review' => 'Check',
@@ -8361,9 +8365,9 @@ extension on Translations {
 			'ai_mailbox.disconnect' => 'Disconnect',
 			'ai_mailbox.disconnect_message' => 'What the mailbox has and the keys of this phone are deleted; new keys are made when you connect again. Also remove the connector in claude.ai. To remove the mailbox for good, delete the Worker in Cloudflare.',
 			'ai_mailbox.disconnect_offline' => 'The mailbox could not be emptied. If you disconnect anyway, what it has expires in 30 days; you can also delete the Worker in Cloudflare.',
-			'ai_mailbox.disconnect_anyway' => 'Disconnect anyway',
 			_ => null,
 		} ?? switch (path) {
+			'ai_mailbox.disconnect_anyway' => 'Disconnect anyway',
 			'ai_mailbox.delete_keys' => 'Delete the keys',
 			'ai_mailbox.delete_keys_message' => 'The keys of this phone are deleted, and they will be others when you start again. If you already put them in Cloudflare or Claude, you will have to change them there.',
 			'ai_mailbox.review' => 'Check',
