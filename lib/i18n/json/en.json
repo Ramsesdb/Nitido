@@ -672,7 +672,9 @@
     "chat_save_failed": "Something could not be saved. Check your latest transactions before trying again.",
     "chat_card_no_rate": "No rate: not in the total",
     "chat_tool_field_said_amount": "You said",
-    "chat_tool_field_notes": "Notes"
+    "chat_tool_field_notes": "Notes",
+    "voice_review_converted": "You said {{said}}, and the account is in {{currency}}: {{amount}} will be saved.",
+    "voice_review_no_rate": "You said {{said}}, and there is no rate to convert it to {{currency}}. Add the rate, or choose another account."
   },
   "TRANSFER": {
     "display": "Transfer",

@@ -22,8 +22,12 @@ Future<void> settle(WidgetTester tester, [int times = 12]) async {
 Future<T> real<T>(WidgetTester tester, Future<T> Function() action) async =>
     (await tester.runAsync(action)) as T;
 
-/// Shows an empty page of the app, in English, and returns its context.
-Future<BuildContext> pumpApp(WidgetTester tester) async {
+/// Shows an empty page of the app, in English, and returns its context. The font
+/// of the tests is wider than the real one, so some pages need a [textScale].
+Future<BuildContext> pumpApp(
+  WidgetTester tester, {
+  double textScale = 1,
+}) async {
   await LocaleSettings.setLocale(AppLocale.en);
   appStateSettings[SettingKey.font] = '0';
   appStateSettings[SettingKey.accentColor] = 'auto';
@@ -51,6 +55,11 @@ Future<BuildContext> pumpApp(WidgetTester tester) async {
           locale: TranslationProvider.of(context).flutterLocale,
           supportedLocales: AppLocaleUtils.supportedLocales,
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          builder: (context, child) => MediaQuery.withClampedTextScaling(
+            minScaleFactor: textScale,
+            maxScaleFactor: textScale,
+            child: child!,
+          ),
           home: const Scaffold(key: ValueKey('home'), body: SizedBox()),
         ),
       ),

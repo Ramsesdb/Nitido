@@ -674,7 +674,9 @@
     "chat_save_failed": "Algo no se pudo guardar. Revisa tus últimas transacciones antes de intentarlo de nuevo.",
     "chat_card_no_rate": "Sin tasa: no está en el total",
     "chat_tool_field_said_amount": "Dijiste",
-    "chat_tool_field_notes": "Notas"
+    "chat_tool_field_notes": "Notas",
+    "voice_review_converted": "Dijiste {{said}} y la cuenta es en {{currency}}: se guardarán {{amount}}.",
+    "voice_review_no_rate": "Dijiste {{said}} y no hay tasa para convertirlo a {{currency}}. Agrega la tasa o elige otra cuenta."
   },
   "TRANSFER": {
     "display": "Transferencia",

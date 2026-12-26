@@ -54,7 +54,7 @@ The system MUST render `VoiceReviewSheet` with three editable chips (description
 
 ### Requirement: Multi-Currency Handling in Voice Path
 
-The system MUST respect the user's `SettingKey.preferredCurrency` as default when the transcript omits currency. For VES amounts in the 3-chip sheet the system SHALL NOT apply FX conversion; escalating to full FX editing MUST open `TransactionFormPage.fromVoice(...)`.
+The system MUST respect the user's `SettingKey.preferredCurrency` as default when the transcript omits currency. When the voiced currency differs from the currency of the account, the sheet MUST show the amount converted with the rate of the app, save exactly that amount, and never auto-confirm it. Without a rate it MUST NOT save. Escalating to full FX editing MUST open `TransactionFormPage.fromVoice(...)`.
 
 #### Scenario: USD omitted → falls back to preferred currency
 
@@ -62,6 +62,19 @@ The system MUST respect the user's `SettingKey.preferredCurrency` as default whe
 - WHEN the tool returns `currency: 'USD'` (inferred)
 - THEN the amount chip shows `$20.00`
 - AND the inserted transaction has currency USD
+
+#### Scenario: The only account is in other currency
+
+- GIVEN the only account is in VES and the rate is 1 USD = 400 VES
+- WHEN the user says "gasté 10 dólares en gasolina"
+- THEN the sheet shows that 4,000 VES will be saved, without a countdown
+- AND the inserted transaction has a value of -4000
+
+#### Scenario: There is no rate
+
+- GIVEN the only account is in VES and there is no USD rate
+- WHEN the user says "gasté 10 dólares en gasolina"
+- THEN nothing is saved and the sheet asks for the rate or other account
 
 #### Scenario: Escalate to full form for FX edits
 

@@ -10,8 +10,8 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 /// Nitido "Liquid Glass" voice capture sheet.
 ///
 /// Public contract (preserved):
-///  - returns a String on completion (may be empty for silence/VAD auto-stop)
-///  - returns null when the user cancels or STT errors out
+///  - returns what was heard, which is never empty
+///  - returns null when the user cancels, also after an error
 ///
 /// The visual skin (blurred translucent sheet, 3-ring mic pulse, animated
 /// transcript, mustard accent) comes from the Nitido Voice Sheets design bundle.
@@ -114,34 +114,24 @@ class _VoiceRecordOverlayState extends State<_VoiceRecordOverlay>
         await widget.service.startSession(locale: widget.locale);
       } catch (e) {
         if (!mounted) return;
-        setState(() {
-          _state = _OverlayState.error;
-          _errorMessage = e.toString();
-        });
+        _showError(e.toString());
         return;
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _state = _OverlayState.error;
-        _errorMessage = e.toString();
-      });
+      _showError(e.toString());
       return;
     }
 
     _partialSub = widget.service.partials.listen(
       (partial) {
         if (!mounted) return;
-        debugPrint('VoiceOverlay.partial="$partial"');
         setState(() => _partial = partial);
       },
       onDone: () {
-        // Engine closed the stream (VAD auto-stop or final result). Only auto-
-        // finalize if we have a non-empty transcript; otherwise keep the sheet
-        // open so the user can retry or cancel manually. This prevents the
-        // "sheet closes unexpectedly with empty transcript" symptom.
-        if (!mounted) return;
-        if (_partial.trim().isNotEmpty && _state == _OverlayState.listening) {
+        // The engine stopped on its own: the user went silent, or there was an
+        // error. The microphone is already off.
+        if (mounted && _state == _OverlayState.listening) {
           unawaited(_finalize());
         }
       },
@@ -160,38 +150,41 @@ class _VoiceRecordOverlayState extends State<_VoiceRecordOverlay>
 
     final result = await widget.service.stop();
     if (!mounted) return;
-    final t = Translations.of(context).nitido_ai;
     debugPrint(
       'VoiceOverlay.finalize status=${result.status} '
-      'transcript="${result.transcript}"',
+      'length=${result.transcript.length}',
     );
 
-    switch (result.status) {
-      case VoiceSessionStatus.completed:
-        Navigator.of(context).pop(result.transcript);
-      case VoiceSessionStatus.cancelled:
-        // User tapped "Listo" mid-session — the engine was still listening so
-        // the service resolves as cancelled, but we have a valid partial
-        // transcript the user wants to submit. Don't drop it on the floor.
-        if (result.transcript.trim().isNotEmpty) {
-          Navigator.of(context).pop(result.transcript);
-        } else {
-          Navigator.of(context).pop(null);
-        }
-      case VoiceSessionStatus.error:
-        setState(() {
-          _state = _OverlayState.error;
-          _errorMessage = _mapErrorMessage(result.errorMessage, t);
-        });
-        _pulseCtrl.duration = const Duration(milliseconds: 2000);
-        _pulseCtrl.reset();
-        unawaited(_pulseCtrl.repeat());
+    // What was heard before an error is still useful
+    if (result.transcript.trim().isNotEmpty) {
+      Navigator.of(context).pop(result.transcript);
+      return;
     }
+
+    _showError(
+      result.status == VoiceSessionStatus.error
+          ? result.errorMessage
+          : 'error_no_match',
+    );
+  }
+
+  /// Lets the user retry after the error [raw] of the engine.
+  void _showError(String? raw) {
+    setState(() {
+      _state = _OverlayState.error;
+      _errorMessage = _mapErrorMessage(raw, Translations.of(context).nitido_ai);
+    });
+    _pulseCtrl.duration = const Duration(milliseconds: 2000);
+    _pulseCtrl.reset();
+    unawaited(_pulseCtrl.repeat());
   }
 
   String _mapErrorMessage(String? raw, TranslationsNitidoAiEn t) {
-    if (raw == null || raw.isEmpty) return t.voice_error_fallback;
-    final lower = raw.toLowerCase();
+    final lower = raw?.toLowerCase() ?? '';
+    if (lower.contains('error_no_match') ||
+        lower.contains('error_speech_timeout')) {
+      return t.voice_empty_transcript;
+    }
     if (lower.contains('internet') || lower.contains('network')) {
       return t.voice_offline_hint;
     }
@@ -200,10 +193,12 @@ class _VoiceRecordOverlayState extends State<_VoiceRecordOverlay>
         lower.contains('not supported')) {
       return t.voice_stt_unavailable;
     }
-    return raw;
+    return t.voice_error_fallback;
   }
 
   Future<void> _cancel() async {
+    // Stopping closes the stream, which would send what was heard
+    await _partialSub?.cancel();
     await widget.service.stop();
     if (!mounted) return;
     Navigator.of(context).pop(null);

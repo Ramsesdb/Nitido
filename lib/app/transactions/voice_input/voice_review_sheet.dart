@@ -27,6 +27,7 @@ import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/routes/route_utils.dart';
+import 'package:nitido/core/services/ai/tools/transaction_draft.dart';
 import 'package:nitido/core/utils/date_time_picker.dart';
 import 'package:nitido/core/utils/uuid.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -107,9 +108,13 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
   DateTime _date = DateTime.now();
   // Currency extracted by the LLM from the transcript (e.g. "$10" -> USD).
   // The amount chip displays this currency, not the account's, so the user
-  // sees what they voiced. A hint appears below when it differs from the
-  // account currency.
+  // sees what they voiced. When it differs from the account currency, a hint
+  // below shows the converted amount, which is the one that is saved.
   Currency? _proposalCurrency;
+
+  /// [_amount] in the currency of the account, or `null` if there is no rate.
+  double? _accountAmount;
+  Future<void> _conversion = Future.value();
 
   Timer? _autoConfirmTimer;
   double _autoSecondsLeft = 0; // fractional so the ring progress is smooth
@@ -176,11 +181,13 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
     }
 
     if (!mounted) return;
-    setState(() {
-      _account = account;
-      _category = category;
-      _proposalCurrency = proposalCurrency;
-    });
+    _account = account;
+    _category = category;
+    _proposalCurrency = proposalCurrency;
+    _convert();
+    await _conversion;
+    if (!mounted) return;
+    setState(() {});
     _maybeStartAutoConfirm();
   }
 
@@ -197,10 +204,50 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
     return accounts.isNotEmpty ? accounts.first : null;
   }
 
+  /// What the user said the amount in. It may not be a currency of the app.
+  String get _saidCurrency {
+    final said = _proposalCurrency?.code ?? widget.proposal.currencyId.trim();
+    return said.isEmpty ? _account!.currency.code : said.toUpperCase();
+  }
+
+  bool get _isOtherCurrency =>
+      _account != null && _saidCurrency != _account!.currency.code;
+
+  /// Has to be called after every change of the amount, its currency, the
+  /// account or the date.
+  void _convert() => _conversion = _updateAccountAmount();
+
+  Future<void> _updateAccountAmount() async {
+    final account = _account;
+    if (account == null) return;
+
+    final amount = _amount;
+    final currency = _saidCurrency;
+    final date = _date;
+    final converted = await convertToAccountCurrency(
+      amount,
+      from: currency,
+      to: account.currency,
+      date: date,
+    );
+
+    // Something else has changed since then, and it has its own conversion
+    if (!mounted ||
+        account != _account ||
+        amount != _amount ||
+        currency != _saidCurrency ||
+        date != _date) {
+      return;
+    }
+    setState(() => _accountAmount = converted);
+  }
+
   bool get _canAutoConfirm {
     if (_autoConfirmPaused) return false;
     if (_amount <= 0) return false;
-    if (_account == null) return false;
+    if (_account == null || _accountAmount == null) return false;
+    // The user has to see the converted amount
+    if (_isOtherCurrency) return false;
     if (_type.isIncomeOrExpense && _category == null) return false;
     return true;
   }
@@ -262,6 +309,7 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
         onSubmit: (value) {
           if (mounted) {
             setState(() => _amount = value.abs());
+            _convert();
           }
           // Use the sheet's own context so we pop the navigator that hosts
           // this modal (root navigator, since useRootNavigator: true above).
@@ -347,6 +395,7 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
     );
     if (picked != null && mounted) {
       setState(() => _date = picked);
+      _convert();
     }
   }
 
@@ -386,12 +435,15 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
     try {
       // User picked this account manually: chip should show its currency.
       // Amount value stays, currency label follows the account (no FX).
-      setState(() => _account = newAccount);
       final newCurrency = await CurrencyService.instance
           .getCurrencyByCode(newAccount.currency.code)
           .first;
       if (!mounted) return;
-      setState(() => _proposalCurrency = newCurrency);
+      setState(() {
+        _account = newAccount;
+        _proposalCurrency = newCurrency;
+      });
+      _convert();
     } catch (e, st) {
       debugPrint('VoiceReviewSheet._editAccount: setState failed $e\n$st');
       if (!mounted) return;
@@ -427,8 +479,21 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
 
     setState(() => _isSaving = true);
 
+    await _conversion;
+    if (!mounted) return;
+    final amount = _accountAmount;
+    if (amount == null || amount == 0) {
+      setState(() => _isSaving = false);
+      NitidoSnackbar.warning(
+        SnackbarParams(
+          amount == null ? _noRateMessage(t) : t.voice_validation_amount_zero,
+        ),
+      );
+      return;
+    }
+
     final newId = generateUUID();
-    final signedValue = _type == TransactionType.expense ? -_amount : _amount;
+    final signedValue = _type == TransactionType.expense ? -amount : amount;
     final title = _description?.trim();
     final rawTranscript = widget.proposal.rawText.trim().isEmpty
         ? null
@@ -484,16 +549,31 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
     );
   }
 
+  String get _saidAmount =>
+      '${NumberFormat.decimalPattern().format(_amount)} $_saidCurrency';
+
+  String _noRateMessage(TranslationsNitidoAiEn t) => t.voice_review_no_rate(
+    said: _saidAmount,
+    currency: _account!.currency.code,
+  );
+
   Future<void> _escalateToForm() async {
     _autoConfirmTimer?.cancel();
     _tickTimer?.cancel();
 
+    await _conversion;
+    if (!mounted) return;
+
+    // The form writes the amount in the currency of the account. Without a rate
+    // the user has to write it.
+    if (_account != null && _accountAmount == null) {
+      NitidoSnackbar.warning(
+        SnackbarParams(_noRateMessage(Translations.of(context).nitido_ai)),
+      );
+    }
     final updated = widget.proposal.copyWith(
-      amount: _amount,
-      currencyId:
-          _proposalCurrency?.code ??
-          _account?.currency.code ??
-          widget.proposal.currencyId,
+      amount: _account == null ? _amount : _accountAmount ?? 0,
+      currencyId: _account?.currency.code ?? widget.proposal.currencyId,
       date: _date,
       type: _type,
       accountId: _account?.id,
@@ -501,7 +581,6 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
       proposedCategoryId: _category?.id,
     );
 
-    if (!mounted) return;
     Navigator.of(context).pop();
     await RouteUtils.pushRoute(
       TransactionFormPage.fromVoice(voicePrefill: updated),
@@ -845,10 +924,7 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
                           onTap: _editAccount,
                         ),
                       ),
-                      if (_proposalCurrency != null &&
-                          _account != null &&
-                          _proposalCurrency!.code.toUpperCase() !=
-                              _account!.currency.code.toUpperCase())
+                      if (_isOtherCurrency)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(28, 8, 28, 0),
                           child: Row(
@@ -861,10 +937,16 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
-                                  'La cuenta es en ${_account!.currency.code}, '
-                                  'el monto fue dicho en '
-                                  '${_proposalCurrency!.code}. Se convertira '
-                                  'al guardar.',
+                                  switch (_accountAmount) {
+                                    null => _noRateMessage(t),
+                                    final amount => t.voice_review_converted(
+                                      said: _saidAmount,
+                                      currency: _account!.currency.code,
+                                      amount:
+                                          '${NumberFormat.decimalPattern().format(amount)} '
+                                          '${_account!.currency.code}',
+                                    ),
+                                  },
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: Colors.white.withValues(alpha: 0.6),
