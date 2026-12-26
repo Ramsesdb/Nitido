@@ -3266,6 +3266,9 @@ class TranslationsBackupImportEn {
 
 	/// en: 'We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.'
 	String get copy_failed => 'We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.';
+
+	/// en: 'The hidden mode was on in this backup, but its PIN is not saved in it. It is off now, so the hidden accounts can be seen.'
+	String get hidden_mode_lost => 'The hidden mode was on in this backup, but its PIN is not saved in it. It is off now, so the hidden accounts can be seen.';
 }
 
 // Path: backup.about
@@ -3342,6 +3345,72 @@ class TranslationsBackupSyncEn {
 
 	/// en: 'The synchronization failed. Try again later.'
 	String get failed => 'The synchronization failed. Try again later.';
+
+	/// en: 'Copy in the cloud'
+	String get title => 'Copy in the cloud';
+
+	/// en: 'Upload to the cloud'
+	String get upload => 'Upload to the cloud';
+
+	/// en: 'Compares everything and uploads what is missing there'
+	String get upload_descr => 'Compares everything and uploads what is missing there';
+
+	/// en: 'What this device has and the cloud does not will be uploaded. If something changed in both, the most recent change stays.'
+	String get upload_confirm => 'What this device has and the cloud does not will be uploaded. If something changed in both, the most recent change stays.';
+
+	/// en: 'Download from the cloud'
+	String get download => 'Download from the cloud';
+
+	/// en: 'Brings here what the cloud has'
+	String get download_descr => 'Brings here what the cloud has';
+
+	/// en: 'What the cloud has will replace what is different in this device. The changes that you have not uploaded yet are kept.'
+	String get download_confirm => 'What the cloud has will replace what is different in this device. The changes that you have not uploaded yet are kept.';
+
+	/// en: 'Last synchronization: {{date}}'
+	String last({required Object date}) => 'Last synchronization: ${date}';
+
+	/// en: 'Not synchronized yet'
+	String get never => 'Not synchronized yet';
+
+	/// en: '{{n}} changes to upload'
+	String pending({required Object n}) => '${n} changes to upload';
+
+	/// en: 'Synchronizing...'
+	String get running => 'Synchronizing...';
+
+	/// en: 'Sign in'
+	String get sign_in => 'Sign in';
+
+	/// en: 'Without an account, your data is only in this device. Sign in to have a copy in the cloud.'
+	String get sign_in_descr => 'Without an account, your data is only in this device. Sign in to have a copy in the cloud.';
+
+	/// en: 'Turn on the synchronization'
+	String get turn_on => 'Turn on the synchronization';
+
+	/// en: 'It is off: your changes are not being uploaded'
+	String get turn_on_descr => 'It is off: your changes are not being uploaded';
+
+	/// en: 'What do we do with the cloud?'
+	String get restored_title => 'What do we do with the cloud?';
+
+	/// en: 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices.'
+	String get restored_message => 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices.';
+
+	/// en: 'The backup was not from this account. If you keep it, the cloud of {{email}} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.'
+	String restored_other_owner({required Object email}) => 'The backup was not from this account. If you keep it, the cloud of ${email} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.';
+
+	/// en: 'Keep the backup'
+	String get keep_backup => 'Keep the backup';
+
+	/// en: 'Use the cloud'
+	String get use_cloud => 'Use the cloud';
+
+	/// en: 'Not now'
+	String get not_now => 'Not now';
+
+	/// en: 'We do not know which account this backup is from. If you keep it, the cloud of {{email}} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.'
+	String restored_unknown_owner({required Object email}) => 'We do not know which account this backup is from. If you keep it, the cloud of ${email} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.';
 }
 
 // Path: settings.general
@@ -3905,6 +3974,93 @@ class TranslationsMoreAccountEn {
 
 	/// en: 'Firebase Sync'
 	String get firebase_sync => 'Firebase Sync';
+
+	/// en: 'Sign in'
+	String get sign_in => 'Sign in';
+
+	/// en: 'You could not sign in. Try again.'
+	String get sign_in_failed => 'You could not sign in. Try again.';
+
+	/// en: 'There is no connection, and we do not know if you already have data. Try again.'
+	String get sign_in_offline => 'There is no connection, and we do not know if you already have data. Try again.';
+
+	/// en: 'There is data of another account'
+	String get other_owner_title => 'There is data of another account';
+
+	/// en: 'To sign in with this account, what is in this device has to be deleted. What was not uploaded to the other account will be lost.'
+	String get other_owner_message => 'To sign in with this account, what is in this device has to be deleted. What was not uploaded to the other account will be lost.';
+
+	/// en: 'Delete and continue'
+	String get other_owner_confirm => 'Delete and continue';
+
+	/// en: 'You have data in two places'
+	String get both_title => 'You have data in two places';
+
+	/// en: 'This device has data without an account, and your account already has other data in the cloud. If you join them, something could be repeated. If you use the cloud, what is in this device will be deleted.'
+	String get both_message => 'This device has data without an account, and your account already has other data in the cloud. If you join them, something could be repeated. If you use the cloud, what is in this device will be deleted.';
+
+	/// en: 'Join them'
+	String get both_merge => 'Join them';
+
+	/// en: 'Use the cloud'
+	String get both_cloud => 'Use the cloud';
+
+	/// en: 'We could not continue. Try again.'
+	String get continue_failed => 'We could not continue. Try again.';
+
+	/// en: 'You can leave your data in this device, or delete it. If you leave it, whoever opens the app will be able to see it.'
+	String get sign_out_message => 'You can leave your data in this device, or delete it. If you leave it, whoever opens the app will be able to see it.';
+
+	/// en: 'Leave it here'
+	String get sign_out_keep => 'Leave it here';
+
+	/// en: 'Delete it'
+	String get sign_out_delete => 'Delete it';
+
+	/// en: 'Your data will be deleted from this device, but not from the cloud. Some things are only here and will be lost: the photos of the receipts, the Binance and AI keys, and the PIN.'
+	String get sign_out_delete_message => 'Your data will be deleted from this device, but not from the cloud. Some things are only here and will be lost: the photos of the receipts, the Binance and AI keys, and the PIN.';
+
+	/// en: 'Attention: there are changes that could not be uploaded to the cloud. If you continue, you will lose them forever.'
+	String get sign_out_unsynced => 'Attention: there are changes that could not be uploaded to the cloud. If you continue, you will lose them forever.';
+
+	/// en: 'The session could not be closed. Try again.'
+	String get sign_out_failed => 'The session could not be closed. Try again.';
+
+	/// en: 'Delete account'
+	String get delete => 'Delete account';
+
+	/// en: 'Your account {{email}} and everything it has in the cloud will be deleted forever. What is in this device stays here. First you will have to choose your account again, to confirm that it is you.'
+	String delete_message({required Object email}) => 'Your account ${email} and everything it has in the cloud will be deleted forever. What is in this device stays here. First you will have to choose your account again, to confirm that it is you.';
+
+	/// en: 'Your account and your data in the cloud were deleted'
+	String get delete_done => 'Your account and your data in the cloud were deleted';
+
+	/// en: 'We could not confirm that the account is yours. Nothing was deleted.'
+	String get delete_not_verified => 'We could not confirm that the account is yours. Nothing was deleted.';
+
+	/// en: 'Not everything could be deleted from the cloud, so your account is still there. Check your connection and try again.'
+	String get delete_cloud_failed => 'Not everything could be deleted from the cloud, so your account is still there. Check your connection and try again.';
+
+	/// en: 'Your data in the cloud was deleted, but not the account. The synchronization is off. Try again.'
+	String get delete_account_failed => 'Your data in the cloud was deleted, but not the account. The synchronization is off. Try again.';
+
+	/// en: 'This device already has data'
+	String get unowned_title => 'This device already has data';
+
+	/// en: 'It does not belong to any account. If it is yours, you can upload it to {{email}}. If you start clean, it will be deleted from this device forever.'
+	String unowned_message({required Object email}) => 'It does not belong to any account. If it is yours, you can upload it to ${email}. If you start clean, it will be deleted from this device forever.';
+
+	/// en: 'It is mine, upload it'
+	String get unowned_keep => 'It is mine, upload it';
+
+	/// en: 'Start clean'
+	String get unowned_discard => 'Start clean';
+
+	/// en: '(one) {Attention: you have {{n}} movement to review that is only here. If you continue, you will lose it.} (other) {Attention: you have {{n}} movements to review that are only here. If you continue, you will lose them.}'
+	String sign_out_pending_imports({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'Attention: you have ${n} movement to review that is only here. If you continue, you will lose it.',
+		other: 'Attention: you have ${n} movements to review that are only here. If you continue, you will lose them.',
+	);
 }
 
 // Path: more.theme
@@ -3972,14 +4128,35 @@ class TranslationsMoreDataEn {
 	/// en: 'Stop right there padawan ⚠️⚠️'
 	String get delete_all_header1 => 'Stop right there padawan ⚠️⚠️';
 
-	/// en: 'Are you sure you want to continue? All your data will be permanently deleted and cannot be recovered'
-	String get delete_all_message1 => 'Are you sure you want to continue? All your data will be permanently deleted and cannot be recovered';
+	/// en: 'All the data of this device will be deleted: accounts, transactions, budgets, receipts, settings and keys. It cannot be recovered.'
+	String get delete_all_message1 => 'All the data of this device will be deleted: accounts, transactions, budgets, receipts, settings and keys. It cannot be recovered.';
 
 	/// en: 'One last step ⚠️⚠️'
 	String get delete_all_header2 => 'One last step ⚠️⚠️';
 
-	/// en: 'By deleting an account you will delete all your stored personal data. Your accounts, transactions, budgets and categories will be deleted and cannot be recovered. Do you agree?'
-	String get delete_all_message2 => 'By deleting an account you will delete all your stored personal data. Your accounts, transactions, budgets and categories will be deleted and cannot be recovered. Do you agree?';
+	/// en: 'This cannot be undone. If you want to keep something, export a backup first. Do you want to delete everything?'
+	String get delete_all_message2 => 'This cannot be undone. If you want to keep something, export a backup first. Do you want to delete everything?';
+
+	/// en: 'You have signed in with {{email}}. If you only delete this device, the copy in the cloud will come back when you sign in again.'
+	String delete_all_where({required Object email}) => 'You have signed in with ${email}. If you only delete this device, the copy in the cloud will come back when you sign in again.';
+
+	/// en: 'Only this device'
+	String get delete_all_device => 'Only this device';
+
+	/// en: 'Also the cloud'
+	String get delete_all_cloud => 'Also the cloud';
+
+	/// en: 'Not everything could be deleted from the cloud, so we have not deleted anything from this device. Check your connection and try again.'
+	String get delete_all_cloud_failed => 'Not everything could be deleted from the cloud, so we have not deleted anything from this device. Check your connection and try again.';
+
+	/// en: 'The data of this device could not be deleted. Close the app and try again.'
+	String get delete_all_device_failed => 'The data of this device could not be deleted. Close the app and try again.';
+
+	/// en: 'Something could not be deleted'
+	String get delete_all_incomplete_title => 'Something could not be deleted';
+
+	/// en: 'Your accounts and transactions are not here anymore, but some file or key could be left. To delete it, clear the data of NITIDO in the Android settings, or uninstall it.'
+	String get delete_all_incomplete => 'Your accounts and transactions are not here anymore, but some file or key could be left. To delete it, clear the data of NITIDO in the Android settings, or uninstall it.';
 }
 
 // Path: more.about_us
@@ -6341,6 +6518,7 @@ extension on Translations {
 			'backup.import.undo_restore_descr' => 'Go back to the data you had before restoring a backup',
 			'backup.import.undo_restore_warn' => 'The current data will be replaced by the data you had before the last restore. You can undo this too.',
 			'backup.import.copy_failed' => 'We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.',
+			'backup.import.hidden_mode_lost' => 'The hidden mode was on in this backup, but its PIN is not saved in it. It is off now, so the hidden accounts can be seen.',
 			'backup.about.title' => 'Information about your database',
 			'backup.about.create_date' => 'Creation date',
 			'backup.about.modify_date' => 'Last modified',
@@ -6359,6 +6537,28 @@ extension on Translations {
 			'backup.sync.not_owner' => 'The data of this device belongs to another account, so it was not synchronized.',
 			'backup.sync.restored_backup' => 'You have restored a backup. Choose whether to upload it to the cloud or to download what the cloud has.',
 			'backup.sync.failed' => 'The synchronization failed. Try again later.',
+			'backup.sync.title' => 'Copy in the cloud',
+			'backup.sync.upload' => 'Upload to the cloud',
+			'backup.sync.upload_descr' => 'Compares everything and uploads what is missing there',
+			'backup.sync.upload_confirm' => 'What this device has and the cloud does not will be uploaded. If something changed in both, the most recent change stays.',
+			'backup.sync.download' => 'Download from the cloud',
+			'backup.sync.download_descr' => 'Brings here what the cloud has',
+			'backup.sync.download_confirm' => 'What the cloud has will replace what is different in this device. The changes that you have not uploaded yet are kept.',
+			'backup.sync.last' => ({required Object date}) => 'Last synchronization: ${date}',
+			'backup.sync.never' => 'Not synchronized yet',
+			'backup.sync.pending' => ({required Object n}) => '${n} changes to upload',
+			'backup.sync.running' => 'Synchronizing...',
+			'backup.sync.sign_in' => 'Sign in',
+			'backup.sync.sign_in_descr' => 'Without an account, your data is only in this device. Sign in to have a copy in the cloud.',
+			'backup.sync.turn_on' => 'Turn on the synchronization',
+			'backup.sync.turn_on_descr' => 'It is off: your changes are not being uploaded',
+			'backup.sync.restored_title' => 'What do we do with the cloud?',
+			'backup.sync.restored_message' => 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices.',
+			'backup.sync.restored_other_owner' => ({required Object email}) => 'The backup was not from this account. If you keep it, the cloud of ${email} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.',
+			'backup.sync.keep_backup' => 'Keep the backup',
+			'backup.sync.use_cloud' => 'Use the cloud',
+			'backup.sync.not_now' => 'Not now',
+			'backup.sync.restored_unknown_owner' => ({required Object email}) => 'We do not know which account this backup is from. If you keep it, the cloud of ${email} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.',
 			'profile.your_avatar' => 'Your avatar',
 			'profile.upload_photo' => 'Upload photo',
 			'profile.replace_photo' => 'Replace',
@@ -6440,6 +6640,8 @@ extension on Translations {
 			'settings.transactions.swipe_actions.toggle_unreconciled' => 'Toggle unreconciled',
 			'settings.transactions.swipe_actions.remove_status' => 'Remove status',
 			'settings.transactions.default_values.title' => 'Default Form Values',
+			_ => null,
+		} ?? switch (path) {
 			'settings.transactions.default_values.page_title' => 'New Transaction: Default Form Values',
 			'settings.transactions.default_values.reuse_last_transaction' => 'Reuse Last Transaction Values',
 			'settings.transactions.default_values.reuse_last_transaction_descr' => 'Automatically fill the form with some values from the last created transaction',
@@ -6463,8 +6665,6 @@ extension on Translations {
 			'settings.appearance.amoled_mode' => 'AMOLED mode',
 			'settings.appearance.amoled_mode_descr' => 'Use a pure black wallpaper when possible. This will slightly help the battery of devices with AMOLED screens',
 			'settings.appearance.dynamic_colors' => 'Dynamic colors',
-			_ => null,
-		} ?? switch (path) {
 			'settings.appearance.dynamic_colors_descr' => 'Use your system accent color whenever possible',
 			'settings.appearance.accent_color' => 'Accent color',
 			'settings.appearance.accent_color_descr' => 'Choose the color the app will use to emphasize certain parts of the interface',
@@ -6575,6 +6775,34 @@ extension on Translations {
 			'more.account.no_account' => 'No account linked',
 			'more.account.fallback_name' => 'Your account',
 			'more.account.firebase_sync' => 'Firebase Sync',
+			'more.account.sign_in' => 'Sign in',
+			'more.account.sign_in_failed' => 'You could not sign in. Try again.',
+			'more.account.sign_in_offline' => 'There is no connection, and we do not know if you already have data. Try again.',
+			'more.account.other_owner_title' => 'There is data of another account',
+			'more.account.other_owner_message' => 'To sign in with this account, what is in this device has to be deleted. What was not uploaded to the other account will be lost.',
+			'more.account.other_owner_confirm' => 'Delete and continue',
+			'more.account.both_title' => 'You have data in two places',
+			'more.account.both_message' => 'This device has data without an account, and your account already has other data in the cloud. If you join them, something could be repeated. If you use the cloud, what is in this device will be deleted.',
+			'more.account.both_merge' => 'Join them',
+			'more.account.both_cloud' => 'Use the cloud',
+			'more.account.continue_failed' => 'We could not continue. Try again.',
+			'more.account.sign_out_message' => 'You can leave your data in this device, or delete it. If you leave it, whoever opens the app will be able to see it.',
+			'more.account.sign_out_keep' => 'Leave it here',
+			'more.account.sign_out_delete' => 'Delete it',
+			'more.account.sign_out_delete_message' => 'Your data will be deleted from this device, but not from the cloud. Some things are only here and will be lost: the photos of the receipts, the Binance and AI keys, and the PIN.',
+			'more.account.sign_out_unsynced' => 'Attention: there are changes that could not be uploaded to the cloud. If you continue, you will lose them forever.',
+			'more.account.sign_out_failed' => 'The session could not be closed. Try again.',
+			'more.account.delete' => 'Delete account',
+			'more.account.delete_message' => ({required Object email}) => 'Your account ${email} and everything it has in the cloud will be deleted forever. What is in this device stays here. First you will have to choose your account again, to confirm that it is you.',
+			'more.account.delete_done' => 'Your account and your data in the cloud were deleted',
+			'more.account.delete_not_verified' => 'We could not confirm that the account is yours. Nothing was deleted.',
+			'more.account.delete_cloud_failed' => 'Not everything could be deleted from the cloud, so your account is still there. Check your connection and try again.',
+			'more.account.delete_account_failed' => 'Your data in the cloud was deleted, but not the account. The synchronization is off. Try again.',
+			'more.account.unowned_title' => 'This device already has data',
+			'more.account.unowned_message' => ({required Object email}) => 'It does not belong to any account. If it is yours, you can upload it to ${email}. If you start clean, it will be deleted from this device forever.',
+			'more.account.unowned_keep' => 'It is mine, upload it',
+			'more.account.unowned_discard' => 'Start clean',
+			'more.account.sign_out_pending_imports' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Attention: you have ${n} movement to review that is only here. If you continue, you will lose it.', other: 'Attention: you have ${n} movements to review that are only here. If you continue, you will lose them.', ), 
 			'more.theme.title' => 'Theme',
 			'more.theme.system' => 'System',
 			'more.theme.light' => 'Light',
@@ -6588,9 +6816,16 @@ extension on Translations {
 			'more.data.display_descr' => 'Export and import your data so you don\'t lose anything',
 			'more.data.delete_all' => 'Delete my data',
 			'more.data.delete_all_header1' => 'Stop right there padawan ⚠️⚠️',
-			'more.data.delete_all_message1' => 'Are you sure you want to continue? All your data will be permanently deleted and cannot be recovered',
+			'more.data.delete_all_message1' => 'All the data of this device will be deleted: accounts, transactions, budgets, receipts, settings and keys. It cannot be recovered.',
 			'more.data.delete_all_header2' => 'One last step ⚠️⚠️',
-			'more.data.delete_all_message2' => 'By deleting an account you will delete all your stored personal data. Your accounts, transactions, budgets and categories will be deleted and cannot be recovered. Do you agree?',
+			'more.data.delete_all_message2' => 'This cannot be undone. If you want to keep something, export a backup first. Do you want to delete everything?',
+			'more.data.delete_all_where' => ({required Object email}) => 'You have signed in with ${email}. If you only delete this device, the copy in the cloud will come back when you sign in again.',
+			'more.data.delete_all_device' => 'Only this device',
+			'more.data.delete_all_cloud' => 'Also the cloud',
+			'more.data.delete_all_cloud_failed' => 'Not everything could be deleted from the cloud, so we have not deleted anything from this device. Check your connection and try again.',
+			'more.data.delete_all_device_failed' => 'The data of this device could not be deleted. Close the app and try again.',
+			'more.data.delete_all_incomplete_title' => 'Something could not be deleted',
+			'more.data.delete_all_incomplete' => 'Your accounts and transactions are not here anymore, but some file or key could be left. To delete it, clear the data of NITIDO in the Android settings, or uninstall it.',
 			'more.about_us.display' => 'App information',
 			'more.about_us.description' => 'Find NITIDO’s terms, important info, and connect by reporting bugs or sharing ideas',
 			'more.about_us.legal.display' => 'Legal information',

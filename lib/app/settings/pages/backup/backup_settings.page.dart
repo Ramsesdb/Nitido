@@ -11,6 +11,7 @@ import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/extensions/numbers.extensions.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
+import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/routes/destinations.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';

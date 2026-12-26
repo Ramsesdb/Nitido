@@ -76,6 +76,7 @@ void main() {
     final receipt = File('${folder.path}/attachments/transaction/a.jpg');
     await receipt.create(recursive: true);
     await File(await db.preMigrationBackupPath).writeAsString('copy');
+    await File(await db.preRestoreBackupPath).writeAsString('copy');
 
     await HiddenModeService.instance.setPin('1234');
     await BinanceCredentialsStore.instance.save(apiKey: 'k', apiSecret: 's');
@@ -121,6 +122,7 @@ void main() {
 
     expect(await receipt.parent.parent.exists(), isFalse);
     expect(await File(await db.preMigrationBackupPath).exists(), isFalse);
+    expect(await File(await db.preRestoreBackupPath).exists(), isFalse);
     expect(await const FlutterSecureStorage().readAll(), isEmpty);
     // ignore: deprecated_member_use
     expect(await savedPreferences.getAll(), isEmpty);

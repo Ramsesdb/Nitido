@@ -1798,6 +1798,7 @@ class _TranslationsBackupImportEs extends TranslationsBackupImportEn {
 	@override String get undo_restore_descr => 'Vuelve a los datos que tenías antes de restaurar una copia';
 	@override String get undo_restore_warn => 'Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer.';
 	@override String get copy_failed => 'No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.';
+	@override String get hidden_mode_lost => 'Esta copia tenía activado el modo oculto, pero su PIN no se guarda en ella. Ahora está desactivado, así que las cuentas ocultas se pueden ver.';
 }
 
 // Path: backup.about
@@ -1842,6 +1843,28 @@ class _TranslationsBackupSyncEs extends TranslationsBackupSyncEn {
 	@override String get not_owner => 'Los datos de este dispositivo son de otra cuenta, así que no se sincronizaron.';
 	@override String get restored_backup => 'Has restaurado una copia. Elige si quieres subirla a la nube o descargar lo que hay en ella.';
 	@override String get failed => 'La sincronización falló. Inténtalo más tarde.';
+	@override String get title => 'Copia en la nube';
+	@override String get upload => 'Subir a la nube';
+	@override String get upload_descr => 'Compara todo y sube lo que falte allí';
+	@override String get upload_confirm => 'Se subirá lo que hay en este teléfono y no está en la nube. Si algo cambió en los dos, queda el cambio más reciente.';
+	@override String get download => 'Descargar de la nube';
+	@override String get download_descr => 'Trae aquí lo que hay en la nube';
+	@override String get download_confirm => 'Lo que hay en la nube reemplazará lo que sea distinto en este teléfono. Los cambios que aún no has subido se conservan.';
+	@override String last({required Object date}) => 'Última sincronización: ${date}';
+	@override String get never => 'Todavía no se ha sincronizado';
+	@override String pending({required Object n}) => '${n} cambios por subir';
+	@override String get running => 'Sincronizando...';
+	@override String get sign_in => 'Iniciar sesión';
+	@override String get sign_in_descr => 'Sin una cuenta, tus datos solo están en este teléfono. Inicia sesión para tener una copia en la nube.';
+	@override String get turn_on => 'Activar la sincronización';
+	@override String get turn_on_descr => 'Está desactivada: tus cambios no se están subiendo';
+	@override String get restored_title => '¿Qué hacemos con la nube?';
+	@override String get restored_message => 'Has restaurado una copia, y en la nube hay otros datos. Si te quedas con la copia, lo que no esté en ella se borrará también de la nube y de tus otros dispositivos.';
+	@override String restored_other_owner({required Object email}) => 'La copia no era de esta cuenta. Si te quedas con ella, la nube de ${email} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.';
+	@override String get keep_backup => 'Quedarme con la copia';
+	@override String get use_cloud => 'Usar la nube';
+	@override String get not_now => 'Ahora no';
+	@override String restored_unknown_owner({required Object email}) => 'No sabemos de qué cuenta es esta copia. Si te quedas con ella, la nube de ${email} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.';
 }
 
 // Path: settings.general
@@ -2136,6 +2159,37 @@ class _TranslationsMoreAccountEs extends TranslationsMoreAccountEn {
 	@override String get no_account => 'Sin cuenta vinculada';
 	@override String get fallback_name => 'Tu cuenta';
 	@override String get firebase_sync => 'Sincronización Firebase';
+	@override String get sign_in => 'Iniciar sesión';
+	@override String get sign_in_failed => 'No se pudo iniciar sesión. Vuelve a intentarlo.';
+	@override String get sign_in_offline => 'No hay conexión, y no sabemos si ya tienes datos guardados. Vuelve a intentarlo.';
+	@override String get other_owner_title => 'Aquí hay datos de otra cuenta';
+	@override String get other_owner_message => 'Para entrar con esta cuenta hay que borrar lo que hay en este teléfono. Lo que no se haya subido a la otra cuenta se perderá.';
+	@override String get other_owner_confirm => 'Borrar y continuar';
+	@override String get both_title => 'Tienes datos en dos sitios';
+	@override String get both_message => 'En este teléfono hay datos sin cuenta, y tu cuenta ya tiene otros en la nube. Si los juntas, algo podría quedar repetido. Si usas los de la nube, se borrará lo que hay en este teléfono.';
+	@override String get both_merge => 'Juntarlos';
+	@override String get both_cloud => 'Usar los de la nube';
+	@override String get continue_failed => 'No pudimos continuar. Vuelve a intentarlo.';
+	@override String get sign_out_message => 'Puedes dejar tus datos en este teléfono o borrarlos. Si los dejas, quien abra la app podrá verlos.';
+	@override String get sign_out_keep => 'Dejarlos aquí';
+	@override String get sign_out_delete => 'Borrarlos';
+	@override String get sign_out_delete_message => 'Tus datos se borrarán de este teléfono, pero no de la nube. Hay cosas que solo están aquí y se perderán: las fotos de los recibos, las claves de Binance y de la IA, y el PIN.';
+	@override String get sign_out_unsynced => 'Atención: hay cambios que no se pudieron subir a la nube. Si continúas, los perderás para siempre.';
+	@override String get sign_out_failed => 'No se pudo cerrar la sesión. Vuelve a intentarlo.';
+	@override String get delete => 'Eliminar cuenta';
+	@override String delete_message({required Object email}) => 'Tu cuenta ${email} y todo lo que tiene en la nube se borrarán para siempre. Lo que hay en este teléfono se queda aquí. Antes tendrás que elegir tu cuenta otra vez, para confirmar que eres tú.';
+	@override String get delete_done => 'Se borraron tu cuenta y tus datos de la nube';
+	@override String get delete_not_verified => 'No pudimos confirmar que la cuenta es tuya. No se ha borrado nada.';
+	@override String get delete_cloud_failed => 'No se pudo borrar todo lo de la nube, así que tu cuenta sigue ahí. Revisa tu conexión y vuelve a intentarlo.';
+	@override String get delete_account_failed => 'Se borraron tus datos de la nube, pero no la cuenta. La sincronización está desactivada. Vuelve a intentarlo.';
+	@override String get unowned_title => 'En este teléfono ya hay datos';
+	@override String unowned_message({required Object email}) => 'No son de ninguna cuenta. Si son tuyos, puedes subirlos a ${email}. Si empiezas limpio, se borrarán de este teléfono para siempre.';
+	@override String get unowned_keep => 'Son míos, subirlos';
+	@override String get unowned_discard => 'Empezar limpio';
+	@override String sign_out_pending_imports({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: 'Atención: tienes ${n} movimiento por revisar que solo está aquí. Si continúas, lo perderás.',
+		other: 'Atención: tienes ${n} movimientos por revisar que solo están aquí. Si continúas, los perderás.',
+	);
 }
 
 // Path: more.theme
@@ -2176,9 +2230,16 @@ class _TranslationsMoreDataEs extends TranslationsMoreDataEn {
 	@override String get display_descr => 'Exporta y importa tus datos para no perder nada';
 	@override String get delete_all => 'Eliminar mis datos';
 	@override String get delete_all_header1 => 'Alto ahí padawan ⚠️⚠️';
-	@override String get delete_all_message1 => '¿Estas seguro de que quieres continuar? Todos tus datos serán borrados permanentemente y no podrán ser recuperados';
+	@override String get delete_all_message1 => 'Se borrarán todos los datos de este teléfono: cuentas, transacciones, presupuestos, recibos, ajustes y claves. No se podrán recuperar.';
 	@override String get delete_all_header2 => 'Un último paso ⚠️⚠️';
-	@override String get delete_all_message2 => 'Al eliminar una cuenta eliminarás todos tus datos personales almacenados. Tus cuentas, transacciones, presupuestos y categorías serán borrados y no podrán ser recuperados. ¿Estas de acuerdo?';
+	@override String get delete_all_message2 => 'Esto no se puede deshacer. Si quieres guardar algo, exporta antes una copia. ¿Quieres borrar todo?';
+	@override String delete_all_where({required Object email}) => 'Has iniciado sesión con ${email}. Si solo borras este teléfono, la copia de la nube volverá cuando inicies sesión de nuevo.';
+	@override String get delete_all_device => 'Solo este teléfono';
+	@override String get delete_all_cloud => 'También la nube';
+	@override String get delete_all_cloud_failed => 'No se pudo borrar todo lo de la nube, así que no hemos borrado nada de este teléfono. Revisa tu conexión y vuelve a intentarlo.';
+	@override String get delete_all_device_failed => 'No se pudieron borrar los datos de este teléfono. Cierra la app y vuelve a intentarlo.';
+	@override String get delete_all_incomplete_title => 'Algo no se pudo borrar';
+	@override String get delete_all_incomplete => 'Tus cuentas y transacciones ya no están aquí, pero podría quedar algún archivo o clave. Para borrarlo, elimina los datos de NITIDO en los ajustes de Android, o desinstálala.';
 }
 
 // Path: more.about_us
@@ -3940,6 +4001,7 @@ extension on TranslationsEs {
 			'backup.import.undo_restore_descr' => 'Vuelve a los datos que tenías antes de restaurar una copia',
 			'backup.import.undo_restore_warn' => 'Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer.',
 			'backup.import.copy_failed' => 'No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.',
+			'backup.import.hidden_mode_lost' => 'Esta copia tenía activado el modo oculto, pero su PIN no se guarda en ella. Ahora está desactivado, así que las cuentas ocultas se pueden ver.',
 			'backup.about.title' => 'Información sobre tu base de datos',
 			'backup.about.create_date' => 'Fecha de creación',
 			'backup.about.modify_date' => 'Última modificación',
@@ -3958,6 +4020,28 @@ extension on TranslationsEs {
 			'backup.sync.not_owner' => 'Los datos de este dispositivo son de otra cuenta, así que no se sincronizaron.',
 			'backup.sync.restored_backup' => 'Has restaurado una copia. Elige si quieres subirla a la nube o descargar lo que hay en ella.',
 			'backup.sync.failed' => 'La sincronización falló. Inténtalo más tarde.',
+			'backup.sync.title' => 'Copia en la nube',
+			'backup.sync.upload' => 'Subir a la nube',
+			'backup.sync.upload_descr' => 'Compara todo y sube lo que falte allí',
+			'backup.sync.upload_confirm' => 'Se subirá lo que hay en este teléfono y no está en la nube. Si algo cambió en los dos, queda el cambio más reciente.',
+			'backup.sync.download' => 'Descargar de la nube',
+			'backup.sync.download_descr' => 'Trae aquí lo que hay en la nube',
+			'backup.sync.download_confirm' => 'Lo que hay en la nube reemplazará lo que sea distinto en este teléfono. Los cambios que aún no has subido se conservan.',
+			'backup.sync.last' => ({required Object date}) => 'Última sincronización: ${date}',
+			'backup.sync.never' => 'Todavía no se ha sincronizado',
+			'backup.sync.pending' => ({required Object n}) => '${n} cambios por subir',
+			'backup.sync.running' => 'Sincronizando...',
+			'backup.sync.sign_in' => 'Iniciar sesión',
+			'backup.sync.sign_in_descr' => 'Sin una cuenta, tus datos solo están en este teléfono. Inicia sesión para tener una copia en la nube.',
+			'backup.sync.turn_on' => 'Activar la sincronización',
+			'backup.sync.turn_on_descr' => 'Está desactivada: tus cambios no se están subiendo',
+			'backup.sync.restored_title' => '¿Qué hacemos con la nube?',
+			'backup.sync.restored_message' => 'Has restaurado una copia, y en la nube hay otros datos. Si te quedas con la copia, lo que no esté en ella se borrará también de la nube y de tus otros dispositivos.',
+			'backup.sync.restored_other_owner' => ({required Object email}) => 'La copia no era de esta cuenta. Si te quedas con ella, la nube de ${email} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.',
+			'backup.sync.keep_backup' => 'Quedarme con la copia',
+			'backup.sync.use_cloud' => 'Usar la nube',
+			'backup.sync.not_now' => 'Ahora no',
+			'backup.sync.restored_unknown_owner' => ({required Object email}) => 'No sabemos de qué cuenta es esta copia. Si te quedas con ella, la nube de ${email} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.',
 			'profile.your_avatar' => 'Tu avatar',
 			'profile.upload_photo' => 'Subir foto',
 			'profile.replace_photo' => 'Reemplazar',
@@ -4039,6 +4123,8 @@ extension on TranslationsEs {
 			'settings.transactions.swipe_actions.toggle_unreconciled' => 'Alternar no reconciliado',
 			'settings.transactions.swipe_actions.remove_status' => 'Eliminar estado',
 			'settings.transactions.default_values.title' => 'Valores por defecto',
+			_ => null,
+		} ?? switch (path) {
 			'settings.transactions.default_values.page_title' => 'Nueva transacción: Valores por defecto',
 			'settings.transactions.default_values.reuse_last_transaction' => 'Reutilizar valores de la última transacción',
 			'settings.transactions.default_values.reuse_last_transaction_descr' => 'Rellenar automáticamente el formulario con valores de la última transacción creada',
@@ -4062,8 +4148,6 @@ extension on TranslationsEs {
 			'settings.appearance.amoled_mode' => 'Modo AMOLED',
 			'settings.appearance.amoled_mode_descr' => 'Usar un fondo negro puro cuando sea posible. Esto ayudará ligeramente a la batería de dispositivos con pantallas AMOLED',
 			'settings.appearance.dynamic_colors' => 'Colores dinámicos',
-			_ => null,
-		} ?? switch (path) {
 			'settings.appearance.dynamic_colors_descr' => 'Usar el color de acento de su sistema siempre que sea posible',
 			'settings.appearance.accent_color' => 'Color de acento',
 			'settings.appearance.accent_color_descr' => 'Elegir el color que la aplicación usará para enfatizar ciertas partes de la interfaz',
@@ -4174,6 +4258,34 @@ extension on TranslationsEs {
 			'more.account.no_account' => 'Sin cuenta vinculada',
 			'more.account.fallback_name' => 'Tu cuenta',
 			'more.account.firebase_sync' => 'Sincronización Firebase',
+			'more.account.sign_in' => 'Iniciar sesión',
+			'more.account.sign_in_failed' => 'No se pudo iniciar sesión. Vuelve a intentarlo.',
+			'more.account.sign_in_offline' => 'No hay conexión, y no sabemos si ya tienes datos guardados. Vuelve a intentarlo.',
+			'more.account.other_owner_title' => 'Aquí hay datos de otra cuenta',
+			'more.account.other_owner_message' => 'Para entrar con esta cuenta hay que borrar lo que hay en este teléfono. Lo que no se haya subido a la otra cuenta se perderá.',
+			'more.account.other_owner_confirm' => 'Borrar y continuar',
+			'more.account.both_title' => 'Tienes datos en dos sitios',
+			'more.account.both_message' => 'En este teléfono hay datos sin cuenta, y tu cuenta ya tiene otros en la nube. Si los juntas, algo podría quedar repetido. Si usas los de la nube, se borrará lo que hay en este teléfono.',
+			'more.account.both_merge' => 'Juntarlos',
+			'more.account.both_cloud' => 'Usar los de la nube',
+			'more.account.continue_failed' => 'No pudimos continuar. Vuelve a intentarlo.',
+			'more.account.sign_out_message' => 'Puedes dejar tus datos en este teléfono o borrarlos. Si los dejas, quien abra la app podrá verlos.',
+			'more.account.sign_out_keep' => 'Dejarlos aquí',
+			'more.account.sign_out_delete' => 'Borrarlos',
+			'more.account.sign_out_delete_message' => 'Tus datos se borrarán de este teléfono, pero no de la nube. Hay cosas que solo están aquí y se perderán: las fotos de los recibos, las claves de Binance y de la IA, y el PIN.',
+			'more.account.sign_out_unsynced' => 'Atención: hay cambios que no se pudieron subir a la nube. Si continúas, los perderás para siempre.',
+			'more.account.sign_out_failed' => 'No se pudo cerrar la sesión. Vuelve a intentarlo.',
+			'more.account.delete' => 'Eliminar cuenta',
+			'more.account.delete_message' => ({required Object email}) => 'Tu cuenta ${email} y todo lo que tiene en la nube se borrarán para siempre. Lo que hay en este teléfono se queda aquí. Antes tendrás que elegir tu cuenta otra vez, para confirmar que eres tú.',
+			'more.account.delete_done' => 'Se borraron tu cuenta y tus datos de la nube',
+			'more.account.delete_not_verified' => 'No pudimos confirmar que la cuenta es tuya. No se ha borrado nada.',
+			'more.account.delete_cloud_failed' => 'No se pudo borrar todo lo de la nube, así que tu cuenta sigue ahí. Revisa tu conexión y vuelve a intentarlo.',
+			'more.account.delete_account_failed' => 'Se borraron tus datos de la nube, pero no la cuenta. La sincronización está desactivada. Vuelve a intentarlo.',
+			'more.account.unowned_title' => 'En este teléfono ya hay datos',
+			'more.account.unowned_message' => ({required Object email}) => 'No son de ninguna cuenta. Si son tuyos, puedes subirlos a ${email}. Si empiezas limpio, se borrarán de este teléfono para siempre.',
+			'more.account.unowned_keep' => 'Son míos, subirlos',
+			'more.account.unowned_discard' => 'Empezar limpio',
+			'more.account.sign_out_pending_imports' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Atención: tienes ${n} movimiento por revisar que solo está aquí. Si continúas, lo perderás.', other: 'Atención: tienes ${n} movimientos por revisar que solo están aquí. Si continúas, los perderás.', ), 
 			'more.theme.title' => 'Tema',
 			'more.theme.system' => 'Sistema',
 			'more.theme.light' => 'Claro',
@@ -4187,9 +4299,16 @@ extension on TranslationsEs {
 			'more.data.display_descr' => 'Exporta y importa tus datos para no perder nada',
 			'more.data.delete_all' => 'Eliminar mis datos',
 			'more.data.delete_all_header1' => 'Alto ahí padawan ⚠️⚠️',
-			'more.data.delete_all_message1' => '¿Estas seguro de que quieres continuar? Todos tus datos serán borrados permanentemente y no podrán ser recuperados',
+			'more.data.delete_all_message1' => 'Se borrarán todos los datos de este teléfono: cuentas, transacciones, presupuestos, recibos, ajustes y claves. No se podrán recuperar.',
 			'more.data.delete_all_header2' => 'Un último paso ⚠️⚠️',
-			'more.data.delete_all_message2' => 'Al eliminar una cuenta eliminarás todos tus datos personales almacenados. Tus cuentas, transacciones, presupuestos y categorías serán borrados y no podrán ser recuperados. ¿Estas de acuerdo?',
+			'more.data.delete_all_message2' => 'Esto no se puede deshacer. Si quieres guardar algo, exporta antes una copia. ¿Quieres borrar todo?',
+			'more.data.delete_all_where' => ({required Object email}) => 'Has iniciado sesión con ${email}. Si solo borras este teléfono, la copia de la nube volverá cuando inicies sesión de nuevo.',
+			'more.data.delete_all_device' => 'Solo este teléfono',
+			'more.data.delete_all_cloud' => 'También la nube',
+			'more.data.delete_all_cloud_failed' => 'No se pudo borrar todo lo de la nube, así que no hemos borrado nada de este teléfono. Revisa tu conexión y vuelve a intentarlo.',
+			'more.data.delete_all_device_failed' => 'No se pudieron borrar los datos de este teléfono. Cierra la app y vuelve a intentarlo.',
+			'more.data.delete_all_incomplete_title' => 'Algo no se pudo borrar',
+			'more.data.delete_all_incomplete' => 'Tus cuentas y transacciones ya no están aquí, pero podría quedar algún archivo o clave. Para borrarlo, elimina los datos de NITIDO en los ajustes de Android, o desinstálala.',
 			'more.about_us.display' => 'Información de la app',
 			'more.about_us.description' => 'Consulta información relevante sobre NITIDO. Conecta reportando errores o compartiendo ideas',
 			'more.about_us.legal.display' => 'Información legal',

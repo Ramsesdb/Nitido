@@ -12,7 +12,7 @@ import 'package:nitido/app/settings/more_actions.page.dart';
 import 'package:nitido/app/settings/pages/backup/backup_settings.page.dart';
 import 'package:nitido/app/settings/pages/backup/export_page.dart';
 import 'package:nitido/app/settings/pages/backup/import_csv.page.dart';
-import 'package:nitido/app/settings/settings_page.dart';
+import 'package:nitido/app/settings/pages/general_settings.page.dart';
 import 'package:nitido/app/settings/widgets/language_selector.dart';
 import 'package:nitido/app/stats/stats_page.dart';
 import 'package:nitido/app/tags/tag_form_page.dart';
@@ -41,9 +41,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(settingsPage, findsOneWidget);
-    await tester.tap(find.text(t.settings.title_long));
+    await tester.tap(find.text(t.settings.general.menu_title));
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.byType(GeneralSettingsPage), findsOneWidget);
 
     await tester.tap(find.text(t.settings.general.language.title));
     await tester.pumpAndSettle();
@@ -53,7 +53,11 @@ void main() {
     );
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
+    await tester.tap(find.text(t.settings.appearance.menu_title));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(t.settings.appearance.theme.title));
     await tester.pumpAndSettle();
     expect(

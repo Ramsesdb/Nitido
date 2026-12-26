@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +24,7 @@ import 'package:sqlite3/sqlite3.dart' show sqlite3;
 import '../../support/app_database.dart';
 import '../../support/app_widget.dart';
 import '../../support/fake_account.dart';
-import '../../support/fake_file_picker.dart';
+import '../../support/file_picker.dart';
 import '../../support/memory_cloud.dart';
 
 void main() {
@@ -258,7 +257,7 @@ void main() {
     });
 
     testWidgets('stays there if no backup is picked', (tester) async {
-      FilePicker.platform = FakeFilePicker(null);
+      selectFile(null);
       await pumpPage(tester, const WelcomeScreen());
       final t = data.buildSync();
 
@@ -282,7 +281,7 @@ void main() {
         final backup = await BackupDatabaseService().exportDatabaseFile(
           folder.path,
         );
-        FilePicker.platform = FakeFilePicker(backup.path);
+        selectFile(backup.path);
         await resetApp(sync: device.sync);
       });
       await pumpPage(tester, const WelcomeScreen());
@@ -383,7 +382,7 @@ void main() {
           ..execute("INSERT INTO appData VALUES ('syncOwner', '?')")
           ..execute("UPDATE accounts SET id = 'old', name = 'old'")
           ..dispose();
-        FilePicker.platform = FakeFilePicker(backup.path);
+        selectFile(backup.path);
       });
       await pumpPage(tester, const BackupSettingsPage());
       final t = data.buildSync();

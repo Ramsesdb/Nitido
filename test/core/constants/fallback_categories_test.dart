@@ -3,18 +3,15 @@ import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 
-Category _cat(
-  String id, {
-  required CategoryType type,
-  String name = 'Cat',
-}) => Category(
-  id: id,
-  name: name,
-  iconId: 'payments',
-  displayOrder: 0,
-  color: '737373',
-  type: type,
-);
+Category _cat(String id, {required CategoryType type, String name = 'Cat'}) =>
+    Category(
+      id: id,
+      name: name,
+      iconId: 'payments',
+      displayOrder: 0,
+      color: '737373',
+      type: type,
+    );
 
 void main() {
   group('resolveFallbackCategorySync', () {
@@ -25,10 +22,7 @@ void main() {
         _cat('C03', type: CategoryType.I, name: 'Otros Ingresos'),
       ];
 
-      final result = resolveFallbackCategorySync(
-        TransactionType.expense,
-        cats,
-      );
+      final result = resolveFallbackCategorySync(TransactionType.expense, cats);
 
       expect(result, isNotNull);
       expect(result!.id, equals(kFallbackExpenseCategoryId));
@@ -42,52 +36,37 @@ void main() {
         _cat('C03', type: CategoryType.I, name: 'Otros Ingresos'),
       ];
 
-      final result = resolveFallbackCategorySync(
-        TransactionType.income,
-        cats,
-      );
+      final result = resolveFallbackCategorySync(TransactionType.income, cats);
 
       expect(result, isNotNull);
       expect(result!.id, equals(kFallbackIncomeCategoryId));
       expect(result.id, equals('C03'));
     });
 
-    test(
-      'expense → falls back to first expense-eligible when C19 deleted',
-      () {
-        final cats = [
-          _cat('C10', type: CategoryType.E, name: 'Alimentacion'),
-          _cat('C12', type: CategoryType.E, name: 'Transporte'),
-          _cat('C03', type: CategoryType.I, name: 'Otros Ingresos'),
-        ];
+    test('expense → falls back to first expense-eligible when C19 deleted', () {
+      final cats = [
+        _cat('C10', type: CategoryType.E, name: 'Alimentacion'),
+        _cat('C12', type: CategoryType.E, name: 'Transporte'),
+        _cat('C03', type: CategoryType.I, name: 'Otros Ingresos'),
+      ];
 
-        final result = resolveFallbackCategorySync(
-          TransactionType.expense,
-          cats,
-        );
+      final result = resolveFallbackCategorySync(TransactionType.expense, cats);
 
-        expect(result, isNotNull);
-        expect(result!.id, equals('C10'));
-      },
-    );
+      expect(result, isNotNull);
+      expect(result!.id, equals('C10'));
+    });
 
-    test(
-      'income → falls back to first income-eligible when C03 deleted',
-      () {
-        final cats = [
-          _cat('C10', type: CategoryType.E, name: 'Alimentacion'),
-          _cat('C99', type: CategoryType.B, name: 'Mixta'),
-        ];
+    test('income → falls back to first income-eligible when C03 deleted', () {
+      final cats = [
+        _cat('C10', type: CategoryType.E, name: 'Alimentacion'),
+        _cat('C99', type: CategoryType.B, name: 'Mixta'),
+      ];
 
-        final result = resolveFallbackCategorySync(
-          TransactionType.income,
-          cats,
-        );
+      final result = resolveFallbackCategorySync(TransactionType.income, cats);
 
-        expect(result, isNotNull);
-        expect(result!.id, equals('C99'));
-      },
-    );
+      expect(result, isNotNull);
+      expect(result!.id, equals('C99'));
+    });
 
     test('expense → only income-only categories present → null', () {
       final cats = [
@@ -95,10 +74,7 @@ void main() {
         _cat('C04', type: CategoryType.I, name: 'Salario'),
       ];
 
-      final result = resolveFallbackCategorySync(
-        TransactionType.expense,
-        cats,
-      );
+      final result = resolveFallbackCategorySync(TransactionType.expense, cats);
 
       expect(result, isNull);
     });
@@ -113,9 +89,7 @@ void main() {
     });
 
     test('transfer type → null (transfers carry no category)', () {
-      final cats = [
-        _cat('C19', type: CategoryType.B, name: 'Otros Gastos'),
-      ];
+      final cats = [_cat('C19', type: CategoryType.B, name: 'Otros Gastos')];
 
       final result = resolveFallbackCategorySync(
         TransactionType.transfer,
@@ -146,14 +120,16 @@ void main() {
 
   group('resolveFallbackCategory (async wrapper)', () {
     test('returns the same result as the sync helper', () async {
-      final cats = [
-        _cat('C19', type: CategoryType.B, name: 'Otros Gastos'),
-      ];
+      final cats = [_cat('C19', type: CategoryType.B, name: 'Otros Gastos')];
 
-      final asyncResult =
-          await resolveFallbackCategory(TransactionType.expense, cats);
-      final syncResult =
-          resolveFallbackCategorySync(TransactionType.expense, cats);
+      final asyncResult = await resolveFallbackCategory(
+        TransactionType.expense,
+        cats,
+      );
+      final syncResult = resolveFallbackCategorySync(
+        TransactionType.expense,
+        cats,
+      );
 
       expect(asyncResult?.id, equals(syncResult?.id));
       expect(asyncResult?.id, equals('C19'));

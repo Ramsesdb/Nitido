@@ -1,12 +1,13 @@
 import 'package:file_picker/file_picker.dart';
 
-/// Makes the app think that the user selects the file of [path].
-void selectFile(String path) => FilePicker.platform = _FakeFilePicker(path);
+/// Makes the app think that the user selects the file of [path], or that they
+/// cancel it if it is `null`.
+void selectFile(String? path) => FilePicker.platform = _FakeFilePicker(path);
 
 class _FakeFilePicker extends FilePicker {
   _FakeFilePicker(this.path);
 
-  final String path;
+  final String? path;
 
   @override
   Future<FilePickerResult?> pickFiles({
@@ -22,6 +23,7 @@ class _FakeFilePicker extends FilePicker {
     bool withReadStream = false,
     bool lockParentWindow = false,
     bool readSequential = false,
-  }) async =>
-      FilePickerResult([PlatformFile(name: 'file', size: 0, path: path)]);
+  }) async => path == null
+      ? null
+      : FilePickerResult([PlatformFile(name: 'file', size: 0, path: path)]);
 }

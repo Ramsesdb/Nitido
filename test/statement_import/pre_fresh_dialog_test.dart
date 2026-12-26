@@ -90,15 +90,15 @@ void main() {
       );
     });
 
-    test('current balance zero with non-negative simulated does not escalate', () {
-      expect(
-        shouldEscalatePreFreshDialog(
-          currentBalance: 0,
-          simulatedBalance: 50,
-        ),
-        isFalse,
-      );
-    });
+    test(
+      'current balance zero with non-negative simulated does not escalate',
+      () {
+        expect(
+          shouldEscalatePreFreshDialog(currentBalance: 0, simulatedBalance: 50),
+          isFalse,
+        );
+      },
+    );
   });
 
   group('RetroactivePreviewDialog render (3.5a)', () {
@@ -144,58 +144,59 @@ void main() {
   });
 
   group('RetroactiveStrongConfirmDialog render (3.5b escalation)', () {
-    testWidgets('renders text input and disables Accept until CONFIRMAR typed', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _wrap(
-          Builder(
-            builder: (ctx) {
-              return ElevatedButton(
-                onPressed: () {
-                  showDialog<bool>(
-                    context: ctx,
-                    builder: (_) => const RetroactiveStrongConfirmDialog(
-                      currentBalance: 1000,
-                      simulatedBalance: 300,
-                      currency: _bs,
-                    ),
-                  );
-                },
-                child: const Text('open'),
-              );
-            },
+    testWidgets(
+      'renders text input and disables Accept until CONFIRMAR typed',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            Builder(
+              builder: (ctx) {
+                return ElevatedButton(
+                  onPressed: () {
+                    showDialog<bool>(
+                      context: ctx,
+                      builder: (_) => const RetroactiveStrongConfirmDialog(
+                        currentBalance: 1000,
+                        simulatedBalance: 300,
+                        currency: _bs,
+                      ),
+                    );
+                  },
+                  child: const Text('open'),
+                );
+              },
+            ),
           ),
-        ),
-      );
+        );
 
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
 
-      // Strong-confirm hint visible (asks user to type CONFIRMAR).
-      expect(find.textContaining('CONFIRMAR'), findsWidgets);
-      // Accept button disabled until matching word is typed.
-      final acceptBtn = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Aceptar'),
-      );
-      expect(acceptBtn.onPressed, isNull);
+        // Strong-confirm hint visible (asks user to type CONFIRMAR).
+        expect(find.textContaining('CONFIRMAR'), findsWidgets);
+        // Accept button disabled until matching word is typed.
+        final acceptBtn = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Aceptar'),
+        );
+        expect(acceptBtn.onPressed, isNull);
 
-      // Type the wrong word — still disabled.
-      await tester.enterText(find.byType(TextField), 'NO');
-      await tester.pump();
-      final stillDisabled = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Aceptar'),
-      );
-      expect(stillDisabled.onPressed, isNull);
+        // Type the wrong word — still disabled.
+        await tester.enterText(find.byType(TextField), 'NO');
+        await tester.pump();
+        final stillDisabled = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Aceptar'),
+        );
+        expect(stillDisabled.onPressed, isNull);
 
-      // Type the right word — enabled.
-      await tester.enterText(find.byType(TextField), 'CONFIRMAR');
-      await tester.pump();
-      final enabled = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Aceptar'),
-      );
-      expect(enabled.onPressed, isNotNull);
-    });
+        // Type the right word — enabled.
+        await tester.enterText(find.byType(TextField), 'CONFIRMAR');
+        await tester.pump();
+        final enabled = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Aceptar'),
+        );
+        expect(enabled.onPressed, isNotNull);
+      },
+    );
   });
 
   group('trackedSince null bypass (3.5c)', () {
@@ -204,29 +205,37 @@ void main() {
     // contract by simulating the early-return branch via a thin wrapper that
     // mirrors the production guard (we cannot pump the full ConfirmPage
     // because it requires the singleton AccountService).
-    test('null trackedSince returns true without consulting balances', () async {
-      Future<bool> simulated({
-        required DateTime? trackedSince,
-        required bool hasPreFresh,
-      }) async {
-        // Mirror of the early-return guards inside _handlePreFresh:
-        //   1) trackedSince == null  → true.
-        //   2) no pre-fresh rows     → true.
-        if (trackedSince == null) return true;
-        if (!hasPreFresh) return true;
-        // (Else the production code would await balance + dialog.)
-        throw StateError('balance lookup must NOT run when guards short-circuit');
-      }
+    test(
+      'null trackedSince returns true without consulting balances',
+      () async {
+        Future<bool> simulated({
+          required DateTime? trackedSince,
+          required bool hasPreFresh,
+        }) async {
+          // Mirror of the early-return guards inside _handlePreFresh:
+          //   1) trackedSince == null  → true.
+          //   2) no pre-fresh rows     → true.
+          if (trackedSince == null) return true;
+          if (!hasPreFresh) return true;
+          // (Else the production code would await balance + dialog.)
+          throw StateError(
+            'balance lookup must NOT run when guards short-circuit',
+          );
+        }
 
-      // Null trackedSince: pre-fresh flag is irrelevant.
-      expect(await simulated(trackedSince: null, hasPreFresh: true), isTrue);
-      expect(await simulated(trackedSince: null, hasPreFresh: false), isTrue);
+        // Null trackedSince: pre-fresh flag is irrelevant.
+        expect(await simulated(trackedSince: null, hasPreFresh: true), isTrue);
+        expect(await simulated(trackedSince: null, hasPreFresh: false), isTrue);
 
-      // Configured trackedSince but no pre-fresh rows: still bypass.
-      expect(
-        await simulated(trackedSince: DateTime(2026, 4, 1), hasPreFresh: false),
-        isTrue,
-      );
-    });
+        // Configured trackedSince but no pre-fresh rows: still bypass.
+        expect(
+          await simulated(
+            trackedSince: DateTime(2026, 4, 1),
+            hasPreFresh: false,
+          ),
+          isTrue,
+        );
+      },
+    );
   });
 }

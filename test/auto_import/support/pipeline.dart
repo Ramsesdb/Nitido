@@ -44,7 +44,7 @@ class Pipeline {
       'ai_credentials_nexus': jsonEncode({'apiKey': 'k'}),
     });
     appStateSettings.clear();
-    await FingerprintRegistry.instance.debugClear();
+    await FingerprintRegistry.instance.clear();
 
     final db = AppDB.forTesting(NativeDatabase.memory());
     await db.customStatement('PRAGMA foreign_keys = OFF');

@@ -38,10 +38,7 @@ class _ProgressLine extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: notifier,
       builder: (ctx, idx, _) => Text(
-        t.statement_import.processing.progress(
-          current: idx + 1,
-          total: total,
-        ),
+        t.statement_import.processing.progress(current: idx + 1, total: total),
       ),
     );
   }
@@ -60,9 +57,7 @@ void main() {
     final notifier = ValueNotifier<int>(1);
     addTearDown(notifier.dispose);
 
-    await tester.pumpWidget(
-      _wrap(_ProgressLine(notifier: notifier, total: 5)),
-    );
+    await tester.pumpWidget(_wrap(_ProgressLine(notifier: notifier, total: 5)));
 
     expect(find.text('Procesando 2 de 5'), findsOneWidget);
   });
@@ -73,9 +68,7 @@ void main() {
     final notifier = ValueNotifier<int>(0);
     addTearDown(notifier.dispose);
 
-    await tester.pumpWidget(
-      _wrap(_ProgressLine(notifier: notifier, total: 3)),
-    );
+    await tester.pumpWidget(_wrap(_ProgressLine(notifier: notifier, total: 3)));
 
     expect(find.text('Procesando 1 de 3'), findsOneWidget);
 
@@ -116,9 +109,6 @@ void main() {
       ),
     );
 
-    expect(
-      find.text('Imagen 2: no se extrajeron movimientos'),
-      findsOneWidget,
-    );
+    expect(find.text('Imagen 2: no se extrajeron movimientos'), findsOneWidget);
   });
 }

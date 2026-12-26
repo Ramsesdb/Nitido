@@ -219,9 +219,16 @@ Future<void> _resumeCapture() async {
 
 Future<void> _deleteFiles() async {
   final documents = await getApplicationDocumentsDirectory();
-  final preMigrationBackup = File(await AppDB.instance.preMigrationBackupPath);
+  final preRestoreBackup = await AppDB.instance.preRestoreBackupPath;
 
-  if (await preMigrationBackup.exists()) await preMigrationBackup.delete();
+  for (final path in [
+    await AppDB.instance.preMigrationBackupPath,
+    preRestoreBackup,
+    '$preRestoreBackup.tmp',
+  ]) {
+    final backup = File(path);
+    if (await backup.exists()) await backup.delete();
+  }
 
   final attachments = Directory(p.join(documents.path, 'attachments'));
   if (await attachments.exists()) await attachments.delete(recursive: true);
