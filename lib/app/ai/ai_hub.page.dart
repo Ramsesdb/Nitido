@@ -3,6 +3,8 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:nitido/app/chat/nitido_chat.page.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
+import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/ai/spending_insights_service.dart';
 
@@ -99,7 +101,7 @@ class _AiHubPageState extends State<AiHubPage> {
               children: [
                 // Chat card
                 _buildChatCard(cs),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
                 // Insights section
                 _buildInsightsSection(cs),
               ],
@@ -108,55 +110,55 @@ class _AiHubPageState extends State<AiHubPage> {
   }
 
   Widget _buildChatCard(ColorScheme cs) {
-    return Card(
-      elevation: 0,
-      color: cs.primaryContainer,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => RouteUtils.pushRoute(const NitidoChatPage()),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: cs.primary,
-                  borderRadius: BorderRadius.circular(12),
+    final decoration = cardSurfaceDecoration(context);
+
+    return DecoratedBox(
+      decoration: decoration,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: decoration.borderRadius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => RouteUtils.pushRoute(const NitidoChatPage()),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              spacing: 12,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: cs.primary.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.chat_rounded, color: cs.primary, size: 22),
                 ),
-                child: Icon(Icons.chat_rounded, color: cs.onPrimary, size: 24),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Chat financiero',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: cs.onPrimaryContainer,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      const Text(
+                        'Chat financiero',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Pregunta sobre tus cuentas, gastos y transacciones',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: cs.onPrimaryContainer.withValues(alpha: 0.7),
+                      Text(
+                        'Pregunta sobre tus cuentas, gastos y transacciones',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: cs.onPrimaryContainer,
-              ),
-            ],
+                Icon(Icons.chevron_right, size: 18, color: cs.onSurfaceVariant),
+              ],
+            ),
           ),
         ),
       ),
@@ -164,127 +166,72 @@ class _AiHubPageState extends State<AiHubPage> {
   }
 
   Widget _buildInsightsSection(ColorScheme cs) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 12),
-          child: Row(
-            spacing: 8,
-            children: [
-              Icon(Icons.insights_rounded, size: 20, color: cs.primary),
-              Text(
-                'Insights del mes',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSurface,
-                ),
-              ),
-            ],
-          ),
-        ),
-        FutureBuilder<SpendingInsightsResult?>(
-          future: _insightsFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return Card(
-                elevation: 0,
-                color: cs.surfaceContainerHighest,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32),
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 12,
-                      children: [
-                        CircularProgressIndicator(strokeWidth: 2),
-                        Text('Analizando tus gastos...'),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }
-
-            final result = snapshot.data;
-            if (result == null) {
-              return Card(
-                elevation: 0,
-                color: cs.surfaceContainerHighest,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Row(
-                    spacing: 12,
-                    children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        color: cs.onSurfaceVariant,
-                      ),
-                      Expanded(
-                        child: Text(
-                          'No hay suficientes datos para generar insights este mes.',
-                          style: TextStyle(color: cs.onSurfaceVariant),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
-            return Card(
-              elevation: 0,
-              color: cs.surfaceContainerHighest,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: MarkdownBody(
-                  data: result.text,
-                  styleSheet: MarkdownStyleSheet(
-                    p: TextStyle(
-                      color: cs.onSurface,
-                      fontSize: 15,
-                      height: 1.5,
-                    ),
-                    strong: TextStyle(
-                      color: cs.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    tableHead: TextStyle(
-                      color: cs.onSurface,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
-                    tableBody: TextStyle(
-                      color: cs.onSurfaceVariant,
-                      fontSize: 13,
-                    ),
-                    tableBorder: TableBorder.all(
-                      color: cs.outlineVariant,
-                      width: 0.5,
-                    ),
-                    tableCellsPadding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    listBullet: TextStyle(color: cs.primary, fontSize: 15),
-                    blockSpacing: 8,
-                  ),
+    return CardWithHeader(
+      title: 'Insights del mes',
+      bodyPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      body: FutureBuilder<SpendingInsightsResult?>(
+        future: _insightsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 12,
+                  children: [
+                    CircularProgressIndicator(strokeWidth: 2),
+                    Text('Analizando tus gastos...'),
+                  ],
                 ),
               ),
             );
-          },
-        ),
-      ],
+          }
+
+          final result = snapshot.data;
+          if (result == null) {
+            return Row(
+              spacing: 12,
+              children: [
+                Icon(Icons.info_outline_rounded, color: cs.onSurfaceVariant),
+                Expanded(
+                  child: Text(
+                    'No hay suficientes datos para generar insights este mes.',
+                    style: TextStyle(color: cs.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            );
+          }
+
+          return MarkdownBody(
+            data: result.text,
+            styleSheet: MarkdownStyleSheet(
+              p: TextStyle(color: cs.onSurface, fontSize: 15, height: 1.5),
+              strong: TextStyle(
+                color: cs.onSurface,
+                fontWeight: FontWeight.w700,
+              ),
+              tableHead: TextStyle(
+                color: cs.onSurface,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+              tableBody: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+              tableBorder: TableBorder.all(
+                color: cs.outlineVariant,
+                width: 0.5,
+              ),
+              tableCellsPadding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 4,
+              ),
+              listBullet: TextStyle(color: cs.primary, fontSize: 15),
+              blockSpacing: 8,
+            ),
+          );
+        },
+      ),
     );
   }
 }
