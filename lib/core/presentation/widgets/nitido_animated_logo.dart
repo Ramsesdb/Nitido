@@ -202,53 +202,57 @@ class _NitidoAnimatedLogoState extends State<NitidoAnimatedLogo>
           ),
           const SizedBox(height: 24),
         ],
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text('N', style: textStyle),
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Text('ı', style: textStyle),
-                Positioned(
-                  top: widget.fontSize * 0.16,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: AnimatedBuilder(
-                      animation: Listenable.merge([
-                        _controller,
-                        _levitateController,
-                      ]),
-                      builder: (_, child) => Transform.translate(
-                        offset: Offset(
-                          0,
-                          starDropAnim.value + levitateAnim.value,
-                        ),
-                        child: ScaleTransition(
-                          scale: starScaleAnim,
-                          child: FadeTransition(
-                            opacity: starOpacityAnim,
-                            child: child!,
+        // Smaller instead of cut, with a very large text or a narrow screen
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text('N', style: textStyle),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Text('ı', style: textStyle),
+                  Positioned(
+                    top: widget.fontSize * 0.16,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: AnimatedBuilder(
+                        animation: Listenable.merge([
+                          _controller,
+                          _levitateController,
+                        ]),
+                        builder: (_, child) => Transform.translate(
+                          offset: Offset(
+                            0,
+                            starDropAnim.value + levitateAnim.value,
+                          ),
+                          child: ScaleTransition(
+                            scale: starScaleAnim,
+                            child: FadeTransition(
+                              opacity: starOpacityAnim,
+                              child: child!,
+                            ),
                           ),
                         ),
-                      ),
-                      child: Text(
-                        '✦',
-                        style: TextStyle(
-                          fontSize: widget.fontSize * 0.28,
-                          color: const Color(0xFF00897B),
-                          height: 1.0,
+                        child: Text(
+                          '✦',
+                          style: TextStyle(
+                            fontSize: widget.fontSize * 0.28,
+                            color: const Color(0xFF00897B),
+                            height: 1.0,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            Text('TIDO', style: textStyle),
-          ],
+                ],
+              ),
+              Text('TIDO', style: textStyle),
+            ],
+          ),
         ),
         if (widget.subtitle != null) ...[
           const SizedBox(height: 12),
