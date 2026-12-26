@@ -56,10 +56,7 @@ class PageFramework extends StatelessWidget {
       headerSliverBuilder: (context, _) => [
         SliverAppBar.medium(
           // A title that wraps only shows its last line, so shrink it instead
-          title: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(title ?? ''),
-          ),
+          title: FittedBox(fit: BoxFit.scaleDown, child: Text(title ?? '')),
           backgroundColor: appBarBackgroundColor,
           foregroundColor: appBarForegroundColor,
           actions: appBarActions,

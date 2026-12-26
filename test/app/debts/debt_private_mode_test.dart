@@ -59,7 +59,9 @@ void main() {
     final debt = (await tester.runAsync(
       () => DebtService.instance.getDebtById('loan').first,
     ))!;
-    await tester.pumpWidget(wrapWithApp(DebtDetailsPage(debtInitialData: debt)));
+    await tester.pumpWidget(
+      wrapWithApp(DebtDetailsPage(debtInitialData: debt)),
+    );
     await settle(tester);
 
     // Paid back, total, left, and what is left per day
