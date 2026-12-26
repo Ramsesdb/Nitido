@@ -48,8 +48,16 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     if (isCovered != _isCovered) setState(() => _isCovered = isCovered);
   }
 
+  /// The back gesture of Android 14 goes straight to the pages that have the
+  /// predictive transition, without asking anyone: they lose it while locked.
+  static const _noBackGesture = PageTransitionsTheme(
+    builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
+  );
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return ValueListenableBuilder(
       valueListenable: _service.isLocked,
       child: widget.child,
@@ -58,7 +66,15 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
         children: [
           ExcludeFocus(
             excluding: isLocked,
-            child: Offstage(offstage: isLocked, child: child),
+            child: Offstage(
+              offstage: isLocked,
+              child: Theme(
+                data: isLocked
+                    ? theme.copyWith(pageTransitionsTheme: _noBackGesture)
+                    : theme,
+                child: child!,
+              ),
+            ),
           ),
           if (isLocked)
             // With its own messenger, so it does not show the messages of the app

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -157,6 +159,65 @@ void main() {
       expect(await observer.didPopRoute(), isTrue);
       service.isLocked.value = false;
       expect(await observer.didPopRoute(), isFalse);
+    });
+  });
+
+  /// The back gesture of Android 14, that the pages can take for themselves.
+  Future<void> backGesture(WidgetTester tester) async {
+    for (final (method, arguments) in [
+      (
+        'startBackGesture',
+        {
+          'touchOffset': [5.0, 300.0],
+          'progress': 0.0,
+          'swipeEdge': 0,
+        },
+      ),
+      ('commitBackGesture', null),
+    ]) {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        SystemChannels.backGesture.name,
+        SystemChannels.backGesture.codec.encodeMethodCall(
+          MethodCall(method, arguments),
+        ),
+        (_) {},
+      );
+      await tester.pump();
+    }
+    await settle(tester);
+  }
+
+  testWidgets('the back gesture does not close the pages behind the lock', (
+    tester,
+  ) async {
+    appStateSettings[SettingKey.biometricEnabled] = '1';
+
+    await withApp(tester, () async {
+      unawaited(
+        navigatorKey.currentState!.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: TextField()),
+          ),
+        ),
+      );
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), 'half written');
+
+      auth.answer = false;
+      leave(tester);
+      clock = clock.add(const Duration(minutes: 5));
+      comeBack(tester);
+      await settle(tester);
+      expect(lockScreen, findsOneWidget);
+      await backGesture(tester);
+
+      service.isLocked.value = false;
+      await settle(tester);
+      expect(find.text('half written'), findsOneWidget);
+
+      // Without the lock, the gesture goes back again
+      await backGesture(tester);
+      expect(find.text('half written'), findsNothing);
     });
   });
 
