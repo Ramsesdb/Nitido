@@ -55,6 +55,35 @@ describe("expiry", () => {
     expect(await stored()).toEqual({ proposals: [], catalogs: 0, alarm: null });
   });
 
+  it("tells the app what it lost, however late it comes", async () => {
+    const client = await connect();
+    await tool(client, "proponer_movimientos", {
+      movimientos: [expense(), expense({ importe: 7 })],
+    });
+    travel(30.1);
+    expect(await runDurableObjectAlarm(mailbox())).toBe(true);
+    travel(7.1);
+    expect(await runDurableObjectAlarm(mailbox())).toBe(true);
+    expect((await stored()).proposals).toEqual([]);
+    travel(100);
+    expect(await appJson("/app/estado")).toMatchObject({ pendientes: 0, caducadas: 2 });
+
+    await appJson("/app/buzon", { method: "DELETE" });
+    expect(await appJson("/app/estado")).toMatchObject({ caducadas: 0 });
+  });
+
+  it("does not count as lost what the app collects just after it expired", async () => {
+    await proposeOne();
+    const [{ id }] = (await appJson("/app/propuestas")).propuestas;
+    travel(30.1);
+    expect(await appJson("/app/estado")).toMatchObject({ caducadas: 1 });
+    const confirm = () =>
+      appJson("/app/propuestas/recogidas", { method: "POST", body: { ids: [id] } });
+    expect(await confirm()).toEqual({ recogidas: 1, ignoradas: 0 });
+    expect(await confirm()).toEqual({ recogidas: 0, ignoradas: 1 });
+    expect(await appJson("/app/estado")).toMatchObject({ caducadas: 0 });
+  });
+
   it("takes an equal row for a retry only for a few minutes, even once collected", async () => {
     const client = await connect();
     const coffee = expense({ importe: 2, concepto: "Café" });

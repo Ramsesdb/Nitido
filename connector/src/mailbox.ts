@@ -117,34 +117,41 @@ export class Mailbox extends DurableObject<Env> {
   /** Forgets the data of the proposals that the app has saved. It can be repeated */
   async collect(ids: string[]): Promise<OverLimit | { collected: number; ignored: number }> {
     if (!this.useByApp()) return OVER_LIMIT;
-    let collected = 0;
-    for (const id of ids) {
-      collected += this.ctx.storage.sql
+    const until = Date.now() + TOMBSTONE_TTL_MS;
+    const mark = (id: string, from: "pendiente" | "caducada") =>
+      this.ctx.storage.sql
         .exec(
           `UPDATE proposals SET status = 'recogida', data = NULL, expires_at = ?
-           WHERE id = ? AND status <> 'recogida' RETURNING id`,
-          Date.now() + TOMBSTONE_TTL_MS,
+           WHERE id = ? AND status = ? RETURNING id`,
+          until,
           id,
+          from,
         )
         .toArray().length;
+    let waiting = 0;
+    // Read before they expired and saved after it: they were not lost
+    let late = 0;
+    for (const id of ids) {
+      waiting += mark(id, "pendiente");
+      late += mark(id, "caducada");
     }
+    this.addLost(-late);
     await this.scheduleCleanup();
+    const collected = waiting + late;
     return { collected, ignored: ids.length - collected };
   }
 
   async appStatus(): Promise<
     | OverLimit
-    | { pending: number; expired: number; catalog: StoredCatalog | null; lastAiUse: string | null }
+    | { pending: number; lost: number; catalog: StoredCatalog | null; lastAiUse: string | null }
   > {
     if (!this.useByApp()) return OVER_LIMIT;
-    const lastUse = this.ctx.storage.sql
-      .exec<{ value: number }>(`SELECT value FROM meta WHERE key = 'lastAiUse'`)
-      .toArray()[0];
+    const lastUse = this.meta("lastAiUse");
     return {
       pending: this.count("pendiente"),
-      expired: this.count("caducada"),
+      lost: this.meta("lost") ?? 0,
       catalog: this.storedCatalog(),
-      lastAiUse: lastUse ? iso(lastUse.value) : null,
+      lastAiUse: lastUse === undefined ? null : iso(lastUse),
     };
   }
 
@@ -229,12 +236,15 @@ export class Mailbox extends DurableObject<Env> {
     const now = Date.now();
     const sql = this.ctx.storage.sql;
     // What nobody collected loses its data. A mark stays to answer about it
-    sql.exec(
-      `UPDATE proposals SET status = 'caducada', data = NULL, expires_at = ?
-       WHERE expires_at <= ? AND status = 'pendiente'`,
-      now + TOMBSTONE_TTL_MS,
-      now,
-    );
+    const lost = sql
+      .exec(
+        `UPDATE proposals SET status = 'caducada', data = NULL, expires_at = ?
+         WHERE expires_at <= ? AND status = 'pendiente' RETURNING id`,
+        now + TOMBSTONE_TTL_MS,
+        now,
+      )
+      .toArray().length;
+    this.addLost(lost);
     sql.exec(`DELETE FROM proposals WHERE expires_at <= ? AND status <> 'pendiente'`, now);
     sql.exec(`DELETE FROM catalog WHERE expires_at <= ?`, now);
     sql.exec(`DELETE FROM usage WHERE day < ?`, day(now));
@@ -251,6 +261,25 @@ export class Mailbox extends DurableObject<Env> {
       .one().at;
     if (next === null) await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(next);
+  }
+
+  private meta(key: "lastAiUse" | "lost"): number | undefined {
+    return this.ctx.storage.sql
+      .exec<{ value: number }>(`SELECT value FROM meta WHERE key = ?`, key)
+      .toArray()[0]?.value;
+  }
+
+  /**
+   * Counts the proposals that expired before the app came. Unlike their marks,
+   * the count stays until the mailbox is wiped, so the app can always tell.
+   */
+  private addLost(amount: number) {
+    if (amount === 0) return;
+    this.ctx.storage.sql.exec(
+      `INSERT INTO meta (key, value) VALUES ('lost', ?)
+       ON CONFLICT (key) DO UPDATE SET value = value + excluded.value`,
+      amount,
+    );
   }
 
   private storedCatalog(): StoredCatalog | null {

@@ -98,7 +98,8 @@ en «Por revisar» y recházalo.
 - En Cloudflare quedan el catálogo que envía la app (nombres, moneda y tipo) y
   las propuestas hasta que se recogen. Lo no recogido se borra a los 30 días, y
   el catálogo 30 días después del último envío. Al recogerse, una propuesta
-  pierde sus datos al momento y queda 7 días una marca sin datos. Cloudflare
+  pierde sus datos al momento y queda 7 días una marca sin datos; de las que se
+  pierden sin recoger queda además la cuenta, sin nada de ellas. Cloudflare
   puede conservar un historial de recuperación de la base hasta 30 días.
 - Claude ve el catálogo y lo que está en el buzón. Un recibo o un correo con
   instrucciones escondidas podría hacerle proponer algo falso: por eso nada
@@ -136,9 +137,11 @@ caracteres sin espacios (por ejemplo, 32 bytes en base64url).
 }
 ```
 
-`catalogo` y `ultimo_uso_ia` pueden ser `null`. `caducadas` son las que se
-perdieron sin recoger en los últimos 7 días: hay que avisar al dueño. Con
-`ia_configurada` en `false` falta el secreto `CLAVE_IA`.
+`catalogo` y `ultimo_uso_ia` pueden ser `null`. `caducadas` son las propuestas
+que se borraron sin que la app las recogiera, desde que se conectó (o se borró)
+el buzón. El total no baja con el tiempo: la app guarda el último que vio y
+avisa al dueño cuando crece. Con `ia_configurada` en `false` falta el secreto
+`CLAVE_IA`.
 
 ### `PUT /app/catalogo`
 
