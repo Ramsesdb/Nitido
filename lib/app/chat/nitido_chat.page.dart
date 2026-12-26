@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -21,9 +22,11 @@ import 'package:nitido/app/chat/widgets/nitido_ai_orb.dart';
 import 'package:nitido/app/common/widgets/user_avatar_display.dart';
 import 'package:nitido/app/transactions/voice_input/voice_record_overlay.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
 import 'package:nitido/core/services/ai/agents/agent_run_result.dart';
 import 'package:nitido/core/services/ai/agents/nitido_ai_agent.dart';
@@ -33,6 +36,7 @@ import 'package:nitido/core/services/ai/tools/transaction_draft.dart';
 import 'package:nitido/core/services/voice/voice_permission_dialog.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
+/// The chat with the AI.
 class NitidoChatPage extends StatefulWidget {
   const NitidoChatPage({super.key});
 
@@ -40,7 +44,41 @@ class NitidoChatPage extends StatefulWidget {
   State<NitidoChatPage> createState() => _NitidoChatPageState();
 }
 
+/// The conversation starts over when the Hidden Mode locks: what was said may be
+/// of the accounts that have to be hidden now, and it would be shown, and sent
+/// again with the next question.
 class _NitidoChatPageState extends State<NitidoChatPage> {
+  var _locks = 0;
+  late final StreamSubscription<bool> _lockChanges;
+
+  @override
+  void initState() {
+    super.initState();
+    _lockChanges = HiddenModeService.instance.isLockedStream
+        .skip(1)
+        .where((isLocked) => isLocked)
+        .listen((_) => setState(() => _locks++));
+  }
+
+  @override
+  void dispose() {
+    _lockChanges.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _Conversation(key: ValueKey(_locks));
+}
+
+class _Conversation extends StatefulWidget {
+  const _Conversation({super.key});
+
+  @override
+  State<_Conversation> createState() => _ConversationState();
+}
+
+/// Once it is disposed, what arrives of a request is ignored.
+class _ConversationState extends State<_Conversation> {
   final _messages = <_ChatMessage>[];
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
@@ -350,6 +388,15 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
         );
         saved is AiToolResultOk ? _hasSaved = true : _hasFailedToSave = true;
         content = saved.toModelJson();
+        // The conversation may have started over while the sheet was open.
+        // Without saying it, the user would ask for the same again.
+        if (!mounted) {
+          saved is AiToolResultOk
+              ? NitidoSnackbar.success(SnackbarParams(t.nitido_ai.chat_saved))
+              : NitidoSnackbar.error(
+                  SnackbarParams(t.nitido_ai.chat_save_failed),
+                );
+        }
       } else {
         content = jsonEncode({'error': 'user_rejected'});
       }

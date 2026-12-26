@@ -14,6 +14,7 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 import '../../support/ai_gateway.dart';
 import '../../support/app_database.dart';
 import '../../support/app_pages.dart';
+import '../../support/hidden_mode.dart';
 
 void main() {
   useAppDatabase();
@@ -263,6 +264,67 @@ void main() {
       },
     );
   }
+
+  /// Turns the Hidden Mode on, and leaves it unlocked.
+  Future<void> useUnlockedHiddenMode(WidgetTester tester) async {
+    addTearDown(() => HiddenModeService.instance.disableHiddenMode('123456'));
+    await real(tester, () async {
+      await enableHiddenMode();
+      // It emptied the storage of the keys
+      await const FlutterSecureStorage().write(
+        key: 'ai_credentials_nexus',
+        value: jsonEncode({'apiKey': 'k'}),
+      );
+    });
+    HiddenModeService.instance.unlockWithBiometric();
+    await settle(tester);
+  }
+
+  Finder shown(String text) => find.textContaining(text, findRichText: true);
+
+  testChat(
+    'the conversation starts over when the Hidden Mode locks',
+    [sseText('You have 5,000 in savings'), sseText('Hi')],
+    (tester) async {
+      await useUnlockedHiddenMode(tester);
+      await say(tester, 'how much is saved?');
+      expect(shown('5,000'), findsWidgets);
+
+      HiddenModeService.instance.lock();
+      await settle(tester);
+
+      expect(shown('5,000'), findsNothing);
+      expect(shown('how much is saved?'), findsNothing);
+
+      await say(tester, 'hello');
+      final messages = jsonDecode(requests.last.body)['messages'] as List;
+      expect(messages.skip(1), [
+        {'role': 'user', 'content': 'hello'},
+      ]);
+    },
+  );
+
+  testChat(
+    'what is approved after a lock is saved and said',
+    [
+      sseToolCalls([taxi]),
+    ],
+    (tester) async {
+      await useUnlockedHiddenMode(tester);
+      await addCashInBs(tester);
+      await say(tester, 'add 10 dollars of taxi');
+
+      HiddenModeService.instance.lock();
+      await settle(tester);
+      await approve(tester);
+
+      expect(await saved(tester), hasLength(1));
+      expect(find.text(t.nitido_ai.chat_saved), findsOneWidget);
+      expect(shown('add 10 dollars'), findsNothing);
+      // The answer of the conversation that is gone is not asked for
+      expect(requests, hasLength(1));
+    },
+  );
 
   testChat('an error says its reason', [], (tester) async {
     await say(tester, 'hello');
