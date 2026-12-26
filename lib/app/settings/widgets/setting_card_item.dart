@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:nitido/core/extensions/color.extensions.dart';
-import 'package:nitido/core/presentation/theme.dart';
-import 'package:nitido/core/presentation/widgets/tappable.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 
+/// A shortcut to a page. Vertical ones go inside a card, as an icon with its
+/// name below; horizontal ones are a card on their own.
 class SettingCardItem extends StatelessWidget {
   const SettingCardItem({
     super.key,
@@ -23,74 +23,75 @@ class SettingCardItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tappable(
-      bgColor: isPrimary
-          ? isAppInLightBrightness(context)
-                ? Theme.of(context).colorScheme.primary.lighten(0.8)
-                : Theme.of(context).colorScheme.primary.darken(0.8)
-          : null,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(
-          width: 2,
-          color: isPrimary
-              ? Theme.of(context).colorScheme.primary
-              : Theme.of(context).dividerColor,
-        ),
-      ),
-      onTap: () => onTap(),
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          vertical: mainAxis == Axis.horizontal ? 12 : 12,
-          horizontal: mainAxis == Axis.horizontal ? 16 : 16,
-        ),
-        child: Flex(
-          direction: mainAxis,
-          spacing: mainAxis == Axis.horizontal ? 12 : 8,
-          //mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: isPrimary ? Theme.of(context).colorScheme.primary : null,
-              size: mainAxis == Axis.horizontal ? 24 : 28,
-              // color: Theme.of(context).colorScheme.primary,
-            ),
-            Builder(
-              builder: (context) {
-                final toReturn = Column(
-                  crossAxisAlignment: mainAxis == Axis.vertical
-                      ? CrossAxisAlignment.center
-                      : CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium,
-                      softWrap: false,
-                      overflow: TextOverflow.fade,
-                      textAlign: mainAxis == Axis.vertical
-                          ? TextAlign.center
-                          : TextAlign.start,
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle!,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                        textAlign: mainAxis == Axis.vertical
-                            ? TextAlign.center
-                            : TextAlign.start,
-                      ),
-                  ],
-                );
+    final colors = Theme.of(context).colorScheme;
+    final isVertical = mainAxis == Axis.vertical;
+    final card = cardSurfaceDecoration(context);
+    final radius = isVertical
+        ? BorderRadius.circular(12)
+        : card.borderRadius! as BorderRadius;
 
-                return mainAxis == Axis.vertical
-                    ? toReturn
-                    : Expanded(child: toReturn);
-              },
-            ),
-          ],
+    final texts = Column(
+      crossAxisAlignment: isVertical
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: isVertical ? 13 : 15,
+            fontWeight: FontWeight.w600,
+          ),
+          textAlign: isVertical ? TextAlign.center : TextAlign.start,
+        ),
+        if (subtitle != null)
+          Text(
+            subtitle!,
+            style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+            textAlign: isVertical ? TextAlign.center : TextAlign.start,
+          ),
+      ],
+    );
+
+    final content = Material(
+      type: MaterialType.transparency,
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => onTap(),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            vertical: 10,
+            horizontal: isVertical ? 4 : 16,
+          ),
+          child: Flex(
+            direction: mainAxis,
+            mainAxisSize: MainAxisSize.min,
+            spacing: isVertical ? 8 : 12,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: colors.primary, size: 22),
+              ),
+              isVertical ? texts : Expanded(child: texts),
+            ],
+          ),
         ),
       ),
+    );
+
+    if (isVertical) return content;
+
+    return DecoratedBox(
+      decoration: isPrimary
+          ? card.copyWith(color: colors.primary.withValues(alpha: 0.12))
+          : card,
+      child: content,
     );
   }
 }

@@ -24,6 +24,7 @@ import 'package:nitido/app/settings/pages/reminders_settings.page.dart';
 import 'package:nitido/app/settings/pages/transactions_settings.page.dart';
 import 'package:nitido/app/settings/widgets/profile_hero_card.dart';
 import 'package:nitido/app/settings/widgets/setting_card_item.dart';
+import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/app/settings/widgets/settings_quick_access.dart';
 import 'package:nitido/app/settings/widgets/settings_search_bar.dart';
 import 'package:nitido/app/settings/widgets/nitido_ai_hero_card.dart';
@@ -36,6 +37,7 @@ import 'package:nitido/core/models/goal/goal.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
+import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/notifications/reminders_service.dart';
@@ -412,21 +414,6 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
     if (confirmed) await _deleteData(alsoCloud: alsoCloud);
   }
 
-  Widget _sectionHeader(String label) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        label.toUpperCase(),
-        style: theme.textTheme.labelSmall?.copyWith(
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.5,
-          color: AppColors.of(context).textHint,
-        ),
-      ),
-    );
-  }
-
   Widget _settingsTile({
     required IconData icon,
     required String title,
@@ -434,40 +421,19 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
     Color? titleColor,
     Color? iconColor,
   }) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final appColors = AppColors.of(context);
-
     return ListTile(
-      leading: Icon(icon, color: iconColor ?? cs.primary),
+      leading: Icon(icon, color: iconColor),
       title: Text(
         title,
-        style: theme.textTheme.bodyLarge?.copyWith(color: titleColor),
+        style: titleColor == null ? null : TextStyle(color: titleColor),
       ),
-      trailing: Icon(Icons.chevron_right, color: appColors.textHint),
+      trailing: const Icon(Icons.chevron_right, size: 18),
       onTap: onTap,
     );
   }
 
-  Widget _settingsCard(List<Widget> tiles) {
-    final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.dividerColor),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (int i = 0; i < tiles.length; i++) ...[
-            tiles[i],
-            if (i < tiles.length - 1) const Divider(height: 1, indent: 56),
-          ],
-        ],
-      ),
-    );
-  }
+  Widget _settingsCard(String title, List<Widget> tiles) =>
+      SettingsSection(title: title, children: tiles);
 
   List<Widget> _buildManagementGrid() {
     final t = Translations.of(context);
@@ -512,7 +478,10 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
       ),
     ];
 
-    int maxColumns = isExtraLarge ? 6 : (isLarge ? 4 : 3);
+    // One column less with big text, for the names not to be cut
+    final isBigText = MediaQuery.textScalerOf(context).scale(10) > 11.5;
+    final maxColumns =
+        (isExtraLarge ? 6 : (isLarge ? 4 : 3)) - (isBigText ? 1 : 0);
     final count = items.length;
     final numRows = (count / maxColumns).ceil();
     final basePerRow = count ~/ numRows;
@@ -527,7 +496,8 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
       idx += size;
       rows.add(
         Row(
-          spacing: 8,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
           children: chunk
               .map(
                 (item) => Expanded(
@@ -568,8 +538,8 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 16,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
           children: [
             const ProfileHeroCard(),
             const NitidoAiHeroCard(),
@@ -579,46 +549,40 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
 
             if (_searchQuery.isNotEmpty) ...[
               if (filteredItems.isEmpty)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      'Sin resultados para "$_searchQuery"',
-                      style: TextStyle(color: appColors.textHint),
-                    ),
-                  ),
+                NoResults(
+                  showIllustration: false,
+                  icon: Icons.search_off_rounded,
+                  description: t.general.search_no_results,
                 )
               else
-                ...filteredItems.map(
-                  (item) => ListTile(
-                    leading: Icon(
-                      item.icon,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    title: Text(item.label),
-                    subtitle: Text(
-                      item.section,
-                      style: TextStyle(color: appColors.textHint),
-                    ),
-                    trailing: Icon(
-                      Icons.chevron_right,
-                      color: appColors.textHint,
-                    ),
-                    onTap: item.onTap,
-                  ),
+                SettingsSection(
+                  children: [
+                    for (final item in filteredItems)
+                      ListTile(
+                        leading: Icon(item.icon),
+                        title: Text(item.label),
+                        subtitle: Text(item.section),
+                        trailing: const Icon(Icons.chevron_right, size: 18),
+                        onTap: item.onTap,
+                      ),
+                  ],
                 ),
             ] else ...[
-              // Quick access
-              _sectionHeader(t.more.sections.quick_access),
               const SettingsQuickAccess(),
 
               // Gestión
-              _sectionHeader(t.more.sections.management),
-              ..._buildManagementGrid(),
+              SettingsSection(
+                title: t.more.sections.management,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Column(spacing: 4, children: _buildManagementGrid()),
+                  ),
+                ],
+              ),
 
               // Configuración
-              _sectionHeader(t.more.sections.configuration),
-              _settingsCard([
+              _settingsCard(t.more.sections.configuration, [
                 _settingsTile(
                   icon: Icons.currency_exchange,
                   title: t.currencies.currency_manager,
@@ -676,8 +640,7 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
               ]),
 
               // Datos
-              _sectionHeader(t.more.sections.data),
-              _settingsCard([
+              _settingsCard(t.more.sections.data, [
                 _settingsTile(
                   icon: Icons.upload_outlined,
                   title: t.backup.export.title,
@@ -702,23 +665,22 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
                 _settingsTile(
                   icon: Icons.delete_forever_outlined,
                   title: t.more.data.delete_all,
-                  titleColor: appColors.danger,
-                  iconColor: appColors.danger,
+                  titleColor: appColors.dangerText,
+                  iconColor: appColors.dangerText,
                   onTap: _handleDeleteAllData,
                 ),
                 if (isSignedIn)
                   _settingsTile(
                     icon: Icons.person_remove_outlined,
                     title: t.more.account.delete,
-                    titleColor: appColors.danger,
-                    iconColor: appColors.danger,
+                    titleColor: appColors.dangerText,
+                    iconColor: appColors.dangerText,
                     onTap: _handleDeleteAccount,
                   ),
               ]),
 
               // Herramientas
-              _sectionHeader(t.more.sections.tools),
-              _settingsCard([
+              _settingsCard(t.more.sections.tools, [
                 _settingsTile(
                   icon: Icons.calculate_outlined,
                   title: t.calculator.title,
@@ -727,8 +689,7 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
               ]),
 
               // Acerca de
-              _sectionHeader(t.more.sections.about),
-              _settingsCard([
+              _settingsCard(t.more.sections.about, [
                 _settingsTile(
                   icon: Icons.info_outline,
                   title: t.more.about_us.display,
@@ -748,7 +709,7 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
                           : t.more.account.sign_in,
                     ),
                     style: TextButton.styleFrom(
-                      foregroundColor: isSignedIn ? appColors.danger : null,
+                      foregroundColor: isSignedIn ? appColors.dangerText : null,
                     ),
                     onPressed: isSignedIn ? _handleSignOut : _signIn,
                   ),
