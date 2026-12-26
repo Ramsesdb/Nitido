@@ -9,6 +9,12 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../../support/file_picker.dart';
 
+/// Drift removes the comments and the spaces that are not needed.
+String _withoutSpaces(String sql) => sql
+    .replaceAll('IF NOT EXISTS sync_', 'sync_')
+    .replaceAll(RegExp(r'\s'), '')
+    .replaceAll(RegExp(r';$'), '');
+
 /// Runs the real migrations of the app, by restoring databases of older
 /// versions (they are migrated in the same way when the app is updated).
 void main() {
@@ -192,6 +198,12 @@ void main() {
             "SELECT name FROM sqlite_master WHERE type = 'table'",
           ))
             table['name'],
+        },
+        'triggers': {
+          for (final trigger in await read(
+            "SELECT name, sql FROM sqlite_master WHERE type = 'trigger'",
+          ))
+            trigger['name']: _withoutSpaces(trigger['sql']! as String),
         },
       };
     }

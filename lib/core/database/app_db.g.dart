@@ -9722,6 +9722,919 @@ class StatementImportBatchesCompanion
   }
 }
 
+class SyncPending extends Table with TableInfo<SyncPending, SyncPendingInDB> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  SyncPending(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seqMeta = const VerificationMeta('seq');
+  late final GeneratedColumn<int> seq = GeneratedColumn<int>(
+    'seq',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
+  );
+  static const VerificationMeta _collectionMeta = const VerificationMeta(
+    'collection',
+  );
+  late final GeneratedColumn<String> collection = GeneratedColumn<String>(
+    'collection',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _docIdMeta = const VerificationMeta('docId');
+  late final GeneratedColumn<String> docId = GeneratedColumn<String>(
+    'docId',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [seq, collection, docId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'syncPending';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncPendingInDB> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('seq')) {
+      context.handle(
+        _seqMeta,
+        seq.isAcceptableOrUnknown(data['seq']!, _seqMeta),
+      );
+    }
+    if (data.containsKey('collection')) {
+      context.handle(
+        _collectionMeta,
+        collection.isAcceptableOrUnknown(data['collection']!, _collectionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_collectionMeta);
+    }
+    if (data.containsKey('docId')) {
+      context.handle(
+        _docIdMeta,
+        docId.isAcceptableOrUnknown(data['docId']!, _docIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_docIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {seq};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {collection, docId},
+  ];
+  @override
+  SyncPendingInDB map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncPendingInDB(
+      seq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq'],
+      )!,
+      collection: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection'],
+      )!,
+      docId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}docId'],
+      )!,
+    );
+  }
+
+  @override
+  SyncPending createAlias(String alias) {
+    return SyncPending(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const ['UNIQUE(collection, docId)'];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class SyncPendingInDB extends DataClass implements Insertable<SyncPendingInDB> {
+  /// Changes every time that the document does, and it is never reused
+  final int seq;
+  final String collection;
+  final String docId;
+  const SyncPendingInDB({
+    required this.seq,
+    required this.collection,
+    required this.docId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['seq'] = Variable<int>(seq);
+    map['collection'] = Variable<String>(collection);
+    map['docId'] = Variable<String>(docId);
+    return map;
+  }
+
+  SyncPendingCompanion toCompanion(bool nullToAbsent) {
+    return SyncPendingCompanion(
+      seq: Value(seq),
+      collection: Value(collection),
+      docId: Value(docId),
+    );
+  }
+
+  factory SyncPendingInDB.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncPendingInDB(
+      seq: serializer.fromJson<int>(json['seq']),
+      collection: serializer.fromJson<String>(json['collection']),
+      docId: serializer.fromJson<String>(json['docId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'seq': serializer.toJson<int>(seq),
+      'collection': serializer.toJson<String>(collection),
+      'docId': serializer.toJson<String>(docId),
+    };
+  }
+
+  SyncPendingInDB copyWith({int? seq, String? collection, String? docId}) =>
+      SyncPendingInDB(
+        seq: seq ?? this.seq,
+        collection: collection ?? this.collection,
+        docId: docId ?? this.docId,
+      );
+  SyncPendingInDB copyWithCompanion(SyncPendingCompanion data) {
+    return SyncPendingInDB(
+      seq: data.seq.present ? data.seq.value : this.seq,
+      collection: data.collection.present
+          ? data.collection.value
+          : this.collection,
+      docId: data.docId.present ? data.docId.value : this.docId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncPendingInDB(')
+          ..write('seq: $seq, ')
+          ..write('collection: $collection, ')
+          ..write('docId: $docId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(seq, collection, docId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncPendingInDB &&
+          other.seq == this.seq &&
+          other.collection == this.collection &&
+          other.docId == this.docId);
+}
+
+class SyncPendingCompanion extends UpdateCompanion<SyncPendingInDB> {
+  final Value<int> seq;
+  final Value<String> collection;
+  final Value<String> docId;
+  const SyncPendingCompanion({
+    this.seq = const Value.absent(),
+    this.collection = const Value.absent(),
+    this.docId = const Value.absent(),
+  });
+  SyncPendingCompanion.insert({
+    this.seq = const Value.absent(),
+    required String collection,
+    required String docId,
+  }) : collection = Value(collection),
+       docId = Value(docId);
+  static Insertable<SyncPendingInDB> custom({
+    Expression<int>? seq,
+    Expression<String>? collection,
+    Expression<String>? docId,
+  }) {
+    return RawValuesInsertable({
+      if (seq != null) 'seq': seq,
+      if (collection != null) 'collection': collection,
+      if (docId != null) 'docId': docId,
+    });
+  }
+
+  SyncPendingCompanion copyWith({
+    Value<int>? seq,
+    Value<String>? collection,
+    Value<String>? docId,
+  }) {
+    return SyncPendingCompanion(
+      seq: seq ?? this.seq,
+      collection: collection ?? this.collection,
+      docId: docId ?? this.docId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (seq.present) {
+      map['seq'] = Variable<int>(seq.value);
+    }
+    if (collection.present) {
+      map['collection'] = Variable<String>(collection.value);
+    }
+    if (docId.present) {
+      map['docId'] = Variable<String>(docId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncPendingCompanion(')
+          ..write('seq: $seq, ')
+          ..write('collection: $collection, ')
+          ..write('docId: $docId')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class SyncAliases extends Table with TableInfo<SyncAliases, SyncAliasInDB> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  SyncAliases(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _collectionMeta = const VerificationMeta(
+    'collection',
+  );
+  late final GeneratedColumn<String> collection = GeneratedColumn<String>(
+    'collection',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _remoteIdMeta = const VerificationMeta(
+    'remoteId',
+  );
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+    'remoteId',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _localIdMeta = const VerificationMeta(
+    'localId',
+  );
+  late final GeneratedColumn<String> localId = GeneratedColumn<String>(
+    'localId',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [collection, remoteId, localId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'syncAliases';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncAliasInDB> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('collection')) {
+      context.handle(
+        _collectionMeta,
+        collection.isAcceptableOrUnknown(data['collection']!, _collectionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_collectionMeta);
+    }
+    if (data.containsKey('remoteId')) {
+      context.handle(
+        _remoteIdMeta,
+        remoteId.isAcceptableOrUnknown(data['remoteId']!, _remoteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_remoteIdMeta);
+    }
+    if (data.containsKey('localId')) {
+      context.handle(
+        _localIdMeta,
+        localId.isAcceptableOrUnknown(data['localId']!, _localIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_localIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {collection, remoteId};
+  @override
+  SyncAliasInDB map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncAliasInDB(
+      collection: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection'],
+      )!,
+      remoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remoteId'],
+      )!,
+      localId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}localId'],
+      )!,
+    );
+  }
+
+  @override
+  SyncAliases createAlias(String alias) {
+    return SyncAliases(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(collection, remoteId)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class SyncAliasInDB extends DataClass implements Insertable<SyncAliasInDB> {
+  final String collection;
+  final String remoteId;
+  final String localId;
+  const SyncAliasInDB({
+    required this.collection,
+    required this.remoteId,
+    required this.localId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['collection'] = Variable<String>(collection);
+    map['remoteId'] = Variable<String>(remoteId);
+    map['localId'] = Variable<String>(localId);
+    return map;
+  }
+
+  SyncAliasesCompanion toCompanion(bool nullToAbsent) {
+    return SyncAliasesCompanion(
+      collection: Value(collection),
+      remoteId: Value(remoteId),
+      localId: Value(localId),
+    );
+  }
+
+  factory SyncAliasInDB.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncAliasInDB(
+      collection: serializer.fromJson<String>(json['collection']),
+      remoteId: serializer.fromJson<String>(json['remoteId']),
+      localId: serializer.fromJson<String>(json['localId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'collection': serializer.toJson<String>(collection),
+      'remoteId': serializer.toJson<String>(remoteId),
+      'localId': serializer.toJson<String>(localId),
+    };
+  }
+
+  SyncAliasInDB copyWith({
+    String? collection,
+    String? remoteId,
+    String? localId,
+  }) => SyncAliasInDB(
+    collection: collection ?? this.collection,
+    remoteId: remoteId ?? this.remoteId,
+    localId: localId ?? this.localId,
+  );
+  SyncAliasInDB copyWithCompanion(SyncAliasesCompanion data) {
+    return SyncAliasInDB(
+      collection: data.collection.present
+          ? data.collection.value
+          : this.collection,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
+      localId: data.localId.present ? data.localId.value : this.localId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncAliasInDB(')
+          ..write('collection: $collection, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('localId: $localId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(collection, remoteId, localId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncAliasInDB &&
+          other.collection == this.collection &&
+          other.remoteId == this.remoteId &&
+          other.localId == this.localId);
+}
+
+class SyncAliasesCompanion extends UpdateCompanion<SyncAliasInDB> {
+  final Value<String> collection;
+  final Value<String> remoteId;
+  final Value<String> localId;
+  final Value<int> rowid;
+  const SyncAliasesCompanion({
+    this.collection = const Value.absent(),
+    this.remoteId = const Value.absent(),
+    this.localId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncAliasesCompanion.insert({
+    required String collection,
+    required String remoteId,
+    required String localId,
+    this.rowid = const Value.absent(),
+  }) : collection = Value(collection),
+       remoteId = Value(remoteId),
+       localId = Value(localId);
+  static Insertable<SyncAliasInDB> custom({
+    Expression<String>? collection,
+    Expression<String>? remoteId,
+    Expression<String>? localId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (collection != null) 'collection': collection,
+      if (remoteId != null) 'remoteId': remoteId,
+      if (localId != null) 'localId': localId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncAliasesCompanion copyWith({
+    Value<String>? collection,
+    Value<String>? remoteId,
+    Value<String>? localId,
+    Value<int>? rowid,
+  }) {
+    return SyncAliasesCompanion(
+      collection: collection ?? this.collection,
+      remoteId: remoteId ?? this.remoteId,
+      localId: localId ?? this.localId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (collection.present) {
+      map['collection'] = Variable<String>(collection.value);
+    }
+    if (remoteId.present) {
+      map['remoteId'] = Variable<String>(remoteId.value);
+    }
+    if (localId.present) {
+      map['localId'] = Variable<String>(localId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncAliasesCompanion(')
+          ..write('collection: $collection, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('localId: $localId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class SyncSkipped extends Table with TableInfo<SyncSkipped, SyncSkippedInDB> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  SyncSkipped(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _collectionMeta = const VerificationMeta(
+    'collection',
+  );
+  late final GeneratedColumn<String> collection = GeneratedColumn<String>(
+    'collection',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _docIdMeta = const VerificationMeta('docId');
+  late final GeneratedColumn<String> docId = GeneratedColumn<String>(
+    'docId',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updatedAt',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _isAppliedMeta = const VerificationMeta(
+    'isApplied',
+  );
+  late final GeneratedColumn<bool> isApplied = GeneratedColumn<bool>(
+    'isApplied',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0',
+    defaultValue: const CustomExpression('0'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    collection,
+    docId,
+    data,
+    updatedAt,
+    isApplied,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'syncSkipped';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncSkippedInDB> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('collection')) {
+      context.handle(
+        _collectionMeta,
+        collection.isAcceptableOrUnknown(data['collection']!, _collectionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_collectionMeta);
+    }
+    if (data.containsKey('docId')) {
+      context.handle(
+        _docIdMeta,
+        docId.isAcceptableOrUnknown(data['docId']!, _docIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_docIdMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    if (data.containsKey('updatedAt')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updatedAt']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('isApplied')) {
+      context.handle(
+        _isAppliedMeta,
+        isApplied.isAcceptableOrUnknown(data['isApplied']!, _isAppliedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {collection, docId};
+  @override
+  SyncSkippedInDB map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncSkippedInDB(
+      collection: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collection'],
+      )!,
+      docId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}docId'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updatedAt'],
+      )!,
+      isApplied: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}isApplied'],
+      )!,
+    );
+  }
+
+  @override
+  SyncSkipped createAlias(String alias) {
+    return SyncSkipped(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(collection, docId)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class SyncSkippedInDB extends DataClass implements Insertable<SyncSkippedInDB> {
+  final String collection;
+  final String docId;
+
+  /// The document, in JSON
+  final String data;
+
+  /// Microseconds since the epoch, in the clock of the server
+  final int updatedAt;
+
+  /// Whether it was saved, but without something that it refers to
+  final bool isApplied;
+  const SyncSkippedInDB({
+    required this.collection,
+    required this.docId,
+    required this.data,
+    required this.updatedAt,
+    required this.isApplied,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['collection'] = Variable<String>(collection);
+    map['docId'] = Variable<String>(docId);
+    map['data'] = Variable<String>(data);
+    map['updatedAt'] = Variable<int>(updatedAt);
+    map['isApplied'] = Variable<bool>(isApplied);
+    return map;
+  }
+
+  SyncSkippedCompanion toCompanion(bool nullToAbsent) {
+    return SyncSkippedCompanion(
+      collection: Value(collection),
+      docId: Value(docId),
+      data: Value(data),
+      updatedAt: Value(updatedAt),
+      isApplied: Value(isApplied),
+    );
+  }
+
+  factory SyncSkippedInDB.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncSkippedInDB(
+      collection: serializer.fromJson<String>(json['collection']),
+      docId: serializer.fromJson<String>(json['docId']),
+      data: serializer.fromJson<String>(json['data']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      isApplied: serializer.fromJson<bool>(json['isApplied']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'collection': serializer.toJson<String>(collection),
+      'docId': serializer.toJson<String>(docId),
+      'data': serializer.toJson<String>(data),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'isApplied': serializer.toJson<bool>(isApplied),
+    };
+  }
+
+  SyncSkippedInDB copyWith({
+    String? collection,
+    String? docId,
+    String? data,
+    int? updatedAt,
+    bool? isApplied,
+  }) => SyncSkippedInDB(
+    collection: collection ?? this.collection,
+    docId: docId ?? this.docId,
+    data: data ?? this.data,
+    updatedAt: updatedAt ?? this.updatedAt,
+    isApplied: isApplied ?? this.isApplied,
+  );
+  SyncSkippedInDB copyWithCompanion(SyncSkippedCompanion data) {
+    return SyncSkippedInDB(
+      collection: data.collection.present
+          ? data.collection.value
+          : this.collection,
+      docId: data.docId.present ? data.docId.value : this.docId,
+      data: data.data.present ? data.data.value : this.data,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      isApplied: data.isApplied.present ? data.isApplied.value : this.isApplied,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncSkippedInDB(')
+          ..write('collection: $collection, ')
+          ..write('docId: $docId, ')
+          ..write('data: $data, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('isApplied: $isApplied')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(collection, docId, data, updatedAt, isApplied);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncSkippedInDB &&
+          other.collection == this.collection &&
+          other.docId == this.docId &&
+          other.data == this.data &&
+          other.updatedAt == this.updatedAt &&
+          other.isApplied == this.isApplied);
+}
+
+class SyncSkippedCompanion extends UpdateCompanion<SyncSkippedInDB> {
+  final Value<String> collection;
+  final Value<String> docId;
+  final Value<String> data;
+  final Value<int> updatedAt;
+  final Value<bool> isApplied;
+  final Value<int> rowid;
+  const SyncSkippedCompanion({
+    this.collection = const Value.absent(),
+    this.docId = const Value.absent(),
+    this.data = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.isApplied = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncSkippedCompanion.insert({
+    required String collection,
+    required String docId,
+    required String data,
+    required int updatedAt,
+    this.isApplied = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : collection = Value(collection),
+       docId = Value(docId),
+       data = Value(data),
+       updatedAt = Value(updatedAt);
+  static Insertable<SyncSkippedInDB> custom({
+    Expression<String>? collection,
+    Expression<String>? docId,
+    Expression<String>? data,
+    Expression<int>? updatedAt,
+    Expression<bool>? isApplied,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (collection != null) 'collection': collection,
+      if (docId != null) 'docId': docId,
+      if (data != null) 'data': data,
+      if (updatedAt != null) 'updatedAt': updatedAt,
+      if (isApplied != null) 'isApplied': isApplied,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncSkippedCompanion copyWith({
+    Value<String>? collection,
+    Value<String>? docId,
+    Value<String>? data,
+    Value<int>? updatedAt,
+    Value<bool>? isApplied,
+    Value<int>? rowid,
+  }) {
+    return SyncSkippedCompanion(
+      collection: collection ?? this.collection,
+      docId: docId ?? this.docId,
+      data: data ?? this.data,
+      updatedAt: updatedAt ?? this.updatedAt,
+      isApplied: isApplied ?? this.isApplied,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (collection.present) {
+      map['collection'] = Variable<String>(collection.value);
+    }
+    if (docId.present) {
+      map['docId'] = Variable<String>(docId.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (updatedAt.present) {
+      map['updatedAt'] = Variable<int>(updatedAt.value);
+    }
+    if (isApplied.present) {
+      map['isApplied'] = Variable<bool>(isApplied.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncSkippedCompanion(')
+          ..write('collection: $collection, ')
+          ..write('docId: $docId, ')
+          ..write('data: $data, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('isApplied: $isApplied, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDB extends GeneratedDatabase {
   _$AppDB(QueryExecutor e) : super(e);
   $AppDBManager get managers => $AppDBManager(this);
@@ -9792,6 +10705,169 @@ abstract class _$AppDB extends GeneratedDatabase {
   late final Index idxSibCreated = Index(
     'idx_sib_created',
     'CREATE INDEX IF NOT EXISTS idx_sib_created ON statementImportBatches (createdAt)',
+  );
+  late final SyncPending syncPending = SyncPending(this);
+  late final SyncAliases syncAliases = SyncAliases(this);
+  late final SyncSkipped syncSkipped = SyncSkipped(this);
+  late final Trigger syncAccountsInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_accounts_insert AFTER INSERT ON accounts WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'accounts\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'accounts\', NEW.id);END',
+    'sync_accounts_insert',
+  );
+  late final Trigger syncAccountsUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_accounts_update AFTER UPDATE ON accounts WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'accounts\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'accounts\', NEW.id);END',
+    'sync_accounts_update',
+  );
+  late final Trigger syncAccountsDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_accounts_delete AFTER DELETE ON accounts WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'accounts\' AND docId = OLD.id;INSERT INTO syncPending (collection, docId) VALUES (\'accounts\', OLD.id);END',
+    'sync_accounts_delete',
+  );
+  late final Trigger syncCategoriesInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_categories_insert AFTER INSERT ON categories WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'categories\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'categories\', NEW.id);END',
+    'sync_categories_insert',
+  );
+  late final Trigger syncCategoriesUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_categories_update AFTER UPDATE ON categories WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'categories\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'categories\', NEW.id);END',
+    'sync_categories_update',
+  );
+  late final Trigger syncCategoriesDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_categories_delete AFTER DELETE ON categories WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'categories\' AND docId = OLD.id;INSERT INTO syncPending (collection, docId) VALUES (\'categories\', OLD.id);END',
+    'sync_categories_delete',
+  );
+  late final Trigger syncTagsInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_tags_insert AFTER INSERT ON tags WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'tags\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'tags\', NEW.id);END',
+    'sync_tags_insert',
+  );
+  late final Trigger syncTagsUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_tags_update AFTER UPDATE ON tags WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'tags\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'tags\', NEW.id);END',
+    'sync_tags_update',
+  );
+  late final Trigger syncTagsDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_tags_delete AFTER DELETE ON tags WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'tags\' AND docId = OLD.id;INSERT INTO syncPending (collection, docId) VALUES (\'tags\', OLD.id);END',
+    'sync_tags_delete',
+  );
+  late final Trigger syncDebtsInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_debts_insert AFTER INSERT ON debts WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'debts\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'debts\', NEW.id);END',
+    'sync_debts_insert',
+  );
+  late final Trigger syncDebtsUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_debts_update AFTER UPDATE ON debts WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'debts\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'debts\', NEW.id);END',
+    'sync_debts_update',
+  );
+  late final Trigger syncDebtsDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_debts_delete AFTER DELETE ON debts WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'debts\' AND docId = OLD.id;INSERT INTO syncPending (collection, docId) VALUES (\'debts\', OLD.id);END',
+    'sync_debts_delete',
+  );
+  late final Trigger syncTransactionsInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_transactions_insert AFTER INSERT ON transactions WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'transactions\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'transactions\', NEW.id);END',
+    'sync_transactions_insert',
+  );
+  late final Trigger syncTransactionsUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_transactions_update AFTER UPDATE ON transactions WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'transactions\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'transactions\', NEW.id);END',
+    'sync_transactions_update',
+  );
+  late final Trigger syncTransactionsDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_transactions_delete AFTER DELETE ON transactions WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'transactions\' AND docId = OLD.id;INSERT INTO syncPending (collection, docId) VALUES (\'transactions\', OLD.id);END',
+    'sync_transactions_delete',
+  );
+  late final Trigger syncTransactionTagsInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_transactionTags_insert AFTER INSERT ON transactionTags WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'transactionTags\' AND docId = NEW.transactionID || \'_\' || NEW.tagID;INSERT INTO syncPending (collection, docId) VALUES (\'transactionTags\', NEW.transactionID || \'_\' || NEW.tagID);END',
+    'sync_transactionTags_insert',
+  );
+  late final Trigger syncTransactionTagsUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_transactionTags_update AFTER UPDATE ON transactionTags WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'transactionTags\' AND docId = NEW.transactionID || \'_\' || NEW.tagID;INSERT INTO syncPending (collection, docId) VALUES (\'transactionTags\', NEW.transactionID || \'_\' || NEW.tagID);END',
+    'sync_transactionTags_update',
+  );
+  late final Trigger syncTransactionTagsDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_transactionTags_delete AFTER DELETE ON transactionTags WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'transactionTags\' AND docId = OLD.transactionID || \'_\' || OLD.tagID;INSERT INTO syncPending (collection, docId) VALUES (\'transactionTags\', OLD.transactionID || \'_\' || OLD.tagID);END',
+    'sync_transactionTags_delete',
+  );
+  late final Trigger syncBudgetsInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_budgets_insert AFTER INSERT ON budgets WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'budgets\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'budgets\', NEW.id);END',
+    'sync_budgets_insert',
+  );
+  late final Trigger syncBudgetsUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_budgets_update AFTER UPDATE ON budgets WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'budgets\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'budgets\', NEW.id);END',
+    'sync_budgets_update',
+  );
+  late final Trigger syncBudgetsDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_budgets_delete AFTER DELETE ON budgets WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'budgets\' AND docId = OLD.id;INSERT INTO syncPending (collection, docId) VALUES (\'budgets\', OLD.id);END',
+    'sync_budgets_delete',
+  );
+  late final Trigger syncGoalsInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_goals_insert AFTER INSERT ON goals WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'goals\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'goals\', NEW.id);END',
+    'sync_goals_insert',
+  );
+  late final Trigger syncGoalsUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_goals_update AFTER UPDATE ON goals WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'goals\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'goals\', NEW.id);END',
+    'sync_goals_update',
+  );
+  late final Trigger syncGoalsDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_goals_delete AFTER DELETE ON goals WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'goals\' AND docId = OLD.id;INSERT INTO syncPending (collection, docId) VALUES (\'goals\', OLD.id);END',
+    'sync_goals_delete',
+  );
+  late final Trigger syncSavedFiltersInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_savedFilters_insert AFTER INSERT ON savedFilters WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'savedFilters\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'savedFilters\', NEW.id);END',
+    'sync_savedFilters_insert',
+  );
+  late final Trigger syncSavedFiltersUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_savedFilters_update AFTER UPDATE ON savedFilters WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'savedFilters\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'savedFilters\', NEW.id);END',
+    'sync_savedFilters_update',
+  );
+  late final Trigger syncSavedFiltersDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_savedFilters_delete AFTER DELETE ON savedFilters WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'savedFilters\' AND docId = OLD.id;INSERT INTO syncPending (collection, docId) VALUES (\'savedFilters\', OLD.id);END',
+    'sync_savedFilters_delete',
+  );
+  late final Trigger syncExchangeRatesInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_exchangeRates_insert AFTER INSERT ON exchangeRates WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'exchangeRates\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'exchangeRates\', NEW.id);END',
+    'sync_exchangeRates_insert',
+  );
+  late final Trigger syncExchangeRatesUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_exchangeRates_update AFTER UPDATE ON exchangeRates WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'exchangeRates\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'exchangeRates\', NEW.id);END',
+    'sync_exchangeRates_update',
+  );
+  late final Trigger syncExchangeRatesDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_exchangeRates_delete AFTER DELETE ON exchangeRates WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'exchangeRates\' AND docId = OLD.id;INSERT INTO syncPending (collection, docId) VALUES (\'exchangeRates\', OLD.id);END',
+    'sync_exchangeRates_delete',
+  );
+  late final Trigger syncCurrenciesInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_currencies_insert AFTER INSERT ON currencies WHEN NEW.isDefault = 0 AND NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'currencies\' AND docId = NEW.code;INSERT INTO syncPending (collection, docId) VALUES (\'currencies\', NEW.code);END',
+    'sync_currencies_insert',
+  );
+  late final Trigger syncCurrenciesUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_currencies_update AFTER UPDATE ON currencies WHEN NEW.isDefault = 0 AND NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'currencies\' AND docId = NEW.code;INSERT INTO syncPending (collection, docId) VALUES (\'currencies\', NEW.code);END',
+    'sync_currencies_update',
+  );
+  late final Trigger syncCurrenciesDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_currencies_delete AFTER DELETE ON currencies WHEN OLD.isDefault = 0 AND NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'currencies\' AND docId = OLD.code;INSERT INTO syncPending (collection, docId) VALUES (\'currencies\', OLD.code);END',
+    'sync_currencies_delete',
+  );
+  late final Trigger syncUserSettingsInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_userSettings_insert AFTER INSERT ON userSettings WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'userSettings\' AND docId = NEW.settingKey;INSERT INTO syncPending (collection, docId) VALUES (\'userSettings\', NEW.settingKey);END',
+    'sync_userSettings_insert',
+  );
+  late final Trigger syncUserSettingsUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_userSettings_update AFTER UPDATE ON userSettings WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'userSettings\' AND docId = NEW.settingKey;INSERT INTO syncPending (collection, docId) VALUES (\'userSettings\', NEW.settingKey);END',
+    'sync_userSettings_update',
+  );
+  late final Trigger syncUserSettingsDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_userSettings_delete AFTER DELETE ON userSettings WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'userSettings\' AND docId = OLD.settingKey;INSERT INTO syncPending (collection, docId) VALUES (\'userSettings\', OLD.settingKey);END',
+    'sync_userSettings_delete',
+  );
+  late final Trigger syncAttachmentsInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_attachments_insert AFTER INSERT ON attachments WHEN NEW.ownerType = \'userProfile\' AND NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'profile\' AND docId = \'avatar\';INSERT INTO syncPending (collection, docId) VALUES (\'profile\', \'avatar\');END',
+    'sync_attachments_insert',
+  );
+  late final Trigger syncAttachmentsUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_attachments_update AFTER UPDATE ON attachments WHEN NEW.ownerType = \'userProfile\' AND NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'profile\' AND docId = \'avatar\';INSERT INTO syncPending (collection, docId) VALUES (\'profile\', \'avatar\');END',
+    'sync_attachments_update',
+  );
+  late final Trigger syncAttachmentsDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_attachments_delete AFTER DELETE ON attachments WHEN OLD.ownerType = \'userProfile\' AND NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'profile\' AND docId = \'avatar\';INSERT INTO syncPending (collection, docId) VALUES (\'profile\', \'avatar\');END',
+    'sync_attachments_delete',
+  );
+  late final Trigger syncTransactionFilterSetsUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_transactionFilterSets_update AFTER UPDATE ON transactionFilterSets WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'budgets\' AND docId IN (SELECT id FROM budgets WHERE filterID = NEW.id);INSERT INTO syncPending (collection, docId) SELECT \'budgets\', id FROM budgets WHERE filterID = NEW.id;DELETE FROM syncPending WHERE collection = \'goals\' AND docId IN (SELECT id FROM goals WHERE filterID = NEW.id);INSERT INTO syncPending (collection, docId) SELECT \'goals\', id FROM goals WHERE filterID = NEW.id;DELETE FROM syncPending WHERE collection = \'savedFilters\' AND docId IN (SELECT id FROM savedFilters WHERE filterID = NEW.id);INSERT INTO syncPending (collection, docId) SELECT \'savedFilters\', id FROM savedFilters WHERE filterID = NEW.id;END',
+    'sync_transactionFilterSets_update',
   );
   Selectable<Account> getAccountsWithFullData({
     GetAccountsWithFullData$predicate? predicate,
@@ -10414,6 +11490,49 @@ abstract class _$AppDB extends GeneratedDatabase {
     statementImportBatches,
     idxSibAccount,
     idxSibCreated,
+    syncPending,
+    syncAliases,
+    syncSkipped,
+    syncAccountsInsert,
+    syncAccountsUpdate,
+    syncAccountsDelete,
+    syncCategoriesInsert,
+    syncCategoriesUpdate,
+    syncCategoriesDelete,
+    syncTagsInsert,
+    syncTagsUpdate,
+    syncTagsDelete,
+    syncDebtsInsert,
+    syncDebtsUpdate,
+    syncDebtsDelete,
+    syncTransactionsInsert,
+    syncTransactionsUpdate,
+    syncTransactionsDelete,
+    syncTransactionTagsInsert,
+    syncTransactionTagsUpdate,
+    syncTransactionTagsDelete,
+    syncBudgetsInsert,
+    syncBudgetsUpdate,
+    syncBudgetsDelete,
+    syncGoalsInsert,
+    syncGoalsUpdate,
+    syncGoalsDelete,
+    syncSavedFiltersInsert,
+    syncSavedFiltersUpdate,
+    syncSavedFiltersDelete,
+    syncExchangeRatesInsert,
+    syncExchangeRatesUpdate,
+    syncExchangeRatesDelete,
+    syncCurrenciesInsert,
+    syncCurrenciesUpdate,
+    syncCurrenciesDelete,
+    syncUserSettingsInsert,
+    syncUserSettingsUpdate,
+    syncUserSettingsDelete,
+    syncAttachmentsInsert,
+    syncAttachmentsUpdate,
+    syncAttachmentsDelete,
+    syncTransactionFilterSetsUpdate,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -10647,6 +11766,406 @@ abstract class _$AppDB extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('statementImportBatches', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'accounts',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'accounts',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'accounts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'categories',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'categories',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'categories',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'tags',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'tags',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'tags',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'debts',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'debts',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'debts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'transactions',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'transactions',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'transactions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'transactionTags',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'transactionTags',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'transactionTags',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'budgets',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'budgets',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'budgets',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'goals',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'goals',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'goals',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'savedFilters',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'savedFilters',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'savedFilters',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'exchangeRates',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'exchangeRates',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'exchangeRates',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'currencies',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'currencies',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'currencies',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'userSettings',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'userSettings',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'userSettings',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'attachments',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'attachments',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'attachments',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'transactionFilterSets',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
     ),
   ]);
   @override
@@ -18636,6 +20155,509 @@ typedef $StatementImportBatchesProcessedTableManager =
       StatementImportBatchInDB,
       PrefetchHooks Function({bool accountId})
     >;
+typedef $SyncPendingCreateCompanionBuilder =
+    SyncPendingCompanion Function({
+      Value<int> seq,
+      required String collection,
+      required String docId,
+    });
+typedef $SyncPendingUpdateCompanionBuilder =
+    SyncPendingCompanion Function({
+      Value<int> seq,
+      Value<String> collection,
+      Value<String> docId,
+    });
+
+class $SyncPendingFilterComposer extends Composer<_$AppDB, SyncPending> {
+  $SyncPendingFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get docId => $composableBuilder(
+    column: $table.docId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $SyncPendingOrderingComposer extends Composer<_$AppDB, SyncPending> {
+  $SyncPendingOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get docId => $composableBuilder(
+    column: $table.docId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $SyncPendingAnnotationComposer extends Composer<_$AppDB, SyncPending> {
+  $SyncPendingAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get seq =>
+      $composableBuilder(column: $table.seq, builder: (column) => column);
+
+  GeneratedColumn<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get docId =>
+      $composableBuilder(column: $table.docId, builder: (column) => column);
+}
+
+class $SyncPendingTableManager
+    extends
+        RootTableManager<
+          _$AppDB,
+          SyncPending,
+          SyncPendingInDB,
+          $SyncPendingFilterComposer,
+          $SyncPendingOrderingComposer,
+          $SyncPendingAnnotationComposer,
+          $SyncPendingCreateCompanionBuilder,
+          $SyncPendingUpdateCompanionBuilder,
+          (
+            SyncPendingInDB,
+            BaseReferences<_$AppDB, SyncPending, SyncPendingInDB>,
+          ),
+          SyncPendingInDB,
+          PrefetchHooks Function()
+        > {
+  $SyncPendingTableManager(_$AppDB db, SyncPending table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $SyncPendingFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $SyncPendingOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $SyncPendingAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                Value<String> collection = const Value.absent(),
+                Value<String> docId = const Value.absent(),
+              }) => SyncPendingCompanion(
+                seq: seq,
+                collection: collection,
+                docId: docId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                required String collection,
+                required String docId,
+              }) => SyncPendingCompanion.insert(
+                seq: seq,
+                collection: collection,
+                docId: docId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $SyncPendingProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDB,
+      SyncPending,
+      SyncPendingInDB,
+      $SyncPendingFilterComposer,
+      $SyncPendingOrderingComposer,
+      $SyncPendingAnnotationComposer,
+      $SyncPendingCreateCompanionBuilder,
+      $SyncPendingUpdateCompanionBuilder,
+      (SyncPendingInDB, BaseReferences<_$AppDB, SyncPending, SyncPendingInDB>),
+      SyncPendingInDB,
+      PrefetchHooks Function()
+    >;
+typedef $SyncAliasesCreateCompanionBuilder =
+    SyncAliasesCompanion Function({
+      required String collection,
+      required String remoteId,
+      required String localId,
+      Value<int> rowid,
+    });
+typedef $SyncAliasesUpdateCompanionBuilder =
+    SyncAliasesCompanion Function({
+      Value<String> collection,
+      Value<String> remoteId,
+      Value<String> localId,
+      Value<int> rowid,
+    });
+
+class $SyncAliasesFilterComposer extends Composer<_$AppDB, SyncAliases> {
+  $SyncAliasesFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localId => $composableBuilder(
+    column: $table.localId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $SyncAliasesOrderingComposer extends Composer<_$AppDB, SyncAliases> {
+  $SyncAliasesOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localId => $composableBuilder(
+    column: $table.localId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $SyncAliasesAnnotationComposer extends Composer<_$AppDB, SyncAliases> {
+  $SyncAliasesAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
+
+  GeneratedColumn<String> get localId =>
+      $composableBuilder(column: $table.localId, builder: (column) => column);
+}
+
+class $SyncAliasesTableManager
+    extends
+        RootTableManager<
+          _$AppDB,
+          SyncAliases,
+          SyncAliasInDB,
+          $SyncAliasesFilterComposer,
+          $SyncAliasesOrderingComposer,
+          $SyncAliasesAnnotationComposer,
+          $SyncAliasesCreateCompanionBuilder,
+          $SyncAliasesUpdateCompanionBuilder,
+          (SyncAliasInDB, BaseReferences<_$AppDB, SyncAliases, SyncAliasInDB>),
+          SyncAliasInDB,
+          PrefetchHooks Function()
+        > {
+  $SyncAliasesTableManager(_$AppDB db, SyncAliases table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $SyncAliasesFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $SyncAliasesOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $SyncAliasesAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> collection = const Value.absent(),
+                Value<String> remoteId = const Value.absent(),
+                Value<String> localId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncAliasesCompanion(
+                collection: collection,
+                remoteId: remoteId,
+                localId: localId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String collection,
+                required String remoteId,
+                required String localId,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncAliasesCompanion.insert(
+                collection: collection,
+                remoteId: remoteId,
+                localId: localId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $SyncAliasesProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDB,
+      SyncAliases,
+      SyncAliasInDB,
+      $SyncAliasesFilterComposer,
+      $SyncAliasesOrderingComposer,
+      $SyncAliasesAnnotationComposer,
+      $SyncAliasesCreateCompanionBuilder,
+      $SyncAliasesUpdateCompanionBuilder,
+      (SyncAliasInDB, BaseReferences<_$AppDB, SyncAliases, SyncAliasInDB>),
+      SyncAliasInDB,
+      PrefetchHooks Function()
+    >;
+typedef $SyncSkippedCreateCompanionBuilder =
+    SyncSkippedCompanion Function({
+      required String collection,
+      required String docId,
+      required String data,
+      required int updatedAt,
+      Value<bool> isApplied,
+      Value<int> rowid,
+    });
+typedef $SyncSkippedUpdateCompanionBuilder =
+    SyncSkippedCompanion Function({
+      Value<String> collection,
+      Value<String> docId,
+      Value<String> data,
+      Value<int> updatedAt,
+      Value<bool> isApplied,
+      Value<int> rowid,
+    });
+
+class $SyncSkippedFilterComposer extends Composer<_$AppDB, SyncSkipped> {
+  $SyncSkippedFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get docId => $composableBuilder(
+    column: $table.docId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isApplied => $composableBuilder(
+    column: $table.isApplied,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $SyncSkippedOrderingComposer extends Composer<_$AppDB, SyncSkipped> {
+  $SyncSkippedOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get docId => $composableBuilder(
+    column: $table.docId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isApplied => $composableBuilder(
+    column: $table.isApplied,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $SyncSkippedAnnotationComposer extends Composer<_$AppDB, SyncSkipped> {
+  $SyncSkippedAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get docId =>
+      $composableBuilder(column: $table.docId, builder: (column) => column);
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isApplied =>
+      $composableBuilder(column: $table.isApplied, builder: (column) => column);
+}
+
+class $SyncSkippedTableManager
+    extends
+        RootTableManager<
+          _$AppDB,
+          SyncSkipped,
+          SyncSkippedInDB,
+          $SyncSkippedFilterComposer,
+          $SyncSkippedOrderingComposer,
+          $SyncSkippedAnnotationComposer,
+          $SyncSkippedCreateCompanionBuilder,
+          $SyncSkippedUpdateCompanionBuilder,
+          (
+            SyncSkippedInDB,
+            BaseReferences<_$AppDB, SyncSkipped, SyncSkippedInDB>,
+          ),
+          SyncSkippedInDB,
+          PrefetchHooks Function()
+        > {
+  $SyncSkippedTableManager(_$AppDB db, SyncSkipped table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $SyncSkippedFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $SyncSkippedOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $SyncSkippedAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> collection = const Value.absent(),
+                Value<String> docId = const Value.absent(),
+                Value<String> data = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<bool> isApplied = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncSkippedCompanion(
+                collection: collection,
+                docId: docId,
+                data: data,
+                updatedAt: updatedAt,
+                isApplied: isApplied,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String collection,
+                required String docId,
+                required String data,
+                required int updatedAt,
+                Value<bool> isApplied = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncSkippedCompanion.insert(
+                collection: collection,
+                docId: docId,
+                data: data,
+                updatedAt: updatedAt,
+                isApplied: isApplied,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $SyncSkippedProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDB,
+      SyncSkipped,
+      SyncSkippedInDB,
+      $SyncSkippedFilterComposer,
+      $SyncSkippedOrderingComposer,
+      $SyncSkippedAnnotationComposer,
+      $SyncSkippedCreateCompanionBuilder,
+      $SyncSkippedUpdateCompanionBuilder,
+      (SyncSkippedInDB, BaseReferences<_$AppDB, SyncSkipped, SyncSkippedInDB>),
+      SyncSkippedInDB,
+      PrefetchHooks Function()
+    >;
 
 class $AppDBManager {
   final _$AppDB _db;
@@ -18670,6 +20692,12 @@ class $AppDBManager {
       $AttachmentsTableManager(_db, _db.attachments);
   $StatementImportBatchesTableManager get statementImportBatches =>
       $StatementImportBatchesTableManager(_db, _db.statementImportBatches);
+  $SyncPendingTableManager get syncPending =>
+      $SyncPendingTableManager(_db, _db.syncPending);
+  $SyncAliasesTableManager get syncAliases =>
+      $SyncAliasesTableManager(_db, _db.syncAliases);
+  $SyncSkippedTableManager get syncSkipped =>
+      $SyncSkippedTableManager(_db, _db.syncSkipped);
 }
 
 typedef GetAccountsWithFullData$predicate =

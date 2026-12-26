@@ -255,6 +255,10 @@ class AppDB extends _$AppDB {
 
         await CategoryService.instance.initializeCategories();
         await CurrencyService.instance.initializeCurrencies();
+
+        // The user has not written any of this, so it must not replace what
+        // the cloud has
+        await customStatement('DELETE FROM syncPending');
       });
 
       Logger.printDebug('Initial data correctly inserted!');
@@ -265,7 +269,7 @@ class AppDB extends _$AppDB {
   }
 
   @override
-  int get schemaVersion => 30;
+  int get schemaVersion => 31;
 
   @override
   MigrationStrategy get migration {
@@ -326,10 +330,20 @@ QueryExecutor openConnection(String dbName, {bool logStatements = false}) {
     return NativeDatabase.createBackgroundConnection(
       file,
       logStatements: logStatements,
-      setup: (rawDb) => rawDb.execute('PRAGMA busy_timeout = 5000;'),
+      setup: (rawDb) => rawDb
+        ..execute('PRAGMA busy_timeout = 5000;')
+        // Without it, the rows that INSERT OR REPLACE deletes do not fire the
+        // triggers, and they would never be deleted from the cloud
+        ..execute('PRAGMA recursive_triggers = ON;'),
     );
   });
 }
+
+final _triggerStart = RegExp(
+  r'^(\s*--[^\n]*\n)*\s*CREATE\s+TRIGGER\s',
+  caseSensitive: false,
+);
+final _triggerEnd = RegExp(r'\sEND$', caseSensitive: false);
 
 /// Splits a string containing multiple SQL statements into a list of individual statements.
 ///
@@ -406,6 +420,13 @@ List<String> splitSQLStatements(String sqliteStr) {
 
     if (ch == ';') {
       final stmt = buffer.toString().trim();
+
+      // The statements inside of a trigger also end with a semicolon
+      if (_triggerStart.hasMatch(stmt) && !_triggerEnd.hasMatch(stmt)) {
+        buffer.write(ch);
+        continue;
+      }
+
       if (stmt.isNotEmpty) statements.add(stmt);
       buffer.clear();
       continue;
