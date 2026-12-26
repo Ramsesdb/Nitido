@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
@@ -7,6 +8,7 @@ import 'package:nitido/core/database/services/transaction/transaction_service.da
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
+import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/dedupe/dedupe_checker.dart';
@@ -27,6 +29,8 @@ enum SkipReason {
   noCategory,
   noRate,
   noDestination,
+  otherCurrency,
+  beforeOpening,
 }
 
 /// A proposal that can be saved without looking at it.
@@ -144,6 +148,11 @@ class BatchReview {
         var amount = p.amount;
         final currency = capturedCurrency(p.currencyId);
         if (currency != account.currencyId) {
+          // What an AI wrote is not converted without looking
+          if (p.channel == CaptureChannel.ai.dbValue) {
+            return SkipReason.otherCurrency;
+          }
+
           final converted = type == TransactionType.transfer
               ? null
               : rates.convert(
@@ -184,6 +193,9 @@ class BatchReview {
             return SkipReason.noCategory;
           }
         }
+        if ([account, ?destination].any((a) => isBeforeOpening(p.date, a))) {
+          return SkipReason.beforeOpening;
+        }
 
         final item = PlannedImport(
           pending: p,
@@ -218,6 +230,11 @@ class BatchReview {
 
     return BatchPlan(ready, skipped);
   }
+
+  /// Whether [date] is of a day when [account] did not exist yet: nothing can be
+  /// saved in it then.
+  static bool isBeforeOpening(DateTime date, AccountInDB account) =>
+      date.toLocal().isBefore(DateUtils.dateOnly(account.date.toLocal()));
 
   /// The neutral category means that nobody chose one.
   static String? _chosen(String? categoryId) =>

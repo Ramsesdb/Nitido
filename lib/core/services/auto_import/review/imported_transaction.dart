@@ -26,6 +26,23 @@ Map<String, dynamic> binanceItemOf(PendingImportInDB pending) {
   }
 }
 
+/// The note that an AI wrote for the movement. Without the text of what tells
+/// apart the movements, which the dedupe reads in the notes.
+String? aiNoteOf(PendingImportInDB pending) {
+  if (pending.channel != CaptureChannel.ai.dbValue) return null;
+  try {
+    final note = (jsonDecode(pending.rawText) as Map)['nota'];
+    if (note is! String || note.trim().isEmpty) return null;
+    return note
+        .trim()
+        .replaceAll('[auto:', '[auto ')
+        .replaceAll('ref=', 'ref ');
+  } on FormatException {
+    // The old texts are forgotten
+    return null;
+  }
+}
+
 /// The bank or app of the [sender] of a captured movement.
 String bankTag(String? sender) {
   if (sender == null) return 'unknown';
@@ -46,9 +63,11 @@ String importNotes(PendingImportInDB pending) {
   final fee =
       double.tryParse('${item['transactionFee'] ?? item['commission']}') ?? 0;
   final coin = item['coin'] ?? item['asset'];
+  final note = aiNoteOf(pending);
 
   return '[auto:${pending.channel}:${bankTag(pending.sender)}] ref=$ref'
-      '${fee > 0 ? ' comision=${formatImportAmount(fee)} $coin' : ''}';
+      '${fee > 0 ? ' comision=${formatImportAmount(fee)} $coin' : ''}'
+      '${note == null ? '' : ' | $note'}';
 }
 
 /// A new transaction saved from a captured movement. [amount] is positive, in

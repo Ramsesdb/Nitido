@@ -16,6 +16,8 @@ import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/services/auto_import/review/batch_review.dart';
+import 'package:nitido/core/services/auto_import/review/captured_currency.dart';
 import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
 import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
 import 'package:nitido/core/services/auto_import/review/p2p_order.dart';
@@ -56,6 +58,9 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
   /// paid for it does not change it.
   ({String amount, String currency})? _received;
 
+  /// The account that an AI named, to tell why it is not selected.
+  Account? _namedByAi;
+
   /// What was proposed from what the user did before with the same payee.
   bool _isCategoryLearned = false;
   bool _isAccountLearned = false;
@@ -79,7 +84,7 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
       text: pi.counterpartyName ?? '',
     );
     // There are no accounts in USDT: its movements are saved as dollars
-    _currencyId = pi.currencyId == 'USDT' ? 'USD' : pi.currencyId;
+    _currencyId = capturedCurrency(pi.currencyId);
     _date = pi.date;
 
     _valueInDestinyController = TextEditingController(
@@ -142,6 +147,9 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     }
   }
 
+  bool get _isFromAi =>
+      widget.pendingImport.channel == CaptureChannel.ai.dbValue;
+
   bool get _isReviewable {
     final status = widget.pendingImport.status;
     return status == TransactionProposalStatus.pending.dbValue ||
@@ -155,14 +163,16 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     // What was already decided is shown as it was captured
     final choice = !_isReviewable || pi.counterpartyName == null
         ? null
-        : (await LearnedChoices.instance.load()).find(
-            type: _type,
-            counterparty: pi.counterpartyName,
-            currencyId: pi.currencyId,
-            sender: pi.sender,
-            rawText: pi.rawText,
-          );
+        : (await LearnedChoices.instance.load()).forPending(pi);
     if (!mounted) return;
+
+    if (_isFromAi && _isReviewable) {
+      if (pi.accountId case final accountId?) {
+        final named = await _findAccount(accountId);
+        if (!mounted) return;
+        setState(() => _namedByAi = named);
+      }
+    }
 
     if (choice?.accountId ?? pi.accountId case final accountId?) {
       await _resolveAccount(accountId);
@@ -315,6 +325,8 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     const confused = {'USD', 'VES'};
     final isSameNumber =
         widget.pendingImport.channel != CaptureChannel.api.dbValue &&
+        // What was paid in bolivars is often told in dollars to an AI
+        !_isFromAi &&
         _received == null &&
         confused.contains(_currencyId) &&
         confused.contains(currency);
@@ -331,7 +343,7 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
   /// What was captured in that currency, or nothing if only the user knows it.
   String _knownAmount(String currency) {
     final pi = widget.pendingImport;
-    final captured = pi.currencyId == 'USDT' ? 'USD' : pi.currencyId;
+    final captured = capturedCurrency(pi.currencyId);
 
     return switch (_p2pPrice) {
       final price? when price.currency == currency => _formatAmount(
@@ -368,7 +380,12 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
         sender.contains('binance') ||
         counterparty.contains('binance');
 
-    if (_type != TransactionType.expense || !looksLikeBinanceTransfer) return;
+    // The text of an AI is not the one of a bank
+    if (_isFromAi ||
+        _type != TransactionType.expense ||
+        !looksLikeBinanceTransfer) {
+      return;
+    }
 
     final savings = (await CategoryService.instance.getCategories().first)
         .where(
@@ -445,6 +462,20 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
               ],
             ),
             const SizedBox(height: 20),
+
+            if (_namedByAi case final named?
+                when _selectedAccount == null &&
+                    named.currency.code != _currencyId) ...[
+              Text(
+                Translations.of(context).ai_paste.currency_mismatch(
+                  account: named.name,
+                  currency: named.currency.code,
+                  amountCurrency: _currencyId,
+                ),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              const SizedBox(height: 20),
+            ],
 
             if (isReviewable && _unions.isNotEmpty) ...[
               P2pUnionCard(
@@ -906,7 +937,8 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     final pickedDate = await showDatePicker(
       context: context,
       initialDate: _date,
-      firstDate: DateTime(2020),
+      // An older date can have been captured
+      firstDate: _date.year < 2020 ? _date : DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 1)),
     );
     if (pickedDate == null || !mounted) return;
@@ -952,6 +984,16 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     }
     if (transferAccount?.id == account.id) {
       return _showMessage('Las cuentas tienen que ser distintas');
+    }
+    for (final used in [account, ?transferAccount]) {
+      if (BatchReview.isBeforeOpening(_date, used)) {
+        return _showMessage(
+          t.pending_imports.before_opening(
+            account: used.name,
+            date: DateFormat('dd/MM/yyyy').format(used.date),
+          ),
+        );
+      }
     }
 
     setState(() => _isSaving = true);

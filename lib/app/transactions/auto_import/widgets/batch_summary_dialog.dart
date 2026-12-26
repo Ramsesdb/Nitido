@@ -9,9 +9,20 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 /// What confirming several proposals would save, and what is left out, before
 /// doing it. Pops true to save.
 class BatchSummaryDialog extends StatelessWidget {
-  const BatchSummaryDialog({super.key, required this.plan});
+  const BatchSummaryDialog({
+    super.key,
+    required this.plan,
+    this.title,
+    this.intro,
+    this.cancelLabel,
+  });
 
   final BatchPlan plan;
+
+  /// Instead of the usual ones, to tell first where the proposals came from.
+  final String? title;
+  final Widget? intro;
+  final String? cancelLabel;
 
   String _accounts(PlannedImport item) =>
       [item.account.name, ?item.destination?.name].join(' → ');
@@ -67,18 +78,24 @@ class BatchSummaryDialog extends StatelessWidget {
       SkipReason.noCategory => texts.reasons.no_category,
       SkipReason.noRate => texts.reasons.no_rate,
       SkipReason.noDestination => texts.reasons.no_destination,
+      SkipReason.otherCurrency => texts.reasons.other_currency,
+      SkipReason.beforeOpening => texts.reasons.before_opening,
     };
 
     return AlertDialog(
-      title: Text(texts.batch_title),
+      title: Text(title ?? texts.batch_title),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (ready.isEmpty)
+            if (intro case final intro?) ...[
+              intro,
+              if (ready.isNotEmpty || left > 0) const SizedBox(height: 16),
+            ],
+            if (ready.isEmpty && left > 0)
               Text(texts.batch_nothing)
-            else ...[
+            else if (ready.isNotEmpty) ...[
               Text(texts.batch_ready(n: ready.length)),
               const SizedBox(height: 8),
               for (final items in totals.values)
@@ -133,7 +150,7 @@ class BatchSummaryDialog extends StatelessWidget {
           : [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: Text(t.ui_actions.cancel),
+                child: Text(cancelLabel ?? t.ui_actions.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),

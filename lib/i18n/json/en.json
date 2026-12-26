@@ -1844,7 +1844,7 @@
       "one": "{{n}} movement will be saved:",
       "other": "{{n}} movements will be saved:"
     },
-    "batch_nothing": "None of the selected ones can be confirmed without reviewing it.",
+    "batch_nothing": "None of these can be confirmed without reviewing it.",
     "converted": "{{original}} is saved as {{converted}}",
     "batch_left": {
       "one": "{{n}} is left to review:",
@@ -1866,7 +1866,9 @@
       "no_category": "No category",
       "no_rate": "Another currency, with no rate to convert it",
       "no_destination": "Transfer without a destination account",
-      "low_confidence": "Not read for sure"
+      "low_confidence": "Not read for sure",
+      "other_currency": "In another currency than the account",
+      "before_opening": "Dated before the account was opened"
     },
     "learned": "As the last time with this payee",
     "forget": "Forget",
@@ -1896,10 +1898,12 @@
     },
     "transfer_tile": "Transfer {{sent}} → {{received}}",
     "transfer_tile_unknown": "Transfer {{sent}}",
-    "batch_categories": "Categories: {{list}}"
+    "batch_categories": "Categories: {{list}}",
+    "before_opening": "{{account}} was opened on {{date}}. Change the date or the account."
   },
   "AI_PASTE": {
     "added_by_ai": "Added by AI",
-    "unknown_origin": "Other source"
+    "unknown_origin": "Other source",
+    "currency_mismatch": "The AI named {{account}}, which is in {{currency}}, but the amount is in {{amountCurrency}}. Check the currency and the amount."
   }
 }

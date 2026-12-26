@@ -1846,7 +1846,7 @@
       "one": "Se va a guardar {{n}} movimiento:",
       "other": "Se van a guardar {{n}} movimientos:"
     },
-    "batch_nothing": "Ninguna de las seleccionadas se puede confirmar sin revisarla.",
+    "batch_nothing": "Nada de esto se puede confirmar sin revisarlo.",
     "converted": "{{original}} se guarda como {{converted}}",
     "batch_left": {
       "one": "{{n}} queda por revisar:",
@@ -1868,7 +1868,9 @@
       "no_category": "Sin categoría",
       "no_rate": "En otra moneda, sin tasa para convertirla",
       "no_destination": "Transferencia sin cuenta destino",
-      "low_confidence": "Lectura dudosa"
+      "low_confidence": "Lectura dudosa",
+      "other_currency": "En otra moneda que la de la cuenta",
+      "before_opening": "Con fecha anterior a la apertura de la cuenta"
     },
     "learned": "Como la última vez con esta contraparte",
     "forget": "Olvidar",
@@ -1898,10 +1900,12 @@
     },
     "transfer_tile": "Transferencia {{sent}} → {{received}}",
     "transfer_tile_unknown": "Transferencia {{sent}}",
-    "batch_categories": "Categorías: {{list}}"
+    "batch_categories": "Categorías: {{list}}",
+    "before_opening": "{{account}} se abrió el {{date}}. Cambia la fecha o la cuenta."
   },
   "AI_PASTE": {
     "added_by_ai": "Añadido por IA",
-    "unknown_origin": "Otro origen"
+    "unknown_origin": "Otro origen",
+    "currency_mismatch": "La IA nombró {{account}}, que está en {{currency}}, pero el monto está en {{amountCurrency}}. Revisa la moneda y el monto."
   }
 }

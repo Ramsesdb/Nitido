@@ -1,10 +1,13 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
+import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/services/auto_import/review/captured_currency.dart';
 import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
 import 'package:nitido/core/services/auto_import/review/p2p_order.dart';
 
@@ -27,6 +30,9 @@ enum DedupeResult {
 /// [DedupeResult.duplicate]. Anything else that matches is only
 /// [DedupeResult.suspicious], since nothing that could be real can be dropped
 /// without telling the user.
+///
+/// What an AI writes only has the day right: it is compared by day, both when it
+/// arrives and when the bank tells the same movement afterwards.
 class DedupeChecker {
   final AppDB db;
   final PendingImportService pendingImportService;
@@ -45,6 +51,8 @@ class DedupeChecker {
   });
 
   Future<DedupeResult> check(TransactionProposal proposal) async {
+    if (proposal.channel == CaptureChannel.ai) return _checkPasted(proposal);
+
     final ref = proposal.bankRef;
 
     if (ref != null && ref.isNotEmpty) {
@@ -62,11 +70,192 @@ class DedupeChecker {
     if (await _isInOtherChannel(proposal) ||
         await _isLikePendingImport(proposal) ||
         await _isLikeTransaction(proposal) ||
-        await _hasMoneyOfOrder(proposal)) {
+        await _hasMoneyOfOrder(proposal) ||
+        await _hasSameMoneyThatDay(proposal, onlyFromAi: true)) {
       return DedupeResult.suspicious;
     }
 
     return DedupeResult.unique;
+  }
+
+  /// Whether the row [ref] of a block that an AI wrote is already in the app.
+  Future<bool> hasAiRow(String ref) async {
+    if (await pendingImportService.findByBankRef(ref) != null) return true;
+
+    final saved = await (db.select(
+      db.transactions,
+    )..where((t) => t.notes.contains('ref=$ref'))).get();
+    final notesRef = _notesRef(ref);
+    return saved.any((t) => notesRef.hasMatch(t.notes ?? ''));
+  }
+
+  /// Only the very same row is dropped. Two equal rows of a block are two
+  /// movements.
+  Future<DedupeResult> _checkPasted(TransactionProposal proposal) async {
+    final ref = proposal.bankRef;
+    if (ref != null && await hasAiRow(ref)) return DedupeResult.duplicate;
+
+    return await _hasSameMoneyThatDay(proposal, onlyFromAi: false)
+        ? DedupeResult.suspicious
+        : DedupeResult.unique;
+  }
+
+  /// Whether some money of [proposal] moved that same day in the same account,
+  /// according to the proposals and the transactions. With [onlyFromAi], only
+  /// according to what came from an AI.
+  Future<bool> _hasSameMoneyThatDay(
+    TransactionProposal proposal, {
+    required bool onlyFromAi,
+  }) async {
+    final day = DateUtils.dateOnly(proposal.date.toLocal());
+    // Wider than the day: the dates are compared as they are saved
+    final from = day.subtract(const Duration(days: 1));
+    final to = day.add(const Duration(days: 2));
+    bool isThatDay(DateTime date) => DateUtils.isSameDay(date.toLocal(), day);
+
+    final currencyOf = {
+      for (final a in await db.select(db.accounts).get()) a.id: a.currencyId,
+    };
+    final wanted = _moneyOf(
+      type: proposal.type,
+      accountId: proposal.accountId,
+      currencyId: proposal.currencyId,
+      amount: proposal.amount,
+      receivingAccountId: proposal.receivingAccountId,
+      valueInDestiny: proposal.valueInDestiny,
+      currencyOf: currencyOf,
+    );
+    bool sharesMoney(List<_Money> other) => other.any(
+      (b) => wanted.any(
+        (a) =>
+            a.isIn == b.isIn &&
+            a.currencyId == b.currencyId &&
+            _sameAmount(a.amount, b.amount) &&
+            (a.accountId == null ||
+                b.accountId == null ||
+                a.accountId == b.accountId),
+      ),
+    );
+    List<_Money> moneyOfTransaction(TransactionInDB t) => _moneyOf(
+      type: t.type,
+      accountId: t.accountID,
+      currencyId: currencyOf[t.accountID] ?? '',
+      amount: t.value.abs(),
+      receivingAccountId: t.receivingAccountID,
+      valueInDestiny: t.valueInDestiny ?? t.value.abs(),
+      currencyOf: currencyOf,
+    );
+
+    // The other rows of the same block are other movements
+    final block = _blockOf(proposal.bankRef);
+
+    final proposals =
+        await (db.select(db.pendingImports).join([
+              leftOuterJoin(
+                db.transactions,
+                db.transactions.id.equalsExp(
+                  db.pendingImports.createdTransactionId,
+                ),
+              ),
+            ])..where(
+              buildDriftExpr([
+                db.pendingImports.status
+                    .equals(TransactionProposalStatus.rejected.dbValue)
+                    .not(),
+                if (onlyFromAi)
+                  db.pendingImports.channel.equals(CaptureChannel.ai.dbValue),
+                db.pendingImports.date.isBetweenValues(from, to) |
+                    db.transactions.date.isBetweenValues(from, to),
+              ]),
+            ))
+            .get();
+
+    for (final row in proposals) {
+      final p = row.readTable(db.pendingImports);
+      if (block != null && _blockOf(p.bankRef) == block) continue;
+
+      // What was confirmed is compared as it was saved, maybe corrected
+      final saved = row.readTableOrNull(db.transactions);
+      if (saved != null) {
+        if (isThatDay(saved.date) && sharesMoney(moneyOfTransaction(saved))) {
+          return true;
+        }
+        continue;
+      }
+      // Without its transaction, a confirmed one is not in the app anymore
+      if (p.status == TransactionProposalStatus.confirmed.dbValue) continue;
+
+      final money = _moneyOf(
+        type: TransactionType.values.firstWhere(
+          (t) => t.databaseValue == p.type,
+        ),
+        accountId: p.accountId,
+        currencyId: p.currencyId,
+        amount: p.amount,
+        receivingAccountId: p.receivingAccountId,
+        valueInDestiny: p.valueInDestiny,
+        currencyOf: currencyOf,
+      );
+      if (isThatDay(p.date) && sharesMoney(money)) return true;
+    }
+    if (onlyFromAi) return false;
+
+    // Also what was written by hand
+    final transactions = await (db.select(
+      db.transactions,
+    )..where((t) => t.date.isBetweenValues(from, to))).get();
+    return transactions.any(
+      (t) =>
+          isThatDay(t.date) &&
+          !_isOtherRowOfBlock(t.notes, proposal.bankRef) &&
+          sharesMoney(moneyOfTransaction(t)),
+    );
+  }
+
+  /// The money that a movement takes out of an account and brings into another.
+  static List<_Money> _moneyOf({
+    required TransactionType type,
+    required String? accountId,
+    required String currencyId,
+    required double amount,
+    required String? receivingAccountId,
+    required double? valueInDestiny,
+    required Map<String, String> currencyOf,
+  }) {
+    final destinationCurrency = currencyOf[receivingAccountId];
+
+    return [
+      (
+        isIn: type == TransactionType.income,
+        accountId: accountId,
+        currencyId: capturedCurrency(currencyId),
+        amount: amount,
+      ),
+      if (type == TransactionType.transfer &&
+          destinationCurrency != null &&
+          valueInDestiny != null)
+        (
+          isIn: true,
+          accountId: receivingAccountId,
+          currencyId: destinationCurrency,
+          amount: valueInDestiny,
+        ),
+    ];
+  }
+
+  /// The references of the rows of a block of an AI only differ in the number of
+  /// the row, after the last colon.
+  static String? _blockOf(String? ref) => ref != null && ref.startsWith('ai:')
+      ? ref.substring(0, ref.lastIndexOf(':') + 1)
+      : null;
+
+  /// Whether the [notes] are of another row of the block of [ref].
+  static bool _isOtherRowOfBlock(String? notes, String? ref) {
+    final block = _blockOf(ref);
+    return block != null &&
+        _autoRef
+            .allMatches(notes ?? '')
+            .any((m) => m[2] != ref && _blockOf(m[2]) == block);
   }
 
   /// The banks use the same reference again after a while, sooner if it is short
@@ -330,6 +519,7 @@ class DedupeChecker {
     // What the user wrote by hand may have only the day right
     const manualWindow = Duration(hours: 24);
     final channel = CaptureChannel.fromDbValue(pending.channel);
+    final isFromAi = channel == CaptureChannel.ai;
     final window = channel == CaptureChannel.api
         ? manualWindow
         : _messageWindow;
@@ -366,6 +556,10 @@ class DedupeChecker {
       if (!isSameMoney(t)) return false;
 
       final notes = t.notes ?? '';
+      if (isFromAi || notes.startsWith('[auto:ai:')) {
+        return DateUtils.isSameDay(t.date.toLocal(), date.toLocal()) &&
+            !_isOtherRowOfBlock(notes, pending.bankRef);
+      }
       // Only the ones of the auto-import tell their movement apart
       if (!notes.startsWith('[auto:')) return true;
 
@@ -516,3 +710,11 @@ class DedupeChecker {
 
   static bool _sameAmount(double a, double b) => (a - b).abs() < 0.01;
 }
+
+/// Money that moves in or out of an account.
+typedef _Money = ({
+  bool isIn,
+  String? accountId,
+  String currencyId,
+  double amount,
+});

@@ -64,6 +64,9 @@ enum AppDataKey {
   /// The period shown in the dashboard, see `DatePeriod.toJson`. It is not
   /// synchronized.
   lastDashboardDatePeriod,
+
+  /// What the user tells their AI about. See `AiChoices`.
+  aiPasteChoices,
 }
 
 final Map<AppDataKey, String?> appStateData = {};

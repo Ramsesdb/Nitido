@@ -6,6 +6,7 @@ import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
+import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
@@ -177,15 +178,25 @@ class LearnedIndex {
   final Map<String, String> accounts;
 
   /// [find] for a movement of the inbox.
-  LearnedChoice? forPending(PendingImportInDB pending) => find(
-    type: TransactionType.values.firstWhere(
-      (t) => t.databaseValue == pending.type,
-    ),
-    counterparty: pending.counterpartyName,
-    currencyId: pending.currencyId,
-    sender: pending.sender,
-    rawText: pending.rawText,
-  );
+  ///
+  /// What an AI wrote wins over what was learned, and its account is never
+  /// guessed: it may have named one that the app does not have.
+  LearnedChoice? forPending(PendingImportInDB pending) {
+    final choice = find(
+      type: TransactionType.values.firstWhere(
+        (t) => t.databaseValue == pending.type,
+      ),
+      counterparty: pending.counterpartyName,
+      currencyId: pending.currencyId,
+      sender: pending.sender,
+      rawText: pending.rawText,
+    );
+    if (pending.channel != CaptureChannel.ai.dbValue) return choice;
+
+    return pending.proposedCategoryId != null || choice?.categoryId == null
+        ? null
+        : (categoryId: choice!.categoryId, accountId: null);
+  }
 
   /// What to propose for a captured movement, or null if nothing is reliable.
   ///
