@@ -1,28 +1,28 @@
-import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:nitido/app/auth/returning_user_flow.dart';
+import 'package:nitido/app/auth/session_dialogs.dart';
+import 'package:nitido/app/auth/session_service.dart';
+import 'package:nitido/app/layout/page_switcher.dart';
 import 'package:nitido/app/onboarding/onboarding.dart';
 import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
 import 'package:nitido/app/onboarding/widgets/v3_primary_button.dart';
 import 'package:nitido/app/onboarding/widgets/v3_secondary_button.dart';
-import 'package:nitido/app/settings/pages/backup/sync_result_message.dart';
-import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/app/settings/pages/backup/restore_backup.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
-import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/presentation/widgets/nitido_animated_logo.dart';
-import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/utils/logger.dart';
+import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
-/// First-run welcome screen. Offers two paths:
-/// 1. "Iniciar con Google" (primary) — signs in, pulls Firebase data, seeds if empty.
+/// Welcome screen, for the first run and to sign in later. Offers two paths:
+/// 1. "Iniciar con Google" (primary) — see [SessionService.signIn].
 /// 2. "Continuar sin cuenta" (secondary) — fully local, no auth required.
 ///
-/// Both paths set `AppDataKey.onboarded = '1'` and then navigate to the
-/// 10-slide [OnboardingPage]. The router (`InitialPageRouteNavigator` in
-/// `lib/main.dart`) flips `AppDataKey.introSeen` only at the end of the
-/// onboarding, so the intro is preserved on fresh installs.
+/// Both paths set `AppDataKey.onboarded = '1'` at the end. Who does not have any
+/// data goes to the 10-slide [OnboardingPage], that is the one that flips
+/// `AppDataKey.introSeen`. A backup can also be restored from here.
 ///
 /// Layout (v3 hero):
 /// - Background: pure AMOLED black (#000000) on dark, #FAFAF7 on light.
@@ -41,184 +41,100 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   bool _isLoading = false;
   String? _errorMessage;
 
-  Future<void> _continueWithoutAccount() async {
-    // No pre-seed dialog: the v3 onboarding flow's slide 4 lets the user pick
-    // their banks/wallets and slide 9 runs `PersonalVESeeder.seedAll` with
-    // those selections. Pre-seeding here would create the always-on cash
-    // accounts and trip the seeder's idempotency guard, silently dropping
-    // every BankOption the user toggles in slide 4.
-    setState(() => _isLoading = true);
-
-    try {
-      // Mark onboarding as completed (only `onboarded`; `introSeen` flips at
-      // the end of the 10-slide OnboardingPage). Setting both here would skip
-      // the intro entirely on fresh installs.
-      await AppDataService.instance.setItem(
-        AppDataKey.onboarded,
-        '1',
-        updateGlobalState: true,
-      );
-
-      Logger.printDebug('WelcomeScreen: continuing without account');
-
-      if (mounted) {
-        // Navigate to the 10-slide onboarding (NOT PageSwitcher) so users
-        // still see the intro on first launch.
-        await Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const OnboardingPage()),
-          (route) => false,
-        );
-      }
-    } catch (e) {
-      Logger.printDebug('WelcomeScreen: error continuing without account: $e');
-      if (mounted) {
-        setState(() {
-          _errorMessage = 'Error: $e';
-          _isLoading = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _signInWithGoogle() async {
+  Future<void> _run(Future<String?> Function() action) async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
+    final error = await action();
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+      _errorMessage = error;
+    });
+  }
+
+  // No pre-seed: the slide 9 of the onboarding runs `PersonalVESeeder.seedAll`
+  // with the banks that the user picks in the slide 4. If there were already
+  // accounts, it would not add any of them.
+
+  /// Returns the error, if there is any.
+  Future<String?> _continueWithoutAccount() async {
+    final t = Translations.of(context).more.account;
+
     try {
-      final googleUser = await GoogleSignIn().signIn();
-      if (googleUser == null) {
-        setState(() => _isLoading = false);
-        return;
-      }
-
-      final googleAuth = await googleUser.authentication;
-      final credential = GoogleAuthProvider.credential(
-        idToken: googleAuth.idToken,
-      );
-
-      await FirebaseAuth.instance.signInWithCredential(credential);
-      Logger.printDebug('WelcomeScreen: Google Sign-In successful');
-
-      final user = FirebaseAuth.instance.currentUser;
-
-      // Save user to local SQLite database
-      if (user != null) {
-        final db = AppDB.instance;
-        await db.customStatement('''
-          INSERT OR REPLACE INTO users (id, email, displayName, role, createdAt, lastLogin)
-          VALUES (
-            '${user.uid}',
-            '${user.email ?? ''}',
-            '${(user.displayName ?? '').replaceAll("'", "''")}',
-            'user',
-            datetime('now'),
-            datetime('now')
-          )
-        ''');
-      }
-
-      await FirebaseSyncService.instance.setSyncEnabled(true);
-
-      Logger.printDebug('WelcomeScreen: pulling Firebase data...');
-      final result = await FirebaseSyncService.instance.syncNow();
-
-      // Without knowing what is in the cloud, a returning user would look like a
-      // new one. Pressing the button again retries it.
-      if (result.status != SyncStatus.done) {
-        if (mounted) {
-          setState(() {
-            _errorMessage = result.status == SyncStatus.offline
-                ? 'No hay conexión, y no sabemos si ya tienes datos guardados. '
-                      'Vuelve a intentarlo.'
-                : syncResultMessage(Translations.of(context), result);
-            _isLoading = false;
-          });
-        }
-        return;
-      }
-
-      // Mark onboarded (NOT introSeen — that flips at end of OnboardingPage so
-      // users still see the 10-slide intro on fresh install).
-      await AppDataService.instance.setItem(
-        AppDataKey.onboarded,
-        '1',
-        updateGlobalState: true,
-      );
-
-      // Returning user (data already in Firebase) → mini "welcome back" flow.
-      // First-time Google user (Firebase empty) → continue with the full
-      // 10-slide intro after seeding locally.
-      final accounts = await AppDB.instance
-          .select(AppDB.instance.accounts)
-          .get();
-      final bool isReturningUser = accounts.isNotEmpty;
-
-      // The one that a returning user has in the cloud is the good one
-      if (!isReturningUser && user?.displayName != null) {
-        await UserSettingService.instance.setItem(
-          SettingKey.userName,
-          user!.displayName,
-          updateGlobalState: true,
-        );
-      }
-
-      if (isReturningUser) {
-        Logger.printDebug(
-          'WelcomeScreen: ${accounts.length} accounts '
-          '— routing to ReturningUserFlow',
-        );
-      } else {
-        // Firebase was empty. The seeder must NOT run here: slide 9 of the v3
-        // onboarding owns seeding and depends on the user's slide-4 bank
-        // picks. Pre-seeding now would create the always-on cash accounts
-        // and trip the seeder's idempotency guard, silently dropping every
-        // BankOption the user toggles.
-        //
-        // Defer seeding to slide 9.
-        Logger.printDebug(
-          'WelcomeScreen: Firebase empty — deferring seed to onboarding slide 9',
-        );
-      }
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Bienvenido!'),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 1),
-          ),
-        );
-
-        if (isReturningUser) {
-          // Skip the 10-slide onboarding — the user already knows the app.
-          // Mini-flow: welcome back + activate listener (compact).
-          await Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(
-              builder: (_) => ReturningUserFlow(displayName: user?.displayName),
-            ),
-            (route) => false,
-          );
-        } else {
-          // Navigate to the 10-slide onboarding (NOT PageSwitcher) so new
-          // users still see the intro on first launch.
-          await Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const OnboardingPage()),
-            (route) => false,
-          );
-        }
-      }
-    } catch (e) {
-      Logger.printDebug('WelcomeScreen: Google Sign-In error: $e');
-      if (mounted) {
-        setState(() {
-          _errorMessage = 'Error al iniciar con Google: $e';
-          _isLoading = false;
-        });
-      }
+      await SessionService.instance.continueWithoutAccount();
+      if (mounted) _enter(orElse: const OnboardingPage());
+      return null;
+    } catch (e, stack) {
+      Logger.recordError(e, stack, reason: 'Can not continue without account');
+      return t.continue_failed;
     }
   }
+
+  Future<String?> _signInWithGoogle() async {
+    final t = Translations.of(context).more;
+    final result = await signInWithDialogs(context);
+    if (!mounted) return null;
+
+    switch (result) {
+      case SignInResult.newUser:
+        _enter(orElse: const OnboardingPage());
+      case SignInResult.restoredBackup:
+        await askAboutCloudAfterRestoring(context);
+        if (mounted) _welcomeBack();
+      case SignInResult.returningUser:
+        _welcomeBack();
+      case SignInResult.cancelled:
+        break;
+      case SignInResult.offline:
+        return t.account.sign_in_offline;
+      case SignInResult.failed:
+        return t.account.sign_in_failed;
+      case SignInResult.notDeleted:
+        return t.data.delete_all_incomplete;
+    }
+
+    return null;
+  }
+
+  Future<String?> _restoreBackup() async {
+    try {
+      if (!await restoreBackup(context)) return null;
+      await AppDataService.instance.setItem(AppDataKey.introSeen, '1');
+    } catch (e, stack) {
+      Logger.recordError(e, stack, reason: 'Can not open the restored backup');
+    }
+
+    return mounted ? _continueWithoutAccount() : null;
+  }
+
+  void _welcomeBack() => _enter(
+    orElse: ReturningUserFlow(displayName: SessionService.instance.userName),
+  );
+
+  /// Opens the app if the user has already seen the intro, or [orElse].
+  void _enter({required Widget orElse}) {
+    final navigator = Navigator.of(context);
+
+    if (appStateData[AppDataKey.introSeen] != '1') {
+      _goTo(orElse);
+    } else if (navigator.canPop()) {
+      // This screen was opened from the settings
+      navigator.popUntil((route) => route.isFirst);
+    } else {
+      _goTo(PageSwitcher(key: tabsPageKey));
+    }
+  }
+
+  void _goTo(Widget page) => unawaited(
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => page),
+      (route) => false,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -311,7 +227,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       // Primary CTA — full width via stretch crossAxisAlignment.
                       V3PrimaryButton(
                         label: 'Iniciar con Google',
-                        onPressed: _isLoading ? null : _signInWithGoogle,
+                        onPressed: _isLoading
+                            ? null
+                            : () => _run(_signInWithGoogle),
                         trailingIcon: Icons.arrow_forward,
                         loading: _isLoading,
                       ),
@@ -320,7 +238,19 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       // Secondary CTA.
                       V3SecondaryButton(
                         label: 'Continuar sin cuenta',
-                        onPressed: _isLoading ? null : _continueWithoutAccount,
+                        onPressed: _isLoading
+                            ? null
+                            : () => _run(_continueWithoutAccount),
+                      ),
+                      const SizedBox(height: V3Tokens.spaceXs),
+
+                      TextButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () => _run(_restoreBackup),
+                        child: Text(
+                          Translations.of(context).backup.import.restore_backup,
+                        ),
                       ),
                     ],
                   ),

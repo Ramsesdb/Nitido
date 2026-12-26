@@ -1,0 +1,131 @@
+import 'package:flutter/material.dart';
+import 'package:nitido/app/auth/session_dialogs.dart';
+import 'package:nitido/app/auth/session_service.dart';
+import 'package:nitido/app/settings/pages/backup/sync_result_message.dart';
+import 'package:nitido/core/database/backup/backup_database_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/presentation/helpers/snackbar.dart';
+import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
+import 'package:nitido/core/presentation/widgets/loading_overlay.dart';
+import 'package:nitido/core/services/firebase_sync_service.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
+
+/// Replaces the data of the app with the backup that the user picks. Returns
+/// whether it was replaced.
+Future<bool> restoreBackup(BuildContext context) {
+  final t = Translations.of(context).backup.import;
+
+  return _replaceData(
+    context,
+    title: t.restore_backup_warn_title,
+    warning: t.restore_backup_warn_description,
+    action: BackupDatabaseService().importDatabase,
+  );
+}
+
+/// Goes back to the data that the app had before the last restore. Returns
+/// whether it was replaced.
+Future<bool> undoLastRestore(BuildContext context) {
+  final t = Translations.of(context).backup.import;
+
+  return _replaceData(
+    context,
+    title: t.undo_restore,
+    warning: t.undo_restore_warn,
+    action: () async {
+      await BackupDatabaseService().undoLastRestore();
+      return true;
+    },
+  );
+}
+
+/// The [action] returns `false` if the user did not pick any file.
+Future<bool> _replaceData(
+  BuildContext context, {
+  required String title,
+  required String warning,
+  required Future<bool> Function() action,
+}) async {
+  final t = Translations.of(context).backup;
+
+  final confirmed = await confirmDialog(
+    context,
+    icon: Icons.warning_rounded,
+    dialogTitle: title,
+    contentParagraphs: [Text(warning)],
+    showCancelButton: true,
+  );
+  if (confirmed != true || !context.mounted) return false;
+
+  final loadingOverlay = LoadingOverlay.of(context)..show();
+  try {
+    if (!await action()) {
+      NitidoSnackbar.info(SnackbarParams(t.no_file_selected));
+      return false;
+    }
+  } catch (e) {
+    NitidoSnackbar.error(SnackbarParams.fromError(e));
+    return false;
+  } finally {
+    loadingOverlay.hide();
+  }
+
+  bool isHiddenModeOn() =>
+      appStateSettings[SettingKey.hiddenModeEnabled] == '1';
+
+  // The PIN is not in the backup. Without it, the hidden mode is turned off.
+  final hadHiddenMode = isHiddenModeOn();
+  await HiddenModeService.instance.init();
+
+  if (hadHiddenMode && !isHiddenModeOn() && context.mounted) {
+    await confirmDialog(
+      context,
+      dialogTitle: t.import.success,
+      contentParagraphs: [Text(t.import.hidden_mode_lost)],
+    );
+  } else {
+    NitidoSnackbar.success(SnackbarParams(t.import.success));
+  }
+
+  return true;
+}
+
+/// After restoring a backup, asks the user to choose between it and the cloud.
+/// Until then, nothing is synchronized. It does nothing without a session.
+Future<void> askAboutCloudAfterRestoring(BuildContext context) async {
+  final sync = SessionService.instance.sync;
+  if (sync.currentUserId == null) return;
+
+  final isOwner = await sync.ownerUid == sync.currentUserId;
+  if (!context.mounted) return;
+
+  final t = Translations.of(context);
+  final choice = await showChoiceDialog<Future<SyncResult> Function()>(
+    context,
+    title: t.backup.sync.restored_title,
+    message: isOwner
+        ? t.backup.sync.restored_message
+        : t.backup.sync.restored_other_owner(
+            email: sync.currentUserEmail ?? '',
+          ),
+    cancelText: t.backup.sync.not_now,
+    choices: [
+      // The data of another account can not be mixed with the one of the cloud
+      if (isOwner)
+        (
+          label: t.backup.sync.use_cloud,
+          value: sync.downloadEverything,
+          isDangerous: false,
+        ),
+      (
+        label: t.backup.sync.keep_backup,
+        value: sync.replaceCloudWithLocal,
+        isDangerous: true,
+      ),
+    ],
+  );
+  if (choice == null || !context.mounted) return;
+
+  showSyncResult(t, await showProgress(context, choice));
+}

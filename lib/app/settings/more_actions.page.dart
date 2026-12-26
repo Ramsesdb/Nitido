@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:nitido/app/accounts/all_accounts_page.dart';
+import 'package:nitido/app/auth/session_dialogs.dart';
+import 'package:nitido/app/auth/session_service.dart';
 import 'package:nitido/app/auth/welcome_screen.dart';
 import 'package:nitido/app/budgets/budgets_page.dart';
 import 'package:nitido/app/calculator/calculator.page.dart';
@@ -26,17 +28,16 @@ import 'package:nitido/app/settings/widgets/settings_search_bar.dart';
 import 'package:nitido/app/settings/widgets/nitido_ai_hero_card.dart';
 import 'package:nitido/app/tags/tag_list.page.dart';
 import 'package:nitido/app/transactions/recurrent_transactions_page.dart';
-import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/personal_ve_seeders.dart';
 import 'package:nitido/core/models/goal/goal.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
+import 'package:nitido/core/presentation/helpers/snackbar.dart';
+import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
 import 'package:nitido/core/routes/route_utils.dart';
-import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 
 class MoreActionsPage extends StatefulWidget {
   const MoreActionsPage({super.key});
@@ -182,55 +183,120 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
     ];
   }
 
+  Future<void> _signIn() async {
+    await RouteUtils.pushRoute(const WelcomeScreen());
+    if (mounted) setState(() {});
+  }
+
+  void _goToWelcome() => unawaited(
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+      (route) => false,
+    ),
+  );
+
   Future<void> _handleSignOut() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cerrar Sesión'),
-        content: const Text('¿Estás seguro de que deseas salir?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Salir'),
-          ),
-        ],
+    final t = Translations.of(context).more.account;
+    final session = SessionService.instance;
+
+    final hasToDelete = await showChoiceDialog(
+      context,
+      title: t.sign_out,
+      message: t.sign_out_message,
+      choices: [
+        (label: t.sign_out_delete, value: true, isDangerous: true),
+        (label: t.sign_out_keep, value: false, isDangerous: false),
+      ],
+    );
+    if (hasToDelete == null || !mounted) return;
+
+    if (!hasToDelete) {
+      try {
+        await showProgress(context, session.signOut);
+      } catch (e, stack) {
+        Logger.recordError(e, stack, reason: 'Can not sign out');
+        NitidoSnackbar.error(SnackbarParams(t.sign_out_failed));
+        return;
+      }
+      if (mounted) _goToWelcome();
+      return;
+    }
+
+    final isUploaded = await showProgress(context, session.isEverythingInCloud);
+    if (!mounted) return;
+
+    final confirmed = await showDangerDialog(
+      context,
+      title: t.sign_out,
+      message: [
+        t.sign_out_delete_message,
+        if (!isUploaded) t.sign_out_unsynced,
+      ].join('\n\n'),
+    );
+    if (confirmed) await _deleteData();
+  }
+
+  Future<void> _deleteData({bool alsoCloud = false}) async {
+    if (!mounted) return;
+    final t = Translations.of(context).more.data;
+
+    final result = await showProgress(
+      context,
+      () => SessionService.instance.deleteData(alsoCloud: alsoCloud),
+    );
+
+    switch (result) {
+      case DeletionResult.cloudFailed:
+        NitidoSnackbar.error(SnackbarParams(t.delete_all_cloud_failed));
+        return;
+      case DeletionResult.deviceFailed:
+        NitidoSnackbar.error(SnackbarParams(t.delete_all_device_failed));
+        return;
+      case DeletionResult.incomplete when mounted:
+        await confirmDialog(
+          context,
+          dialogTitle: t.delete_all_incomplete_title,
+          contentParagraphs: [Text(t.delete_all_incomplete)],
+        );
+      case DeletionResult.incomplete || DeletionResult.done:
+        break;
+    }
+
+    if (mounted) _goToWelcome();
+  }
+
+  Future<void> _handleDeleteAccount() async {
+    final t = Translations.of(context).more.account;
+
+    final confirmed = await showDangerDialog(
+      context,
+      title: t.delete,
+      message: t.delete_message(
+        email: SessionService.instance.sync.currentUserEmail ?? '',
       ),
+      confirmText: t.delete,
+    );
+    if (!confirmed || !mounted) return;
+
+    final result = await showProgress(
+      context,
+      SessionService.instance.deleteAccount,
     );
 
-    if (confirmed != true) return;
-
-    if (FirebaseSyncService.instance.isFirebaseAvailable) {
-      try {
-        await FirebaseSyncService.instance.signOut();
-      } catch (_) {}
-      try {
-        await GoogleSignIn().signOut();
-      } catch (_) {}
+    switch (result) {
+      case AccountDeletionResult.cancelled:
+        break;
+      case AccountDeletionResult.done:
+        NitidoSnackbar.success(SnackbarParams(t.delete_done));
+      case AccountDeletionResult.notVerified:
+        NitidoSnackbar.error(SnackbarParams(t.delete_not_verified));
+      case AccountDeletionResult.cloudFailed:
+        NitidoSnackbar.error(SnackbarParams(t.delete_cloud_failed));
+      case AccountDeletionResult.accountFailed:
+        NitidoSnackbar.error(SnackbarParams(t.delete_account_failed));
     }
 
-    await AppDataService.instance.setItem(
-      AppDataKey.onboarded,
-      null,
-      updateGlobalState: true,
-    );
-    await AppDataService.instance.setItem(
-      AppDataKey.introSeen,
-      null,
-      updateGlobalState: true,
-    );
-
-    if (mounted) {
-      unawaited(
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const WelcomeScreen()),
-          (route) => false,
-        ),
-      );
-    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _runPersonalVESeeder() async {
@@ -294,53 +360,37 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
   }
 
   Future<void> _handleDeleteAllData() async {
-    final t = Translations.of(context);
+    final t = Translations.of(context).more.data;
+    final session = SessionService.instance;
 
-    final step1 = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t.more.data.delete_all_header1),
-        content: Text(t.more.data.delete_all_message1),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(t.ui_actions.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.of(context).danger,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(t.ui_actions.confirm),
-          ),
-        ],
-      ),
+    final alsoCloud = await showChoiceDialog(
+      context,
+      title: t.delete_all_header1,
+      message: [
+        t.delete_all_message1,
+        if (session.isSignedIn)
+          t.delete_all_where(email: session.sync.currentUserEmail ?? ''),
+      ].join('\n\n'),
+      choices: [
+        (
+          label: session.isSignedIn
+              ? t.delete_all_device
+              : Translations.of(context).ui_actions.confirm,
+          value: false,
+          isDangerous: true,
+        ),
+        if (session.isSignedIn)
+          (label: t.delete_all_cloud, value: true, isDangerous: true),
+      ],
     );
-    if (step1 != true || !mounted) return;
+    if (alsoCloud == null || !mounted) return;
 
-    final step2 = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t.more.data.delete_all_header2),
-        content: Text(t.more.data.delete_all_message2),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(t.ui_actions.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.of(context).danger,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(t.ui_actions.confirm),
-          ),
-        ],
-      ),
+    final confirmed = await showDangerDialog(
+      context,
+      title: t.delete_all_header2,
+      message: t.delete_all_message2,
     );
-    if (step2 != true || !mounted) return;
-
-    await _handleSignOut();
+    if (confirmed) await _deleteData(alsoCloud: alsoCloud);
   }
 
   Widget _sectionHeader(String label) {
@@ -482,6 +532,7 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
     final appColors = AppColors.of(context);
     final preferredCurrency = appStateSettings[SettingKey.preferredCurrency];
     final isVes = preferredCurrency == 'VES';
+    final isSignedIn = SessionService.instance.isSignedIn;
 
     final filteredItems = _searchQuery.isEmpty
         ? <_SearchItem>[]
@@ -629,6 +680,14 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
                   iconColor: appColors.danger,
                   onTap: _handleDeleteAllData,
                 ),
+                if (isSignedIn)
+                  _settingsTile(
+                    icon: Icons.person_remove_outlined,
+                    title: t.more.account.delete,
+                    titleColor: appColors.danger,
+                    iconColor: appColors.danger,
+                    onTap: _handleDeleteAccount,
+                  ),
               ]),
 
               // Herramientas
@@ -656,12 +715,16 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: TextButton.icon(
-                    icon: const Icon(Icons.logout),
-                    label: Text(t.more.account.sign_out),
-                    style: TextButton.styleFrom(
-                      foregroundColor: appColors.danger,
+                    icon: Icon(isSignedIn ? Icons.logout : Icons.login),
+                    label: Text(
+                      isSignedIn
+                          ? t.more.account.sign_out
+                          : t.more.account.sign_in,
                     ),
-                    onPressed: _handleSignOut,
+                    style: TextButton.styleFrom(
+                      foregroundColor: isSignedIn ? appColors.danger : null,
+                    ),
+                    onPressed: isSignedIn ? _handleSignOut : _signIn,
                   ),
                 ),
               ),

@@ -3,15 +3,14 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/layout/page_framework.dart';
+import 'package:nitido/app/settings/pages/backup/cloud_section.dart';
 import 'package:nitido/app/settings/pages/backup/export_page.dart';
 import 'package:nitido/app/settings/pages/backup/import_csv.page.dart';
-import 'package:nitido/app/settings/pages/backup/sync_result_message.dart';
+import 'package:nitido/app/settings/pages/backup/restore_backup.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/extensions/numbers.extensions.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
-import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
-import 'package:nitido/core/presentation/widgets/loading_overlay.dart';
 import 'package:nitido/core/routes/destinations.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
@@ -20,7 +19,6 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 
 import 'package:nitido/core/database/services/category/category_service.dart';
 import '../../widgets/settings_list_utils.dart';
-import 'package:nitido/core/services/firebase_sync_service.dart';
 
 class BackupSettingsPage extends StatefulWidget {
   const BackupSettingsPage({super.key});
@@ -32,41 +30,13 @@ class BackupSettingsPage extends StatefulWidget {
 class _BackupSettingsPageState extends State<BackupSettingsPage> {
   final _previousDatabase = BackupDatabaseService().getPreviousDatabase();
 
-  /// Runs an [action] that replaces the data, and that returns false if the user
-  /// did not choose any file.
-  Future<void> _restore(Future<bool> Function() action) async {
-    final loadingOverlay = LoadingOverlay.of(context);
-    loadingOverlay.show();
-
-    final bool isRestored;
-    try {
-      isRestored = await action();
-    } catch (err) {
-      loadingOverlay.hide();
-      NitidoSnackbar.error(SnackbarParams.fromError(err));
-      return;
-    }
-
-    loadingOverlay.hide();
-
-    if (!isRestored) {
-      NitidoSnackbar.info(SnackbarParams(t.backup.no_file_selected));
-      return;
-    }
+  /// Runs an [action] that replaces the data, and returns whether it did.
+  Future<void> _restore(Future<bool> Function(BuildContext) action) async {
+    if (!await action(context)) return;
+    if (mounted) await askAboutCloudAfterRestoring(context);
 
     RouteUtils.popAllRoutesExceptFirst();
     tabsPageKey.currentState?.changePage(AppMenuDestinationsID.dashboard);
-    NitidoSnackbar.success(SnackbarParams(t.backup.import.success));
-  }
-
-  void _showSyncResult(SyncResult result) {
-    final message = syncResultMessage(Translations.of(context), result);
-
-    if (result.isComplete) {
-      NitidoSnackbar.success(SnackbarParams(message));
-    } else {
-      NitidoSnackbar.error(SnackbarParams(message));
-    }
   }
 
   @override
@@ -87,20 +57,7 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                 title: Text(t.backup.import.restore_backup),
                 subtitle: Text(t.backup.import.restore_backup_descr),
                 minVerticalPadding: 16,
-                onTap: () async {
-                  final confirmed = await confirmDialog(
-                    context,
-                    icon: Icons.warning_rounded,
-                    dialogTitle: t.backup.import.restore_backup_warn_title,
-                    contentParagraphs: [
-                      Text(t.backup.import.restore_backup_warn_description),
-                    ],
-                    showCancelButton: true,
-                  );
-                  if (confirmed != true) return;
-
-                  await _restore(BackupDatabaseService().importDatabase);
-                },
+                onTap: () => _restore(restoreBackup),
               ),
               FutureBuilder(
                 future: _previousDatabase,
@@ -115,23 +72,7 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                       '(${DateFormat.yMMMd().add_Hm().format(file.lastModifiedSync())})',
                     ),
                     minVerticalPadding: 16,
-                    onTap: () async {
-                      final confirmed = await confirmDialog(
-                        context,
-                        icon: Icons.warning_rounded,
-                        dialogTitle: t.backup.import.undo_restore,
-                        contentParagraphs: [
-                          Text(t.backup.import.undo_restore_warn),
-                        ],
-                        showCancelButton: true,
-                      );
-                      if (confirmed != true) return;
-
-                      await _restore(() async {
-                        await BackupDatabaseService().undoLastRestore();
-                        return true;
-                      });
-                    },
+                    onTap: () => _restore(undoLastRestore),
                   );
                 },
               ),
@@ -263,81 +204,8 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                   }
                 },
               ),
-              createListSeparator(context, 'Sincronización Multi-Dispositivo'),
-              ListTile(
-                title: const Text('Subir Datos a la Nube'),
-                subtitle: const Text(
-                  'Enviar todos tus datos a Firebase para compartir',
-                ),
-                leading: const Icon(Icons.cloud_upload, color: Colors.blue),
-                onTap: () async {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('¿Subir datos?'),
-                      content: const Text(
-                        'Esto enviará todas tus cuentas, categorías y '
-                        'transacciones a la nube. Los datos existentes '
-                        'en la nube serán actualizados.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(false),
-                          child: const Text('Cancelar'),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.of(context).pop(true),
-                          child: const Text('Subir'),
-                        ),
-                      ],
-                    ),
-                  );
-
-                  if (confirmed == true) {
-                    final result = await FirebaseSyncService.instance
-                        .uploadEverything();
-
-                    if (context.mounted) _showSyncResult(result);
-                  }
-                },
-              ),
-              ListTile(
-                title: const Text('Descargar Datos de la Nube'),
-                subtitle: const Text(
-                  'Obtener datos compartidos desde Firebase',
-                ),
-                leading: const Icon(Icons.cloud_download, color: Colors.teal),
-                onTap: () async {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('¿Descargar datos?'),
-                      content: const Text(
-                        'Esto descargará las cuentas, categorías y '
-                        'transacciones desde la nube. Los registros '
-                        'existentes serán actualizados si tienen el mismo ID.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(false),
-                          child: const Text('Cancelar'),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.of(context).pop(true),
-                          child: const Text('Descargar'),
-                        ),
-                      ],
-                    ),
-                  );
-
-                  if (confirmed == true) {
-                    final result = await FirebaseSyncService.instance
-                        .downloadEverything();
-
-                    if (context.mounted) _showSyncResult(result);
-                  }
-                },
-              ),
+              createListSeparator(context, t.backup.sync.title),
+              const CloudSection(),
             ],
           ),
         ),

@@ -1,3 +1,4 @@
+import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/services/firebase_sync/sync_result.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -18,4 +19,17 @@ String syncResultMessage(Translations translations, SyncResult result) {
     SyncStatus.restoredBackup => t.restored_backup,
     SyncStatus.failed => t.failed,
   };
+}
+
+void showSyncResult(Translations translations, SyncResult result) {
+  final params = SnackbarParams(
+    syncResultMessage(translations, result),
+    duration: const Duration(seconds: 6),
+  );
+
+  if (result.isComplete) {
+    NitidoSnackbar.success(params);
+  } else {
+    NitidoSnackbar.error(params);
+  }
 }

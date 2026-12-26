@@ -1,0 +1,331 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+// ignore: implementation_imports
+import 'package:google_fonts/src/google_fonts_base.dart' as fonts;
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:nitido/app/auth/returning_user_flow.dart';
+import 'package:nitido/app/auth/session_service.dart';
+import 'package:nitido/app/auth/welcome_screen.dart';
+import 'package:nitido/app/onboarding/onboarding.dart';
+import 'package:nitido/app/settings/more_actions.page.dart';
+import 'package:nitido/app/settings/pages/backup/backup_settings.page.dart';
+import 'package:nitido/core/database/backup/backup_database_service.dart';
+import 'package:nitido/core/database/services/app-data/app_data_service.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/database/utils/app_reset.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
+
+import '../../support/app_database.dart';
+import '../../support/app_widget.dart';
+import '../../support/fake_account.dart';
+import '../../support/fake_file_picker.dart';
+import '../../support/memory_cloud.dart';
+
+void main() {
+  useAppDatabase();
+
+  late MemoryCloud cloud;
+  late Device device;
+  late FakeAccount account;
+
+  setUpAll(() {
+    // The fonts are never downloaded
+    fonts.httpClient = MockClient((_) => Completer<http.Response>().future);
+  });
+
+  setUp(() async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await UserSettingService.instance.initializeGlobalStateMap();
+    await AppDataService.instance.initializeGlobalStateMap();
+    await UserSettingService.instance.setItem(
+      SettingKey.firebaseSyncEnabled,
+      '1',
+    );
+    for (final key in [AppDataKey.onboarded, AppDataKey.introSeen]) {
+      await AppDataService.instance.setItem(key, null);
+    }
+
+    cloud = MemoryCloud();
+    device = await Device.main(cloud);
+    account = FakeAccount(device);
+    SessionService.instance = SessionService.forTesting(
+      account,
+      sync: device.sync,
+    );
+  });
+
+  tearDown(() => device.sync.stop());
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    await waitFor(tester, find.text(text));
+    // What it starts has to use the real clock, as the database does
+    await tester.runAsync(() => tester.tap(find.text(text).last));
+    await settle(tester);
+  }
+
+  final data = AppLocale.es;
+
+  group('deleting my data', () {
+    Future<void> open(WidgetTester tester) async {
+      await tester.runAsync(() async {
+        await addAccount('mine');
+        await addTransaction('t', -1, account: 'mine');
+        await device.sync.syncNow();
+      });
+      await pumpPage(tester, const MoreActionsPage());
+    }
+
+    testWidgets('only from this phone', (tester) async {
+      await open(tester);
+      final t = data.buildSync().more.data;
+
+      await tap(tester, t.delete_all);
+      await tap(tester, t.delete_all_device);
+      await tap(tester, data.buildSync().ui_actions.confirm);
+      await waitFor(tester, find.byType(WelcomeScreen));
+
+      expect(device.uid, isNull);
+      expect(await tester.runAsync(device.accounts), isEmpty);
+      expect(await tester.runAsync(device.transactions), isEmpty);
+      expect(cloud.ids('transactions'), {'t'});
+      await closePage(tester);
+    });
+
+    testWidgets('says that the cloud could not be deleted', (tester) async {
+      await open(tester);
+      final t = data.buildSync().more.data;
+      cloud.isOffline = true;
+
+      await tap(tester, t.delete_all);
+      await tap(tester, t.delete_all_cloud);
+      await tap(tester, data.buildSync().ui_actions.confirm);
+      await waitFor(tester, find.text(t.delete_all_cloud_failed));
+
+      expect(find.byType(MoreActionsPage), findsOneWidget);
+      expect(await tester.runAsync(device.accounts), hasLength(1));
+      await closePage(tester);
+    });
+
+    testWidgets('cancelling keeps everything', (tester) async {
+      await open(tester);
+      final t = data.buildSync();
+
+      await tap(tester, t.more.data.delete_all);
+      await tap(tester, t.more.data.delete_all_device);
+      await tap(tester, t.ui_actions.cancel);
+
+      expect(device.uid, 'me');
+      expect(await tester.runAsync(device.accounts), hasLength(1));
+      await closePage(tester);
+    });
+  });
+
+  group('signing out', () {
+    testWidgets('warns about what is not in the cloud', (tester) async {
+      await tester.runAsync(() => addAccount('mine'));
+      cloud.isOffline = true;
+      await pumpPage(tester, const MoreActionsPage());
+      final t = data.buildSync().more.account;
+
+      await tap(tester, t.sign_out);
+      await tap(tester, t.sign_out_delete);
+      await waitFor(tester, find.textContaining(t.sign_out_unsynced));
+      await tap(tester, data.buildSync().ui_actions.cancel);
+
+      expect(device.uid, 'me');
+      expect(await tester.runAsync(device.accounts), hasLength(1));
+      await closePage(tester);
+    });
+
+    testWidgets('can keep the data', (tester) async {
+      await tester.runAsync(() => addAccount('mine'));
+      await pumpPage(tester, const MoreActionsPage());
+      final t = data.buildSync().more.account;
+
+      await tap(tester, t.sign_out);
+      await tap(tester, t.sign_out_keep);
+      await waitFor(tester, find.byType(WelcomeScreen));
+
+      expect(device.uid, isNull);
+      expect(await tester.runAsync(device.accounts), hasLength(1));
+      await closePage(tester);
+    });
+  });
+
+  testWidgets('deleting the account keeps the app open', (tester) async {
+    await tester.runAsync(() => addAccount('mine'));
+    await pumpPage(tester, const MoreActionsPage());
+    final t = data.buildSync().more.account;
+
+    await tap(tester, t.delete);
+    await tap(tester, t.delete);
+    await waitFor(tester, find.text(t.delete_done));
+
+    expect(account.isDeleted, isTrue);
+    expect(find.text(t.sign_in), findsOneWidget);
+    expect(find.text(t.delete), findsNothing);
+    expect(await tester.runAsync(device.accounts), hasLength(1));
+    await closePage(tester);
+  });
+
+  group('the welcome screen', () {
+    setUp(() async {
+      await device.sync.forgetLocalData(() async {});
+      device.uid = null;
+      cloud.put('accounts', 'cloud', {
+        'id': 'cloud',
+        'name': 'cloud',
+        'iniValue': 12000,
+        'date': '2020-01-01T00:00:00.000',
+        'type': 'normal',
+        'iconId': 'wallet',
+        'displayOrder': 0,
+        'currencyId': 'USD',
+      });
+    });
+
+    testWidgets('recognizes a returning user', (tester) async {
+      await pumpPage(tester, const WelcomeScreen());
+      await tap(tester, 'Iniciar con Google');
+      await waitFor(tester, find.byType(ReturningUserFlow));
+      await closePage(tester);
+    });
+
+    testWidgets('does not start from scratch without connection', (
+      tester,
+    ) async {
+      cloud.isOffline = true;
+      await pumpPage(tester, const WelcomeScreen());
+      await tap(tester, 'Iniciar con Google');
+      await waitFor(
+        tester,
+        find.text(data.buildSync().more.account.sign_in_offline),
+      );
+
+      expect(find.byType(OnboardingPage), findsNothing);
+      expect(device.uid, isNull);
+      expect(appStateData[AppDataKey.onboarded], isNot('1'));
+
+      // The same button tries it again
+      cloud.isOffline = false;
+      await tap(tester, 'Iniciar con Google');
+      await waitFor(tester, find.byType(ReturningUserFlow));
+      await closePage(tester);
+    });
+
+    testWidgets('stays there if no backup is picked', (tester) async {
+      FilePicker.platform = FakeFilePicker(null);
+      await pumpPage(tester, const WelcomeScreen());
+      final t = data.buildSync();
+
+      await tap(tester, t.backup.import.restore_backup);
+      await tap(tester, t.general.understood);
+      await waitFor(tester, find.text(t.backup.no_file_selected));
+
+      expect(find.byType(WelcomeScreen), findsOneWidget);
+      expect(appStateData[AppDataKey.onboarded], isNot('1'));
+      await closePage(tester);
+    });
+
+    testWidgets('restores a backup in a new phone', (tester) async {
+      await tester.runAsync(() async {
+        await UserSettingService.instance.setItem(
+          SettingKey.hiddenModeEnabled,
+          '1',
+        );
+        await addAccount('from backup');
+        final folder = File(await db.databasePath).parent;
+        final backup = await BackupDatabaseService().exportDatabaseFile(
+          folder.path,
+        );
+        FilePicker.platform = FakeFilePicker(backup.path);
+        await resetApp(sync: device.sync);
+      });
+      await pumpPage(tester, const WelcomeScreen());
+      final t = data.buildSync();
+
+      await tap(tester, t.backup.import.restore_backup);
+      await tap(tester, t.general.understood);
+
+      // The PIN is not in the backup
+      await waitFor(tester, find.text(t.backup.import.hidden_mode_lost));
+      expect(await tester.runAsync(device.accounts), hasLength(1));
+      expect(appStateSettings[SettingKey.hiddenModeEnabled], '0');
+
+      await tester.runAsync(() => tester.tap(find.text(t.general.understood)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      expect(appStateData[AppDataKey.onboarded], '1');
+      expect(appStateData[AppDataKey.introSeen], '1');
+      expect(device.uid, isNull);
+      await closePage(tester);
+    });
+  });
+
+  group('the copy in the cloud', () {
+    testWidgets('can not be used without a session', (tester) async {
+      device.uid = null;
+      await pumpPage(tester, const BackupSettingsPage());
+      final t = data.buildSync().backup.sync;
+
+      expect(find.text(t.sign_in_descr), findsOneWidget);
+      expect(find.text(t.upload), findsNothing);
+      expect(find.text(t.download), findsNothing);
+      await closePage(tester);
+    });
+
+    testWidgets('says what was really done', (tester) async {
+      await tester.runAsync(() => addAccount('mine'));
+      await pumpPage(tester, const BackupSettingsPage());
+      final t = data.buildSync();
+
+      cloud.isOffline = true;
+      await tap(tester, t.backup.sync.upload);
+      await tap(tester, t.ui_actions.continue_text);
+      await waitFor(tester, find.byType(SnackBar));
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.text(t.backup.sync.offline),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining(t.backup.sync.never), findsOneWidget);
+
+      cloud.isOffline = false;
+      await tap(tester, t.backup.sync.upload);
+      await tap(tester, t.ui_actions.continue_text);
+      await waitFor(tester, find.textContaining('Última sincronización'));
+      expect(cloud.ids('accounts'), {'mine'});
+      await closePage(tester);
+    });
+
+    testWidgets('asks before mixing a backup of another account', (
+      tester,
+    ) async {
+      await tester.runAsync(() => addAccount('mine'));
+      final other = device.clouds['other'] = MemoryCloud();
+      device.uid = 'other';
+      await pumpPage(tester, const BackupSettingsPage());
+      final t = data.buildSync();
+
+      await tap(tester, t.backup.sync.upload);
+      await tap(tester, t.ui_actions.continue_text);
+      await waitFor(tester, find.text(t.backup.sync.restored_title));
+      expect(find.text(t.backup.sync.use_cloud), findsNothing);
+      expect(other.ids('accounts'), isEmpty);
+
+      await tap(tester, t.backup.sync.keep_backup);
+      await waitFor(tester, find.byType(SnackBar));
+      expect(other.ids('accounts'), {'mine'});
+      await closePage(tester);
+    });
+  });
+}

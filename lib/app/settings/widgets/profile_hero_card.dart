@@ -19,8 +19,10 @@ class ProfileHeroCard extends StatelessWidget {
     final appColors = AppColors.of(context);
     final brightness = theme.brightness;
 
-    final syncEnabled = appStateSettings[SettingKey.firebaseSyncEnabled] == '1';
     final email = FirebaseSyncService.instance.currentUserEmail;
+    final syncEnabled =
+        FirebaseSyncService.instance.currentUserId != null &&
+        appStateSettings[SettingKey.firebaseSyncEnabled] != '0';
 
     return Tappable(
       borderRadius: BorderRadius.circular(20),

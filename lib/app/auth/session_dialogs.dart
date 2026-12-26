@@ -1,0 +1,119 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:nitido/app/auth/session_service.dart';
+import 'package:nitido/core/presentation/app_colors.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
+
+typedef DialogChoice<T> = ({String label, T value, bool isDangerous});
+
+/// Asks something that has more than one answer. It returns `null` if the user
+/// cancels it.
+Future<T?> showChoiceDialog<T>(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required List<DialogChoice<T>> choices,
+  String? cancelText,
+}) => showDialog<T>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: Text(title),
+    content: SingleChildScrollView(child: Text(message)),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(cancelText ?? Translations.of(context).ui_actions.cancel),
+      ),
+      for (final (:label, :value, :isDangerous) in choices)
+        FilledButton(
+          style: isDangerous
+              ? FilledButton.styleFrom(
+                  backgroundColor: AppColors.of(context).danger,
+                )
+              : null,
+          onPressed: () => Navigator.of(context).pop(value),
+          child: Text(label),
+        ),
+    ],
+  ),
+);
+
+Future<bool> showDangerDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String? confirmText,
+}) async =>
+    await showChoiceDialog(
+      context,
+      title: title,
+      message: message,
+      choices: [
+        (
+          label: confirmText ?? Translations.of(context).ui_actions.confirm,
+          value: true,
+          isDangerous: true,
+        ),
+      ],
+    ) ??
+    false;
+
+/// Covers the screen while [action] is running.
+Future<T> showProgress<T>(
+  BuildContext context,
+  Future<T> Function() action,
+) async {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final route = DialogRoute<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const PopScope(
+      canPop: false,
+      child: Center(child: CircularProgressIndicator()),
+    ),
+  );
+  unawaited(navigator.push(route));
+
+  try {
+    return await action();
+  } finally {
+    if (route.isActive) navigator.removeRoute(route);
+  }
+}
+
+/// Signs in, asking what to do with the data of this device when it is not
+/// clear.
+Future<SignInResult> signInWithDialogs(BuildContext context) {
+  final t = Translations.of(context).more.account;
+
+  return SessionService.instance.signIn(
+    confirmReplacing: () async =>
+        context.mounted &&
+        await showDangerDialog(
+          context,
+          title: t.other_owner_title,
+          message: t.other_owner_message,
+          confirmText: t.other_owner_confirm,
+        ),
+    chooseData: () async => !context.mounted
+        ? null
+        : await showChoiceDialog(
+            context,
+            title: t.both_title,
+            message: t.both_message,
+            choices: [
+              (
+                label: t.both_cloud,
+                value: LocalDataChoice.useCloud,
+                isDangerous: true,
+              ),
+              (
+                label: t.both_merge,
+                value: LocalDataChoice.merge,
+                isDangerous: false,
+              ),
+            ],
+          ),
+  );
+}
