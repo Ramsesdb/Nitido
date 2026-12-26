@@ -27,6 +27,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.41.7'
@@ -92,8 +93,8 @@ jobs:
         if: failure()
         run: |
           message=$(cat build.log test.log 2>/dev/null |
-            grep -E -A4 'error:|^e: |What went wrong|Execution failed|Missing class|FAILED|Exception:' |
-            head -60)
+            grep -E -A8 'error:|^e: |What went wrong|Execution failed|Missing class|FAILED|Could not (GET|HEAD|resolve|download)|status code' |
+            head -90)
           message="${message//'%'/'%25'}"
           message="${message//$'\n'/'%0A'}"
           echo "::error title=Android build::${message//$'\r'/}"
