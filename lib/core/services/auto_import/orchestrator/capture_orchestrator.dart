@@ -27,6 +27,7 @@ import 'package:nitido/core/services/auto_import/profiles/bank_profiles_registry
 import 'package:nitido/core/services/auto_import/profiles/generic_llm_profile.dart';
 import 'package:nitido/core/services/auto_import/profiles/movement_text.dart';
 import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
+import 'package:nitido/core/services/auto_import/review/p2p_order.dart';
 import 'package:nitido/core/services/auto_import/secret_codes.dart';
 import 'package:nitido/core/services/auto_import/supported_banks.dart';
 import 'package:nitido/core/services/ai/auto_categorization_service.dart';
@@ -530,11 +531,40 @@ class CaptureOrchestrator {
     TransactionProposal parsed,
     String bankName,
   ) async {
+    if (parsed.sender == kP2pSender) {
+      final order = P2pOrder.tryParse(parsed.rawText);
+      if (order != null) return _asTransfer(parsed, order);
+    }
+
     final choice = await _learned(parsed);
     return parsed.copyWith(
       accountId:
           choice?.accountId ??
           await _resolveAccountId(bankName, parsed.currencyId),
+    );
+  }
+
+  /// A P2P order moves money between two accounts of the user: it is proposed as
+  /// a transfer. The one of the bank is only guessed if there is a single
+  /// account in the currency of the order.
+  Future<TransactionProposal> _asTransfer(
+    TransactionProposal parsed,
+    P2pOrder order,
+  ) async {
+    final binance = await _resolveAccountId('Binance', 'USD');
+    final bank = await _onlyAccountIn(order.fiat, except: binance);
+
+    return parsed.copyWith(
+      type: TransactionType.transfer,
+      accountId: order.isSale ? binance : bank,
+      amount: order.isSale ? parsed.amount : order.total,
+      currencyId: order.isSale ? parsed.currencyId : order.fiat,
+      receivingAccountId: order.isSale ? bank : binance,
+      valueInDestiny: order.isSale
+          ? order.total
+          : order.isDollar
+          ? order.cryptoAmount
+          : null,
     );
   }
 
@@ -655,6 +685,16 @@ class CaptureOrchestrator {
     } catch (e) {
       debugPrint('CaptureOrchestrator: failed to log diagnostic: $e');
     }
+  }
+
+  Future<String?> _onlyAccountIn(String currency, {String? except}) async {
+    final accounts = await (db.select(
+      db.accounts,
+    )..where((a) => a.closingDate.isNull())).get();
+    final candidates = accounts.where(
+      (a) => a.id != except && a.currencyId.toUpperCase() == currency,
+    );
+    return candidates.length == 1 ? candidates.first.id : null;
   }
 
   /// Looks for the open account of a bank in the given currency.

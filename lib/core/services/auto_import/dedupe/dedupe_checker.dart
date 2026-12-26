@@ -5,6 +5,7 @@ import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/services/auto_import/review/p2p_order.dart';
 
 enum DedupeResult {
   /// Never seen before.
@@ -46,6 +47,11 @@ class DedupeChecker {
     final ref = proposal.bankRef;
 
     if (ref != null && ref.isNotEmpty) {
+      // One P2P order is one movement, however it was proposed or saved
+      if (proposal.sender == kP2pSender && await _hasOrder(ref)) {
+        return DedupeResult.duplicate;
+      }
+
       final byRef = await _checkReference(proposal, ref);
       if (byRef != DedupeResult.unique) return byRef;
     } else if (await _hasSameText(proposal)) {
@@ -91,7 +97,7 @@ class DedupeChecker {
       window,
       withNotes: 'ref=$ref',
     );
-    final notesRef = RegExp('ref=${RegExp.escape(ref)}(?![0-9A-Za-z])');
+    final notesRef = _notesRef(ref);
 
     final withRef = [
       for (final p in imports)
@@ -124,6 +130,30 @@ class DedupeChecker {
       }
     }
     return result;
+  }
+
+  static RegExp _notesRef(String ref) =>
+      RegExp('ref=${RegExp.escape(ref)}(?![0-9A-Za-z])');
+
+  Future<bool> _hasOrder(String orderNumber) async {
+    final imports =
+        await (db.select(db.pendingImports)
+              ..where(
+                (p) => buildDriftExpr([
+                  p.sender.equals(kP2pSender),
+                  p.bankRef.equals(orderNumber) |
+                      p.bankRef.like('$orderNumber@%'),
+                ]),
+              )
+              ..limit(1))
+            .get();
+    if (imports.isNotEmpty) return true;
+
+    final saved = await (db.select(
+      db.transactions,
+    )..where((t) => t.notes.contains('ref=$orderNumber'))).get();
+    final notesRef = _notesRef(orderNumber);
+    return saved.any((t) => notesRef.hasMatch(t.notes ?? ''));
   }
 
   /// The same event delivered again.
@@ -212,7 +242,12 @@ class DedupeChecker {
     );
 
     return transactions.any((t) {
-      if (!isBinance && hasRef && !t.isIncomingTransfer) return false;
+      if (!isBinance &&
+          hasRef &&
+          !t.isIncomingTransfer &&
+          !t.isBinanceTransfer) {
+        return false;
+      }
 
       // The one of another movement of Binance
       if (isBinance && (t.notes ?? '').startsWith('[auto:api:')) return false;
@@ -235,6 +270,7 @@ class DedupeChecker {
         DateTime date,
         String? notes,
         bool isIncomingTransfer,
+        bool isBinanceTransfer,
       })
     >
   >
@@ -247,6 +283,8 @@ class DedupeChecker {
     if (accountId == null && withNotes == null) return const [];
 
     final isIncome = proposal.type == TransactionType.income;
+    // It can also have been saved only as the expense of the account
+    final isTransferProposal = proposal.type == TransactionType.transfer;
 
     final rows =
         await (db.select(db.transactions)..where((t) {
@@ -259,12 +297,17 @@ class DedupeChecker {
                   : t.accountID;
 
               return buildDriftExpr([
-                t.type.equalsValue(proposal.type) |
-                    (accountId == null
-                        ? isTransfer
-                        : isTransfer & transferAccount.equals(accountId)),
-                if (accountId != null)
-                  isTransfer | t.accountID.equals(accountId),
+                if (isTransferProposal && accountId != null) ...[
+                  isTransfer | t.type.equalsValue(TransactionType.expense),
+                  t.accountID.equals(accountId),
+                ] else ...[
+                  t.type.equalsValue(proposal.type) |
+                      (accountId == null
+                          ? isTransfer
+                          : isTransfer & transferAccount.equals(accountId)),
+                  if (accountId != null)
+                    isTransfer | t.accountID.equals(accountId),
+                ],
                 t.date.isBetweenValues(
                   proposal.date.subtract(window),
                   proposal.date.add(window),
@@ -284,6 +327,9 @@ class DedupeChecker {
           amount: (isIncome ? t.valueInDestiny ?? t.value : t.value).abs(),
           notes: t.notes,
           isIncomingTransfer: isIncome && t.type == TransactionType.transfer,
+          isBinanceTransfer:
+              t.type == TransactionType.transfer &&
+              (t.notes ?? '').startsWith('[auto:api:'),
         ),
     ];
   }

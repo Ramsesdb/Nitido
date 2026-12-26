@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 // ignore: experimental_member_use
 import 'package:drift/remote.dart' show DriftRemoteException;
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
@@ -88,6 +89,35 @@ class PendingImportService {
         await (db.update(db.pendingImports)
               ..where((t) => t.id.equals(id) & _isToReview(t)))
             .write(PendingImportsCompanion(status: Value(decision.dbValue)));
+    return updated == 1;
+  }
+
+  /// Undoes a decision: it goes back from [from] to [to], without a
+  /// transaction.
+  ///
+  /// Returns `false`, without changes, if it changed in the meantime: it is not
+  /// in [from], or it is not linked to [createdTransactionId] anymore.
+  Future<bool> revertReview(
+    String id, {
+    required TransactionProposalStatus from,
+    required TransactionProposalStatus to,
+    String? createdTransactionId,
+  }) async {
+    final updated =
+        await (db.update(db.pendingImports)..where(
+              (t) => buildDriftExpr([
+                t.id.equals(id),
+                t.status.equals(from.dbValue),
+                if (createdTransactionId != null)
+                  t.createdTransactionId.equals(createdTransactionId),
+              ]),
+            ))
+            .write(
+              PendingImportsCompanion(
+                status: Value(to.dbValue),
+                createdTransactionId: const Value(null),
+              ),
+            );
     return updated == 1;
   }
 
