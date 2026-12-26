@@ -4,6 +4,7 @@ import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
 import 'package:nitido/app/onboarding/widgets/v3_mini_phone_frame.dart';
 import 'package:nitido/app/onboarding/widgets/v3_slide_template.dart';
 import 'package:nitido/core/services/auto_import/capture/permission_coordinator.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 class Slide07PostNotifications extends StatefulWidget {
   const Slide07PostNotifications({super.key, required this.onNext});
@@ -127,7 +128,7 @@ class _Slide07PostNotificationsState extends State<Slide07PostNotifications>
           ),
           const SizedBox(height: V3Tokens.spaceMd),
           Text(
-            'Te notificaremos cuando capturemos una transacción nueva o si necesitamos tu atención. Puedes desactivarlo después en Ajustes.',
+            'Te avisaremos cuando haya movimientos por revisar. Puedes desactivarlo después en Ajustes.',
             style: Theme.of(
               context,
             ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
@@ -229,13 +230,17 @@ class _NotifPreview extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Nueva transacción registrada',
+                  Translations.of(
+                    context,
+                  ).onboarding.auto_import.sell_nitido_title,
                   style: Theme.of(
                     context,
                   ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 Text(
-                  'Capturamos un pago de Bs. 250,00 desde tu BDV.',
+                  Translations.of(
+                    context,
+                  ).onboarding.auto_import.sell_nitido_body,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),

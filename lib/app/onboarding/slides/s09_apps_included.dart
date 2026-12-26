@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nitido/app/onboarding/bank_options.dart';
 import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
 import 'package:nitido/app/onboarding/widgets/v3_bank_tile.dart';
 import 'package:nitido/app/onboarding/widgets/v3_slide_template.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/supported_banks.dart';
 import 'package:nitido/core/services/bank_detection/bank_detection_service.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 final RegExp _kPlayStoreUrl = RegExp(
   r'^https://play\.google\.com/store/apps/details\?id=([\w\.]+)',
@@ -59,7 +60,6 @@ class _Slide09AppsIncludedState extends State<Slide09AppsIncluded> {
       if (ids.isEmpty) {
         // Fallback: show all banks that have a profileId so the user can
         // still configure auto-import even when detection returns nothing.
-        // All apps are now supported (dedicated parser or AI fallback).
         tiles.addAll(kBanks.where((b) => b.profileId != null));
       } else {
         // Dedupe profileIds (BDV/Zinli have legacy package aliases).
@@ -70,15 +70,12 @@ class _Slide09AppsIncludedState extends State<Slide09AppsIncluded> {
           if (match != null) tiles.add(match);
         }
       }
-      // Load toggle state: dedicated-parser profiles use SettingKey (DB),
-      // AI-fallback profiles use SharedPreferences with key
-      // 'autoImport_profile_<profileId>' (default ON when key absent).
-      final prefs = await SharedPreferences.getInstance();
+      final aiBanks = UserSettingService.instance.aiParsedBanks;
       final toggles = <String, bool>{
         for (final t in tiles)
-          t.profileId!: _settingKeyFor(t.profileId!) != null
-              ? UserSettingService.instance.isProfileEnabled(t.profileId!)
-              : (prefs.getBool(_prefsKeyFor(t.profileId!)) ?? true),
+          t.profileId!: _needsAi(t.profileId!)
+              ? aiBanks.contains(t.profileId)
+              : UserSettingService.instance.isProfileEnabled(t.profileId!),
       };
       if (!mounted) return;
       setState(() {
@@ -95,37 +92,35 @@ class _Slide09AppsIncludedState extends State<Slide09AppsIncluded> {
     }
   }
 
-  /// Returns the [SettingKey] for profiles with a dedicated parser (BDV, Zinli,
-  /// Binance). Returns `null` for AI-fallback profiles — those use
-  /// [_prefsKeyFor] + SharedPreferences instead.
-  SettingKey? _settingKeyFor(String profileId) {
-    switch (profileId) {
-      case 'bdv_sms':
-        return SettingKey.bdvSmsProfileEnabled;
-      case 'bdv_notif':
-        return SettingKey.bdvNotifProfileEnabled;
-      case 'binance_api':
-        return SettingKey.binanceApiProfileEnabled;
-      case 'zinli_notif':
-        return SettingKey.zinliNotifProfileEnabled;
+  /// Without a parser of its own, only the AI can read the bank. Those start off:
+  /// the user has to agree to send their texts.
+  static bool _needsAi(String profileId) => kSupportedBanks.any(
+    (b) => b.profileId == profileId && !b.hasDedicatedParser,
+  );
+
+  /// The [SettingKey] of the banks with a parser.
+  SettingKey? _settingKeyFor(String profileId) => switch (profileId) {
+    'bdv_notif' => SettingKey.bdvNotifProfileEnabled,
+    'binance_api' => SettingKey.binanceApiProfileEnabled,
+    _ => null,
+  };
+
+  Future<void> _save(String profileId, bool value) async {
+    final settings = UserSettingService.instance;
+
+    if (_needsAi(profileId)) {
+      await settings.setAiParsedBank(profileId, value);
+      if (value) {
+        await settings.setItem(SettingKey.genericLlmParserEnabled, '1');
+      }
+    } else if (_settingKeyFor(profileId) case final key?) {
+      await settings.setItem(key, value ? '1' : '0');
     }
-    return null;
+    await AutoImportController.instance.refresh();
   }
 
-  /// SharedPreferences key for AI-fallback profiles (those without a
-  /// dedicated [SettingKey]). Format: `autoImport_profile_<profileId>`.
-  String _prefsKeyFor(String profileId) => 'autoImport_profile_$profileId';
-
   Future<void> _onToggle(String profileId, bool value) async {
-    final key = _settingKeyFor(profileId);
-    if (key != null) {
-      // Dedicated-parser profile: persist to DB via SettingKey.
-      await UserSettingService.instance.setItem(key, value ? '1' : '0');
-    } else {
-      // AI-fallback profile: persist to SharedPreferences.
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_prefsKeyFor(profileId), value);
-    }
+    await _save(profileId, value);
     if (!mounted) return;
     setState(() => _toggleState[profileId] = value);
   }
@@ -133,13 +128,7 @@ class _Slide09AppsIncludedState extends State<Slide09AppsIncluded> {
   /// Visual-only "remove" affordance: drops the tile from the visible list
   /// and persists the OFF state so the user's intent survives a restart.
   Future<void> _onRemove(String profileId) async {
-    final key = _settingKeyFor(profileId);
-    if (key != null) {
-      await UserSettingService.instance.setItem(key, '0');
-    } else {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_prefsKeyFor(profileId), false);
-    }
+    await _save(profileId, false);
     if (!mounted) return;
     setState(() {
       _tiles = _tiles.where((t) => t.profileId != profileId).toList();
@@ -190,9 +179,6 @@ class _Slide09AppsIncludedState extends State<Slide09AppsIncluded> {
     if (option == null) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _tiles = [..._tiles, option]);
-    // Mark the toggle ON visually. Google Pay has no parser yet so this
-    // does not persist a SettingKey — it just keeps the tile consistent
-    // with the rest of the list.
     await _onToggle('gpay_notif', true);
     if (!mounted) return;
     messenger.showSnackBar(const SnackBar(content: Text('Google Pay añadido')));
@@ -204,6 +190,7 @@ class _Slide09AppsIncludedState extends State<Slide09AppsIncluded> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final mutedLabel = isDark ? V3Tokens.mutedDark : V3Tokens.mutedLight;
     final detectedCount = _tiles.length;
+    final texts = Translations.of(context);
 
     return V3SlideTemplate(
       primaryLabel: 'Siguiente',
@@ -256,23 +243,26 @@ class _Slide09AppsIncludedState extends State<Slide09AppsIncluded> {
                       name: tile.name,
                       brandColor: tile.color,
                       icon: tile.icon,
-                      selected: _toggleState[tile.profileId] ?? true,
+                      selected: _toggleState[tile.profileId] ?? false,
                       onTap: null,
-                      // Disable the switch for tiles without a parser yet:
-                      // pass null so V3Switch renders at 0.4 opacity and
-                      // ignores taps. The "Próximamente" badge makes the
-                      // reason visible to the user.
-                      onChanged: tile.autoImportSupported
-                          ? (v) => _onToggle(tile.profileId!, v)
-                          : null,
+                      onChanged: (v) => _onToggle(tile.profileId!, v),
                       onRemove: () => _onRemove(tile.profileId!),
-                      badgeLabel: tile.autoImportSupported
-                          ? null
-                          : 'Próximamente',
+                      badgeLabel: _needsAi(tile.profileId!)
+                          ? texts.settings.auto_import.ai.badge
+                          : tile.profileId == 'binance_api'
+                          ? texts.onboarding.auto_import.binance_badge
+                          : null,
                     ),
                     const SizedBox(height: V3Tokens.spaceSm),
                   ],
                 ],
+              ),
+            if (_tiles.any((t) => _needsAi(t.profileId!)))
+              Text(
+                texts.onboarding.auto_import.ai_banks_note,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             const SizedBox(height: V3Tokens.space24),
             _SectionLabel(text: 'AGREGAR MANUALMENTE', color: mutedLabel),

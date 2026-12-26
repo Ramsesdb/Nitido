@@ -13,6 +13,8 @@ import 'package:nitido/app/onboarding/widgets/v3_secondary_button.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/routes/route_utils.dart';
+import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
+import 'package:nitido/core/services/auto_import/capture/native_capture.dart';
 import 'package:nitido/core/services/auto_import/capture/permission_coordinator.dart';
 import 'package:nitido/core/services/auto_import/capture/device_quirks_service.dart';
 import 'package:nitido/core/utils/logger.dart';
@@ -164,6 +166,19 @@ class _ReturningUserFlowState extends State<ReturningUserFlow> {
   Future<void> _finish() async {
     if (_finishing) return;
     setState(() => _finishing = true);
+
+    try {
+      // The user has just given the access to have this working. What was chosen
+      // before, and synchronized, is respected.
+      final status = await NativeCapture.instance.status();
+      if (status.isGranted &&
+          appStateSettings[SettingKey.notifListenerEnabled] != '0' &&
+          appStateSettings[SettingKey.autoImportEnabled] != '0') {
+        await AutoImportController.instance.enableNotifications();
+      }
+    } catch (e) {
+      Logger.printDebug('ReturningUserFlow: auto-import not enabled: $e');
+    }
 
     try {
       // Both were already set when signing in, but we re-assert for safety

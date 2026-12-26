@@ -4,8 +4,10 @@ import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
 import 'package:nitido/app/onboarding/widgets/v3_notif_access_mockup.dart';
 import 'package:nitido/app/onboarding/widgets/v3_slide_template.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/capture/device_quirks_service.dart';
 import 'package:nitido/core/services/auto_import/capture/permission_coordinator.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 class Slide08ActivateListener extends StatefulWidget {
   const Slide08ActivateListener({super.key, required this.onNext});
@@ -20,28 +22,14 @@ class Slide08ActivateListener extends StatefulWidget {
 class _Slide08ActivateListenerState extends State<Slide08ActivateListener>
     with WidgetsBindingObserver {
   bool _granted = false;
-  bool _batteryIgnored = false;
 
   /// Tracks whether the user has tapped "Activar ahora" (which leaves the
   /// app to the system settings screen). When the app resumes and we detect
   /// the permission is now granted, we auto-advance to the next slide so the
   /// user doesn't need to tap a second button.
   bool _awaitingResumeAfterActivate = false;
-  bool _awaitingResumeAfterBattery = false;
   OemQuirk _quirk = OemQuirk.none;
   List<QuirkInstruction> _quirkInstructions = const [];
-
-  static const Set<String> _kBatteryInstructionIds = {
-    'miui_battery_app',
-    'samsung_unrestricted',
-  };
-
-  bool get _quirkRequiresBattery {
-    for (final ins in _quirkInstructions) {
-      if (_kBatteryInstructionIds.contains(ins.id)) return true;
-    }
-    return false;
-  }
 
   @override
   void initState() {
@@ -67,10 +55,7 @@ class _Slide08ActivateListenerState extends State<Slide08ActivateListener>
   Future<void> _refreshPermission() async {
     final result = await PermissionCoordinator.instance.check();
     if (!mounted) return;
-    setState(() {
-      _granted = result.notificationListener;
-      _batteryIgnored = result.batteryOptimizationsIgnored;
-    });
+    setState(() => _granted = result.notificationListener);
   }
 
   /// Re-check the permission after the app resumes. If the user came back
@@ -81,22 +66,18 @@ class _Slide08ActivateListenerState extends State<Slide08ActivateListener>
     final result = await PermissionCoordinator.instance.check();
     if (!mounted) return;
     final granted = result.notificationListener;
-    final batteryIgnored = result.batteryOptimizationsIgnored;
-    final cameFromBattery = _awaitingResumeAfterBattery;
-    setState(() {
-      _granted = granted;
-      _batteryIgnored = batteryIgnored;
-    });
-    if (cameFromBattery) {
-      _awaitingResumeAfterBattery = false;
-      return;
-    }
-    if (granted &&
-        _awaitingResumeAfterActivate &&
-        (!_quirkRequiresBattery || batteryIgnored)) {
+    setState(() => _granted = granted);
+    if (granted && _awaitingResumeAfterActivate) {
       _awaitingResumeAfterActivate = false;
-      widget.onNext();
+      await _advanceGranted();
     }
+  }
+
+  /// The user has given the access to have this working, so it is turned on.
+  Future<void> _advanceGranted() async {
+    await AutoImportController.instance.enableNotifications();
+    if (!mounted) return;
+    widget.onNext();
   }
 
   Future<void> _detectQuirk() async {
@@ -125,23 +106,6 @@ class _Slide08ActivateListenerState extends State<Slide08ActivateListener>
     }
   }
 
-  Future<void> _activateBattery() async {
-    _awaitingResumeAfterBattery = true;
-    try {
-      await DeviceQuirksService.instance.openBatteryOptimizationSettings();
-    } on PlatformException {
-      await DeviceQuirksService.instance.openAppDetails();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Abrí la configuración de la app. Busca "Batería" y selecciona Sin restricciones.',
-          ),
-        ),
-      );
-    }
-  }
-
   Future<void> _skip() async {
     await UserSettingService.instance.setItem(
       SettingKey.notifListenerEnabled,
@@ -154,25 +118,23 @@ class _Slide08ActivateListenerState extends State<Slide08ActivateListener>
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final batteryReady = !_quirkRequiresBattery || _batteryIgnored;
-    final readyToAdvance = _granted && batteryReady;
     return V3SlideTemplate(
-      primaryLabel: readyToAdvance ? 'Siguiente' : 'Activar ahora',
-      onPrimary: readyToAdvance ? widget.onNext : _activate,
-      secondaryLabel: readyToAdvance ? null : 'Omitir',
-      onSecondary: readyToAdvance ? null : _skip,
+      primaryLabel: _granted ? 'Siguiente' : 'Activar ahora',
+      onPrimary: _granted ? _advanceGranted : _activate,
+      secondaryLabel: _granted ? null : 'Omitir',
+      onSecondary: _granted ? null : _skip,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Activa el listener',
+            'Activa la lectura de avisos',
             style: Theme.of(
               context,
             ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: V3Tokens.spaceMd),
           Text(
-            'Concede acceso a las notificaciones para que Nitido registre automáticamente tus transacciones.',
+            Translations.of(context).onboarding.auto_import.listener_descr,
             style: Theme.of(
               context,
             ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
@@ -189,13 +151,7 @@ class _Slide08ActivateListenerState extends State<Slide08ActivateListener>
           ),
           const SizedBox(height: V3Tokens.space16),
           if (_quirkInstructions.isNotEmpty) ...[
-            _OemInstructions(
-              quirk: _quirk,
-              instructions: _quirkInstructions,
-              showBatteryTile: _quirkRequiresBattery,
-              batteryIgnored: _batteryIgnored,
-              onTapBattery: _activateBattery,
-            ),
+            _OemInstructions(quirk: _quirk, instructions: _quirkInstructions),
             const SizedBox(height: V3Tokens.space16),
           ],
         ],
@@ -205,19 +161,10 @@ class _Slide08ActivateListenerState extends State<Slide08ActivateListener>
 }
 
 class _OemInstructions extends StatelessWidget {
-  const _OemInstructions({
-    required this.quirk,
-    required this.instructions,
-    required this.showBatteryTile,
-    required this.batteryIgnored,
-    required this.onTapBattery,
-  });
+  const _OemInstructions({required this.quirk, required this.instructions});
 
   final OemQuirk quirk;
   final List<QuirkInstruction> instructions;
-  final bool showBatteryTile;
-  final bool batteryIgnored;
-  final VoidCallback onTapBattery;
 
   @override
   Widget build(BuildContext context) {
@@ -257,90 +204,14 @@ class _OemInstructions extends StatelessWidget {
             ),
             const SizedBox(height: V3Tokens.spaceXs),
           ],
-          if (showBatteryTile) ...[
-            const SizedBox(height: V3Tokens.spaceXs),
-            _BatteryTile(ignored: batteryIgnored, onTap: onTapBattery),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _BatteryTile extends StatelessWidget {
-  const _BatteryTile({required this.ignored, required this.onTap});
-
-  final bool ignored;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (ignored) {
-      return Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: V3Tokens.spaceMd,
-          vertical: V3Tokens.spaceXs,
-        ),
-        decoration: BoxDecoration(
-          color: V3Tokens.accent.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(V3Tokens.radiusSm),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.check_circle, color: V3Tokens.accent, size: 18),
-            const SizedBox(width: V3Tokens.spaceXs),
-            Expanded(
-              child: Text(
-                'Batería sin restricciones',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-              ),
+          TextButton.icon(
+            onPressed: DeviceQuirksService.instance.openAutostartSettings,
+            icon: const Icon(Icons.open_in_new, size: 18),
+            label: Text(
+              Translations.of(context).onboarding.auto_import.open_extra_steps,
             ),
-          ],
-        ),
-      );
-    }
-    return Material(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(V3Tokens.radiusSm),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(V3Tokens.radiusSm),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: V3Tokens.spaceMd,
-            vertical: V3Tokens.spaceMd,
           ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(V3Tokens.radiusSm),
-            border: Border.all(color: V3Tokens.accent, width: 1),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.battery_charging_full,
-                color: V3Tokens.accent,
-                size: 18,
-              ),
-              const SizedBox(width: V3Tokens.spaceXs),
-              Expanded(
-                child: Text(
-                  'Toca para quitar la restricción de batería',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ),
-              Icon(
-                Icons.chevron_right,
-                color: scheme.onSurfaceVariant,
-                size: 18,
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

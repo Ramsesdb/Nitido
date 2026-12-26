@@ -1,6 +1,9 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
 import 'package:nitido/app/onboarding/widgets/v3_slide_template.dart';
+import 'package:nitido/core/services/auto_import/allowed_packages.dart';
+import 'package:nitido/core/services/auto_import/capture/native_capture.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 class Slide11Ready extends StatelessWidget {
   const Slide11Ready({
@@ -15,6 +18,7 @@ class Slide11Ready extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final texts = Translations.of(context).onboarding.auto_import;
 
     // Clamp hero size for narrow phones. Default target = 80 from spec.
     final double width = MediaQuery.of(context).size.width;
@@ -57,11 +61,15 @@ class Slide11Ready extends StatelessWidget {
             ),
           ),
           const SizedBox(height: V3Tokens.space24),
-          const _Feature(
-            icon: Icons.auto_awesome,
-            text: 'Registro automático de transacciones',
-          ),
-          const SizedBox(height: V3Tokens.spaceMd),
+          if (NativeCapture.isSupported) ...[
+            _Feature(
+              icon: Icons.auto_awesome,
+              text: allowedNotificationPackages().isEmpty
+                  ? texts.ready_off
+                  : texts.ready_on,
+            ),
+            const SizedBox(height: V3Tokens.spaceMd),
+          ],
           const _Feature(
             icon: Icons.pie_chart_outline,
             text: 'Dashboards y presupuestos multi-moneda',

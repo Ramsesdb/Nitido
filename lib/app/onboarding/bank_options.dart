@@ -10,7 +10,6 @@ class BankOption {
     required this.color,
     required this.icon,
     this.profileId,
-    this.autoImportSupported = true,
     this.defaultCurrency = 'VES',
     this.supportsBoth = false,
   });
@@ -26,16 +25,6 @@ class BankOption {
   /// profile. Null for banks not yet supported by auto-import.
   final String? profileId;
 
-  /// Whether this bank/app has a dedicated regex/API parser implemented.
-  /// When `true`, a specific [BankProfile] handles parsing directly.
-  /// When `false`, the generic LLM fallback ([GenericLlmProfile]) is used
-  /// instead — all apps are effectively supported, just with different parsers.
-  ///
-  /// BDV, Zinli and Binance have `true` (dedicated parsers); all others
-  /// rely on the AI fallback and also have `true` now that [GenericLlmProfile]
-  /// is production-ready.
-  final bool autoImportSupported;
-
   /// Native currency for the bank/wallet. Used by the seeder to decide the
   /// `currencyId` of the always-on account. `'VES'` for Venezuelan banks,
   /// `'USD'` for international wallets/fintech.
@@ -50,14 +39,13 @@ class BankOption {
 }
 
 const kBanks = <BankOption>[
-  // ── Banca venezolana — con parser real ──
+  // ── Banca venezolana ──
   BankOption(
     id: 'bdv',
     name: 'Banco de Venezuela',
     color: Color(0xFF1A237E),
     icon: Icons.account_balance,
     profileId: 'bdv_notif',
-    autoImportSupported: true,
     defaultCurrency: 'VES',
     supportsBoth: true,
   ),
@@ -67,7 +55,6 @@ const kBanks = <BankOption>[
     color: Color(0xFF6A1B9A),
     icon: Icons.wallet,
     profileId: 'zinli_notif',
-    autoImportSupported: true,
     defaultCurrency: 'USD',
   ),
   BankOption(
@@ -76,7 +63,6 @@ const kBanks = <BankOption>[
     color: Color(0xFFF3BA2F),
     icon: Icons.currency_bitcoin,
     profileId: 'binance_api',
-    autoImportSupported: true,
     defaultCurrency: 'USD',
   ),
 
