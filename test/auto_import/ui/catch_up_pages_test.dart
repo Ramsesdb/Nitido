@@ -72,7 +72,7 @@ void main() {
     await tap(tester, 'Confirm');
     final summary = (
       await waitFor(tester, '2 movements will be saved:'),
-      shows('Expenses (2): \$30,00'),
+      shows('Expenses (2) · Dollars: \$30,00'),
       shows('1 is left to review:'),
       shows('No category: 1'),
     );

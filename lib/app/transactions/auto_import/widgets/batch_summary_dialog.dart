@@ -13,6 +13,9 @@ class BatchSummaryDialog extends StatelessWidget {
 
   final BatchPlan plan;
 
+  String _accounts(PlannedImport item) =>
+      [item.account.name, ?item.destination?.name].join(' → ');
+
   @override
   Widget build(BuildContext context) {
     final t = Translations.of(context);
@@ -20,10 +23,10 @@ class BatchSummaryDialog extends StatelessWidget {
     final ready = plan.ready;
     final left = plan.skipped.values.sum;
 
-    // Totals by type and currency of the account
+    // Totals by type and account, to see where each thing goes
     final totals = groupBy(
       ready,
-      (item) => (item.type, item.account.currencyId),
+      (item) => (item.type, item.account.id, item.destination?.id),
     );
 
     String typeName(TransactionType type, int n) => switch (type) {
@@ -55,11 +58,11 @@ class BatchSummaryDialog extends StatelessWidget {
             else ...[
               Text(texts.batch_ready(n: ready.length)),
               const SizedBox(height: 8),
-              for (final MapEntry(key: (type, currency), value: items)
-                  in totals.entries)
+              for (final items in totals.values)
                 Text(
-                  '${typeName(type, items.length)} (${items.length}): '
-                  '${formatImportMoney(items.map((i) => i.amount).sum, currency)}',
+                  '${typeName(items.first.type, items.length)} '
+                  '(${items.length}) · ${_accounts(items.first)}: '
+                  '${formatImportMoney(items.map((i) => i.amount).sum, items.first.account.currencyId)}',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               for (final item in ready.where((i) => i.isConverted))
