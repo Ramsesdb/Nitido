@@ -39,7 +39,7 @@ The following data is not linked to your account, and deleting it does not remov
 - **Firebase Crashlytics**: crash reports, retained for up to **90 days** (you can turn them off in More → General Settings).
 - **Firebase Analytics**: only used by older versions of the app; what they collected expires with Google's retention (up to **14 months**).
 - **AI providers**: the requests that you sent to them are retained as their policies say.
-- **Connect with Claude**: the server is in your own Cloudflare account. Press **Disconnect** in Nitido (Delete my data also erases it) or delete the Worker in Cloudflare.
+- **Connect with Claude**: the server is in your own Cloudflare account. Press **Disconnect** in Nitido (Delete my data also tries to erase it; what is left expires in 30 days) or delete the Worker in Cloudflare.
 - **Backups and exported files**: they stay where you saved them.
 
 **Local Data on Your Device**
