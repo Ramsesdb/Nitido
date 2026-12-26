@@ -12,7 +12,6 @@ import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
-import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrator.dart';
 import 'package:nitido/main.dart';
 

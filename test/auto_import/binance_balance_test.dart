@@ -3,6 +3,7 @@ import 'package:nitido/core/database/app_db.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/app_database.dart';
 import 'support/fake_binance.dart';
@@ -15,6 +16,7 @@ void main() {
 
   setUp(() async {
     await db.delete(db.appData).go();
+    SharedPreferences.setMockInitialValues({});
     binance = FakeBinance()..spotUsdt = 100;
     await addAccount('Binance');
     await addAccount('bank', iniValue: 500);
@@ -89,6 +91,18 @@ void main() {
     );
     await poll();
     expect(await balance(), 70);
+  });
+
+  test('the initial value written by an old version is replaced', () async {
+    SharedPreferences.setMockInitialValues({'binance_lastsync_pay': 1});
+    await (db.update(db.accounts)..where((a) => a.id.equals('Binance'))).write(
+      const AccountsCompanion(iniValue: Value(70)),
+    );
+    await poll();
+    expect(await balance(), 100);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getKeys(), isEmpty);
   });
 
   test('movements that do not count yet are not subtracted', () async {

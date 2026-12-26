@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'binance_api_client.dart';
 import 'binance_api_exception.dart';
@@ -22,6 +23,10 @@ class BinanceBalance {
   static const _accountName = 'binance';
   static const _dollars = {'USD', 'USDT', 'USDC', 'BUSD', 'FDUSD'};
 
+  /// The preferences of the versions that kept the cursors there. Those versions
+  /// wrote the initial value of the accounts without transactions.
+  static const _oldCursors = 'binance_lastsync_';
+
   /// Binance answers this when the API key has no access to something.
   static const _notAllowed = -2015;
 
@@ -37,10 +42,12 @@ class BinanceBalance {
     final account = await _findAccount();
     if (account == null) return false;
 
-    if (!force &&
-        await _state.getBalanceDate(account.id) == null &&
-        (account.iniValue != 0 || await _hasTransactions(account.id))) {
-      return false;
+    final prefs = await SharedPreferences.getInstance();
+    final oldKeys = prefs.getKeys().where((k) => k.startsWith(_oldCursors));
+
+    if (!force && await _state.getBalanceDate(account.id) == null) {
+      final isIniValueOfUser = account.iniValue != 0 && oldKeys.isEmpty;
+      if (isIniValueOfUser || await _hasTransactions(account.id)) return false;
     }
 
     final readAt = DateTime.now();
@@ -54,6 +61,9 @@ class BinanceBalance {
 
       await _state.setBalanceDate(account.id, readAt);
     });
+    for (final key in oldKeys.toList()) {
+      await prefs.remove(key);
+    }
     return true;
   }
 

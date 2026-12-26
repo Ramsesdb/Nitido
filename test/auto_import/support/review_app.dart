@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,8 +81,10 @@ Future<void> openPages(WidgetTester tester, List<Widget> pages) async {
     ),
   );
   for (final page in pages) {
-    navigatorKey.currentState!.push(
-      MaterialPageRoute<void>(builder: (_) => page),
+    unawaited(
+      navigatorKey.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => page),
+      ),
     );
     await settle(tester);
   }

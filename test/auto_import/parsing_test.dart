@@ -33,7 +33,7 @@ void main() {
 
   test('texts with codes or without money are never sent to the AI', () {
     for (final text in [
-      'BDV\nLa clave de pago para tu operacion es 11223344',
+      'BDV\nLa clave de pago para tu operacion es 11111111',
       'Tu codigo de verificacion es 123456. Compra por Bs. 100,00',
       'Tu código es 123456 para pagar \$20',
       'OTP 123456 compra \$20',
