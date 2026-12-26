@@ -317,9 +317,13 @@ void main() {
         await transfer(103, -97),
       ];
       final unsaid = [await transfer(104, null), await transfer(105, ' ')];
+      // Of what is not a transfer, the field does not matter
+      final expense = await pasteOne(row(importe: 106, importeDestino: 0));
 
       expect(unread.map((p) => p.valueInDestiny), [null, null, null, null]);
       expect(unsaid.map((p) => p.valueInDestiny), [104, 105]);
+      expect(unread.map(isAiReceivedUnclear), [true, true, true, true]);
+      expect(isAiReceivedUnclear(expense), isFalse);
       final plan = await batch.plan([for (final p in unread) p.id]);
       expect(plan.skipped, {SkipReason.noDestination: 4});
     });

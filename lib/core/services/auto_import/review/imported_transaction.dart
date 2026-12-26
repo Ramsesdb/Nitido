@@ -60,6 +60,7 @@ bool isAiValueWritten(Object? value) =>
 /// Whether the AI wrote what arrives of a transfer and it could not be used:
 /// nothing else is filled in instead.
 bool isAiReceivedUnclear(PendingImportInDB pending) =>
+    pending.type == TransactionType.transfer.databaseValue &&
     pending.valueInDestiny == null &&
     isAiValueWritten(_aiRowOf(pending)['importe_destino']);
 
