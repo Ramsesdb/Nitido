@@ -431,6 +431,27 @@ void main() {
     expect(names(), hasLength(6));
   });
 
+  test('undoing a restore keeps the copies that the user turned on after '
+      'it', () async {
+    final backup = await export();
+    selectFile(backup.path);
+    await turnOn();
+    expect(await BackupDatabaseService().importDatabase(), isTrue);
+
+    // In another folder than before the restore
+    final other = Directory(path.join(folder.path, 'other'))..createSync();
+    await turnOn();
+    await settings.setItem(SettingKey.autoBackupFolder, other.path);
+    await service.backupNow();
+
+    await BackupDatabaseService().undoLastRestore();
+
+    expect(service.isEnabled, isTrue);
+    expect(service.folder, other.path);
+    // The data that came back is not the one of the last copy
+    expect(service.lastBackupDate, isNull);
+  });
+
   group('in Android, through the Storage Access Framework', () {
     late FakeBackupSaf saf;
 

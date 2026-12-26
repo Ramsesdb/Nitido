@@ -333,7 +333,13 @@ class BackupDatabaseService {
       final previous = File(await db.preRestoreBackupPath);
       final copy = await previous.copy(path.join(folder, _databaseInZip));
 
+      // The copies that the user turned on after restoring stay on
+      final autoBackup = AutoBackupService.instance;
+      final location = autoBackup.isEnabled ? autoBackup.folder : null;
+
       await _restore(copy.path);
+
+      if (location != null) await autoBackup.keepOn(location);
     }),
   );
 

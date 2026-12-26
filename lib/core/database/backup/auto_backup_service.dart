@@ -197,6 +197,19 @@ class AutoBackupService {
     await settings.setItem(SettingKey.autoBackupFolder, null);
   }
 
+  /// The copies that were on before undoing a restore stay on, in [location]:
+  /// both are of this phone, not of the data. The last copy is not of the data
+  /// that comes back, so one is due.
+  Future<void> keepOn(String location) async {
+    final settings = UserSettingService.instance;
+    await settings.setItem(SettingKey.autoBackupFolder, location);
+    await settings.setItem(SettingKey.autoBackupEnabled, '1');
+
+    final appData = AppDataService.instance;
+    await appData.setItem(AppDataKey.autoBackupLastDate, null);
+    await appData.setItem(AppDataKey.autoBackupLastError, null);
+  }
+
   Future<void> _backup(String location) async {
     final appData = AppDataService.instance;
     final backups = BackupDatabaseService();
