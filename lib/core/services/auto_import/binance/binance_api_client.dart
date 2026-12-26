@@ -15,6 +15,9 @@ import 'binance_credentials_store.dart';
 /// - Error mapping to [BinanceApiException].
 /// - Exponential backoff on 429 (rate limit) responses, up to 3 retries.
 class BinanceApiClient {
+  /// Without it, a request that never ends would block the next ones.
+  static const _timeout = Duration(seconds: 15);
+
   final String _baseUrl;
   final BinanceCredentialsStore _credentialsStore;
   final http.Client _http;
@@ -33,98 +36,107 @@ class BinanceApiClient {
 
   // ─── Public endpoints ───────────────────────────────────────────
 
+  /// The largest page of [getC2cOrderHistory], [getFiatOrders],
+  /// [getFiatPayments] and [getPayTransactions].
+  static const pageSize = 100;
+
+  /// The largest page of [getCapitalDeposits] and [getCapitalWithdrawals].
+  static const capitalPageSize = 1000;
+
   /// C2C / P2P order history.
   ///
   /// Returns a list of order maps. Key fields: `orderNumber`, `tradeType`,
   /// `asset`, `fiat`, `amount`, `totalPrice`, `unitPrice`,
   /// `counterPartNickName`, `createTime`, `orderStatus`.
   Future<List<Map<String, dynamic>>> getC2cOrderHistory({
-    DateTime? since,
-    int rows = 100,
-  }) async {
-    final params = <String, String>{'rows': rows.toString()};
-    if (since != null) {
-      params['startTimestamp'] = since.millisecondsSinceEpoch.toString();
-    }
-    final resp = await _signedGet(
-      '/sapi/v1/c2c/orderMatch/listUserOrderHistory',
-      params,
-    );
-    return List<Map<String, dynamic>>.from(resp['data'] ?? []);
-  }
+    required DateTime since,
+    required DateTime until,
+    int page = 1,
+  }) => _getList('/sapi/v1/c2c/orderMatch/listUserOrderHistory', {
+    'startTimestamp': '${since.millisecondsSinceEpoch}',
+    'endTimestamp': '${until.millisecondsSinceEpoch}',
+    'page': '$page',
+    'rows': '$pageSize',
+  });
 
   /// Fiat deposit/withdraw orders.
   ///
   /// [transactionType]: `'0'` for deposits, `'1'` for withdrawals.
   Future<List<Map<String, dynamic>>> getFiatOrders({
-    DateTime? since,
+    required DateTime since,
+    required DateTime until,
+    int page = 1,
     String transactionType = '0',
-  }) async {
-    final params = <String, String>{'transactionType': transactionType};
-    if (since != null) {
-      params['beginTime'] = since.millisecondsSinceEpoch.toString();
-    }
-    final resp = await _signedGet('/sapi/v1/fiat/orders', params);
-    return List<Map<String, dynamic>>.from(resp['data'] ?? []);
-  }
+  }) => _getList('/sapi/v1/fiat/orders', {
+    'transactionType': transactionType,
+    'beginTime': '${since.millisecondsSinceEpoch}',
+    'endTime': '${until.millisecondsSinceEpoch}',
+    'page': '$page',
+    'rows': '$pageSize',
+  });
 
   /// Fiat payment orders (card purchases of crypto).
-  ///
-  /// [transactionType]: `'0'` for buy, `'1'` for sell.
   Future<List<Map<String, dynamic>>> getFiatPayments({
-    DateTime? since,
-    String transactionType = '0',
-  }) async {
-    final params = <String, String>{'transactionType': transactionType};
-    if (since != null) {
-      params['beginTime'] = since.millisecondsSinceEpoch.toString();
-    }
-    final resp = await _signedGet('/sapi/v1/fiat/payments', params);
-    return List<Map<String, dynamic>>.from(resp['data'] ?? []);
-  }
+    required DateTime since,
+    required DateTime until,
+    int page = 1,
+  }) => _getList('/sapi/v1/fiat/payments', {
+    'transactionType': '0',
+    'beginTime': '${since.millisecondsSinceEpoch}',
+    'endTime': '${until.millisecondsSinceEpoch}',
+    'page': '$page',
+    'rows': '$pageSize',
+  });
 
-  /// Binance Pay transaction history.
+  /// Binance Pay transaction history. It has no pages: when it returns
+  /// [pageSize] movements, a shorter period has to be asked.
   Future<List<Map<String, dynamic>>> getPayTransactions({
-    DateTime? since,
-  }) async {
-    final params = <String, String>{};
-    if (since != null) {
-      params['startTime'] = since.millisecondsSinceEpoch.toString();
-    }
-    final resp = await _signedGet('/sapi/v1/pay/transactions', params);
-    return List<Map<String, dynamic>>.from(resp['data'] ?? []);
-  }
+    required DateTime since,
+    required DateTime until,
+  }) => _getList('/sapi/v1/pay/transactions', {
+    'startTime': '${since.millisecondsSinceEpoch}',
+    'endTime': '${until.millisecondsSinceEpoch}',
+    'limit': '$pageSize',
+  });
 
   /// Capital deposit history (crypto deposits).
   Future<List<Map<String, dynamic>>> getCapitalDeposits({
-    DateTime? since,
-  }) async {
-    final params = <String, String>{};
-    if (since != null) {
-      params['startTime'] = since.millisecondsSinceEpoch.toString();
-    }
-    final resp = await _signedGet('/sapi/v1/capital/deposit/hisrec', params);
-    // This endpoint returns a direct list, not wrapped in { "data": [...] }
-    if (resp.containsKey('_list')) {
-      return List<Map<String, dynamic>>.from(resp['_list']);
-    }
-    return [];
-  }
+    required DateTime since,
+    required DateTime until,
+    int page = 1,
+  }) => _getList(
+    '/sapi/v1/capital/deposit/hisrec',
+    _capitalParams(since, until, page),
+  );
 
   /// Capital withdrawal history (crypto withdrawals).
   Future<List<Map<String, dynamic>>> getCapitalWithdrawals({
-    DateTime? since,
-  }) async {
-    final params = <String, String>{};
-    if (since != null) {
-      params['startTime'] = since.millisecondsSinceEpoch.toString();
-    }
-    final resp = await _signedGet('/sapi/v1/capital/withdraw/history', params);
-    // This endpoint returns a direct list, not wrapped in { "data": [...] }
-    if (resp.containsKey('_list')) {
-      return List<Map<String, dynamic>>.from(resp['_list']);
-    }
-    return [];
+    required DateTime since,
+    required DateTime until,
+    int page = 1,
+  }) => _getList(
+    '/sapi/v1/capital/withdraw/history',
+    _capitalParams(since, until, page),
+  );
+
+  static Map<String, String> _capitalParams(
+    DateTime since,
+    DateTime until,
+    int page,
+  ) => {
+    'startTime': '${since.millisecondsSinceEpoch}',
+    'endTime': '${until.millisecondsSinceEpoch}',
+    'offset': '${(page - 1) * capitalPageSize}',
+    'limit': '$capitalPageSize',
+  };
+
+  /// Some endpoints return the list as it is, and others inside `data`.
+  Future<List<Map<String, dynamic>>> _getList(
+    String path,
+    Map<String, String> params,
+  ) async {
+    final resp = await _signedGet(path, params);
+    return List<Map<String, dynamic>>.from(resp['_list'] ?? resp['data'] ?? []);
   }
 
   /// Spot account balances.
@@ -143,25 +155,30 @@ class BinanceApiClient {
 
   /// Get latest asset price quoted in USDT from public ticker endpoint.
   ///
-  /// Returns `null` when the symbol is not tradable against USDT or when
-  /// Binance does not return a valid price.
-  Future<double?> getAssetPriceInUsdt(String asset) async {
-    final upperAsset = asset.toUpperCase();
-    final symbol = '${upperAsset}USDT';
-    final uri = Uri.parse('$_baseUrl/api/v3/ticker/price?symbol=$symbol');
+  /// Returns 0 when the asset is not sold for USDT (Binance answers 400), and
+  /// throws if the price could not be read.
+  Future<double> getAssetPriceInUsdt(String asset) async {
+    final response = await _http
+        .get(
+          Uri.parse(
+            '$_baseUrl/api/v3/ticker/price?symbol=${asset.toUpperCase()}USDT',
+          ),
+        )
+        .timeout(_timeout);
 
-    try {
-      final response = await _http.get(uri);
-      if (response.statusCode != 200) {
-        return null;
-      }
+    if (response.statusCode == 400) return 0;
 
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final price = double.tryParse('${data['price']}');
-      return price;
-    } catch (_) {
-      return null;
+    final price = response.statusCode == 200
+        ? double.tryParse('${(jsonDecode(response.body) as Map)['price']}')
+        : null;
+
+    if (price == null) {
+      throw BinanceApiException(
+        code: response.statusCode,
+        message: 'No price for $asset',
+      );
     }
+    return price;
   }
 
   // ─── Server time sync ──────────────────────────────────────────
@@ -172,7 +189,7 @@ class BinanceApiClient {
   /// device clock drift. The offset is cached for the session.
   Future<void> syncServerTime() async {
     final uri = Uri.parse('$_baseUrl/api/v3/time');
-    final response = await _http.get(uri);
+    final response = await _http.get(uri).timeout(_timeout);
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final serverTime = data['serverTime'] as int;
@@ -273,7 +290,7 @@ class BinanceApiClient {
   }) async {
     int attempt = 0;
     while (true) {
-      final response = await request();
+      final response = await request().timeout(_timeout);
       if (response.statusCode == 200) {
         return _parseResponse(response.body);
       }

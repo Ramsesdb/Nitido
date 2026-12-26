@@ -1,5 +1,5 @@
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart';
+import 'package:drift/remote.dart' show DriftRemoteException;
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
@@ -21,66 +21,23 @@ class PendingImportService {
 
   /// Insert a new pending import row.
   ///
-  /// Returns the auto-generated rowid on success, or `null` when the insert
-  /// was silently skipped because it collided with the partial UNIQUE index
-  /// `idx_pending_imports_bankref_account_unique` on `(bankRef, accountId)`.
-  /// That index is the database-level safety net against the dedupe race
-  /// where two simultaneous orchestrator dispatches both pass DedupeChecker
-  /// and try to insert the same proposal in the same millisecond. The first
-  /// insert wins; the second is treated as a no-op so the auto-import
-  /// pipeline keeps running.
+  /// Returns the rowid, or `null` if there is already a row with the same
+  /// `bankRef` and `accountId` (see the index
+  /// `idx_pending_imports_bankref_account_unique`).
   Future<int?> insertPendingImport(PendingImportsCompanion companion) async {
-    final bankRefVal = companion.bankRef.present
-        ? companion.bankRef.value
-        : '<absent>';
-    final idVal = companion.id.present ? companion.id.value : '<absent>';
-    final accountIdVal = companion.accountId.present
-        ? companion.accountId.value
-        : '<absent>';
-    debugPrint(
-      '[DEDUPE-DBG] PendingImportService.insertPendingImport BEGIN '
-      'id=$idVal bankRef=$bankRefVal accountId=$accountIdVal',
-    );
     try {
-      final rowId = await db.into(db.pendingImports).insert(companion);
-      debugPrint(
-        '[DEDUPE-DBG] PendingImportService.insertPendingImport SUCCESS '
-        'rowId=$rowId id=$idVal bankRef=$bankRefVal',
-      );
-      return rowId;
-    } on SqliteException catch (e) {
-      // SQLite extended result code 2067 = SQLITE_CONSTRAINT_UNIQUE; some
-      // builds also surface the generic 19 = SQLITE_CONSTRAINT. We additionally
-      // sniff the message for safety because the extended code surface varies
-      // between sqlite3 versions and Drift wrappings.
-      final msg = e.message.toLowerCase();
-      final isUniqueViolation =
-          e.extendedResultCode == 2067 ||
-          (e.extendedResultCode == 19 && msg.contains('unique')) ||
-          msg.contains('unique constraint');
-
-      if (isUniqueViolation) {
-        debugPrint(
-          '[DEDUPE-DBG] PendingImportService.insertPendingImport: dedupe race '
-          'detected — UNIQUE violation, skipping duplicate insert '
-          'bankRef=$bankRefVal accountId=$accountIdVal id=$idVal '
-          '(error: ${e.message})',
-        );
-        return null;
-      }
-
-      debugPrint(
-        '[DEDUPE-DBG] PendingImportService.insertPendingImport THREW SqliteException '
-        'id=$idVal bankRef=$bankRefVal error=$e',
-      );
-      rethrow;
-    } catch (e, st) {
-      debugPrint(
-        '[DEDUPE-DBG] PendingImportService.insertPendingImport THREW '
-        'id=$idVal bankRef=$bankRefVal error=$e\n$st',
-      );
+      return await db.into(db.pendingImports).insert(companion);
+    } catch (e) {
+      if (_isUniqueViolation(e)) return null;
       rethrow;
     }
+  }
+
+  /// SQLITE_CONSTRAINT_UNIQUE. The database of the app runs in another isolate,
+  /// and what fails there arrives inside a [DriftRemoteException].
+  static bool _isUniqueViolation(Object error) {
+    final cause = error is DriftRemoteException ? error.remoteCause : error;
+    return cause is SqliteException && cause.extendedResultCode == 2067;
   }
 
   /// Watch all pending imports, optionally filtered by [status].
@@ -120,6 +77,41 @@ class PendingImportService {
     );
   }
 
+  /// Marks a proposal as confirmed, unless it is not waiting for the user
+  /// anymore (e.g. it was confirmed on another screen).
+  ///
+  /// It has to run in the transaction that saves the movement.
+  Future<bool> claimForConfirmation(String id) async {
+    final updated =
+        await (db.update(db.pendingImports)..where(
+              (t) =>
+                  t.id.equals(id) &
+                  t.status.isIn([
+                    TransactionProposalStatus.pending.dbValue,
+                    TransactionProposalStatus.duplicate.dbValue,
+                  ]),
+            ))
+            .write(
+              PendingImportsCompanion(
+                status: Value(TransactionProposalStatus.confirmed.dbValue),
+              ),
+            );
+    return updated == 1;
+  }
+
+  /// Saves the category suggested for a proposal, unless the user has already
+  /// decided about it.
+  Future<void> suggestCategory(String id, String categoryId) =>
+      (db.update(db.pendingImports)..where(
+            (t) =>
+                t.id.equals(id) &
+                t.status.equals(TransactionProposalStatus.pending.dbValue) &
+                t.proposedCategoryId.isNull(),
+          ))
+          .write(
+            PendingImportsCompanion(proposedCategoryId: Value(categoryId)),
+          );
+
   /// Último valor emitido por [watchPendingCount]. Se cachea aquí porque
   /// algunos consumidores (p. ej. el predicado `shouldRender` del registry
   /// del dashboard) necesitan una lectura sincrónica sin suscribirse al
@@ -132,6 +124,13 @@ class PendingImportService {
   /// simplemente devuelve el último valor cacheado por el listener de
   /// [watchPendingCount].
   int get currentPendingCount => _cachedPendingCount;
+
+  Future<int> countPending() => db.pendingImports
+      .count(
+        where: (t) =>
+            t.status.equals(TransactionProposalStatus.pending.dbValue),
+      )
+      .getSingle();
 
   /// Reactive stream of the count of pending imports with status 'pending'.
   ///
@@ -158,26 +157,11 @@ class PendingImportService {
   }
 
   /// Find a pending import by its bank reference number.
-  ///
-  /// Used for cross-channel deduplication (e.g. same BDV event arriving
-  /// via both SMS and push notification).
-  Future<PendingImportInDB?> findByBankRef(String bankRef) async {
-    debugPrint(
-      '[DEDUPE-DBG] PendingImportService.findByBankRef '
-      'bankRef="$bankRef" (len=${bankRef.length}, '
-      'codeUnits=${bankRef.codeUnits.take(40).toList()})',
-    );
-    final query = db.select(db.pendingImports)
-      ..where((t) => t.bankRef.equals(bankRef))
-      ..limit(1);
-
-    final result = await query.getSingleOrNull();
-    debugPrint(
-      '[DEDUPE-DBG] PendingImportService.findByBankRef result: '
-      '${result == null ? "NULL" : "FOUND id=${result.id} bankRef=\"${result.bankRef}\" status=${result.status}"}',
-    );
-    return result;
-  }
+  Future<PendingImportInDB?> findByBankRef(String bankRef) =>
+      (db.select(db.pendingImports)
+            ..where((t) => t.bankRef.equals(bankRef))
+            ..limit(1))
+          .getSingleOrNull();
 
   /// Delete rejected pending imports older than [olderThan].
   ///

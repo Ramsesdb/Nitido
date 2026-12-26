@@ -20,10 +20,6 @@ class SeenFingerprint {
   final DateTime lastSeen;
   final int occurrences;
 
-  /// `id` of the pending import / transaction created from this notif, if any.
-  /// Null when the notif was observed but parsing failed or was skipped.
-  final String? linkedTransactionId;
-
   /// `true` once `onNotificationRemoved` fires for this notif. Does NOT erase
   /// the entry — the registry keeps it to recognise later reposts.
   final bool userRemoved;
@@ -34,7 +30,6 @@ class SeenFingerprint {
     required this.firstSeen,
     required this.lastSeen,
     required this.occurrences,
-    required this.linkedTransactionId,
     required this.userRemoved,
   });
 
@@ -44,7 +39,6 @@ class SeenFingerprint {
     DateTime? firstSeen,
     DateTime? lastSeen,
     int? occurrences,
-    String? linkedTransactionId,
     bool? userRemoved,
   }) {
     return SeenFingerprint(
@@ -53,7 +47,6 @@ class SeenFingerprint {
       firstSeen: firstSeen ?? this.firstSeen,
       lastSeen: lastSeen ?? this.lastSeen,
       occurrences: occurrences ?? this.occurrences,
-      linkedTransactionId: linkedTransactionId ?? this.linkedTransactionId,
       userRemoved: userRemoved ?? this.userRemoved,
     );
   }
@@ -64,7 +57,6 @@ class SeenFingerprint {
     'firstSeen': firstSeen.toIso8601String(),
     'lastSeen': lastSeen.toIso8601String(),
     'occurrences': occurrences,
-    'linkedTransactionId': linkedTransactionId,
     'userRemoved': userRemoved,
   };
 
@@ -80,7 +72,6 @@ class SeenFingerprint {
           json['lastSeen'] as String? ?? DateTime.now().toIso8601String(),
         ),
         occurrences: (json['occurrences'] as num?)?.toInt() ?? 1,
-        linkedTransactionId: json['linkedTransactionId'] as String?,
         userRemoved: json['userRemoved'] as bool? ?? false,
       );
     } catch (e) {
@@ -191,10 +182,8 @@ class FingerprintRegistry {
   /// Upsert a fingerprint.
   ///
   /// Idempotent — calling with the same [fp] twice only bumps `lastSeen`
-  /// and `occurrences`. If a [transactionId] is provided on a subsequent
-  /// call, it overwrites a previously-null link (useful when the first
-  /// call happens before the tx is persisted).
-  Future<void> markSeen(NotifFingerprint fp, {String? transactionId}) async {
+  /// and `occurrences`.
+  Future<void> markSeen(NotifFingerprint fp) async {
     await hydrate();
     final now = DateTime.now();
     final existing = _byStable[fp.stable] ?? _byContent[fp.contentOnly];
@@ -207,7 +196,6 @@ class FingerprintRegistry {
         firstSeen: now,
         lastSeen: now,
         occurrences: 1,
-        linkedTransactionId: transactionId,
         userRemoved: false,
       );
     } else {
@@ -216,7 +204,6 @@ class FingerprintRegistry {
         contentOnly: fp.contentOnly,
         lastSeen: now,
         occurrences: existing.occurrences + 1,
-        linkedTransactionId: transactionId ?? existing.linkedTransactionId,
       );
     }
 
@@ -228,29 +215,21 @@ class FingerprintRegistry {
 
   /// Mark a fingerprint as user-removed. Does NOT delete — the registry
   /// keeps the entry so we can still detect later reposts.
+  ///
+  /// One that was never seen is not added: it could not be saved, and it would
+  /// be taken as a repost if it arrived again.
   Future<void> markRemoved(NotifFingerprint fp) async {
     await hydrate();
-    final now = DateTime.now();
     final existing = _byStable[fp.stable] ?? _byContent[fp.contentOnly];
+    if (existing == null) return;
 
-    final SeenFingerprint upserted;
-    if (existing == null) {
-      upserted = SeenFingerprint(
-        stable: fp.stable,
-        contentOnly: fp.contentOnly,
-        firstSeen: now,
-        lastSeen: now,
-        occurrences: 1,
-        linkedTransactionId: null,
-        userRemoved: true,
-      );
-    } else {
-      upserted = existing.copyWith(lastSeen: now, userRemoved: true);
-    }
+    final upserted = existing.copyWith(
+      lastSeen: DateTime.now(),
+      userRemoved: true,
+    );
 
     _byStable[upserted.stable] = upserted;
     _byContent[upserted.contentOnly] = upserted;
-    _enforceSoftCap();
     _schedulePersist();
   }
 

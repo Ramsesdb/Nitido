@@ -3,7 +3,16 @@ import 'package:nitido/core/database/services/shared/key_value_pair.dart';
 import 'package:nitido/core/database/services/shared/key_value_service.dart';
 
 /// The keys of the avalaible settings of the app
-enum AppDataKey { dbVersion, introSeen, lastExportDate, onboarded, lastPullAt }
+enum AppDataKey {
+  dbVersion,
+  introSeen,
+  lastExportDate,
+  onboarded,
+  lastPullAt,
+
+  /// What has already been read from Binance. See `BinanceSyncState`.
+  binanceSync,
+}
 
 final Map<AppDataKey, String?> appStateData = {};
 

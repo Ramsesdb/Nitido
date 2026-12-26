@@ -83,6 +83,7 @@ void main() {
       );
 
       await orchestrator.applySettings(
+        channels: CaptureChannel.values.toSet(),
         sourceFactory: (_) async =>
             _FakeCaptureSource(channel: CaptureChannel.sms),
       );
@@ -105,6 +106,7 @@ void main() {
 
       // The sourceFactory simulates that Binance has credentials
       await orchestrator.applySettings(
+        channels: CaptureChannel.values.toSet(),
         sourceFactory: (channel) async {
           return _FakeCaptureSource(channel: channel, hasPermission: true);
         },
@@ -133,6 +135,7 @@ void main() {
       // Note: Platform.isAndroid is false in test environment,
       // so SMS source won't even be attempted.
       await orchestrator.applySettings(
+        channels: CaptureChannel.values.toSet(),
         sourceFactory: (channel) async {
           return _FakeCaptureSource(
             channel: channel,
@@ -158,6 +161,7 @@ void main() {
       );
 
       await orchestrator.applySettings(
+        channels: CaptureChannel.values.toSet(),
         sourceFactory: (channel) async =>
             _FakeCaptureSource(channel: channel, hasPermission: true),
       );
@@ -182,6 +186,7 @@ void main() {
       appStateSettings[SettingKey.binanceApiEnabled] = '1';
 
       await orchestrator.applySettings(
+        channels: CaptureChannel.values.toSet(),
         sourceFactory: (channel) async =>
             _FakeCaptureSource(channel: channel, hasPermission: true),
       );
@@ -191,6 +196,7 @@ void main() {
       appStateSettings[SettingKey.autoImportEnabled] = '0';
 
       await orchestrator.applySettings(
+        channels: CaptureChannel.values.toSet(),
         sourceFactory: (channel) async =>
             _FakeCaptureSource(channel: channel, hasPermission: true),
       );

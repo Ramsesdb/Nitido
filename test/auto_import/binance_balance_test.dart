@@ -1,0 +1,136 @@
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:nitido/core/database/app_db.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/services/auto_import/binance/binance_api_client.dart';
+import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
+
+import '../support/app_database.dart';
+import 'support/fake_binance.dart';
+
+void main() {
+  useAppDatabase();
+
+  late FakeBinance binance;
+  final now = DateTime.now();
+
+  setUp(() async {
+    await db.delete(db.appData).go();
+    binance = FakeBinance()..spotUsdt = 100;
+    await addAccount('Binance');
+    await addAccount('bank', iniValue: 500);
+  });
+
+  Future<double> balance([String id = 'Binance']) => AccountService.instance
+      .getAccountsMoney(accountIds: [id], convertToPreferredCurrency: false)
+      .first;
+
+  Future<Object?> poll() async => (await binance.createSource()).poll();
+
+  test('movements that Binance already counts are not added again', () async {
+    expect(await poll(), isNull);
+    expect(await balance(), 100);
+
+    binance.spotUsdt = 150;
+    await poll();
+    await addTransaction('t1', 50, account: 'bank', to: 'Binance');
+    await poll();
+    expect(await balance(), 150);
+    expect(await balance('bank'), 450);
+
+    binance.spotUsdt = 130;
+    await addTransaction('t2', -20, account: 'Binance');
+    await poll();
+    expect(await balance(), 130);
+  });
+
+  test('a movement accepted from Binance does not change the balance', () async {
+    await poll();
+    final sync = BinanceBalance(db, BinanceApiClient());
+
+    Future<void> add(String id, double value, DateTime date) => sync.addMovement(
+      accountId: 'Binance',
+      date: date,
+      save: () => addTransaction(id, value, account: 'Binance', date: date),
+    );
+
+    await add('old', -30, now.subtract(const Duration(days: 3)));
+    expect(await balance(), 100);
+
+    // Binance has not told a balance with this one yet
+    final later = now.add(const Duration(seconds: 30));
+    await add('new', -10, later);
+    final saved = await db.select(db.accounts).get();
+    expect(saved.firstWhere((a) => a.id == 'Binance').iniValue, 130);
+  });
+
+  test('an account of the user is only adjusted if they ask', () async {
+    await addTransaction('t1', 80, account: 'Binance');
+    await poll();
+    expect(await balance(), 80);
+
+    final source = await binance.createSource();
+    expect(await source.syncBalance(force: true), isTrue);
+    expect(await balance(), 100);
+
+    // And from then on it follows Binance
+    binance.spotUsdt = 90;
+    await poll();
+    expect(await balance(), 90);
+  });
+
+  test('an initial value written by the user is not replaced', () async {
+    await (db.update(db.accounts)..where((a) => a.id.equals('Binance'))).write(
+      const AccountsCompanion(iniValue: Value(70)),
+    );
+    await poll();
+    expect(await balance(), 70);
+  });
+
+  test('movements that do not count yet are not subtracted', () async {
+    await (db.delete(db.accounts)..where((a) => a.id.equals('Binance'))).go();
+    await addAccount(
+      'Binance',
+      trackedSince: now.subtract(const Duration(days: 10)),
+    );
+    await poll();
+    await addTransaction(
+      'before tracking',
+      40,
+      account: 'Binance',
+      date: now.subtract(const Duration(days: 20)),
+    );
+    await poll();
+    expect(await balance(), 100);
+  });
+
+  group('an incomplete balance is never saved', () {
+    setUp(() async {
+      binance
+        ..spotUsdt = 5
+        ..fundingUsdt = 800
+        ..otherAssets = {'BTC': 0.01, 'DUST': 3}
+        ..prices = {'BTC': 100000};
+      expect(await poll(), isNull);
+      expect(await balance(), 1805);
+    });
+
+    test('without the Funding wallet', () async {
+      binance.fundingError = (status: 503, code: -1001);
+      expect(await poll(), isNotNull);
+      expect(await balance(), 1805);
+    });
+
+    test('without a price', () async {
+      binance.priceError = 503;
+      expect(await poll(), isNotNull);
+      expect(await balance(), 1805);
+    });
+
+    test('a key without access to Funding uses the rest', () async {
+      binance.fundingError = (status: 401, code: -2015);
+      expect(await poll(), isNull);
+      expect(await balance(), 1005);
+    });
+  });
+}

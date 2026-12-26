@@ -156,8 +156,8 @@ void main() {
 
         // A proposal with the same bankRef should be detected as duplicate
         final proposal = _makeProposal(bankRef: '999111');
-        final isDuplicate = await checker.check(proposal);
-        expect(isDuplicate, isTrue);
+        final result = await checker.check(proposal);
+        expect(result, DedupeResult.duplicate);
       },
     );
 
@@ -174,18 +174,18 @@ void main() {
 
         // A new proposal with the same bankRef should be detected as duplicate
         final newProposal = _makeProposal(bankRef: '888777');
-        final isDuplicate = await checker.check(newProposal);
-        expect(isDuplicate, isTrue);
+        final result = await checker.check(newProposal);
+        expect(result, DedupeResult.duplicate);
       },
     );
 
     test(
-      'detects duplicate by amount+account+date within 2h window (no bankRef)',
+      'detects duplicate by amount+account+date within 4h window (no bankRef)',
       () async {
         await _insertAccount(db, id: 'acc-bdv-001', name: 'Banco de Venezuela');
         await _insertCategory(db, id: 'cat-1', name: 'General');
 
-        // Insert a transaction with amount=500, same account, within 2h window
+        // Insert a transaction with amount=500, same account, within 4h window
         await _insertTransaction(
           db,
           id: 'tx-existing-2',
@@ -202,13 +202,13 @@ void main() {
           accountId: 'acc-bdv-001',
           date: DateTime(2026, 4, 15, 14, 0),
         );
-        final isDuplicate = await checker.check(proposal);
-        expect(isDuplicate, isTrue);
+        final result = await checker.check(proposal);
+        expect(result, DedupeResult.suspicious);
       },
     );
 
     test(
-      'no duplicate when amount matches but date is outside 2h window',
+      'no duplicate when amount matches but date is outside 4h window',
       () async {
         await _insertAccount(db, id: 'acc-bdv-001', name: 'Banco de Venezuela');
         await _insertCategory(db, id: 'cat-1', name: 'General');
@@ -229,8 +229,8 @@ void main() {
           accountId: 'acc-bdv-001',
           date: DateTime(2026, 4, 15, 14, 0),
         );
-        final isDuplicate = await checker.check(proposal);
-        expect(isDuplicate, isFalse);
+        final result = await checker.check(proposal);
+        expect(result, DedupeResult.unique);
       },
     );
 
@@ -258,8 +258,8 @@ void main() {
           accountId: 'acc-bdv-001',
           date: DateTime(2026, 4, 15, 14, 0),
         );
-        final isDuplicate = await checker.check(proposal);
-        expect(isDuplicate, isFalse);
+        final result = await checker.check(proposal);
+        expect(result, DedupeResult.unique);
       },
     );
   });

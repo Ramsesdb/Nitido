@@ -1,263 +1,266 @@
-import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart' as http_testing;
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:nitido/core/models/auto_import/capture_channel.dart';
-import 'package:nitido/core/services/auto_import/binance/binance_api_client.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
+import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
+import 'package:nitido/core/services/auto_import/binance/binance_sync_state.dart';
 import 'package:nitido/core/services/auto_import/capture/binance_api_capture_source.dart';
+import 'package:nitido/core/services/auto_import/profiles/binance_api_profile.dart';
+
+import 'support/fake_binance.dart';
+import 'support/pipeline.dart';
 
 void main() {
-  late BinanceCredentialsStore credentialsStore;
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() {
+  late Pipeline p;
+  late FakeBinance binance;
+  final now = DateTime.now();
+
+  setUp(() async {
+    p = await Pipeline.create();
+    binance = FakeBinance();
+  });
+
+  /// The app is opened and reads Binance once.
+  Future<Object?> sync(Pipeline pipeline) async {
+    final source = await binance.createSource(pipeline.db);
+    await pipeline.orchestrator.clearSources();
+    await pipeline.orchestrator.registerSource(source);
+    return source.poll();
+  }
+
+  Future<List<String?>> refs(Pipeline pipeline) async =>
+      [for (final row in await pipeline.rows()) row.bankRef]..sort();
+
+  test('it needs the credentials', () async {
     FlutterSecureStorage.setMockInitialValues({});
-    credentialsStore = BinanceCredentialsStore.forTesting(
+    final store = BinanceCredentialsStore.forTesting(
       const FlutterSecureStorage(),
+    );
+    final source = BinanceApiCaptureSource(
+      db: p.db,
+      credentialsStore: store,
+    );
+    expect(await source.isAvailable(), isTrue);
+    expect(await source.hasPermission(), isFalse);
+    expect(await (await binance.createSource()).hasPermission(), isTrue);
+  });
+
+  test('an order that finishes after a newer one is not lost', () async {
+    FakeBinance.addP2p(
+      binance.p2p,
+      'A',
+      now.subtract(const Duration(days: 9)),
+      status: 'BUYER_PAYED',
+    );
+    FakeBinance.addP2p(
+      binance.p2p,
+      'B',
+      now.subtract(const Duration(minutes: 40)),
+    );
+    expect(await sync(p), isNull);
+    expect(await refs(p), ['B']);
+
+    binance.p2p.first['orderStatus'] = 'COMPLETED';
+    await sync(p);
+    expect(await refs(p), ['A', 'B']);
+  });
+
+  test('an order that never finishes does not hold everything', () async {
+    FakeBinance.addP2p(
+      binance.p2p,
+      'A',
+      now.subtract(const Duration(days: 29)),
+      status: 'IN_APPEAL',
+    );
+    await sync(p);
+    final state = BinanceSyncState(p.db);
+    final cursor = await state.getCursor('binance:c2c_p2p');
+    expect(cursor!.isBefore(now.subtract(const Duration(days: 28))), isTrue);
+
+    // Two days later
+    binance.p2p.single['createTime'] = now
+        .subtract(const Duration(days: 31))
+        .millisecondsSinceEpoch;
+    await sync(p);
+    expect(
+      (await state.getCursor('binance:c2c_p2p'))!.isBefore(now),
+      isFalse,
     );
   });
 
-  group('BinanceApiCaptureSource', () {
-    test('channel is api', () {
-      final source = BinanceApiCaptureSource(
-        credentialsStore: credentialsStore,
-      );
-      expect(source.channel, CaptureChannel.api);
-    });
-
-    test('isAvailable always returns true', () async {
-      final source = BinanceApiCaptureSource(
-        credentialsStore: credentialsStore,
-      );
-      expect(await source.isAvailable(), isTrue);
-    });
-
-    test('hasPermission returns false without credentials', () async {
-      final source = BinanceApiCaptureSource(
-        credentialsStore: credentialsStore,
-      );
-      expect(await source.hasPermission(), isFalse);
-    });
-
-    test('hasPermission returns true with credentials', () async {
-      await credentialsStore.save(
-        apiKey: 'fake_api_key_for_tests',
-        apiSecret: 'fake_secret_for_tests',
-      );
-
-      final source = BinanceApiCaptureSource(
-        credentialsStore: credentialsStore,
-      );
-      expect(await source.hasPermission(), isTrue);
-    });
-
-    test(
-      'start without credentials does not poll (no events emitted)',
-      () async {
-        SharedPreferences.setMockInitialValues({});
-        final prefs = await SharedPreferences.getInstance();
-
-        final source = BinanceApiCaptureSource(
-          credentialsStore: credentialsStore,
-          prefsOverride: prefs,
-        );
-
-        final events = <dynamic>[];
-        source.events.listen(events.add);
-
-        await source.start();
-
-        // Give any async operations time to complete
-        await Future.delayed(const Duration(milliseconds: 100));
-
-        expect(events, isEmpty);
-
-        await source.stop();
-      },
+  test('movements that could not be saved are asked for again', () async {
+    for (var i = 1; i <= 3; i++) {
+      FakeBinance.addP2p(binance.p2p, 'O$i', now.subtract(Duration(days: 8 * i)));
+    }
+    await p.db.customStatement(
+      'CREATE TRIGGER fail BEFORE INSERT ON pendingImports '
+      "BEGIN SELECT RAISE(ABORT, 'disk full'); END",
     );
+    await sync(p);
+    expect(await refs(p), isEmpty);
 
-    test('poll with credentials and mock data emits events', () async {
-      await credentialsStore.save(
-        apiKey: 'fake_api_key_for_tests',
-        apiSecret: 'fake_secret_for_tests',
+    await p.db.customStatement('DROP TRIGGER fail');
+    await sync(p);
+    expect(await refs(p), ['O1', 'O2', 'O3']);
+  });
+
+  test('a restored database gets the movements that it does not have', () async {
+    for (var i = 1; i <= 3; i++) {
+      FakeBinance.addP2p(binance.p2p, 'O$i', now.subtract(Duration(days: 8 * i)));
+    }
+    await sync(p);
+    await sync(p);
+    expect(await refs(p), ['O1', 'O2', 'O3']);
+
+    final restored = await Pipeline.create();
+    await sync(restored);
+    expect(await refs(restored), ['O1', 'O2', 'O3']);
+  });
+
+  test('a long time without opening the app is read in short periods', () async {
+    await BinanceSyncState(
+      p.db,
+    ).setCursor('binance:c2c_p2p', now.subtract(const Duration(days: 100)));
+    for (final days in [95, 60, 25, 1]) {
+      FakeBinance.addP2p(binance.p2p, 'D$days', now.subtract(Duration(days: days)));
+    }
+    await sync(p);
+    expect(await refs(p), ['D1', 'D25', 'D60', 'D95']);
+
+    for (final request in binance.requestsTo('c2c')) {
+      final query = request.queryParameters;
+      final period = Duration(
+        milliseconds:
+            int.parse(query['endTimestamp']!) -
+            int.parse(query['startTimestamp']!),
       );
+      expect(period, lessThanOrEqualTo(const Duration(days: 30)));
+    }
+  });
 
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-
-      // Mock HTTP client that returns data for /api/v3/time and c2c endpoint
-      final mockClient = http_testing.MockClient((request) async {
-        final path = request.url.path;
-
-        if (path == '/api/v3/time') {
-          return http.Response(
-            jsonEncode({'serverTime': DateTime.now().millisecondsSinceEpoch}),
-            200,
-          );
-        }
-
-        if (path.contains('c2c/orderMatch')) {
-          return http.Response(
-            jsonEncode({
-              'data': [
-                {
-                  'orderNumber': 'MOCK_ORDER_001',
-                  'tradeType': 'BUY',
-                  'asset': 'USDT',
-                  'fiat': 'VES',
-                  'amount': '100.00',
-                  'totalPrice': '3750000.00',
-                  'unitPrice': '37500.00',
-                  'counterPartNickName': 'MockUser',
-                  'createTime': DateTime.now().millisecondsSinceEpoch,
-                  'orderStatus': 'COMPLETED',
-                },
-              ],
-            }),
-            200,
-          );
-        }
-
-        // All other endpoints return empty data
-        if (path.contains('fiat/orders') ||
-            path.contains('fiat/payments') ||
-            path.contains('pay/transactions')) {
-          return http.Response(jsonEncode({'data': []}), 200);
-        }
-
-        if (path.contains('capital/deposit') ||
-            path.contains('capital/withdraw')) {
-          return http.Response(jsonEncode([]), 200);
-        }
-
-        return http.Response('Not found', 404);
+  test('every page is read', () async {
+    for (var i = 0; i < 230; i++) {
+      FakeBinance.addP2p(
+        binance.p2p,
+        'P$i',
+        now.subtract(Duration(minutes: i + 1)),
+        amount: '${i + 1}',
+      );
+      // Without pages, only shorter periods
+      binance.pay.add({
+        'transactionId': 'Q$i',
+        'transactionTime': now
+            .subtract(Duration(minutes: i + 1))
+            .millisecondsSinceEpoch,
+        'amount': '${i + 1000}',
+        'currency': 'USDT',
       });
+    }
+    await sync(p);
+    expect(await p.rows(), hasLength(460));
+  });
 
-      final client = BinanceApiClient(
-        credentialsStore: credentialsStore,
-        httpClient: mockClient,
-        baseUrl: 'https://mock.binance.test',
-      );
+  test('a poll does not start while another one is running', () async {
+    binance.gate = Completer();
+    final source = await binance.createSource(p.db);
+    final first = source.poll();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final second = source.poll();
+    binance.gate!.complete();
+    await Future.wait([first, second]);
 
-      final source = BinanceApiCaptureSource(
-        client: client,
-        credentialsStore: credentialsStore,
-        prefsOverride: prefs,
-        pollInterval: const Duration(hours: 1), // Won't fire in test
-      );
+    expect(binance.requestsTo('c2c'), hasLength(1));
 
-      final events = <dynamic>[];
-      source.events.listen(events.add);
+    await source.poll();
+    expect(binance.requestsTo('c2c'), hasLength(2));
+  });
 
-      // syncServerTime + poll
-      await client.syncServerTime();
+  group('payloads', () {
+    Future<List<RawCaptureEvent>> read() async {
+      final events = <RawCaptureEvent>[];
+      final source = await binance.createSource(p.db);
+      source.onEvent = (event) async {
+        events.add(event);
+        return true;
+      };
       await source.poll();
+      return events;
+    }
 
-      // Should have at least one event from the C2C endpoint
-      expect(events, isNotEmpty);
-      expect(events.first.sender, 'binance:c2c_p2p');
-      expect(events.first.channel, CaptureChannel.api);
+    test('withdrawals have their date as a text in UTC', () async {
+      binance.withdrawals.add({
+        'id': 'wdr_001',
+        'amount': '50.00',
+        'transactionFee': '1',
+        'coin': 'USDT',
+        'status': 6,
+        'address': 'TDestination',
+        'txId': '0xhash',
+        'applyTime': '2025-04-05 12:00:00',
+      });
+      final event = (await read()).single;
+      final date = DateTime.utc(2025, 4, 5, 12);
+      expect(event.receivedAt.isAtSameMomentAs(date), isTrue);
 
-      // Verify the cursor was persisted
-      final cursor = prefs.getInt('binance_lastsync_c2c');
-      expect(cursor, isNotNull);
-      expect(cursor! > 0, isTrue);
-
-      await source.stop();
-      mockClient.close();
+      final proposal = await BinanceApiProfile().tryParse(event, accountId: 'a');
+      expect(proposal!.date.isAtSameMomentAs(date), isTrue);
+      expect(proposal.type, TransactionType.expense);
     });
 
-    test('poll updates cursors correctly across multiple calls', () async {
-      await credentialsStore.save(
-        apiKey: 'fake_api_key_for_tests',
-        apiSecret: 'fake_secret_for_tests',
+    test('Binance Pay has the direction in the sign of the amount', () async {
+      final date = DateTime.fromMillisecondsSinceEpoch(
+        now.subtract(const Duration(hours: 1)).millisecondsSinceEpoch,
       );
+      for (final amount in ['25', '-10', '0']) {
+        binance.pay.add({
+          'orderType': 'C2C',
+          'transactionId': 'M_$amount',
+          'transactionTime': date.millisecondsSinceEpoch,
+          'amount': amount,
+          'currency': 'USDT',
+          'payerInfo': {'name': 'Payer'},
+          'receiverInfo': {'name': 'Receiver'},
+        });
+      }
 
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-
-      int callCount = 0;
-      final mockClient = http_testing.MockClient((request) async {
-        final path = request.url.path;
-
-        if (path == '/api/v3/time') {
-          return http.Response(
-            jsonEncode({'serverTime': DateTime.now().millisecondsSinceEpoch}),
-            200,
-          );
-        }
-
-        if (path.contains('c2c/orderMatch')) {
-          callCount++;
-          if (callCount == 1) {
-            return http.Response(
-              jsonEncode({
-                'data': [
-                  {
-                    'orderNumber': 'ORDER_1',
-                    'tradeType': 'BUY',
-                    'asset': 'USDT',
-                    'amount': '50.00',
-                    'createTime': 1712000000000,
-                    'orderStatus': 'COMPLETED',
-                  },
-                ],
-              }),
-              200,
-            );
-          } else {
-            // Second poll: no new data
-            return http.Response(jsonEncode({'data': []}), 200);
-          }
-        }
-
-        if (path.contains('fiat/orders') ||
-            path.contains('fiat/payments') ||
-            path.contains('pay/transactions')) {
-          return http.Response(jsonEncode({'data': []}), 200);
-        }
-
-        if (path.contains('capital/deposit') ||
-            path.contains('capital/withdraw')) {
-          return http.Response(jsonEncode([]), 200);
-        }
-
-        return http.Response('Not found', 404);
-      });
-
-      final client = BinanceApiClient(
-        credentialsStore: credentialsStore,
-        httpClient: mockClient,
-        baseUrl: 'https://mock.binance.test',
+      final parsed = [
+        for (final event in await read())
+          (await BinanceApiProfile().tryParseWithDetails(
+            event,
+            accountId: 'a',
+          )).transaction,
+      ];
+      expect(
+        [
+          for (final t in parsed)
+            t == null ? null : (t.amount, t.type, t.counterpartyName, t.date),
+        ],
+        [
+          (25.0, TransactionType.income, 'Payer', date),
+          (10.0, TransactionType.expense, 'Receiver', date),
+          null,
+        ],
       );
-
-      final source = BinanceApiCaptureSource(
-        client: client,
-        credentialsStore: credentialsStore,
-        prefsOverride: prefs,
-      );
-
-      final events = <dynamic>[];
-      source.events.listen(events.add);
-
-      await client.syncServerTime();
-
-      // First poll
-      await source.poll();
-      expect(events.length, 1);
-
-      final cursorAfterFirst = prefs.getInt('binance_lastsync_c2c');
-      expect(cursorAfterFirst, 1712000000000);
-
-      // Second poll (no new data)
-      await source.poll();
-      expect(events.length, 1); // No new events
-
-      await source.stop();
-      mockClient.close();
     });
+  });
+
+  test('polling now works without a running source and tells errors', () async {
+    expect((await p.orchestrator.pollNow()).isActive, isFalse);
+
+    appStateSettings[SettingKey.autoImportEnabled] = '1';
+    appStateSettings[SettingKey.binanceApiEnabled] = '1';
+    await p.orchestrator.registerSource(await binance.createSource(p.db));
+    FakeBinance.addP2p(binance.p2p, 'A', now.subtract(const Duration(days: 1)));
+
+    var result = await p.orchestrator.pollNow();
+    expect((result.isActive, result.added, result.error), (true, 1, null));
+
+    result = await p.orchestrator.pollNow();
+    expect((result.isActive, result.added, result.error), (true, 0, null));
   });
 }

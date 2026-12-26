@@ -5,6 +5,7 @@ import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/services/auto_import/binance/binance_dates.dart';
 import 'package:nitido/core/services/auto_import/profiles/bank_profile.dart';
 
 /// Bank profile for Binance API-sourced transactions.
@@ -45,7 +46,9 @@ class BinanceApiProfile implements BankProfile {
     required String? accountId,
   }) async {
     final proposal = await tryParse(event, accountId: accountId);
-    if (proposal != null) return ParseResult.parsed(proposal);
+    if (proposal != null && proposal.amount > 0) {
+      return ParseResult.parsed(proposal);
+    }
     return ParseResult.failed(
       'Payload de Binance no reconocido o estado no completado',
     );
@@ -110,10 +113,7 @@ class BinanceApiProfile implements BankProfile {
         : TransactionType.expense;
 
     final amount = double.tryParse('${item['amount']}') ?? 0.0;
-    final createTime = item['createTime'] as int?;
-    final date = createTime != null
-        ? DateTime.fromMillisecondsSinceEpoch(createTime)
-        : event.receivedAt;
+    final date = binanceItemDate(item) ?? event.receivedAt;
 
     return TransactionProposal.newProposal(
       accountId: accountId,
@@ -122,7 +122,7 @@ class BinanceApiProfile implements BankProfile {
       date: date,
       type: type,
       counterpartyName: item['counterPartNickName'] as String?,
-      bankRef: item['orderNumber'] as String?,
+      bankRef: item['orderNumber']?.toString(),
       rawText: event.rawText,
       channel: CaptureChannel.api,
       sender: event.sender,
@@ -141,7 +141,10 @@ class BinanceApiProfile implements BankProfile {
   }) {
     final status = (item['status'] as String? ?? '').toLowerCase();
     final isCompleted =
-        status == 'successful' || status == 'completed' || status == 'success';
+        status == 'successful' ||
+        status == 'completed' ||
+        status == 'success' ||
+        status == 'finished';
     if (!isCompleted) return null;
 
     final fiatCurrency = item['fiatCurrency'] as String? ?? 'USD';
@@ -151,10 +154,7 @@ class BinanceApiProfile implements BankProfile {
         double.tryParse('${item['totalPrice']}') ??
         0.0;
     if (amount <= 0) return null;
-    final createTime = item['createTime'] as int?;
-    final date = createTime != null
-        ? DateTime.fromMillisecondsSinceEpoch(createTime)
-        : event.receivedAt;
+    final date = binanceItemDate(item) ?? event.receivedAt;
 
     return TransactionProposal.newProposal(
       accountId: accountId,
@@ -164,7 +164,7 @@ class BinanceApiProfile implements BankProfile {
       type: isDeposit ? TransactionType.income : TransactionType.expense,
       counterpartyName:
           (item['method'] as String?) ?? (item['sourceType'] as String?),
-      bankRef: item['orderNo'] as String?,
+      bankRef: item['orderNo']?.toString(),
       rawText: event.rawText,
       channel: CaptureChannel.api,
       sender: event.sender,
@@ -185,10 +185,7 @@ class BinanceApiProfile implements BankProfile {
 
     final cryptoCurrency = item['cryptoCurrency'] as String? ?? 'USDT';
     final obtainAmount = double.tryParse('${item['obtainAmount']}') ?? 0.0;
-    final createTime = item['createTime'] as int?;
-    final date = createTime != null
-        ? DateTime.fromMillisecondsSinceEpoch(createTime)
-        : event.receivedAt;
+    final date = binanceItemDate(item) ?? event.receivedAt;
 
     return TransactionProposal.newProposal(
       accountId: accountId,
@@ -197,7 +194,7 @@ class BinanceApiProfile implements BankProfile {
       date: date,
       type: TransactionType.income,
       counterpartyName: 'Binance Card Purchase',
-      bankRef: item['orderNo'] as String?,
+      bankRef: item['orderNo']?.toString(),
       rawText: event.rawText,
       channel: CaptureChannel.api,
       sender: event.sender,
@@ -213,41 +210,39 @@ class BinanceApiProfile implements BankProfile {
     RawCaptureEvent event,
     String? accountId,
   ) {
-    // Binance Pay uses 'status' or 'orderStatus' depending on endpoint version.
-    final status =
-        (item['status'] as String? ?? item['orderStatus'] as String? ?? '')
-            .toUpperCase();
-    if (status != 'SUCCESS' && status != 'COMPLETED') return null;
+    // The documented answer only has finished movements, without status, and
+    // the sign of the amount is the direction. The other format has a status and
+    // the type of transaction instead. It is not known which one arrives, so
+    // both are read.
+    final status = item['status'] ?? item['orderStatus'];
+    if (status != null &&
+        !const {'SUCCESS', 'COMPLETED'}.contains('$status'.toUpperCase())) {
+      return null;
+    }
 
-    final currency = item['currency'] as String? ?? 'USDT';
     final amount = double.tryParse('${item['amount']}') ?? 0.0;
-    final createTime = item['createTime'] as int?;
-    final date = createTime != null
-        ? DateTime.fromMillisecondsSinceEpoch(createTime)
-        : event.receivedAt;
-
-    // Determine direction: PAY/PAYOUT → expense, RECEIVE/C2C → income
-    final transactionType = (item['transactionType'] as String? ?? '')
-        .toUpperCase();
-    final type = (transactionType == 'PAY' || transactionType == 'PAYOUT')
+    final transactionType = '${item['transactionType'] ?? ''}'.toUpperCase();
+    final type = amount < 0 || const {'PAY', 'PAYOUT'}.contains(transactionType)
         ? TransactionType.expense
         : TransactionType.income;
 
-    // Counterparty info
-    String? counterpartyName;
-    final counterparty = item['counterparty'];
-    if (counterparty is Map<String, dynamic>) {
-      counterpartyName = counterparty['name'] as String?;
-    }
+    final counterparty =
+        item['counterparty'] ??
+        item[type == TransactionType.income ? 'payerInfo' : 'receiverInfo'];
+
+    final currency = item['currency'] as String? ?? 'USDT';
+    final date = binanceItemDate(item) ?? event.receivedAt;
 
     return TransactionProposal.newProposal(
       accountId: accountId,
-      amount: amount,
+      amount: amount.abs(),
       currencyId: _resolveCurrencyId(currency),
       date: date,
       type: type,
-      counterpartyName: counterpartyName,
-      bankRef: item['transactionId'] as String?,
+      counterpartyName: counterparty is Map
+          ? counterparty['name'] as String?
+          : null,
+      bankRef: item['transactionId']?.toString(),
       rawText: event.rawText,
       channel: CaptureChannel.api,
       sender: event.sender,
@@ -268,10 +263,7 @@ class BinanceApiProfile implements BankProfile {
 
     final coin = item['coin'] as String? ?? '';
     final amount = double.tryParse('${item['amount']}') ?? 0.0;
-    final insertTime = item['insertTime'] as int?;
-    final date = insertTime != null
-        ? DateTime.fromMillisecondsSinceEpoch(insertTime)
-        : event.receivedAt;
+    final date = binanceItemDate(item) ?? event.receivedAt;
 
     final isStablecoin = _isStablecoin(coin);
 
@@ -282,7 +274,7 @@ class BinanceApiProfile implements BankProfile {
       date: date,
       type: TransactionType.income,
       counterpartyName: item['address'] as String?,
-      bankRef: (item['txId'] as String?) ?? item['id'] as String?,
+      bankRef: item['txId']?.toString() ?? item['id']?.toString(),
       rawText: event.rawText,
       channel: CaptureChannel.api,
       sender: event.sender,
@@ -304,13 +296,7 @@ class BinanceApiProfile implements BankProfile {
 
     final coin = item['coin'] as String? ?? '';
     final amount = double.tryParse('${item['amount']}') ?? 0.0;
-    final applyTime = item['applyTime'] as String?;
-    DateTime date;
-    if (applyTime != null) {
-      date = DateTime.tryParse(applyTime) ?? event.receivedAt;
-    } else {
-      date = event.receivedAt;
-    }
+    final date = binanceItemDate(item) ?? event.receivedAt;
 
     final isStablecoin = _isStablecoin(coin);
 
@@ -321,7 +307,7 @@ class BinanceApiProfile implements BankProfile {
       date: date,
       type: TransactionType.expense,
       counterpartyName: item['address'] as String?,
-      bankRef: (item['id'] as String?) ?? item['txId'] as String?,
+      bankRef: item['id']?.toString() ?? item['txId']?.toString(),
       rawText: event.rawText,
       channel: CaptureChannel.api,
       sender: event.sender,
