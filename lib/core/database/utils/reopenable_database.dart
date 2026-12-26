@@ -23,7 +23,7 @@ class ReopenableDatabase extends QueryExecutor {
     final opening = _opening ??= opener();
 
     try {
-      final database = await opening;
+      final database = _database ?? await opening;
       final isOpen = await database.ensureOpen(user);
       _database = database;
       return isOpen;
@@ -31,6 +31,7 @@ class ReopenableDatabase extends QueryExecutor {
       // Only once, although several queries were waiting for it
       if (identical(_opening, opening)) {
         _opening = null;
+        _database = null;
         opening.then((database) => database.close()).ignore();
       }
       rethrow;

@@ -15,6 +15,7 @@ import 'package:nitido/core/presentation/widgets/targets/financial_target_card.d
 import 'package:nitido/core/presentation/widgets/targets/target_status_card.dart';
 
 import '../../support/app_database.dart';
+import '../../support/hidden_mode.dart';
 import '../../support/stats_widgets.dart';
 
 void main() {
@@ -109,6 +110,7 @@ void main() {
       await addAccount('savings', type: AccountType.saving);
       await addTransaction('t', 300, account: 'a', to: 'savings');
       await GoalService.instance.insertGoal(goal);
+      await enableHiddenMode();
     });
     HiddenModeService.instance.unlockWithBiometric();
     tester.view.physicalSize = const Size(2000, 4000);

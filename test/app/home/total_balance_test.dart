@@ -9,6 +9,7 @@ import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/models/date-utils/period_type.dart';
 
 import '../../support/app_database.dart';
+import '../../support/hidden_mode.dart';
 import '../../support/widgets.dart';
 
 /// The month of a clock that the test can move.
@@ -123,7 +124,7 @@ void main() {
     await tester.runAsync(() async {
       await addAccount('normal', iniValue: 100);
       await addAccount('saving', iniValue: 900, type: AccountType.saving);
-      hiddenMode.lock();
+      await enableHiddenMode();
     });
     addTearDown(hiddenMode.unlockWithBiometric);
 

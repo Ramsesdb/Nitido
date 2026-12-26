@@ -3,9 +3,11 @@ import 'package:nitido/core/database/services/user-setting/hidden_mode_service.d
 import 'package:nitido/core/models/account/account.dart';
 
 import '../../../support/app_database.dart';
+import '../../../support/hidden_mode.dart';
 
 void main() {
   useAppDatabase();
+  setUpAll(enableHiddenMode);
 
   test('the visible accounts keep coming after nobody listens', () async {
     final service = HiddenModeService.instance;

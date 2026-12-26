@@ -1736,6 +1736,9 @@ class TranslationsCalculatorWarnEn {
 
 	/// en: 'No cached rate. Use manual mode or connect to the internet.'
 	String get no_rate => 'No cached rate. Use manual mode or connect to the internet.';
+
+	/// en: 'There is no rate between {{from}} and {{to}}. Manual mode only converts bolivars.'
+	String no_pair_rate({required Object from, required Object to}) => 'There is no rate between ${from} and ${to}. Manual mode only converts bolivars.';
 }
 
 // Path: calculator.refresh
@@ -5332,6 +5335,7 @@ extension on Translations {
 			'calculator.manual.field_invalid' => 'Enter a value greater than 0',
 			'calculator.manual.save_link' => 'Save as manual rate',
 			'calculator.warn.no_rate' => 'No cached rate. Use manual mode or connect to the internet.',
+			'calculator.warn.no_pair_rate' => ({required Object from, required Object to}) => 'There is no rate between ${from} and ${to}. Manual mode only converts bolivars.',
 			'calculator.refresh.a11y' => 'Refresh rates',
 			'calculator.refresh.error' => 'Could not update rates. Showing cached values.',
 			'calculator.share.action_a11y' => 'Share conversion',
@@ -5644,9 +5648,9 @@ extension on Translations {
 			'recurrent_transactions.status.coming_in' => ({required Object x}) => 'In ${x} days',
 			'account.details' => 'Account details',
 			'account.date' => 'Opening date',
-			'account.close_date' => 'Closing date',
 			_ => null,
 		} ?? switch (path) {
+			'account.close_date' => 'Closing date',
 			'account.reopen' => 'Re-open account',
 			'account.reopen_short' => 'Re-open',
 			'account.reopen_descr' => 'Are you sure you want to reopen this account?',
@@ -6158,9 +6162,9 @@ extension on Translations {
 			'statement_import.confirm.error' => 'Could not save. Try again.',
 			'statement_import.confirm.existing_warning' => ({required Object n}) => '${n} of these movements seem to be in the app already. If you import them, they will be duplicated.',
 			'statement_import.confirm.before_opening_title' => 'Movements before the account',
-			'statement_import.confirm.before_opening_body' => ({required Object n, required Object date, required Object balance}) => '${n} movements are from before the account was opened (${date}). Does the current balance (${balance}) already include them?',
 			_ => null,
 		} ?? switch (path) {
+			'statement_import.confirm.before_opening_body' => ({required Object n, required Object date, required Object balance}) => '${n} movements are from before the account was opened (${date}). Does the current balance (${balance}) already include them?',
 			'statement_import.confirm.before_opening_new_balance' => ({required Object balance}) => 'If it does not, the balance will become ${balance}.',
 			'statement_import.confirm.before_opening_yes' => 'Yes, it includes them',
 			'statement_import.confirm.before_opening_no' => 'No, change the balance',

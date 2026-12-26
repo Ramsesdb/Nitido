@@ -927,6 +927,7 @@ class _TranslationsCalculatorWarnEs extends TranslationsCalculatorWarnEn {
 
 	// Translations
 	@override String get no_rate => 'Sin tasa en caché. Usá el modo Manual o conectate a internet.';
+	@override String no_pair_rate({required Object from, required Object to}) => 'No hay una tasa entre ${from} y ${to}. El modo Manual solo sirve para convertir bolívares.';
 }
 
 // Path: calculator.refresh
@@ -3090,6 +3091,7 @@ extension on TranslationsEs {
 			'calculator.manual.field_invalid' => 'Ingresá un valor mayor a 0',
 			'calculator.manual.save_link' => 'Guardar como tasa manual',
 			'calculator.warn.no_rate' => 'Sin tasa en caché. Usá el modo Manual o conectate a internet.',
+			'calculator.warn.no_pair_rate' => ({required Object from, required Object to}) => 'No hay una tasa entre ${from} y ${to}. El modo Manual solo sirve para convertir bolívares.',
 			'calculator.refresh.a11y' => 'Actualizar tasas',
 			'calculator.refresh.error' => 'No se pudieron actualizar las tasas. Mostrando valores en caché.',
 			'calculator.share.action_a11y' => 'Compartir conversión',
@@ -3402,9 +3404,9 @@ extension on TranslationsEs {
 			'recurrent_transactions.status.coming_in' => ({required Object x}) => 'En ${x} días',
 			'account.details' => 'Detalles de la cuenta',
 			'account.date' => 'Fecha de apertura',
-			'account.close_date' => 'Fecha de cierre',
 			_ => null,
 		} ?? switch (path) {
+			'account.close_date' => 'Fecha de cierre',
 			'account.reopen' => 'Reabrir cuenta',
 			'account.reopen_short' => 'Reabrir',
 			'account.reopen_descr' => '¿Seguro que quieres volver a abrir esta cuenta?',
@@ -3916,9 +3918,9 @@ extension on TranslationsEs {
 			'statement_import.confirm.error' => 'No se pudo guardar. Reintenta.',
 			'statement_import.confirm.existing_warning' => ({required Object n}) => '${n} de estos movimientos parecen estar ya en la app. Si los importas, quedarán duplicados.',
 			'statement_import.confirm.before_opening_title' => 'Movimientos anteriores a la cuenta',
-			'statement_import.confirm.before_opening_body' => ({required Object n, required Object date, required Object balance}) => '${n} movimientos son anteriores a la apertura de la cuenta (${date}). ¿El saldo actual (${balance}) ya los incluye?',
 			_ => null,
 		} ?? switch (path) {
+			'statement_import.confirm.before_opening_body' => ({required Object n, required Object date, required Object balance}) => '${n} movimientos son anteriores a la apertura de la cuenta (${date}). ¿El saldo actual (${balance}) ya los incluye?',
 			'statement_import.confirm.before_opening_new_balance' => ({required Object balance}) => 'Si no los incluye, el saldo pasará a ser ${balance}.',
 			'statement_import.confirm.before_opening_yes' => 'Sí, ya los incluye',
 			'statement_import.confirm.before_opening_no' => 'No, cambiar el saldo',

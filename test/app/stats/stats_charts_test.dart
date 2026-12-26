@@ -22,6 +22,7 @@ import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_d
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 
 import '../../support/app_database.dart';
+import '../../support/hidden_mode.dart';
 import '../../support/stats_widgets.dart';
 
 class _SelectCounter extends QueryInterceptor {
@@ -67,6 +68,7 @@ Future<void> tagTransaction(String id, List<String> tags) async {
 
 void main() {
   useAppDatabase();
+  setUpAll(listenVisibleAccounts);
 
   Future<void> show(WidgetTester tester, Widget chart) async {
     tester.view.physicalSize = const Size(1200, 5000);

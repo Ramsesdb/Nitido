@@ -11,6 +11,7 @@ import 'package:nitido/core/models/goal/goal_type.enum.dart';
 import 'package:nitido/core/presentation/widgets/targets/visible_targets.dart';
 
 import '../../support/app_database.dart';
+import '../../support/hidden_mode.dart';
 
 void main() {
   useAppDatabase();
@@ -206,6 +207,7 @@ void main() {
     setUpAll(
       () => HiddenModeService.instance.visibleAccountIdsStream.listen((_) {}),
     );
+    setUpAll(enableHiddenMode);
     tearDown(HiddenModeService.instance.lock);
 
     Future<List<double>> visibleValues() async {

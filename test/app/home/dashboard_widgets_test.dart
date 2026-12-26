@@ -20,6 +20,7 @@ import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 import '../../support/app_database.dart';
+import '../../support/hidden_mode.dart';
 import '../../support/widgets.dart';
 
 void main() {
@@ -180,7 +181,7 @@ void main() {
     group('toggleHiddenMode', () {
       final hiddenMode = HiddenModeService.instance;
 
-      setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+      setUp(enableHiddenMode);
       tearDown(() {
         appStateSettings.remove(SettingKey.hiddenModeEnabled);
         hiddenMode.unlockWithBiometric();
