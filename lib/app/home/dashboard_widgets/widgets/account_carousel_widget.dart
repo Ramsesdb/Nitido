@@ -24,6 +24,7 @@ class AccountCarouselWidget extends StatelessWidget {
     required this.dateRangeService,
     required this.visibleAccountIds,
     this.configAccountIds,
+    this.refreshTick = 0,
   });
 
   /// Periodo activo del dashboard (forwardeado a la lista para calcular
@@ -40,6 +41,9 @@ class AccountCarouselWidget extends StatelessWidget {
   /// `null` = todas las cuentas visibles.
   final List<String>? configAccountIds;
 
+  /// See [DashboardScope.refreshTick].
+  final int refreshTick;
+
   /// Calcula el subconjunto efectivo respetando ambos filtros.
   List<String>? get _effectiveVisibleIds {
     final visible = visibleAccountIds;
@@ -54,6 +58,7 @@ class AccountCarouselWidget extends StatelessWidget {
     return HorizontalScrollableAccountList(
       dateRangeService: dateRangeService,
       visibleAccountIds: _effectiveVisibleIds,
+      refreshTick: refreshTick,
     );
   }
 }
@@ -72,10 +77,7 @@ void registerAccountCarouselWidget() {
       icon: Icons.credit_card_rounded,
       defaultSize: WidgetSize.fullWidth,
       allowedSizes: const <WidgetSize>{WidgetSize.fullWidth},
-      defaultConfig: const <String, dynamic>{
-        'accountIds': null,
-        'showHidden': false,
-      },
+      defaultConfig: const <String, dynamic>{'accountIds': null},
       recommendedFor: const <String>{'save_usd', 'reduce_debt'},
       builder: (context, descriptor, {required editing}) {
         // Wave 2 — render real. Lee `dateRangeService` / `visibleAccountIds`
@@ -93,6 +95,7 @@ void registerAccountCarouselWidget() {
             dateRangeService: scope.dateRangeService,
             visibleAccountIds: scope.visibleAccountIds,
             configAccountIds: configIds,
+            refreshTick: scope.refreshTick,
           ),
         );
       },

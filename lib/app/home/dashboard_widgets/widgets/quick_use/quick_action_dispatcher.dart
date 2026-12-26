@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nitido/app/budgets/budgets_page.dart';
@@ -5,9 +7,11 @@ import 'package:nitido/app/calculator/calculator.page.dart';
 import 'package:nitido/app/currencies/currency_manager.dart';
 import 'package:nitido/app/currencies/widgets/currency_mode_picker.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
+import 'package:nitido/app/home/widgets/new_transaction_fl_button.dart';
+import 'package:nitido/app/settings/pages/hidden_mode_settings.page.dart';
 import 'package:nitido/app/settings/settings_page.dart';
+import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/app/stats/stats_page.dart';
-import 'package:nitido/app/transactions/form/transaction_form.page.dart';
 import 'package:nitido/app/transactions/transactions.page.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
@@ -91,30 +95,20 @@ kQuickActions = <QuickActionId, QuickAction>{
     label: (ctx) => Translations.of(ctx).home.quick_actions.toggle_hidden_mode,
     category: QuickActionCategory.toggle,
     action: (ctx) async {
-      // Solo togglea cuando la feature está habilitada — si está
-      // deshabilitada, lock() es no-op y el usuario tiene que ir a
-      // Settings > Hidden Mode para activarla. Reflejamos eso con un
-      // log de debug (la UI reactiva no ofrecerá el chip si es relevante).
-      final enabled = await HiddenModeService.instance.isEnabled();
+      final service = HiddenModeService.instance;
+      final enabled = await service.isEnabled();
+
+      unawaited(HapticFeedback.lightImpact());
+
       if (!enabled) {
-        Logger.printDebug(
-          '[QuickAction.toggleHiddenMode] feature disabled, no-op.',
-        );
-        return;
+        // Nothing to lock until the user sets a PIN
+        _QuickNav.push(const HiddenModeSettingsPage());
+      } else if (!service.isLocked) {
+        service.lock();
+      } else if (ctx.mounted) {
+        // Asks for the PIN or the fingerprint, and unlocks if they are right
+        await showUnlockPinModal(ctx);
       }
-      if (HiddenModeService.instance.isLocked) {
-        // Desbloquear requiere PIN — el flujo canónico vive en
-        // `dashboard.page.dart::_handleSecretTap` (long-press en el avatar).
-        // El chip aquí solo soporta lock(); el unlock manual mantiene el
-        // contrato de seguridad sin acoplar el dispatcher al modal de PIN.
-        Logger.printDebug(
-          '[QuickAction.toggleHiddenMode] currently locked — use the avatar '
-          'long-press to enter the PIN. Chip is a no-op while locked.',
-        );
-      } else {
-        HiddenModeService.instance.lock();
-      }
-      await HapticFeedback.lightImpact();
     },
   ),
   QuickActionId.togglePreferredCurrency: QuickAction(
@@ -243,33 +237,24 @@ kQuickActions = <QuickActionId, QuickAction>{
     label: (ctx) =>
         Translations.of(ctx).home.quick_actions.new_expense_transaction,
     category: QuickActionCategory.quickTx,
-    action: (ctx) {
-      RouteUtils.pushRoute(
-        const TransactionFormPage(mode: TransactionType.expense),
-      );
-    },
+    action: (ctx) =>
+        onNewTransactionButtonPressed(ctx, mode: TransactionType.expense),
   ),
   QuickActionId.newIncomeTransaction: QuickAction(
     icon: Icons.add_circle_outline,
     label: (ctx) =>
         Translations.of(ctx).home.quick_actions.new_income_transaction,
     category: QuickActionCategory.quickTx,
-    action: (ctx) {
-      RouteUtils.pushRoute(
-        const TransactionFormPage(mode: TransactionType.income),
-      );
-    },
+    action: (ctx) =>
+        onNewTransactionButtonPressed(ctx, mode: TransactionType.income),
   ),
   QuickActionId.newTransferTransaction: QuickAction(
     icon: Icons.swap_vert_rounded,
     label: (ctx) =>
         Translations.of(ctx).home.quick_actions.new_transfer_transaction,
     category: QuickActionCategory.quickTx,
-    action: (ctx) {
-      RouteUtils.pushRoute(
-        const TransactionFormPage(mode: TransactionType.transfer),
-      );
-    },
+    action: (ctx) =>
+        onNewTransactionButtonPressed(ctx, mode: TransactionType.transfer),
   ),
 };
 

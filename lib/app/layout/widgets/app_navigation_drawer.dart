@@ -6,6 +6,7 @@ import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/routes/destinations.dart';
 import 'package:nitido/core/utils/app_utils.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Sidebar navigation drawer used in desktop layouts only
 class SideNavigationDrawer extends StatelessWidget {
@@ -60,7 +61,9 @@ class SideNavigationDrawer extends StatelessWidget {
                       color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
-                  subtitle: Text('Thanks for trust us ❤️'),
+                  subtitle: Text(
+                    Translations.of(context).home.thanks_for_trusting,
+                  ),
                 ),
               ),
             ],

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -7,6 +9,7 @@ import 'package:nitido/app/transactions/receipt_import/receipt_import_flow.dart'
 import 'package:nitido/app/transactions/voice_input/voice_capture_flow.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -28,18 +31,21 @@ void _showShouldCreateAccountWarn(BuildContext context) {
   });
 }
 
-void onNewTransactionButtonPressed(BuildContext context) {
-  TransactionService.instance.checkIfCreateTransactionIsPossible().first.then((
-    value,
-  ) {
-    if (!context.mounted) return;
+/// Opens the form to create a transaction of the given [mode]. Without any
+/// account to use in it, offers to create one instead.
+Future<void> onNewTransactionButtonPressed(
+  BuildContext context, {
+  TransactionType? mode,
+}) async {
+  if (!await _canCreateTransaction(context)) return;
 
-    if (!value) {
-      _showShouldCreateAccountWarn(context);
-    } else {
-      RouteUtils.pushRoute(const TransactionFormPage());
-    }
-  });
+  unawaited(
+    RouteUtils.pushRoute(
+      mode == null
+          ? const TransactionFormPage()
+          : TransactionFormPage(mode: mode),
+    ),
+  );
 }
 
 Future<bool> _canCreateTransaction(BuildContext context) async {

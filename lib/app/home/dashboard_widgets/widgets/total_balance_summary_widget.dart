@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rxdart/rxdart.dart';
@@ -7,6 +8,7 @@ import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart'
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
 import 'package:nitido/app/home/widgets/balance_delta_pill.dart';
 import 'package:nitido/app/home/widgets/click_tracker.dart';
+import 'package:nitido/app/home/widgets/converted_amount.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
@@ -16,10 +18,10 @@ import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/currency/currency_display_policy.dart';
 import 'package:nitido/core/models/currency/currency_display_policy_resolver.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
-import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/tappable.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -77,52 +79,27 @@ class TotalBalanceSummaryWidget extends StatefulWidget {
 }
 
 class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
-  Stream<double> _totalBalancePrimary = const Stream.empty();
-  Stream<double> _totalBalanceSecondary = const Stream.empty();
-  Stream<double> _balanceVariationStream = const Stream.empty();
+  /// The money that there is now in each currency, and the rates to convert it.
+  /// Every total comes from here, so another currency or another market do not
+  /// need more queries.
+  late Stream<({Map<String, double> balance, ExchangeRateTable rates})>
+  _balance = _getBalance();
 
-  String? _primaryCurrencyCode;
-  String? _secondaryCurrencyCode;
-
-  @override
-  void initState() {
-    super.initState();
-    _balanceVariationStream = _getBalanceVariationStream();
-  }
+  late Stream<double> _balanceVariation = _getBalanceVariation();
 
   @override
   void didUpdateWidget(covariant TotalBalanceSummaryWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.rateSource != widget.rateSource ||
+
+    final isRefresh = oldWidget.refreshTick != widget.refreshTick;
+
+    if (isRefresh) _balance = _getBalance();
+
+    if (isRefresh ||
         oldWidget.dateRangeService.startDate !=
             widget.dateRangeService.startDate ||
-        oldWidget.dateRangeService.endDate != widget.dateRangeService.endDate ||
-        oldWidget.displayCurrency != widget.displayCurrency ||
-        oldWidget.refreshTick != widget.refreshTick) {
-      _balanceVariationStream = _getBalanceVariationStream();
-      // Streams keyed on currency code are rebuilt via _ensureStreams when
-      // the policy stream re-emits below.
-      if (_primaryCurrencyCode != null) {
-        _totalBalancePrimary = _getTotalBalanceStreamFor(_primaryCurrencyCode!);
-      }
-      if (_secondaryCurrencyCode != null) {
-        _totalBalanceSecondary = _getTotalBalanceStreamFor(
-          _secondaryCurrencyCode!,
-        );
-      }
-    }
-  }
-
-  void _ensureStreams({required String primary, String? secondary}) {
-    if (_primaryCurrencyCode != primary) {
-      _primaryCurrencyCode = primary;
-      _totalBalancePrimary = _getTotalBalanceStreamFor(primary);
-    }
-    if (_secondaryCurrencyCode != secondary) {
-      _secondaryCurrencyCode = secondary;
-      _totalBalanceSecondary = secondary == null
-          ? const Stream.empty()
-          : _getTotalBalanceStreamFor(secondary);
+        oldWidget.dateRangeService.endDate != widget.dateRangeService.endDate) {
+      _balanceVariation = _getBalanceVariation();
     }
   }
 
@@ -138,63 +115,34 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
             .where((a) => visibleSet.contains(a.id))
             .toList(growable: false);
       },
+    ).distinct(
+      // Every transaction makes the accounts emit again
+      (a, b) => const ListEquality<(String, DateTime)>().equals(
+        [for (final account in a) (account.id, account.date)],
+        [for (final account in b) (account.id, account.date)],
+      ),
     );
   }
 
-  /// Per-account converted stream — when the account is already in
-  /// `toCurrencyCode` we pass the native balance through verbatim, so
-  /// toggling the rate source NEVER affects the native portion of the
-  /// total (the bug the rework absorbs).
-  Stream<double> _perAccountConvertedStream(
-    Account account,
-    String toCurrencyCode,
-  ) {
-    final balanceStream = AccountService.instance.getAccountMoney(
-      account: account,
-      convertToPreferredCurrency: false,
-    );
+  Stream<({Map<String, double> balance, ExchangeRateTable rates})>
+  _getBalance() => Rx.combineLatest2(
+    _visibleAccountsStream().switchMap(
+      (accounts) => AccountService.instance.getNativeBalances(
+        accountIds: accounts.map((account) => account.id),
+      ),
+    ),
+    ExchangeRateService.instance.watchRates(),
+    (balance, rates) => (balance: balance, rates: rates),
+  );
 
-    if (account.currency.code == toCurrencyCode) {
-      return balanceStream;
-    }
-
-    final rateStream = ExchangeRateService.instance.calculateExchangeRate(
-      fromCurrency: account.currency.code,
-      toCurrency: toCurrencyCode,
-      source: widget.rateSource,
-    );
-
-    return Rx.combineLatest2<double, double?, double>(
-      balanceStream,
-      rateStream,
-      (balance, rate) => rate == null ? 0.0 : balance * rate,
-    );
-  }
-
-  Stream<double> _getBalanceVariationStream() {
-    return _visibleAccountsStream()
-        .switchMap(
-          (accounts) => AccountService.instance.getAccountsMoneyVariation(
-            accounts: accounts,
-            startDate: widget.dateRangeService.startDate,
-            endDate: widget.dateRangeService.endDate,
-            convertToPreferredCurrency: true,
-          ),
-        )
-        .shareValue();
-  }
-
-  Stream<double> _getTotalBalanceStreamFor(String currencyCode) {
-    return _visibleAccountsStream().switchMap<double>((accounts) {
-      if (accounts.isEmpty) return Stream<double>.value(0);
-      final perAccountStreams = accounts
-          .map((a) => _perAccountConvertedStream(a, currencyCode))
-          .toList();
-      return Rx.combineLatestList<double>(perAccountStreams).map((values) {
-        return values.fold<double>(0, (sum, value) => sum + value);
-      });
-    }).asBroadcastStream();
-  }
+  Stream<double> _getBalanceVariation() => _visibleAccountsStream().switchMap(
+    (accounts) => AccountService.instance.getAccountsMoneyVariation(
+      accounts: accounts,
+      startDate: widget.dateRangeService.startDate,
+      endDate: widget.dateRangeService.endDate,
+      convertToPreferredCurrency: true,
+    ),
+  );
 
   Future<void> _togglePrivateModeValue({bool showSnackbar = false}) async {
     final privateMode =
@@ -279,8 +227,6 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
             DualMode(:final secondary) => secondary,
             _ => null,
           };
-          _ensureStreams(primary: primary, secondary: secondary);
-
           final showsChip = policy is DualMode && policy.showsRateSourceChip;
 
           return Column(
@@ -343,81 +289,88 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
               // ----- PRIMARY BALANCE -----
               const SizedBox(height: 2),
               StreamBuilder(
-                stream: _totalBalancePrimary,
+                key: const ValueKey('balance'),
+                stream: _balance,
                 builder: (context, snapshot) {
-                  return Skeletonizer(
-                    enabled: !snapshot.hasData,
-                    child: !snapshot.hasData
-                        ? const Bone(width: 90, height: 40)
-                        : Builder(
-                            builder: (context) {
-                              final double integerFontSize =
-                                  snapshot.data! >= 100000000 &&
-                                      BreakPoint.of(
-                                        context,
-                                      ).isSmallerOrEqualTo(BreakpointID.xs)
-                                  ? 32
-                                  : 42;
-                              return CurrencyDisplayer(
-                                amountToConvert: snapshot.data!,
-                                integerStyle: TextStyle(
-                                  fontSize: integerFontSize,
-                                  fontWeight: FontWeight.w200,
-                                  letterSpacing: -0.5,
-                                  color: AppColors.of(context).onHeader,
-                                ),
-                                currencyStyle: TextStyle(
-                                  fontSize: integerFontSize,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.of(context).onHeader,
-                                  letterSpacing: 4,
-                                ),
-                              );
-                            },
+                  final data = snapshot.data;
+
+                  if (data == null || policy == null) {
+                    return const Skeletonizer(
+                      child: Bone(width: 90, height: 40),
+                    );
+                  }
+
+                  ConvertedAmount totalIn(String currency) =>
+                      data.rates.convertAll(
+                        data.balance,
+                        to: currency,
+                        source: widget.rateSource,
+                      );
+
+                  final colors = AppColors.of(context);
+                  final total = totalIn(primary);
+
+                  final double integerFontSize =
+                      total.total >= 100000000 &&
+                          BreakPoint.of(
+                            context,
+                          ).isSmallerOrEqualTo(BreakpointID.xs)
+                      ? 32
+                      : 42;
+
+                  return Column(
+                    crossAxisAlignment: crossAxis,
+                    spacing: 2,
+                    children: [
+                      ConvertedAmountText(
+                        amount: total,
+                        currencyCode: primary,
+                        integerStyle: TextStyle(
+                          fontSize: integerFontSize,
+                          fontWeight: FontWeight.w200,
+                          letterSpacing: -0.5,
+                          color: colors.onHeader,
+                        ),
+                        currencyStyle: TextStyle(
+                          fontSize: integerFontSize,
+                          fontWeight: FontWeight.w600,
+                          color: colors.onHeader,
+                          letterSpacing: 4,
+                        ),
+                      ),
+
+                      // ----- SECONDARY EQUIVALENCE -----
+                      // Phase 6.2: only for DualMode. Single modes never show
+                      // a secondary equivalence (the chip is also hidden).
+                      if (secondary != null)
+                        ConvertedAmountText(
+                          amount: totalIn(secondary),
+                          currencyCode: secondary,
+                          prefix: '= ',
+                          integerStyle: TextStyle(
+                            color: colors.onHeaderSubtle,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w300,
                           ),
+                        ),
+                    ],
                   );
                 },
               ),
-
-              // ----- SECONDARY EQUIVALENCE -----
-              // Phase 6.2: only render for DualMode. Single modes never
-              // show a secondary equivalence (the chip is also hidden).
-              if (policy is DualMode) ...[
-                const SizedBox(height: 2),
-                StreamBuilder(
-                  stream: _totalBalanceSecondary,
-                  builder: (context, snapshot) {
-                    if (!snapshot.hasData) return const SizedBox.shrink();
-                    final formatted = snapshot.data!
-                        .toStringAsFixed(2)
-                        .replaceAllMapped(
-                          RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-                          (m) => '${m[1]}.',
-                        );
-                    final symbol = policy.secondary == 'VES'
-                        ? 'Bs'
-                        : policy.secondary;
-                    return BlurBasedOnPrivateMode(
-                      child: Text(
-                        '= $formatted $symbol',
-                        style: TextStyle(
-                          color: AppColors.of(context).onHeaderSubtle,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w300,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
 
               //  ----- BALANCE TRENDING VALUE DURING THE SELECTED PERIOD -----
               if (widget.showDeltaPill &&
                   widget.dateRangeService.startDate != null &&
                   widget.dateRangeService.endDate != null)
                 StreamBuilder(
-                  stream: _balanceVariationStream,
+                  key: const ValueKey('balance-variation'),
+                  stream: _balanceVariation,
                   builder: (context, snapshot) {
+                    // There was no money before to compare with
+                    if (snapshot.data?.isNaN ?? false) {
+                      return const SizedBox.shrink();
+                    }
+
                     return Skeletonizer(
                       enabled: !snapshot.hasData,
                       child: BalanceDeltaPill(percentage: snapshot.data ?? 0),
@@ -448,7 +401,6 @@ void registerTotalBalanceSummaryWidget() {
       allowedSizes: const <WidgetSize>{WidgetSize.medium, WidgetSize.fullWidth},
       defaultConfig: const <String, dynamic>{
         'displayCurrency': null,
-        'rateSource': null,
         'showDeltaPill': true,
       },
       recommendedFor: const <String>{

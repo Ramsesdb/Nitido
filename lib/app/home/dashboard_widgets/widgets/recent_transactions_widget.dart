@@ -126,7 +126,6 @@ void registerRecentTransactionsWidget() {
         'limit': RecentTransactionsWidget.defaultLimit,
         'accountIds': null,
         'categoryIds': null,
-        'showCategories': true,
       },
       recommendedFor: const <String>{
         'track_expenses',
@@ -150,7 +149,11 @@ void registerRecentTransactionsWidget() {
             ? rawAccounts.whereType<String>().toList(growable: false)
             : null;
         final scope = DashboardScope.maybeOf(context);
-        final visible = scope?.visibleAccountIds;
+        // While the visible accounts are unknown, do not show any: some of
+        // them could be hidden by the Hidden Mode
+        final visible = scope == null
+            ? null
+            : scope.visibleAccountIds ?? const <String>[];
         List<String>? effectiveAccounts;
         if (cfgAccounts == null || cfgAccounts.isEmpty) {
           effectiveAccounts = visible;

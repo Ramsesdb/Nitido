@@ -1,11 +1,12 @@
 import 'dart:async';
-import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_expandable_fab/flutter_expandable_fab.dart';
 import 'package:nitido/app/common/widgets/user_avatar_display.dart';
+import 'package:nitido/app/currencies/widgets/currency_mode_picker.dart';
 import 'package:nitido/app/home/dashboard_widgets/dashboard_layout_body.dart';
 import 'package:nitido/app/home/dashboard_widgets/dashboard_scope.dart';
 import 'package:nitido/app/home/dashboard_widgets/defaults.dart';
@@ -24,7 +25,6 @@ import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/edit_profile_modal.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
-import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/currency/currency_display_policy.dart';
@@ -129,29 +129,9 @@ class _DashboardPageState extends State<DashboardPage>
     // the StreamBuilder downstream observes the BehaviorSubject directly,
     // so the first frame renders an empty list and the second one renders
     // the loaded layout (or the fallback when the gate triggers).
-    unawaited(_initLayout());
-  }
+    unawaited(DashboardLayoutService.instance.loadOrFallback());
 
-  Future<void> _initLayout() async {
-    final service = DashboardLayoutService.instance;
-    await service.load();
-
-    if (!mounted) return;
-
-    // Spec `dashboard-layout` § Fallback (Scenario "Returning user sin
-    // layout en Firebase"): when the persisted layout is empty AND the
-    // user already finished onboarding, apply the fallback layout and
-    // persist it so subsequent boots don't redo the work.
-    //
-    // The introSeen=='0' path leaves the layout empty by design — the
-    // onboarding `_applyChoices()` will write the goals-derived layout
-    // before the dashboard ever mounts.
-    if (service.current.isEmpty &&
-        appStateData[AppDataKey.introSeen] == '1' &&
-        !service.isFutureVersion) {
-      service.save(DashboardLayoutDefaults.fallback());
-      await service.flush();
-    }
+    unawaited(repairPreferredCurrencyMode());
   }
 
   @override
@@ -193,11 +173,8 @@ class _DashboardPageState extends State<DashboardPage>
     setState(() => _editing = !_editing);
   }
 
-  /// Spec Wave 4 task 4.3: "Restablecer según mis objetivos" — reads the
-  /// onboarding goals from `appStateSettings`, materializes the
-  /// `DashboardLayoutDefaults.fromGoals` layout and replaces the live
-  /// service value (debounced + flushed).
-  Future<void> _confirmAndResetLayoutToGoals(BuildContext context) async {
+  /// Replaces the layout with the default one.
+  Future<void> _confirmAndResetLayout(BuildContext context) async {
     final t = Translations.of(context).home.dashboard_widgets;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -220,22 +197,9 @@ class _DashboardPageState extends State<DashboardPage>
     );
     if (confirmed != true) return;
 
-    final rawGoals = appStateSettings[SettingKey.onboardingGoals];
-    Set<String> goals = const <String>{};
-    if (rawGoals != null && rawGoals.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(rawGoals);
-        if (decoded is List) {
-          goals = decoded.whereType<String>().toSet();
-        }
-      } on FormatException {
-        // Treat malformed goals as empty — `fromGoals({})` falls back to the
-        // canonical layout, which is the safest behaviour for this action.
-      }
-    }
-
-    final layout = DashboardLayoutDefaults.fromGoals(goals);
-    DashboardLayoutService.instance.resetToFallback(layout);
+    DashboardLayoutService.instance.resetToFallback(
+      DashboardLayoutDefaults.fallback(),
+    );
     await DashboardLayoutService.instance.flush();
   }
 
@@ -497,7 +461,22 @@ class _DashboardPageState extends State<DashboardPage>
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        buildDatePeriodSelector(context),
+                        // Leaves space for the avatar in narrow screens
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: math.max(
+                              0,
+                              math.min(
+                                MediaQuery.sizeOf(context).width * 0.32,
+                                MediaQuery.sizeOf(context).width - 234,
+                              ),
+                            ),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: buildDatePeriodSelector(context),
+                          ),
+                        ),
                         const SizedBox(width: 4),
                         IconButton(
                           tooltip: _editing
@@ -516,9 +495,7 @@ class _DashboardPageState extends State<DashboardPage>
                           ),
                           onPressed: () => unawaited(_toggleEditing()),
                         ),
-                        // Overflow menu — solo en modo view. Spec
-                        // `dashboard-edit-mode` § "Restablecer según mis
-                        // objetivos" (Wave 4 task 4.3).
+                        // Overflow menu — solo en modo view.
                         if (!_editing)
                           PopupMenuButton<String>(
                             tooltip: '',
@@ -529,9 +506,7 @@ class _DashboardPageState extends State<DashboardPage>
                             ),
                             onSelected: (value) {
                               if (value == 'reset_to_goals') {
-                                unawaited(
-                                  _confirmAndResetLayoutToGoals(context),
-                                );
+                                unawaited(_confirmAndResetLayout(context));
                               }
                             },
                             itemBuilder: (ctx) {
@@ -565,8 +540,8 @@ class _DashboardPageState extends State<DashboardPage>
                     // in `build()`. While Hidden Mode is locked the list
                     // excludes savings account ids, so the income/expense
                     // totals are computed without their transactions. When
-                    // null (first frame before the stream emits) fall back to
-                    // unfiltered totals; the parent rebuilds on emission.
+                    // null (first frame before the stream emits) nothing is
+                    // shown yet.
                     final accountFilter = visibleIds == null
                         ? null
                         : TransactionFilterSet(accountsIDs: visibleIds);
@@ -577,12 +552,14 @@ class _DashboardPageState extends State<DashboardPage>
                         periodState: dateRangeService,
                         labelStyle: labelStyle,
                         filters: accountFilter,
+                        isLoading: visibleIds == null,
                       ),
                       IncomeOrExpenseCard(
                         type: TransactionType.income,
                         periodState: dateRangeService,
                         labelStyle: labelStyle,
                         filters: accountFilter,
+                        isLoading: visibleIds == null,
                       ),
                     ];
 
@@ -599,10 +576,12 @@ class _DashboardPageState extends State<DashboardPage>
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         spacing: 16,
                         children: [
-                          totalBalance,
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: incomeAndExpenseCards,
+                          Flexible(child: totalBalance),
+                          Flexible(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: incomeAndExpenseCards,
+                            ),
                           ),
                         ],
                       );
@@ -614,7 +593,11 @@ class _DashboardPageState extends State<DashboardPage>
                         totalBalance,
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: incomeAndExpenseCards,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final card in incomeAndExpenseCards)
+                              Flexible(child: card),
+                          ],
                         ),
                       ],
                     );
@@ -707,7 +690,7 @@ class _DashboardPageState extends State<DashboardPage>
       bgColor: Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 8, 24, 8),
+        padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 12,
@@ -735,7 +718,7 @@ class _DashboardPageState extends State<DashboardPage>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Welcome again!',
+                    _greeting(context),
                     softWrap: false,
                     style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                       overflow: TextOverflow.fade,
@@ -762,7 +745,14 @@ class _DashboardPageState extends State<DashboardPage>
     );
   }
 
-  /// Secret 6-tap handler wired to the avatar. Silently no-ops when Hidden
+  String _greeting(BuildContext context) {
+    final t = Translations.of(context).home;
+    final hour = DateTime.now().hour;
+
+    return hour >= 5 && hour < 19 ? t.hello_day : t.hello_night;
+  }
+
+  /// Long-press handler of the avatar. Silently no-ops when Hidden
   /// Mode is disabled or already unlocked so users who don't have the
   /// feature never see the PIN modal.
   Future<void> _handleSecretTap() async {
@@ -851,6 +841,13 @@ class _DashboardEditBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final registry = DashboardWidgetRegistry.instance;
+    return DashboardVisibilityBuilder(
+      layout: layout,
+      builder: (context) => _buildBody(context, registry),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, DashboardWidgetRegistry registry) {
     // Only include descriptors whose type is registered. Unregistered types
     // (e.g. stale data from a future schema or a removed widget) must be
     // filtered out in BOTH view mode (DashboardLayoutBody) and edit mode so
@@ -949,7 +946,9 @@ class _DashboardEditBody extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: () => unawaited(showAddWidgetSheet(context)),
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('Agregar widget'),
+                label: Text(
+                  Translations.of(context).home.dashboard_widgets.add_widget,
+                ),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),

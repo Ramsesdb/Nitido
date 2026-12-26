@@ -98,15 +98,28 @@ class AccountService {
     );
   }
 
-  /// Adds the opening balances and the transactions of each currency and then
-  /// converts the result, so everything uses the same exchange rate.
-  Stream<double> _getBalance({
+  /// The money of some accounts by currency, without converting anything. See
+  /// [getAccountsMoney] for the params.
+  ///
+  /// It takes the same two queries for one account than for all of them, so
+  /// use it to get a total instead of adding the money of each account.
+  Stream<Map<String, double>> getNativeBalances({
+    Iterable<String>? accountIds,
+    DateTime? date,
+    TransactionFilterSet trFilters = const TransactionFilterSet(),
+  }) => _getBalanceByCurrency(
+    accountIds: accountIds,
+    date: date,
+    trFilters: trFilters.copyWith(respectTrackedSince: true),
+  );
+
+  /// Adds the opening balances and the transactions of each currency.
+  Stream<Map<String, double>> _getBalanceByCurrency({
     required Iterable<String>? accountIds,
     required DateTime? date,
     required TransactionFilterSet trFilters,
-    required bool convertToPreferredCurrency,
   }) {
-    final balanceByCurrency = Rx.combineLatest2(
+    return Rx.combineLatest2(
       _getInitialBalances(accountIds: accountIds, date: date),
       TransactionService.instance.getTransactionsNativeBalance(
         filters: trFilters.copyWith(
@@ -116,7 +129,25 @@ class AccountService {
         ),
       ),
       (initial, transactions) =>
-          mergeMaps(initial, transactions, value: (a, b) => a + b),
+          mergeMaps(initial, transactions, value: (a, b) => a + b).map(
+            // Without the dust of the sum, an empty currency is exactly zero
+            (currency, money) => MapEntry(currency, money.roundWithDecimals(8)),
+          ),
+    );
+  }
+
+  /// Converts the balance of each currency once everything is added, so all of
+  /// it uses the same exchange rate.
+  Stream<double> _getBalance({
+    required Iterable<String>? accountIds,
+    required DateTime? date,
+    required TransactionFilterSet trFilters,
+    required bool convertToPreferredCurrency,
+  }) {
+    final balanceByCurrency = _getBalanceByCurrency(
+      accountIds: accountIds,
+      date: date,
+      trFilters: trFilters,
     );
 
     if (!convertToPreferredCurrency) {

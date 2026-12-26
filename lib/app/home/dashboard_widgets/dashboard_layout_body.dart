@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
@@ -31,7 +33,10 @@ class DashboardLayoutBody extends StatelessWidget {
   final DashboardLayout layout;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      DashboardVisibilityBuilder(layout: layout, builder: _buildBody);
+
+  Widget _buildBody(BuildContext context) {
     if (layout.widgets.isEmpty) {
       // Empty layout: durante onboarding o tras un fallback aún no
       // resuelto. Renderizar nada — el header arriba ya da contexto.
@@ -97,6 +102,73 @@ class DashboardLayoutBody extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Builds again when any of the widgets of the [layout] could have to be shown
+/// or hidden. See [DashboardWidgetSpec.shouldRender].
+class DashboardVisibilityBuilder extends StatefulWidget {
+  const DashboardVisibilityBuilder({
+    super.key,
+    required this.layout,
+    required this.builder,
+  });
+
+  final DashboardLayout layout;
+  final WidgetBuilder builder;
+
+  @override
+  State<DashboardVisibilityBuilder> createState() =>
+      _DashboardVisibilityBuilderState();
+}
+
+class _DashboardVisibilityBuilderState
+    extends State<DashboardVisibilityBuilder> {
+  final Map<WidgetType, StreamSubscription<void>> _subscriptions = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _updateSubscriptions();
+  }
+
+  @override
+  void didUpdateWidget(DashboardVisibilityBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _updateSubscriptions();
+  }
+
+  @override
+  void dispose() {
+    for (final subscription in _subscriptions.values) {
+      unawaited(subscription.cancel());
+    }
+    super.dispose();
+  }
+
+  void _updateSubscriptions() {
+    final types = {for (final widget in widget.layout.widgets) widget.type};
+
+    _subscriptions.removeWhere((type, subscription) {
+      if (types.contains(type)) return false;
+
+      unawaited(subscription.cancel());
+      return true;
+    });
+
+    for (final type in types.difference(_subscriptions.keys.toSet())) {
+      final changes = DashboardWidgetRegistry.instance
+          .get(type)
+          ?.visibilityChanges;
+      if (changes == null) continue;
+
+      _subscriptions[type] = changes().listen((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
 }
 
 /// Wraps a built widget in a stable [ValueKey] derived from the descriptor's

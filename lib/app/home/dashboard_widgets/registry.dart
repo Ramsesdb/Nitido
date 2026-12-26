@@ -81,9 +81,14 @@ class DashboardWidgetSpec {
   /// aunque su body esté vacío en este momento.
   ///
   /// Debe ser sincrónico y barato (lectura de un getter cacheado o de un
-  /// `ValueNotifier`). El renderer lo evalúa una vez por frame, no se
-  /// suscribe a streams.
+  /// `ValueNotifier`). El renderer lo evalúa una vez por frame, y cada vez que
+  /// [visibilityChanges] emite.
   final bool Function(WidgetDescriptor descriptor)? shouldRender;
+
+  /// Emits every time that the result of [shouldRender] could be another one.
+  /// Without it, a hidden widget would only appear the next time that the
+  /// dashboard is built for some other reason.
+  final Stream<void> Function()? visibilityChanges;
 
   /// Mensaje específico mostrado en el placeholder de edit mode cuando
   /// `shouldRender` devuelve `false`. Permite explicar al usuario, en
@@ -108,6 +113,7 @@ class DashboardWidgetSpec {
     this.unique = false,
     this.configEditor,
     this.shouldRender,
+    this.visibilityChanges,
     this.hiddenPlaceholderMessage,
   });
 }

@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:nitido/app/currencies/exchange_rate_form.dart';
 import 'package:nitido/app/currencies/refresh_exchange_rates.dart';
 import 'package:nitido/app/currencies/widgets/rate_source_badge.dart';
@@ -33,7 +34,7 @@ exchangeRateConfigEditorBuilder;
 /// Compares the exchange rates of the markets of Venezuela: one row for each
 /// currency, and one column for each market. Tap a currency to type its rate by
 /// hand.
-class ExchangeRateCardWidget extends StatelessWidget {
+class ExchangeRateCardWidget extends StatefulWidget {
   const ExchangeRateCardWidget({
     super.key,
     this.currencies = const <String>['USD', 'EUR'],
@@ -51,6 +52,17 @@ class ExchangeRateCardWidget extends StatelessWidget {
   /// Currency in which the values are given. By default, the bolivar if it is
   /// one of the displayed currencies, or the preferred currency of the user.
   final String? pivotCurrency;
+
+  @override
+  State<ExchangeRateCardWidget> createState() => _ExchangeRateCardWidgetState();
+}
+
+class _ExchangeRateCardWidgetState extends State<ExchangeRateCardWidget> {
+  final Stream<CurrencyDisplayPolicy> _policy = CurrencyDisplayPolicyResolver
+      .instance
+      .watch();
+  final Stream<ExchangeRateTable> _rates = ExchangeRateService.instance
+      .watchRates();
 
   @override
   Widget build(BuildContext context) {
@@ -83,9 +95,9 @@ class ExchangeRateCardWidget extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           StreamBuilder<CurrencyDisplayPolicy>(
-            stream: CurrencyDisplayPolicyResolver.instance.watch(),
+            stream: _policy,
             builder: (context, policySnapshot) => StreamBuilder(
-              stream: ExchangeRateService.instance.watchRates(),
+              stream: _rates,
               builder: (context, ratesSnapshot) {
                 final policy = policySnapshot.data;
                 final rates = ratesSnapshot.data;
@@ -135,12 +147,12 @@ class ExchangeRateCardWidget extends StatelessWidget {
     final theme = Theme.of(context);
 
     final codes = {
-      for (final code in [...currencies, ...policy.displayCurrencies()])
+      for (final code in [...widget.currencies, ...policy.displayCurrencies()])
         code.toUpperCase(),
     };
 
     final pivot =
-        pivotCurrency?.trim().nullIfEmpty()?.toUpperCase() ??
+        widget.pivotCurrency?.trim().nullIfEmpty()?.toUpperCase() ??
         (codes.contains('VES') ? 'VES' : policy.displayCurrencies().first);
 
     // The dollar is what everybody looks at in Venezuela
@@ -148,7 +160,7 @@ class ExchangeRateCardWidget extends StatelessWidget {
 
     final markets = [
       for (final source in [RateSource.bcv, RateSource.paralelo])
-        if (sources.contains(source.dbValue)) source,
+        if (widget.sources.contains(source.dbValue)) source,
     ];
 
     final rows = {
@@ -204,7 +216,7 @@ class ExchangeRateCardWidget extends StatelessWidget {
           ],
         );
 
-    return Table(
+    final table = Table(
       columnWidths: const {0: FlexColumnWidth()},
       defaultColumnWidth: const FixedColumnWidth(72),
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
@@ -233,6 +245,35 @@ class ExchangeRateCardWidget extends StatelessWidget {
                 color: theme.colorScheme.tertiary,
               ),
           ], padding: const EdgeInsets.symmetric(vertical: 5)),
+      ],
+    );
+
+    // A rate can be from many days ago, and it looks the same as a new one
+    final dates = [
+      for (final market in markets)
+        if (rates
+                .ratesOf('USD', target: 'VES')
+                .firstWhereOrNull(
+                  (rate) => RateSource.fromDb(rate.source) == market,
+                )
+            case final rate? when pivot == 'VES' || rows.containsKey('VES'))
+          '${market.displayName}: ${DateFormat.yMMMd().format(rate.date.toLocal())}',
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        table,
+        if (dates.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              dates.join(' · '),
+              style: theme.textTheme.labelSmall!.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -310,8 +351,6 @@ void registerExchangeRateCardWidget() {
       defaultSize: WidgetSize.medium,
       allowedSizes: const <WidgetSize>{WidgetSize.medium, WidgetSize.fullWidth},
       defaultConfig: const <String, dynamic>{
-        'pair': 'USD_VES',
-        'source': null,
         'currencies': <String>['VES', 'EUR'],
         'sources': <String>['bcv', 'paralelo'],
         // null ⇒ auto-derivar el pivot (VES si está en el set efectivo,

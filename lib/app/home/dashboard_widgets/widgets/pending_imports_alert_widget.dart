@@ -12,21 +12,31 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 /// renderiza `SizedBox.shrink()` (altura cero) — el spec lo exige así para
 /// que su presencia en el layout no rompa el grid.
 ///
-/// Se subscribe a [PendingImportService.watchPendingCount] (un único
-/// stream upstream); múltiples instancias del widget compartirían
-/// suscripción gracias al `shareValue` interno del service.
-class PendingImportsAlertWidget extends StatelessWidget {
+/// Se subscribe a [PendingImportService.watchPendingCount]; múltiples
+/// instancias del widget comparten la misma consulta de Drift.
+class PendingImportsAlertWidget extends StatefulWidget {
   const PendingImportsAlertWidget({super.key});
+
+  @override
+  State<PendingImportsAlertWidget> createState() =>
+      _PendingImportsAlertWidgetState();
+}
+
+class _PendingImportsAlertWidgetState extends State<PendingImportsAlertWidget> {
+  final Stream<int> _count = PendingImportService.instance.watchPendingCount();
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<int>(
-      stream: PendingImportService.instance.watchPendingCount(),
-      initialData: 0,
+      stream: _count,
+      initialData: PendingImportService.instance.currentPendingCount,
       builder: (context, snapshot) {
         final count = snapshot.data ?? 0;
         if (count == 0) return const SizedBox.shrink();
 
+        final t = Translations.of(
+          context,
+        ).home.dashboard_widgets.pending_imports_alert;
         final primary = Theme.of(context).colorScheme.primary;
         final onSurface = Theme.of(context).colorScheme.onSurface;
 
@@ -76,7 +86,7 @@ class PendingImportsAlertWidget extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              '$count movimiento${count == 1 ? '' : 's'} por revisar',
+                              t.to_review(n: count),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
@@ -86,7 +96,7 @@ class PendingImportsAlertWidget extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Capturado por voz · toca para confirmar',
+                              t.tap_to_confirm,
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w400,
@@ -139,12 +149,12 @@ void registerPendingImportsAlertWidget() {
       // aparezcan pendientes.
       shouldRender: (_) =>
           PendingImportService.instance.currentPendingCount > 0,
-      // Copy específico del placeholder en edit mode. Hardcoded en
-      // español por consistencia con el resto del cuerpo del widget
-      // (líneas 79/89), que también vive sin slang. Si en el futuro se
-      // i18n-iza el body, mover esto al mismo bundle.
-      hiddenPlaceholderMessage: (_) =>
-          'Aparecerá cuando tengas movimientos por revisar',
+      // The same stream that updates the count above
+      visibilityChanges: () =>
+          PendingImportService.instance.watchPendingCount().distinct(),
+      hiddenPlaceholderMessage: (ctx) => Translations.of(
+        ctx,
+      ).home.dashboard_widgets.pending_imports_alert.hidden_placeholder,
       builder: (context, descriptor, {required editing}) {
         return KeyedSubtree(
           key: ValueKey('${descriptor.type.name}-${descriptor.instanceId}'),

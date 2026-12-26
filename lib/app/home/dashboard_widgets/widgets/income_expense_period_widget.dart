@@ -27,8 +27,8 @@ enum IncomeExpensePeriodMode {
 }
 
 /// Wrapper público que reúne los `IncomeOrExpenseCard` del header — ambos,
-/// solo gasto, o solo ingreso — y los renderiza con el periodo, fuente de
-/// tasas y filtro de cuentas activos.
+/// solo gasto, o solo ingreso — y los renderiza con el periodo y el
+/// filtro de cuentas activos.
 ///
 /// Wave 1B sólo registra el spec; el dashboard sigue usando
 /// [IncomeOrExpenseCard] inline en su header. Wave 2 cambia la composición
@@ -38,18 +38,14 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
     super.key,
     required this.dateRangeService,
     required this.mode,
-    this.rateSource,
     this.accountIds,
     this.categoryIds,
     this.labelStyle,
+    this.isLoading = false,
   });
 
   final DatePeriodState dateRangeService;
   final IncomeExpensePeriodMode mode;
-
-  /// Fuente de tasas (`'bcv'` / `'paralelo'`). `null` desactiva el
-  /// equivalente Bs en cada tarjeta.
-  final String? rateSource;
 
   /// Cuentas filtradas (resultado ya intersectado con Hidden Mode por el
   /// dashboard). `null` = sin filtro de cuentas.
@@ -62,14 +58,20 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
   /// header del dashboard.
   final TextStyle? labelStyle;
 
+  /// Whether the accounts that can be shown are still unknown.
+  final bool isLoading;
+
+  /// An empty [accountIds] means that no account can be shown, and not that
+  /// there is no filter.
   TransactionFilterSet? _buildFilterSet() {
-    if ((accountIds == null || accountIds!.isEmpty) &&
-        (categoryIds == null || categoryIds!.isEmpty)) {
-      return null;
-    }
+    final categoryIds = this.categoryIds;
+    final hasCategories = categoryIds != null && categoryIds.isNotEmpty;
+
+    if (accountIds == null && !hasCategories) return null;
+
     return TransactionFilterSet(
       accountsIDs: accountIds,
-      categoriesIds: categoryIds,
+      categoriesIds: hasCategories ? categoryIds : null,
     );
   }
 
@@ -79,6 +81,7 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
       periodState: dateRangeService,
       labelStyle: labelStyle,
       filters: _buildFilterSet(),
+      isLoading: isLoading,
     );
   }
 
@@ -116,16 +119,11 @@ void registerIncomeExpensePeriodWidget() {
       icon: Icons.swap_vert_rounded,
       defaultSize: WidgetSize.medium,
       allowedSizes: const <WidgetSize>{WidgetSize.medium, WidgetSize.fullWidth},
-      defaultConfig: const <String, dynamic>{
-        'mode': 'both',
-        'period': '30d',
-        'currency': null,
-      },
+      defaultConfig: const <String, dynamic>{'mode': 'both'},
       recommendedFor: const <String>{'track_expenses', 'budget', 'analyze'},
       builder: (context, descriptor, {required editing}) {
-        // Wave 2 — render real. Lee `dateRangeService` / `rateSource`
-        // del [DashboardScope] y `mode` / `accountIds` / `categoryIds`
-        // de `descriptor.config`.
+        // Lee `dateRangeService` del [DashboardScope] y `mode` / `accountIds` /
+        // `categoryIds` de `descriptor.config`.
         final scope = DashboardScope.of(context);
         final mode = IncomeExpensePeriodMode.fromConfig(
           descriptor.config['mode'],
@@ -159,9 +157,9 @@ void registerIncomeExpensePeriodWidget() {
           child: IncomeExpensePeriodWidget(
             dateRangeService: scope.dateRangeService,
             mode: mode,
-            rateSource: scope.rateSource,
             accountIds: effectiveAccounts,
             categoryIds: cfgCategories,
+            isLoading: visible == null,
           ),
         );
       },
