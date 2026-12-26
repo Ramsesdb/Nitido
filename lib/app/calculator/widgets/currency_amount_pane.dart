@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:intl/number_symbols_data.dart';
 import 'package:nitido/core/models/currency/currency.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 
 /// Visual pane mostrando una currency + monto display dentro de la
 /// `CalculatorPage`.
@@ -80,11 +81,10 @@ class CurrencyAmountPane extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final appColors = AppColors.of(context);
 
-    final borderColor = isActive ? colors.primary : colors.outlineVariant;
-    final borderWidth = isActive ? 2.0 : 1.0;
+    final card = cardSurfaceDecoration(context);
     final amountColor = isActive ? colors.onSurface : appColors.textBody;
     final amountStyle = Theme.of(context).textTheme.displaySmall?.copyWith(
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       color: amountColor,
     );
 
@@ -131,13 +131,12 @@ class CurrencyAmountPane extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          decoration: BoxDecoration(
-            color: isActive
-                ? colors.primaryContainer.withValues(alpha: 0.25)
-                : colors.surfaceContainerHighest.withValues(alpha: 0.4),
-            border: Border.all(color: borderColor, width: borderWidth),
-            borderRadius: BorderRadius.circular(16),
-          ),
+          decoration: isActive
+              ? card.copyWith(
+                  color: colors.primaryContainer.withValues(alpha: 0.25),
+                  border: Border.all(color: colors.primary, width: 2),
+                )
+              : card,
           child: Row(
             children: [
               _CurrencyPicker(

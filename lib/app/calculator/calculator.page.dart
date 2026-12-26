@@ -16,6 +16,7 @@ import 'package:nitido/app/transactions/form/dialogs/evaluate_expression.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/models/currency/currency.dart';
+import 'package:nitido/core/presentation/styles/button_styles.dart';
 import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/decimal_separator.dart';
 import 'package:nitido/core/services/dolar_api_service.dart';
@@ -1260,7 +1261,6 @@ class _SwapButton extends StatelessWidget {
           child: Material(
             color: colors.primary,
             shape: const CircleBorder(),
-            elevation: 2,
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onPressed,
@@ -1314,7 +1314,9 @@ class _ManualRateField extends StatelessWidget {
         decoration: InputDecoration(
           labelText: labelText,
           hintText: hintText,
-          border: const OutlineInputBorder(),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(buttonBorderRadius),
+          ),
           prefixIcon: const Icon(Icons.tune_rounded),
         ),
         validator: (raw) {

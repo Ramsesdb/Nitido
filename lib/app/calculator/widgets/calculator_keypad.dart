@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/core/presentation/styles/button_styles.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/decimal_separator.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -269,7 +270,7 @@ class _KeypadCell extends StatelessWidget {
         height: 56,
         child: Material(
           color: background,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(buttonBorderRadius),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onPressed,
