@@ -106,19 +106,33 @@ void main() {
     expect(find.text('Las notificaciones están desactivadas'), findsOneWidget);
   });
 
-  testWidgets('the time of the reminders', (tester) async {
+  testWidgets('the chosen time is saved and applied', (tester) async {
+    await tester.runAsync(
+      () =>
+          UserSettingService.instance.setItem(SettingKey.pendingReminders, '1'),
+    );
     await open(tester);
     expect(find.text('9:00'), findsOneWidget);
 
-    await tester.runAsync(
-      () => RemindersService.setTime(const TimeOfDay(hour: 20, minute: 30)),
-    );
+    // Typed, instead of moving the hands of the clock. That view of the picker
+    // overflows with the font of the tests
+    final onError = FlutterError.onError!;
+    FlutterError.onError = (details) {
+      if (!details.exceptionAsString().contains('overflowed')) onError(details);
+    };
     await tester.tap(find.text('Hora del aviso'));
     await settle(tester);
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, '7');
+    await tester.enterText(find.byType(TextField).last, '45');
     await tester.tap(find.text('ACEPTAR'));
     await settle(tester);
+    FlutterError.onError = onError;
 
-    expect(find.text('20:30'), findsOneWidget);
-    expect(appStateSettings[SettingKey.remindersTime], '20:30');
+    expect(find.text('7:45'), findsOneWidget);
+    expect(appStateSettings[SettingKey.remindersTime], '07:45');
+    final date = plugin.scheduled.values.single.date;
+    expect((date.hour, date.minute), (7, 45));
   });
 }

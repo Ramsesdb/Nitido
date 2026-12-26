@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -368,25 +369,50 @@ void main() {
     expect(toReview()?.body, '3 movements to review');
   });
 
-  test(
-    'they are replaced when the data changes or the app comes back',
-    () async {
-      service.start();
-      await service.sync();
-      expect(plugin.scheduled, isEmpty);
+  /// Waits for what a change does on its own, without asking for it.
+  Future<void> until(bool Function() isDone) async {
+    for (var i = 0; i < 100 && !isDone(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    expect(isDone(), isTrue);
+  }
 
-      await addExpense('gas', date: at(3), status: TransactionStatus.pending);
-      await Future<void>.delayed(const Duration(milliseconds: 1500));
-      await service.sync();
-      expect(payments().keys, [at(3)]);
+  test('they are replaced when any of their data changes', () async {
+    await addAccount('savings');
+    await setSetting(SettingKey.reviewReminder, '1');
+    service.start();
+    await service.sync();
+    expect(plugin.scheduled, isEmpty);
+    bool isDueAt(List<DateTime> dates) =>
+        listEquals(payments().keys.toList(), dates);
 
-      // Without telling the database, as the time that goes by
-      plugin.scheduled.clear();
-      service.didChangeAppLifecycleState(AppLifecycleState.resumed);
-      await service.sync();
-      expect(payments().keys, [at(3)]);
-    },
-  );
+    // The transactions
+    await addExpense('gas', date: at(3), status: TransactionStatus.pending);
+    await until(() => isDueAt([at(3)]));
+
+    // The settings
+    await RemindersService.setTime(const TimeOfDay(hour: 18, minute: 0));
+    await until(() => isDueAt([at(3, 18)]));
+
+    // Without telling the database, as the time that goes by
+    plugin.scheduled.clear();
+    service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await until(() => isDueAt([at(3, 18)]));
+
+    // The accounts. The Hidden Mode hides the savings ones
+    await enableHiddenMode();
+    addTearDown(() => HiddenModeService.instance.disableHiddenMode('123456'));
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    expect(isDueAt([at(3, 18)]), isTrue);
+    await (db.update(db.accounts)..where((a) => a.id.equals('account'))).write(
+      const AccountsCompanion(type: Value(AccountType.saving)),
+    );
+    await until(() => isDueAt([]));
+
+    // The movements to review
+    await addPendingImport('one');
+    await until(() => plugin.scheduled.containsKey(RemindersService.reviewId));
+  });
 
   test('a tap on a reminder is remembered until the app can show it', () async {
     for (final payload in [due, recurring]) {
