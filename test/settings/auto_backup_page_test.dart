@@ -14,8 +14,11 @@ import 'package:nitido/core/database/services/user-setting/user_setting_service.
 import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:path/path.dart' as path;
+// ignore: depend_on_referenced_packages
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import '../support/app_database.dart';
+import '../support/fake_backup_saf.dart';
 import '../support/hidden_mode.dart';
 import '../support/widgets.dart';
 
@@ -31,6 +34,17 @@ class _FolderPicker extends FilePicker {
     bool lockParentWindow = false,
     String? initialDirectory,
   }) async => folder;
+}
+
+/// The share sheet of the phone, that the user closes
+class _ShareSheet extends SharePlatform {
+  final shared = <String>[];
+
+  @override
+  Future<ShareResult> share(ShareParams params) async {
+    shared.add(params.files!.single.path);
+    return const ShareResult('', ShareResultStatus.dismissed);
+  }
 }
 
 void main() {
@@ -167,6 +181,27 @@ void main() {
     expect(appStateData[AppDataKey.lastBackupTransactionCount], '1');
     expect(copies().single, endsWith('.zip'));
     expect(find.text(t.backup.export.success(x: folder.path)), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('shares the export if Android can not save it in the folder', (
+    tester,
+  ) async {
+    final saf = FakeBackupSaf()..install();
+    saf.failsToWrite = true;
+    FilePicker.platform = _FolderPicker(FakeBackupSaf.folderUri);
+    final sheet = _ShareSheet();
+    SharePlatform.instance = sheet;
+    await show(tester, const ExportDataPage());
+
+    await tester.tap(find.byIcon(Icons.download_rounded));
+    await settleUntil(tester, () => sheet.shared.isNotEmpty);
+
+    expect(sheet.shared.single, endsWith('.zip'));
+    expect(find.text(t.backup.export.save_failed), findsOneWidget);
+    expect(find.textContaining('PlatformException'), findsNothing);
+    expect(saf.files, isEmpty);
+    expect(appStateData[AppDataKey.lastBackupTransactionCount], isNull);
     await close(tester);
   });
 

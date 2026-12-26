@@ -1158,6 +1158,7 @@
       "send_file": "Send file",
       "see_folder": "See folder",
       "success": "File saved successfully in {{x}}",
+      "save_failed": "It could not be saved in that folder. You can share it to save it somewhere else.",
       "error": "Error downloading the file. Please contact the developer via ramsesdb.dev@gmail.com",
       "dialog_title": "Save/Send file"
     },

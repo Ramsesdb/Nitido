@@ -21,7 +21,8 @@ class BackupFile {
 /// A folder that the user selected to save copies of the data. Android only
 /// gives access to it through the Storage Access Framework.
 abstract interface class BackupFolder {
-  factory BackupFolder(String location) => Platform.isAndroid
+  /// Android only gives content URIs, and the other platforms paths
+  factory BackupFolder(String location) => location.startsWith('content://')
       ? SafBackupFolder(location)
       : DirectoryBackupFolder(location);
 

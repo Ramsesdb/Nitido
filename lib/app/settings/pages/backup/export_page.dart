@@ -13,6 +13,7 @@ import 'package:nitido/core/presentation/styles/big_button_style.dart';
 import 'package:nitido/core/presentation/widgets/persistent_footer_button.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_sheet_modal.dart';
+import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
@@ -115,12 +116,7 @@ class _ExportDataPageState extends State<ExportDataPage> {
         return;
       }
 
-      try {
-        await _saveIn(BackupFolder(location));
-      } on FileSystemException catch (_) {
-        // The folder can not be written
-        await _shareExport();
-      }
+      await _saveIn(BackupFolder(location));
     } catch (err) {
       _showErrorSnackBar('$err');
     } finally {
@@ -133,13 +129,22 @@ class _ExportDataPageState extends State<ExportDataPage> {
   }
 
   /// Copies the export to [folder]. In Android it can only be written through
-  /// the Storage Access Framework.
+  /// the Storage Access Framework. If it can not, it is shared instead.
   Future<void> _saveIn(BackupFolder folder) => _withExportFile((file) async {
-    final saved = await folder.write(
-      file,
-      path.basename(file.path),
-      mimeType: _mimeType,
-    );
+    final BackupFile saved;
+    try {
+      saved = await folder.write(
+        file,
+        path.basename(file.path),
+        mimeType: _mimeType,
+      );
+    } on Exception catch (e) {
+      // No permission or no space left, a `PlatformException` in Android
+      Logger.printDebug('Can not save the export: $e');
+      NitidoSnackbar.error(SnackbarParams(t.backup.export.save_failed));
+      await _share(file);
+      return;
+    }
 
     if (saved.size != await file.length()) {
       // It must not look like a copy of the data
@@ -155,7 +160,9 @@ class _ExportDataPageState extends State<ExportDataPage> {
   });
 
   /// Exports to a temporary file and shares it.
-  Future<void> _shareExport() => _withExportFile((file) async {
+  Future<void> _shareExport() => _withExportFile(_share);
+
+  Future<void> _share(File file) async {
     final title = selectedExportFormat == _ExportFormats.csv
         ? t.backup.export.transactions
         : t.backup.export.all;
@@ -169,7 +176,7 @@ class _ExportDataPageState extends State<ExportDataPage> {
     );
 
     if (result.status == ShareResultStatus.success) await _recordBackup();
-  });
+  }
 
   String get _mimeType => selectedExportFormat == _ExportFormats.csv
       ? 'text/csv'

@@ -1160,6 +1160,7 @@
       "send_file": "Enviar archivo",
       "see_folder": "Ver carpeta",
       "success": "Archivo guardado correctamente en {{x}}",
+      "save_failed": "No se pudo guardar en esa carpeta. Puedes compartirlo para guardarlo en otro sitio.",
       "error": "Error al descargar el archivo. Por favor contacte con el desarrollador via ramsesdb.dev@gmail.com",
       "dialog_title": "Guardar/Enviar archivo"
     },
