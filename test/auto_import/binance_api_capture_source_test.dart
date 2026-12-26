@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
@@ -9,6 +11,7 @@ import 'package:nitido/core/services/auto_import/binance/binance_credentials_sto
 import 'package:nitido/core/services/auto_import/binance/binance_sync_state.dart';
 import 'package:nitido/core/services/auto_import/capture/binance_api_capture_source.dart';
 import 'package:nitido/core/services/auto_import/profiles/binance_api_profile.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_binance.dart';
 import 'support/pipeline.dart';
@@ -155,6 +158,98 @@ void main() {
     },
   );
 
+  group(
+    'after updating from a version with the cursors in the preferences',
+    () {
+      void setOld(Map<String, int> daysAgo) =>
+          SharedPreferences.setMockInitialValues({
+            for (final MapEntry(:key, :value) in daysAgo.entries)
+              'binance_lastsync_$key': now
+                  .subtract(Duration(days: value))
+                  .millisecondsSinceEpoch,
+          });
+
+      test('nothing is skipped', () async {
+        setOld({'c2c': 90});
+        for (final days in [60, 5]) {
+          FakeBinance.addP2p(
+            binance.p2p,
+            'D$days',
+            now.subtract(Duration(days: days)),
+          );
+        }
+        // It never had an old cursor, since it was not read right
+        binance.pay.add({
+          'transactionId': 'PAY60',
+          'transactionTime': now
+              .subtract(const Duration(days: 60))
+              .millisecondsSinceEpoch,
+          'amount': '7',
+          'currency': 'USDT',
+        });
+        expect(await sync(p), isNull);
+        expect(await refs(p), ['D5', 'D60', 'PAY60']);
+      });
+
+      test('a list that fails continues later from the old cursor', () async {
+        setOld({'c2c': 90});
+        FakeBinance.addP2p(
+          binance.p2p,
+          'D60',
+          now.subtract(const Duration(days: 60)),
+        );
+        binance
+          ..oldestP2p = now
+          ..refusedStatus = 503;
+        expect(await sync(p), isNotNull);
+        // The balance forgets the old cursors as soon as it is saved
+        await (await SharedPreferences.getInstance()).clear();
+
+        binance.oldestP2p = null;
+        await sync(p);
+        expect(await refs(p), ['D60']);
+      });
+
+      test('a recent cursor still reads the last month', () async {
+        setOld({'c2c': 1});
+        FakeBinance.addP2p(
+          binance.p2p,
+          'D20',
+          now.subtract(const Duration(days: 20)),
+        );
+        await sync(p);
+        expect(await refs(p), ['D20']);
+      });
+    },
+  );
+
+  test('periods that Binance refuses do not stop the later ones', () async {
+    final state = BinanceSyncState(p.db);
+    final start = now.subtract(const Duration(days: 200));
+    await state.setCursor('binance:c2c_p2p', start);
+    FakeBinance.addP2p(
+      binance.p2p,
+      'D5',
+      now.subtract(const Duration(days: 5)),
+    );
+
+    // An error of the server is not a refusal
+    binance
+      ..oldestP2p = now.subtract(const Duration(days: 100))
+      ..refusedStatus = 503;
+    expect(await sync(p), isNotNull);
+    expect(
+      (await state.getCursor('binance:c2c_p2p'))!.millisecondsSinceEpoch,
+      start.millisecondsSinceEpoch,
+    );
+
+    binance.refusedStatus = 400;
+    // The user is told once
+    expect(await sync(p), isNotNull);
+    expect(await refs(p), ['D5']);
+    expect(await sync(p), isNull);
+  });
+
   test('every page is read', () async {
     for (var i = 0; i < 230; i++) {
       FakeBinance.addP2p(
@@ -277,5 +372,25 @@ void main() {
 
     result = await p.orchestrator.pollNow();
     expect((result.isActive, result.added, result.error), (true, 0, null));
+
+    // The user has to know about the possible duplicates too
+    await p.addAccount('binance', 'Binance', 'USD');
+    final date = now.subtract(const Duration(days: 2));
+    await p.db
+        .into(p.db.transactions)
+        .insert(
+          TransactionsCompanion.insert(
+            id: 'manual',
+            date: date,
+            accountID: 'binance',
+            value: -80,
+            type: TransactionType.expense,
+            categoryID: const Value('C19'),
+          ),
+        );
+    FakeBinance.addP2p(binance.p2p, 'B', date, amount: '80');
+    result = await p.orchestrator.pollNow();
+    expect(result.added, 1);
+    expect(await p.amounts('duplicate'), [80]);
   });
 }

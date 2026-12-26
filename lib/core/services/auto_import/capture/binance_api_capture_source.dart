@@ -6,6 +6,7 @@ import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_api_client.dart';
+import 'package:nitido/core/services/auto_import/binance/binance_api_exception.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_dates.dart';
@@ -205,6 +206,14 @@ class BinanceApiCaptureSource implements CaptureSource {
       }
     }
 
+    // Without the old cursors, what they did not reach would be skipped
+    try {
+      await _state.migrateOldCursors();
+    } catch (e) {
+      debugPrint('BinanceApiCaptureSource: error reading the old cursors: $e');
+      return e;
+    }
+
     // Every request is rejected if the clock of the phone is wrong
     await run('server time', _client.syncServerTime);
 
@@ -219,6 +228,8 @@ class BinanceApiCaptureSource implements CaptureSource {
   /// See [BinanceBalance.sync]. Returns false if it could not be read.
   Future<bool> syncBalance({bool force = false}) async {
     try {
+      // It forgets the old cursors
+      await _state.migrateOldCursors();
       await _client.syncServerTime();
       return await _balance.sync(_client, force: force);
     } catch (e) {
@@ -246,11 +257,24 @@ class BinanceApiCaptureSource implements CaptureSource {
 
     var since = cursor?.subtract(_overlap) ?? now.subtract(_firstPeriod);
     var isComplete = true;
+    BinanceApiException? refused;
 
     while (since.isBefore(now)) {
       final end = since.add(_longestPeriod);
       final until = end.isAfter(now) ? now : end;
-      final missingSince = await _readPeriod(endpoint, since, until);
+      final DateTime? missingSince;
+
+      try {
+        missingSince = await _readPeriod(endpoint, since, until);
+      } on BinanceApiException catch (e) {
+        // Binance does not tell movements that are too old. The cursor only goes
+        // past them once a later period could be read.
+        final isOld = until.isBefore(now.subtract(_firstPeriod));
+        if (!e.isRefused || !isOld) rethrow;
+        refused = e;
+        since = until;
+        continue;
+      }
 
       // It cannot go past something that is missing
       if (isComplete) {
@@ -262,6 +286,8 @@ class BinanceApiCaptureSource implements CaptureSource {
       isComplete = isComplete && missingSince == null;
       since = until;
     }
+
+    if (refused != null) throw refused;
   }
 
   /// Reads one period. Returns the date of the oldest movement that has to be

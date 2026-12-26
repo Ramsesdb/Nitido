@@ -23,10 +23,6 @@ class BinanceBalance {
   static const _accountName = 'binance';
   static const _dollars = {'USD', 'USDT', 'USDC', 'BUSD', 'FDUSD'};
 
-  /// The preferences of the versions that kept the cursors there. Those versions
-  /// wrote the initial value of the accounts without transactions.
-  static const _oldCursors = 'binance_lastsync_';
-
   /// Binance answers this when the API key has no access to something.
   static const _notAllowed = -2015;
 
@@ -43,7 +39,11 @@ class BinanceBalance {
     if (account == null) return false;
 
     final prefs = await SharedPreferences.getInstance();
-    final oldKeys = prefs.getKeys().where((k) => k.startsWith(_oldCursors));
+    // The versions that kept the cursors in the preferences also wrote the
+    // initial value of the accounts without transactions
+    final oldKeys = prefs.getKeys().where(
+      (k) => k.startsWith(BinanceSyncState.oldCursorsPrefix),
+    );
 
     if (!force && await _state.getBalanceDate(account.id) == null) {
       final isIniValueOfUser = account.iniValue != 0 && oldKeys.isEmpty;

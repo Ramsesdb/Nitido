@@ -314,6 +314,7 @@ class BinanceApiClient {
         throw BinanceApiException(
           code: response.statusCode,
           message: 'HTTP ${response.statusCode}: ${response.body}',
+          status: response.statusCode,
         );
       }
 
@@ -324,10 +325,15 @@ class BinanceApiClient {
         throw BinanceApiException(
           code: code,
           message: 'Authentication failed ($code): $msg',
+          status: response.statusCode,
         );
       }
 
-      throw BinanceApiException(code: code, message: msg);
+      throw BinanceApiException(
+        code: code,
+        message: msg,
+        status: response.statusCode,
+      );
     }
   }
 

@@ -29,6 +29,12 @@ class FakeBinance {
   final pay = <Map<String, dynamic>>[];
   final withdrawals = <Map<String, dynamic>>[];
 
+  /// Refuses the P2P requests that start before this.
+  DateTime? oldestP2p;
+
+  /// The status of the refused ones.
+  int refusedStatus = 400;
+
   /// The requests wait until it completes.
   Completer<void>? gate;
 
@@ -105,6 +111,14 @@ class FakeBinance {
       return ok({'serverTime': DateTime.now().millisecondsSinceEpoch});
     }
     if (path.contains('c2c')) {
+      if (oldestP2p case final oldest?
+          when int.parse(query['startTimestamp']!) <
+              oldest.millisecondsSinceEpoch) {
+        return http.Response(
+          jsonEncode({'code': -9000, 'msg': 'x'}),
+          refusedStatus,
+        );
+      }
       return ok({
         'data': slice(p2p, 'startTimestamp', 'endTimestamp', 'createTime'),
       });
