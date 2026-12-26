@@ -50,10 +50,7 @@ AutoCategorySuggestion? parseCategorizationResponse(
   final clamped = confidence.clamp(0.0, 1.0);
   if (clamped < kMinConfidence) return null;
 
-  return AutoCategorySuggestion(
-    categoryId: categoryId,
-    confidence: clamped,
-  );
+  return AutoCategorySuggestion(categoryId: categoryId, confidence: clamped);
 }
 
 class AutoCategorizationService {

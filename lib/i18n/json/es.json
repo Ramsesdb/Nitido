@@ -676,7 +676,17 @@
     "chat_tool_field_said_amount": "Dijiste",
     "chat_tool_field_notes": "Notas",
     "voice_review_converted": "Dijiste {{said}} y la cuenta es en {{currency}}: se guardarán {{amount}}.",
-    "voice_review_no_rate": "Dijiste {{said}} y no hay tasa para convertirlo a {{currency}}. Agrega la tasa o elige otra cuenta."
+    "voice_review_no_rate": "Dijiste {{said}} y no hay tasa para convertirlo a {{currency}}. Agrega la tasa o elige otra cuenta.",
+    "budget_prediction_pace": "A tu ritmo actual, usarás el {{percent}}% del presupuesto.",
+    "budget_prediction_history": "Si sigues gastando como en los periodos anteriores, usarás el {{percent}}% del presupuesto.",
+    "wizard_key_privacy": "Tu API key se guarda cifrada en tu dispositivo, y solo se envía al proveedor que elijas.",
+    "wizard_choose_features": "Elige qué activar. Puedes cambiarlo después en Ajustes.",
+    "wizard_feature_ai": "Usar la IA",
+    "wizard_feature_ai_hint": "Las funciones que actives envían a {{provider}} los datos que necesitan. Incluye la voz y los recibos, que se pueden apagar en Ajustes.",
+    "wizard_feature_categorization": "Categorización automática",
+    "wizard_feature_categorization_hint": "Sugiere la categoría de lo que importas",
+    "wizard_feature_chat": "Chat de finanzas",
+    "wizard_feature_chat_hint": "Responde preguntas sobre tus cuentas y gastos"
   },
   "TRANSFER": {
     "display": "Transferencia",

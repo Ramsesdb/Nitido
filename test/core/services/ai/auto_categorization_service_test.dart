@@ -35,7 +35,8 @@ void main() {
       expect(
         result,
         isNull,
-        reason: 'Below kMinConfidence the call site must fall through to '
+        reason:
+            'Below kMinConfidence the call site must fall through to '
             'the constant fallback (C19/C03).',
       );
     });

@@ -22,15 +22,16 @@ class _AiHubPageState extends State<AiHubPage> {
     _insightsFuture = _loadInsights();
   }
 
-  Future<SpendingInsightsResult?> _loadInsights() {
+  Future<SpendingInsightsResult?> _loadInsights({bool forceRefresh = false}) {
     return SpendingInsightsService.instance.generateInsights(
       periodState: const DatePeriodState(),
+      forceRefresh: forceRefresh,
     );
   }
 
   void _refresh() {
     setState(() {
-      _insightsFuture = _loadInsights();
+      _insightsFuture = _loadInsights(forceRefresh: true);
     });
   }
 

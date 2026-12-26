@@ -433,6 +433,7 @@ class _FloatingAiSectionState extends State<_FloatingAiSection>
     if (lower.contains('no hay cambios significativos')) return false;
     if (lower.contains('no hay suficientes datos')) return false;
     if (lower.contains('no se pudo generar')) return false;
+    if (lower == 'ia no disponible') return false;
     return true;
   }
 

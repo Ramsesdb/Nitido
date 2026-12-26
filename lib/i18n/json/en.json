@@ -674,7 +674,17 @@
     "chat_tool_field_said_amount": "You said",
     "chat_tool_field_notes": "Notes",
     "voice_review_converted": "You said {{said}}, and the account is in {{currency}}: {{amount}} will be saved.",
-    "voice_review_no_rate": "You said {{said}}, and there is no rate to convert it to {{currency}}. Add the rate, or choose another account."
+    "voice_review_no_rate": "You said {{said}}, and there is no rate to convert it to {{currency}}. Add the rate, or choose another account.",
+    "budget_prediction_pace": "At your current pace, you will use {{percent}}% of the budget.",
+    "budget_prediction_history": "If you keep spending as in the previous periods, you will use {{percent}}% of the budget.",
+    "wizard_key_privacy": "Your API key is stored encrypted on your device, and it is only sent to the provider you choose.",
+    "wizard_choose_features": "Choose what to turn on. You can change it later in Settings.",
+    "wizard_feature_ai": "Use the AI",
+    "wizard_feature_ai_hint": "The features that you turn on send to {{provider}} the data they need. It includes the voice and the receipts, which can be turned off in Settings.",
+    "wizard_feature_categorization": "Automatic categorization",
+    "wizard_feature_categorization_hint": "Suggests the category of what you import",
+    "wizard_feature_chat": "Finance chat",
+    "wizard_feature_chat_hint": "Answers questions about your accounts and expenses"
   },
   "TRANSFER": {
     "display": "Transfer",

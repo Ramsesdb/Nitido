@@ -1,13 +1,14 @@
-import 'dart:async';
-
+import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
-import 'package:nitido/core/database/services/category/category_service.dart';
-import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
-import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
+import 'package:nitido/core/services/ai/ai_credentials_store.dart';
 import 'package:nitido/core/services/ai/ai_service.dart';
+import 'package:nitido/core/services/ai/category_stats.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SpendingInsightsResult {
   final String text;
@@ -18,113 +19,111 @@ class SpendingInsightsService {
   static final instance = SpendingInsightsService._();
   SpendingInsightsService._();
 
-  Completer<SpendingInsightsResult?>? _inFlight;
+  static const _cacheKey = 'aiSpendingInsight';
 
+  Future<SpendingInsightsResult?>? _inFlight;
+
+  /// Compares the expenses of the period with the ones of the same days of the
+  /// previous period.
+  ///
+  /// The answer is kept until the next day, as every one has a cost and the app
+  /// asks for it in every start. [forceRefresh] asks for other one.
   Future<SpendingInsightsResult?> generateInsights({
     required DatePeriodState periodState,
-  }) async {
-    if (_inFlight != null) return _inFlight!.future;
+    bool forceRefresh = false,
+  }) => _inFlight ??= _generate(
+    periodState,
+    forceRefresh,
+  ).whenComplete(() => _inFlight = null);
 
-    final completer = Completer<SpendingInsightsResult?>();
-    _inFlight = completer;
+  Future<SpendingInsightsResult?> _generate(
+    DatePeriodState periodState,
+    bool forceRefresh,
+  ) async {
+    if (appStateSettings[SettingKey.nexusAiEnabled] != '1' ||
+        appStateSettings[SettingKey.aiInsightsEnabled] != '1') {
+      return null;
+    }
 
     try {
-      final aiEnabled = appStateSettings[SettingKey.nexusAiEnabled] == '1';
-      final featureEnabled =
-          appStateSettings[SettingKey.aiInsightsEnabled] == '1';
-      if (!aiEnabled || !featureEnabled) {
-        completer.complete(null);
-        return completer.future;
-      }
-
-      final hasKey = await AiService.instance.isConfigured();
-      if (!hasKey) {
-        completer.complete(null);
-        return completer.future;
-      }
+      if (!await AiService.instance.isConfigured()) return null;
 
       final now = DateTime.now();
-      final currentEnd = periodState.endDate ?? now;
-      final currentStart =
-          periodState.startDate ??
-          currentEnd.subtract(const Duration(days: 30));
-      final periodDays = currentEnd
-          .difference(currentStart)
-          .inDays
-          .abs()
-          .clamp(1, 365);
-      final previousEnd = currentStart;
-      final previousStart = previousEnd.subtract(Duration(days: periodDays));
+      final (periodStart, periodEnd) = periodState.getDates();
+      final start = periodStart ?? now.subtract(const Duration(days: 30));
+      final end = periodEnd != null && periodEnd.isBefore(now)
+          ? periodEnd
+          : now;
 
-      final categories = await CategoryService.instance
-          .getCategories(predicate: (c, pc) => c.type.equals('E'))
-          .first;
-
-      if (categories.isEmpty) {
-        completer.complete(
-          const SpendingInsightsResult(
-            'No hay categorias de gasto para analizar.',
-          ),
-        );
-        return completer.future;
+      final day = DateFormat('dd/MM/yyyy');
+      final cacheId = [
+        day.format(now),
+        day.format(start),
+        AiCredentialsStore.instance.activeProvider()?.name,
+        appStateSettings[SettingKey.preferredCurrency],
+        // The text may be about the hidden accounts
+        HiddenModeService.instance.isLocked,
+      ].join('|');
+      final preferences = await SharedPreferences.getInstance();
+      final cached = preferences.getStringList(_cacheKey);
+      if (!forceRefresh && cached != null && cached.first == cacheId) {
+        return SpendingInsightsResult(cached.last);
       }
 
-      final deltas = await Future.wait(
-        categories.map((category) async {
-          final currentAmount = await TransactionService.instance
-              .getTransactionsValueBalance(
-                filters: TransactionFilterSet(
-                  minDate: currentStart,
-                  maxDate: currentEnd,
-                  categoriesIds: [category.id],
-                  transactionTypes: const [TransactionType.expense],
-                ),
-              )
-              .first;
+      final previousStart =
+          periodState
+              .getDates(periodModifier: periodState.periodModifier - 1)
+              .$1 ??
+          start.subtract(end.difference(start));
+      final sameDaysEnd = previousStart.add(end.difference(start));
+      final previousEnd = sameDaysEnd.isBefore(start) ? sameDaysEnd : start;
 
-          final previousAmount = await TransactionService.instance
-              .getTransactionsValueBalance(
-                filters: TransactionFilterSet(
-                  minDate: previousStart,
-                  maxDate: previousEnd,
-                  categoriesIds: [category.id],
-                  transactionTypes: const [TransactionType.expense],
-                ),
-              )
-              .first;
-
-          if (currentAmount <= 0) return null;
-
-          final metric = previousAmount == 0
-              ? currentAmount.abs()
-              : ((currentAmount - previousAmount) / previousAmount).abs();
-
-          final label = previousAmount == 0
-              ? 'Nuevo gasto: ${currentAmount.toStringAsFixed(2)} en ${category.name}'
-              : '${category.name}: ${currentAmount.toStringAsFixed(2)} vs ${previousAmount.toStringAsFixed(2)} '
-                    '(${(((currentAmount - previousAmount) / previousAmount) * 100).toStringAsFixed(1)}%)';
-
-          return (metric: metric, label: label);
-        }),
+      final current = await getStatsByCategory(
+        from: start,
+        to: end,
+        type: TransactionType.expense,
       );
+      final previous = await getStatsByCategory(
+        from: previousStart,
+        to: previousEnd,
+        type: TransactionType.expense,
+      );
+      final previousAmounts = {
+        for (final (:category, :amount) in previous.categories)
+          category.id: amount,
+      };
 
-      final topDeltas =
-          deltas.whereType<({double metric, String label})>().toList()
-            ..sort((a, b) => b.metric.compareTo(a.metric));
+      final changes = [
+        for (final (:category, :amount) in current.categories)
+          if (amount > 0)
+            (
+              name: category.name,
+              amount: amount,
+              before: previousAmounts[category.id] ?? 0.0,
+            ),
+      ].sortedBy<num>((change) => -(change.amount - change.before).abs());
 
-      final top5 = topDeltas.take(5).toList();
-
-      if (top5.isEmpty) {
-        completer.complete(
-          const SpendingInsightsResult(
-            'No hay cambios significativos de gasto en el periodo.',
-          ),
+      if (changes.isEmpty) {
+        return const SpendingInsightsResult(
+          'No hay cambios significativos de gasto en el periodo.',
         );
-        return completer.future;
       }
 
-      final formatter = DateFormat('dd/MM/yyyy');
-      final payload = top5.map((d) => '- ${d.label}').join('\n');
+      final withoutRate = {
+        ...current.currenciesWithoutRate,
+        ...previous.currenciesWithoutRate,
+      };
+      final payload = [
+        for (final (:name, :amount, :before) in changes.take(5))
+          before <= 0
+              ? '- Nuevo gasto: ${amount.toStringAsFixed(2)} en $name'
+              : '- $name: ${amount.toStringAsFixed(2)} vs '
+                    '${before.toStringAsFixed(2)} '
+                    '(${((amount - before) / before * 100).toStringAsFixed(1)}%)',
+        if (withoutRate.isNotEmpty)
+          'No incluye los gastos en ${withoutRate.join(', ')}, que no tienen '
+              'tasa.',
+      ].join('\n');
 
       final response = await AiService.instance.complete(
         temperature: 0.5,
@@ -139,25 +138,23 @@ class SpendingInsightsService {
             'role': 'user',
             'content':
                 'Analiza estos cambios de gasto entre periodos:\n'
-                'Periodo actual: ${formatter.format(currentStart)} - ${formatter.format(currentEnd)}\n'
-                'Periodo anterior: ${formatter.format(previousStart)} - ${formatter.format(previousEnd)}\n'
+                'Moneda: ${appStateSettings[SettingKey.preferredCurrency]}\n'
+                'Periodo actual: ${day.format(start)} - ${day.format(end)}\n'
+                'Mismos dias del periodo anterior: ${day.format(previousStart)} - ${day.format(previousEnd)}\n'
                 '$payload',
           },
         ],
       );
 
-      if (response == null || response.trim().isEmpty) {
-        completer.complete(const SpendingInsightsResult('IA no disponible'));
-        return completer.future;
+      if (response == null) {
+        return const SpendingInsightsResult('IA no disponible');
       }
 
-      completer.complete(SpendingInsightsResult(response.trim()));
-      return completer.future;
-    } catch (_) {
-      completer.complete(const SpendingInsightsResult('IA no disponible'));
-      return completer.future;
-    } finally {
-      _inFlight = null;
+      await preferences.setStringList(_cacheKey, [cacheId, response]);
+      return SpendingInsightsResult(response);
+    } catch (e, st) {
+      debugPrint('SpendingInsightsService: $e\n$st');
+      return const SpendingInsightsResult('IA no disponible');
     }
   }
 }

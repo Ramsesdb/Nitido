@@ -1,136 +1,88 @@
+import 'dart:math';
+
+import 'package:collection/collection.dart';
+import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/budget/budget.dart';
-import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
-import 'package:nitido/core/services/ai/ai_service.dart';
-import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/services/ai/tools/ai_tool_data.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 class BudgetPredictionResult {
   final String text;
+
+  /// There are not enough previous periods, so it only knows the current one
   final bool isFallback;
 
   const BudgetPredictionResult({required this.text, this.isFallback = false});
 }
 
-class _CachedBudgetPrediction {
-  final BudgetPredictionResult result;
-  final DateTime createdAt;
-
-  const _CachedBudgetPrediction({
-    required this.result,
-    required this.createdAt,
-  });
-}
-
+/// Predicts how much of a budget will be used at the end of its period. It is
+/// calculated on the device: it does not send anything to the AI provider.
 class BudgetPredictionService {
   static final instance = BudgetPredictionService._();
   BudgetPredictionService._();
-
-  static const _ttl = Duration(hours: 1);
-  final Map<String, _CachedBudgetPrediction> _cache = {};
 
   Future<BudgetPredictionResult?> getPrediction(Budget budget) async {
     final aiEnabled = appStateSettings[SettingKey.nexusAiEnabled] == '1';
     final featureEnabled =
         appStateSettings[SettingKey.aiBudgetPredictionEnabled] == '1';
-    if (!aiEnabled || !featureEnabled) return null;
+    if (!aiEnabled || !featureEnabled || budget.limitAmount <= 0) return null;
 
-    final hasKey = await AiService.instance.isConfigured();
-    if (!hasKey) return null;
+    final hiddenIds = (await readAccountsForAi()).hiddenIds;
 
-    final now = DateTime.now();
-    final cached = _cache[budget.id];
-    if (cached != null && now.difference(cached.createdAt) < _ttl) {
-      return cached.result;
-    }
+    // The expenses are stored as negative
+    Future<double> spentBetween(DateTime start, DateTime end) async =>
+        -await TransactionService.instance
+            .getTransactionsValueBalance(
+              filters: budget.trFilters.copyWith(
+                minDate: start,
+                maxDate: end,
+                excludeAccountsIDs: hiddenIds,
+              ),
+            )
+            .first;
 
     final range = budget.currentDateRange;
-    final totalDays = (range.end.difference(range.start).inDays + 1).clamp(
-      1,
-      366,
-    );
-    final clampedNow = now.isBefore(range.start)
-        ? range.start
-        : (now.isAfter(range.end) ? range.end : now);
-    final daysElapsed = (clampedNow.difference(range.start).inDays + 1).clamp(
+    final now = DateTime.now();
+    final totalDays = max(1, _daysBetween(range.start, range.end));
+    final elapsedDays = (_daysBetween(range.start, now) + 1).clamp(
       1,
       totalDays,
     );
-    final daysRemaining = (totalDays - daysElapsed).clamp(0, totalDays);
-
-    final currentSpend = await budget.currentValue.first;
+    final spent = await spentBetween(
+      range.start,
+      now.isBefore(range.end) ? now : range.end,
+    );
 
     final history = <double>[];
     for (var i = 1; i <= 3; i++) {
-      final previous = budget.periodState.getDates(periodModifier: -i);
-      final start = previous.$1;
-      final end = previous.$2;
+      final (start, end) = budget.periodState.getDates(periodModifier: -i);
       if (start == null || end == null) continue;
 
-      final amount = await TransactionService.instance
-          .getTransactionsValueBalance(
-            filters: TransactionFilterSet(
-              minDate: start,
-              maxDate: end,
-              accountsIDs: budget.trFilters.accountsIDs,
-              categoriesIds: budget.trFilters.categoriesIds,
-              status: budget.trFilters.status,
-              transactionTypes: const [TransactionType.expense],
-            ),
-          )
-          .first;
-
-      history.add(amount);
+      final amount = await spentBetween(start, end);
+      if (amount > 0) history.add(amount);
     }
 
-    if (history.where((v) => v > 0).length < 2) {
-      final projection = (currentSpend / daysElapsed) * totalDays;
-      final pct = budget.limitAmount <= 0
-          ? 0.0
-          : (projection / budget.limitAmount) * 100;
+    final hasHistory = history.length >= 2;
+    final projection = hasHistory
+        ? spent + history.average * (totalDays - elapsedDays) / totalDays
+        : spent / elapsedDays * totalDays;
+    final percent = (max(0, projection) / budget.limitAmount * 100)
+        .toStringAsFixed(0);
 
-      final fallback = BudgetPredictionResult(
-        text:
-            'A tu ritmo actual, usaras el ${pct.toStringAsFixed(0)}% del presupuesto.',
-        isFallback: true,
-      );
-
-      _cache[budget.id] = _CachedBudgetPrediction(
-        result: fallback,
-        createdAt: now,
-      );
-      return fallback;
-    }
-
-    final response = await AiService.instance.complete(
-      temperature: 0.3,
-      messages: [
-        {
-          'role': 'system',
-          'content':
-              'Respondes en ESPANOL siempre. Sin markdown innecesario. '
-              'Responde en maximo 2 frases con una prediccion de gasto del presupuesto.',
-        },
-        {
-          'role': 'user',
-          'content':
-              'Predice el consumo del presupuesto ${budget.name}.\n'
-              'Limite: ${budget.limitAmount.toStringAsFixed(2)}\n'
-              'Gasto actual: ${currentSpend.toStringAsFixed(2)}\n'
-              'Dias transcurridos: $daysElapsed\n'
-              'Dias restantes: $daysRemaining\n'
-              'Historico ultimos periodos: ${history.map((e) => e.toStringAsFixed(2)).join(', ')}',
-        },
-      ],
+    return BudgetPredictionResult(
+      text: hasHistory
+          ? t.nitido_ai.budget_prediction_history(percent: percent)
+          : t.nitido_ai.budget_prediction_pace(percent: percent),
+      isFallback: !hasHistory,
     );
-
-    final result = BudgetPredictionResult(
-      text: response?.trim().isNotEmpty == true
-          ? response!.trim()
-          : 'IA no disponible',
-    );
-
-    _cache[budget.id] = _CachedBudgetPrediction(result: result, createdAt: now);
-    return result;
   }
+
+  /// Whole days, also when the clocks change between both dates.
+  static int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
+    to.year,
+    to.month,
+    to.day,
+  ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 }

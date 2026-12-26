@@ -25,22 +25,20 @@ class _BudgetPredictionWidgetState extends State<BudgetPredictionWidget> {
   @override
   void didUpdateWidget(covariant BudgetPredictionWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.budget.id != widget.budget.id) {
-      _loadPrediction();
-    }
+    if (!identical(oldWidget.budget, widget.budget)) _loadPrediction();
   }
 
   Future<void> _loadPrediction() async {
-    setState(() {
-      _isLoading = true;
-      _result = null;
-    });
+    final budget = widget.budget;
 
-    final prediction = await BudgetPredictionService.instance.getPrediction(
-      widget.budget,
-    );
+    BudgetPredictionResult? prediction;
+    try {
+      prediction = await BudgetPredictionService.instance.getPrediction(budget);
+    } catch (e, st) {
+      debugPrint('BudgetPredictionWidget: $e\n$st');
+    }
 
-    if (!mounted) return;
+    if (!mounted || budget != widget.budget) return;
 
     setState(() {
       _result = prediction;
