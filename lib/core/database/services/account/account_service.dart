@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
@@ -14,7 +12,6 @@ import 'package:rxdart/rxdart.dart';
 
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
-import 'package:nitido/core/services/firebase_sync_service.dart';
 
 enum AccountDataFilter { income, expense, balance }
 
@@ -24,23 +21,16 @@ class AccountService {
   AccountService._(this.db);
   static final AccountService instance = AccountService._(AppDB.instance);
 
-  Future<int> insertAccount(AccountInDB account) async {
-    final toReturn = await db.into(db.accounts).insert(account);
-    unawaited(FirebaseSyncService.instance.pushAccount(account));
-    return toReturn;
-  }
+  Future<int> insertAccount(AccountInDB account) =>
+      db.into(db.accounts).insert(account);
 
-  Future<bool> updateAccount(AccountInDB account) async {
-    final toReturn = await db.update(db.accounts).replace(account);
-    unawaited(FirebaseSyncService.instance.pushAccount(account));
-    return toReturn;
-  }
+  Future<bool> updateAccount(AccountInDB account) =>
+      db.update(db.accounts).replace(account);
 
   Future<int> deleteAccount(String accountId) async {
     final toReturn = await (db.delete(
       db.accounts,
     )..where((tbl) => tbl.id.equals(accountId))).go();
-    unawaited(FirebaseSyncService.instance.deleteAccount(accountId));
     await AttachmentsService.instance.cleanUpDeletedOwners();
     return toReturn;
   }

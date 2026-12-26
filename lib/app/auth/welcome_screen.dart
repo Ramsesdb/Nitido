@@ -6,12 +6,14 @@ import 'package:nitido/app/onboarding/onboarding.dart';
 import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
 import 'package:nitido/app/onboarding/widgets/v3_primary_button.dart';
 import 'package:nitido/app/onboarding/widgets/v3_secondary_button.dart';
+import 'package:nitido/app/settings/pages/backup/sync_result_message.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/presentation/widgets/nitido_animated_logo.dart';
 import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/utils/logger.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// First-run welcome screen. Offers two paths:
 /// 1. "Iniciar con Google" (primary) — signs in, pulls Firebase data, seeds if empty.
@@ -117,16 +119,44 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         ''');
       }
 
-      // Enable sync + mark onboarded (NOT introSeen — that flips at end of
-      // OnboardingPage so users still see the 10-slide intro on fresh install).
       await FirebaseSyncService.instance.setSyncEnabled(true);
+
+      Logger.printDebug('WelcomeScreen: pulling Firebase data...');
+      final result = await FirebaseSyncService.instance.syncNow();
+
+      // Without knowing what is in the cloud, a returning user would look like a
+      // new one. Pressing the button again retries it.
+      if (result.status != SyncStatus.done) {
+        if (mounted) {
+          setState(() {
+            _errorMessage = result.status == SyncStatus.offline
+                ? 'No hay conexión, y no sabemos si ya tienes datos guardados. '
+                      'Vuelve a intentarlo.'
+                : syncResultMessage(Translations.of(context), result);
+            _isLoading = false;
+          });
+        }
+        return;
+      }
+
+      // Mark onboarded (NOT introSeen — that flips at end of OnboardingPage so
+      // users still see the 10-slide intro on fresh install).
       await AppDataService.instance.setItem(
         AppDataKey.onboarded,
         '1',
         updateGlobalState: true,
       );
 
-      if (user?.displayName != null) {
+      // Returning user (data already in Firebase) → mini "welcome back" flow.
+      // First-time Google user (Firebase empty) → continue with the full
+      // 10-slide intro after seeding locally.
+      final accounts = await AppDB.instance
+          .select(AppDB.instance.accounts)
+          .get();
+      final bool isReturningUser = accounts.isNotEmpty;
+
+      // The one that a returning user has in the cloud is the good one
+      if (!isReturningUser && user?.displayName != null) {
         await UserSettingService.instance.setItem(
           SettingKey.userName,
           user!.displayName,
@@ -134,29 +164,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         );
       }
 
-      // --- Pull Firebase data → conditional seed → push ---
-      // Stamp the pull timestamp BEFORE issuing the network request so the
-      // post-frame pull guard in `InitialPageRouteNavigator` (main.dart) can
-      // skip its duplicate `pullAllData()` when this welcome flow already
-      // covered it. See Fix 2 (Opción A) in the auth flow notes.
-      await AppDataService.instance.setItem(
-        AppDataKey.lastPullAt,
-        DateTime.now().millisecondsSinceEpoch.toString(),
-        updateGlobalState: true,
-      );
-
-      Logger.printDebug('WelcomeScreen: pulling Firebase data...');
-      final pullResult = await FirebaseSyncService.instance.pullAllData();
-      final pulledAccounts = (pullResult['accounts'] as int?) ?? 0;
-
-      // Returning user (data already in Firebase) → mini "welcome back" flow.
-      // First-time Google user (Firebase empty) → continue with the full
-      // 10-slide intro after seeding locally and pushing to Firebase.
-      final bool isReturningUser = pulledAccounts > 0;
-
       if (isReturningUser) {
         Logger.printDebug(
-          'WelcomeScreen: $pulledAccounts accounts restored from Firebase '
+          'WelcomeScreen: ${accounts.length} accounts '
           '— routing to ReturningUserFlow',
         );
       } else {
@@ -166,8 +176,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         // and trip the seeder's idempotency guard, silently dropping every
         // BankOption the user toggles.
         //
-        // Defer seeding to slide 9. Push will run on the next sync trigger
-        // once the user reaches the home screen.
+        // Defer seeding to slide 9.
         Logger.printDebug(
           'WelcomeScreen: Firebase empty — deferring seed to onboarding slide 9',
         );

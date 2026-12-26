@@ -210,12 +210,6 @@ class HiddenModeService with WidgetsBindingObserver {
     return hash != null && hash.isNotEmpty && salt != null && salt.isNotEmpty;
   }
 
-  // for Firebase sync only
-  Future<String?> readPinHash() => _storage.read(key: _kPinHashKey);
-
-  // for Firebase sync only
-  Future<String?> readPinSalt() => _storage.read(key: _kPinSaltKey);
-
   // for Firebase sync only — saves the PIN of the cloud, if this device does
   // not have one: the one of the cloud may be older, or even forgotten.
   Future<void> writePinHashAndSalt(String hash, String salt) async {

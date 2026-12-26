@@ -671,6 +671,7 @@ class _TranslationsBackupEs extends TranslationsBackupEn {
 	@override late final _TranslationsBackupImportEs import = _TranslationsBackupImportEs._(_root);
 	@override late final _TranslationsBackupAboutEs about = _TranslationsBackupAboutEs._(_root);
 	@override late final _TranslationsBackupRepairEs repair = _TranslationsBackupRepairEs._(_root);
+	@override late final _TranslationsBackupSyncEs sync = _TranslationsBackupSyncEs._(_root);
 }
 
 // Path: profile
@@ -1823,6 +1824,24 @@ class _TranslationsBackupRepairEs extends TranslationsBackupRepairEn {
 	@override late final _TranslationsBackupRepairOrphansEs orphans = _TranslationsBackupRepairOrphansEs._(_root);
 	@override String restored({required Object x}) => '${x} categorías creadas de nuevo';
 	@override String get nothing_missing => 'No faltaba ninguna categoría';
+}
+
+// Path: backup.sync
+class _TranslationsBackupSyncEs extends TranslationsBackupSyncEn {
+	_TranslationsBackupSyncEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String done({required Object uploaded, required Object downloaded}) => 'Sincronizado: ${uploaded} subidos, ${downloaded} descargados.';
+	@override String skipped({required Object n}) => '${n} elementos de la nube todavía no se pueden guardar en este dispositivo.';
+	@override String rejected({required Object n}) => '${n} elementos no se pudieron subir.';
+	@override String get offline => 'No hay conexión. Tus cambios se subirán más tarde.';
+	@override String get signed_out => 'Inicia sesión para sincronizar tus datos.';
+	@override String get disabled => 'La sincronización está desactivada.';
+	@override String get not_owner => 'Los datos de este dispositivo son de otra cuenta, así que no se sincronizaron.';
+	@override String get restored_backup => 'Has restaurado una copia. Elige si quieres subirla a la nube o descargar lo que hay en ella.';
+	@override String get failed => 'La sincronización falló. Inténtalo más tarde.';
 }
 
 // Path: settings.general
@@ -3930,6 +3949,15 @@ extension on TranslationsEs {
 			'backup.repair.orphans.descr' => 'Las fotos y archivos que no estén unidos a ningún movimiento se borrarán para siempre. Si restauraste una copia antigua, eso incluye los recibos que agregaste después.',
 			'backup.repair.restored' => ({required Object x}) => '${x} categorías creadas de nuevo',
 			'backup.repair.nothing_missing' => 'No faltaba ninguna categoría',
+			'backup.sync.done' => ({required Object uploaded, required Object downloaded}) => 'Sincronizado: ${uploaded} subidos, ${downloaded} descargados.',
+			'backup.sync.skipped' => ({required Object n}) => '${n} elementos de la nube todavía no se pueden guardar en este dispositivo.',
+			'backup.sync.rejected' => ({required Object n}) => '${n} elementos no se pudieron subir.',
+			'backup.sync.offline' => 'No hay conexión. Tus cambios se subirán más tarde.',
+			'backup.sync.signed_out' => 'Inicia sesión para sincronizar tus datos.',
+			'backup.sync.disabled' => 'La sincronización está desactivada.',
+			'backup.sync.not_owner' => 'Los datos de este dispositivo son de otra cuenta, así que no se sincronizaron.',
+			'backup.sync.restored_backup' => 'Has restaurado una copia. Elige si quieres subirla a la nube o descargar lo que hay en ella.',
+			'backup.sync.failed' => 'La sincronización falló. Inténtalo más tarde.',
 			'profile.your_avatar' => 'Tu avatar',
 			'profile.upload_photo' => 'Subir foto',
 			'profile.replace_photo' => 'Reemplazar',
@@ -4034,6 +4062,8 @@ extension on TranslationsEs {
 			'settings.appearance.amoled_mode' => 'Modo AMOLED',
 			'settings.appearance.amoled_mode_descr' => 'Usar un fondo negro puro cuando sea posible. Esto ayudará ligeramente a la batería de dispositivos con pantallas AMOLED',
 			'settings.appearance.dynamic_colors' => 'Colores dinámicos',
+			_ => null,
+		} ?? switch (path) {
 			'settings.appearance.dynamic_colors_descr' => 'Usar el color de acento de su sistema siempre que sea posible',
 			'settings.appearance.accent_color' => 'Color de acento',
 			'settings.appearance.accent_color_descr' => 'Elegir el color que la aplicación usará para enfatizar ciertas partes de la interfaz',
@@ -4043,8 +4073,6 @@ extension on TranslationsEs {
 			'statement_import.title' => 'Importar estado de cuenta',
 			'statement_import.subtitle' => 'Procesaremos los movimientos con IA',
 			'statement_import.ai_badge' => 'La imagen se envía al proveedor de IA que elegiste para leerla',
-			_ => null,
-		} ?? switch (path) {
 			'statement_import.capture.cta_camera' => 'Tomar foto',
 			'statement_import.capture.cta_file' => 'Subir PDF o imagen',
 			'statement_import.capture.pdf_warning_title' => 'PDF de varias páginas',

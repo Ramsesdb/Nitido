@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -16,7 +14,6 @@ import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
-import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/services/rate_providers/rate_source.dart';
 import 'package:nitido/core/utils/uuid.dart';
 import 'package:rxdart/rxdart.dart';
@@ -77,9 +74,6 @@ class TransactionService {
     return db.transaction(() async {
       final toReturn = await db.into(db.transactions).insert(transaction);
 
-      // Push to organization collection for multi-device sync (Fire and forget)
-      unawaited(FirebaseSyncService.instance.pushTransaction(transaction));
-
       // To update the getAccountsData() function results
       db.markTablesUpdated([db.accounts, db.transactions]);
 
@@ -91,9 +85,6 @@ class TransactionService {
   Future<int> updateTransaction(TransactionInDB transaction) async {
     return db.transaction(() async {
       final toReturn = await db.update(db.transactions).replace(transaction);
-
-      // Push to organization collection for multi-device sync (Fire and forget)
-      unawaited(FirebaseSyncService.instance.pushTransaction(transaction));
 
       // To update the getAccountsData() function results
       db.markTablesUpdated([db.accounts, db.transactions]);
@@ -108,16 +99,12 @@ class TransactionService {
     Iterable<String> ids,
     TransactionsCompanion changes,
   ) async {
-    final updated = await (db.update(
+    await (db.update(
       db.transactions,
-    )..where((t) => t.id.isIn(ids))).writeReturning(changes);
+    )..where((t) => t.id.isIn(ids))).write(changes);
 
     // To update the getAccountsData() function results
     db.markTablesUpdated([db.accounts, db.transactions]);
-
-    for (final transaction in updated) {
-      unawaited(FirebaseSyncService.instance.pushTransaction(transaction));
-    }
   }
 
   /// Updates a recurrent transaction to its next payment iteration.
@@ -226,9 +213,6 @@ class TransactionService {
   /// Delete a transaction atomically with audit log
   Future<int> deleteTransaction(String transactionId) async {
     return db.transaction(() async {
-      // Delete from organization collection for multi-device sync (Fire and forget)
-      unawaited(FirebaseSyncService.instance.deleteTransaction(transactionId));
-
       // Keep attachments in sync with transaction lifecycle.
       await attachmentsService.deleteByOwner(
         ownerType: AttachmentOwnerType.transaction,

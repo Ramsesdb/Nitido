@@ -59,9 +59,8 @@ enum SettingKey {
   /// Whether to show the time of the transaction in the transaction list tiles
   transactionTileShowTime,
 
-  /// Whether Firebase sync is enabled. '1' = enabled, '0' or null = disabled.
-  /// When disabled, Firebase.initializeApp() is not called and
-  /// FirebaseSyncService does not attempt any network operations.
+  /// Whether the data is synchronized with the cloud when there is a session.
+  /// '0' = disabled, anything else = enabled.
   firebaseSyncEnabled,
 
   // ──── Auto-import settings ────
@@ -184,8 +183,7 @@ enum SettingKey {
   /// `AppDataKey.introSeen == '1'`. See
   /// `lib/app/home/dashboard_widgets/services/dashboard_layout_service.dart`.
   ///
-  /// MUST sync via `firebase_sync_service` (NOT in
-  /// `_userSettingsSyncExclusions`).
+  /// It is synchronized with the other devices of the user.
   dashboardLayout,
 
   /// Whether biometric lock is enabled on app launch. Opt-in: only '1'

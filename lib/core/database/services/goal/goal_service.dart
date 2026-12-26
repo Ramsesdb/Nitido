@@ -1,9 +1,6 @@
-import 'dart:async';
-
 import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/models/goal/goal.dart';
-import 'package:nitido/core/services/firebase_sync_service.dart';
 
 class GoalService {
   final AppDB db;
@@ -24,20 +21,15 @@ class GoalService {
     );
     final trFiltersInDb = goal.trFilters.toDBModel(id: goal.filterID);
 
-    final toReturn = await db.transaction(() async {
+    return db.transaction(() async {
       await db.into(db.transactionFilterSets).insert(trFiltersInDb);
       await db.into(db.goals).insert(goalInDb);
       return true;
     });
-
-    unawaited(
-      FirebaseSyncService.instance.pushGoal(goalInDb, trFilters: trFiltersInDb),
-    );
-    return toReturn;
   }
 
-  Future<bool> deleteGoal(String id) async {
-    final toReturn = await db.transaction(() async {
+  Future<bool> deleteGoal(String id) {
+    return db.transaction(() async {
       // Delete the filter first:
       final goalToDelete = await (db.select(
         db.goals,
@@ -55,11 +47,6 @@ class GoalService {
 
       return true;
     });
-
-    if (toReturn) {
-      unawaited(FirebaseSyncService.instance.deleteGoal(id));
-    }
-    return toReturn;
   }
 
   Future<bool> updateGoal(Goal goal) {

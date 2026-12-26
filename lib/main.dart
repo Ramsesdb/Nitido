@@ -156,27 +156,6 @@ Future<void> _initializeApp() async {
   // (see dashboard-widgets spec § DashboardWidgetRegistry).
   registerDashboardWidgets();
 
-  // Sync is always available. If Firebase could not be initialized, this does
-  // nothing and the app works offline.
-  try {
-    await FirebaseSyncService.instance.initialize();
-  } catch (e, stack) {
-    Logger.recordError(e, stack, reason: 'Sync initialization failed');
-  }
-
-  // --- One-time migration: purge legacy color/type fields on Firestore
-  // subcategory docs (see cleanupLegacySubcategoryFields for context).
-  // Fire-and-forget: gated internally by a SharedPreferences flag, no-ops
-  // when Firebase sync is not initialized or the user is signed out.
-  unawaited(
-    FirebaseSyncService.instance.cleanupLegacySubcategoryFields().catchError((
-      e,
-    ) {
-      debugPrint('Error running Firebase subcategory cleanup: $e');
-    }),
-  );
-  // -----------------------------------------
-
   unawaited(
     RateRefreshService.instance.refreshIfNeeded().catchError((e) {
       debugPrint('Error updating the exchange rates: $e');
@@ -436,7 +415,7 @@ class NitidoAppEntryPoint extends StatelessWidget {
 
     // Locale is preloaded asynchronously in main() before runApp, so we do
     // NOT set it here — doing so pulses the translation stream and causes
-    // extra rebuilds (the old cause of pullAllData firing 2–3×).
+    // extra rebuilds.
 
     return TranslationProvider(
       child: MaterialAppContainer(
@@ -594,7 +573,7 @@ class MaterialAppContainer extends StatelessWidget {
 /// 2. If onboarded but introSeen is false → OnboardingPage (currency/category setup)
 /// 3. Otherwise → PageSwitcher (main app)
 ///
-/// Firebase sync is triggered in the background only when enabled + logged in.
+/// The synchronization with the cloud also starts here.
 class InitialPageRouteNavigator extends StatefulWidget {
   const InitialPageRouteNavigator({super.key, required this.introSeen});
 
@@ -610,40 +589,10 @@ class _InitialPageRouteNavigatorState extends State<InitialPageRouteNavigator> {
   void initState() {
     super.initState();
 
-    // Fire background Firebase sync ONCE per session, after first frame.
-    // Previously this was called from build() on a StatelessWidget, which
-    // fired 2–3× due to locale/translation stream rebuilds.
-    //
-    // Pull guard (Fix 2 Opción A): if WelcomeScreen already issued a pull
-    // within the last 60s (it stamps `AppDataKey.lastPullAt` before its
-    // own pullAllData), skip this one. Cold-start with an existing session
-    // does NOT pass through WelcomeScreen, so `lastPullAt` is either absent
-    // or stale and this branch still runs as before.
+    // After the first frame, so it does not delay it. It does nothing if there
+    // is not a session.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final onboarded = appStateData[AppDataKey.onboarded] == '1';
-      if (!onboarded || !FirebaseSyncService.instance.isFirebaseAvailable) {
-        return;
-      }
-
-      final lastPullAtRaw = appStateData[AppDataKey.lastPullAt];
-      final lastPullAt = int.tryParse(lastPullAtRaw ?? '');
-      if (lastPullAt != null) {
-        final ageMs = DateTime.now().millisecondsSinceEpoch - lastPullAt;
-        if (ageMs < 60 * 1000) {
-          Logger.printDebug(
-            'InitialPageRouteNavigator: skipping pullAllData '
-            '(last pull ${ageMs}ms ago, < 60s window)',
-          );
-          return;
-        }
-      }
-
-      FirebaseSyncService.instance.pullAllData();
-      // Stamp so subsequent rebuilds within this session also short-circuit.
-      AppDataService.instance.setItem(
-        AppDataKey.lastPullAt,
-        DateTime.now().millisecondsSinceEpoch.toString(),
-      );
+      FirebaseSyncService.instance.start();
     });
 
     // Purge statement import batches older than 7 days on each session start.

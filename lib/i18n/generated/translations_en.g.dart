@@ -1355,6 +1355,7 @@ class TranslationsBackupEn {
 	late final TranslationsBackupImportEn import = TranslationsBackupImportEn.internal(_root);
 	late final TranslationsBackupAboutEn about = TranslationsBackupAboutEn.internal(_root);
 	late final TranslationsBackupRepairEn repair = TranslationsBackupRepairEn.internal(_root);
+	late final TranslationsBackupSyncEn sync = TranslationsBackupSyncEn.internal(_root);
 }
 
 // Path: profile
@@ -3305,6 +3306,42 @@ class TranslationsBackupRepairEn {
 
 	/// en: 'No category was missing'
 	String get nothing_missing => 'No category was missing';
+}
+
+// Path: backup.sync
+class TranslationsBackupSyncEn {
+	TranslationsBackupSyncEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Synchronized: {{uploaded}} uploaded, {{downloaded}} downloaded.'
+	String done({required Object uploaded, required Object downloaded}) => 'Synchronized: ${uploaded} uploaded, ${downloaded} downloaded.';
+
+	/// en: '{{n}} items of the cloud could not be saved in this device yet.'
+	String skipped({required Object n}) => '${n} items of the cloud could not be saved in this device yet.';
+
+	/// en: '{{n}} items could not be uploaded.'
+	String rejected({required Object n}) => '${n} items could not be uploaded.';
+
+	/// en: 'There is no connection. Your changes will be uploaded later.'
+	String get offline => 'There is no connection. Your changes will be uploaded later.';
+
+	/// en: 'Sign in to synchronize your data.'
+	String get signed_out => 'Sign in to synchronize your data.';
+
+	/// en: 'The synchronization is turned off.'
+	String get disabled => 'The synchronization is turned off.';
+
+	/// en: 'The data of this device belongs to another account, so it was not synchronized.'
+	String get not_owner => 'The data of this device belongs to another account, so it was not synchronized.';
+
+	/// en: 'You have restored a backup. Choose whether to upload it to the cloud or to download what the cloud has.'
+	String get restored_backup => 'You have restored a backup. Choose whether to upload it to the cloud or to download what the cloud has.';
+
+	/// en: 'The synchronization failed. Try again later.'
+	String get failed => 'The synchronization failed. Try again later.';
 }
 
 // Path: settings.general
@@ -6313,6 +6350,15 @@ extension on Translations {
 			'backup.repair.orphans.descr' => 'The photos and files that are not linked to any transaction will be deleted forever. If you restored an old backup, this includes the receipts that you added later.',
 			'backup.repair.restored' => ({required Object x}) => '${x} categories created again',
 			'backup.repair.nothing_missing' => 'No category was missing',
+			'backup.sync.done' => ({required Object uploaded, required Object downloaded}) => 'Synchronized: ${uploaded} uploaded, ${downloaded} downloaded.',
+			'backup.sync.skipped' => ({required Object n}) => '${n} items of the cloud could not be saved in this device yet.',
+			'backup.sync.rejected' => ({required Object n}) => '${n} items could not be uploaded.',
+			'backup.sync.offline' => 'There is no connection. Your changes will be uploaded later.',
+			'backup.sync.signed_out' => 'Sign in to synchronize your data.',
+			'backup.sync.disabled' => 'The synchronization is turned off.',
+			'backup.sync.not_owner' => 'The data of this device belongs to another account, so it was not synchronized.',
+			'backup.sync.restored_backup' => 'You have restored a backup. Choose whether to upload it to the cloud or to download what the cloud has.',
+			'backup.sync.failed' => 'The synchronization failed. Try again later.',
 			'profile.your_avatar' => 'Your avatar',
 			'profile.upload_photo' => 'Upload photo',
 			'profile.replace_photo' => 'Replace',
@@ -6417,6 +6463,8 @@ extension on Translations {
 			'settings.appearance.amoled_mode' => 'AMOLED mode',
 			'settings.appearance.amoled_mode_descr' => 'Use a pure black wallpaper when possible. This will slightly help the battery of devices with AMOLED screens',
 			'settings.appearance.dynamic_colors' => 'Dynamic colors',
+			_ => null,
+		} ?? switch (path) {
 			'settings.appearance.dynamic_colors_descr' => 'Use your system accent color whenever possible',
 			'settings.appearance.accent_color' => 'Accent color',
 			'settings.appearance.accent_color_descr' => 'Choose the color the app will use to emphasize certain parts of the interface',
@@ -6426,8 +6474,6 @@ extension on Translations {
 			'statement_import.title' => 'Import account statement',
 			'statement_import.subtitle' => 'We will process the movements with AI',
 			'statement_import.ai_badge' => 'The image is sent to the AI provider that you chose to read it',
-			_ => null,
-		} ?? switch (path) {
 			'statement_import.capture.cta_camera' => 'Take a photo',
 			'statement_import.capture.cta_file' => 'Upload PDF or image',
 			'statement_import.capture.pdf_warning_title' => 'Multi-page PDF',

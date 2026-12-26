@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 
-/// Symmetric cipher for FlutterSecureStorage credentials that need to be
-/// sync'd to Firestore.
+/// Reads the credentials that the previous versions uploaded to Firestore. They
+/// are not uploaded anymore: see `legacy_credentials.dart`.
 ///
 /// Threat model: this is pseudo-security. If an attacker has access to the
 /// user's Firebase account they already have the ciphertext AND the UID;

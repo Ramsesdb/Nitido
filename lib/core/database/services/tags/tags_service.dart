@@ -1,9 +1,6 @@
-import 'dart:async';
-
 import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/models/tags/tag.dart';
-import 'package:nitido/core/services/firebase_sync_service.dart';
 
 class TagService {
   final AppDB db;
@@ -11,25 +8,12 @@ class TagService {
   TagService._(this.db);
   static final TagService instance = TagService._(AppDB.instance);
 
-  Future<int> insertTag(TagInDB tag) async {
-    final toReturn = await db.into(db.tags).insert(tag);
-    unawaited(FirebaseSyncService.instance.pushTag(tag));
-    return toReturn;
-  }
+  Future<int> insertTag(TagInDB tag) => db.into(db.tags).insert(tag);
 
-  Future<bool> updateTag(TagInDB tag) async {
-    final toReturn = await db.update(db.tags).replace(tag);
-    unawaited(FirebaseSyncService.instance.pushTag(tag));
-    return toReturn;
-  }
+  Future<bool> updateTag(TagInDB tag) => db.update(db.tags).replace(tag);
 
-  Future<int> deleteTag(String tagId) async {
-    final toReturn = await (db.delete(
-      db.tags,
-    )..where((tbl) => tbl.id.equals(tagId))).go();
-    unawaited(FirebaseSyncService.instance.deleteTag(tagId));
-    return toReturn;
-  }
+  Future<int> deleteTag(String tagId) =>
+      (db.delete(db.tags)..where((tbl) => tbl.id.equals(tagId))).go();
 
   Future<void> linkTagsToTransaction({
     required String transactionId,

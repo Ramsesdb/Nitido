@@ -5,7 +5,6 @@ import 'package:nitido/app/onboarding/bank_options.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/models/account/account.dart';
-import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/core/utils/uuid.dart';
 
@@ -41,7 +40,7 @@ class PersonalVESeeder {
   }) async {
     final db = AppDB.instance;
 
-    final (accounts, tags) = await db.transaction(() async {
+    await db.transaction(() async {
       // ── Idempotency guard ─────────────────────────────────────────────
       final existingAccounts = await db.select(db.accounts).get();
       if (existingAccounts.isNotEmpty) {
@@ -49,7 +48,7 @@ class PersonalVESeeder {
           '[PersonalVESeeder] ${existingAccounts.length} accounts already '
           'exist, skipping seed.',
         );
-        return (const <AccountInDB>[], const <TagInDB>[]);
+        return;
       }
 
       final accounts = _buildAccounts(
@@ -72,17 +71,7 @@ class PersonalVESeeder {
         batch.insertAll(db.accounts, accounts);
         batch.insertAll(db.tags, tags);
       });
-
-      return (accounts, tags);
     });
-
-    // Not before, as the transaction could still be reverted
-    for (final account in accounts) {
-      unawaited(FirebaseSyncService.instance.pushAccount(account));
-    }
-    for (final tag in tags) {
-      unawaited(FirebaseSyncService.instance.pushTag(tag));
-    }
 
     Logger.printDebug('[PersonalVESeeder] Seed completed successfully.');
   }

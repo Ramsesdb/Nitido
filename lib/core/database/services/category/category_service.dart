@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
@@ -10,7 +9,6 @@ import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 import 'package:nitido/core/services/attachments/attachments_service.dart';
-import 'package:nitido/core/services/firebase_sync_service.dart';
 
 class CategoryService {
   final AppDB db;
@@ -18,23 +16,16 @@ class CategoryService {
   CategoryService._(this.db);
   static final CategoryService instance = CategoryService._(AppDB.instance);
 
-  Future<int> insertCategory(CategoryInDB category) async {
-    final toReturn = await db.into(db.categories).insert(category);
-    unawaited(FirebaseSyncService.instance.pushCategory(category));
-    return toReturn;
-  }
+  Future<int> insertCategory(CategoryInDB category) =>
+      db.into(db.categories).insert(category);
 
-  Future<bool> updateCategory(CategoryInDB category) async {
-    final toReturn = await db.update(db.categories).replace(category);
-    unawaited(FirebaseSyncService.instance.pushCategory(category));
-    return toReturn;
-  }
+  Future<bool> updateCategory(CategoryInDB category) =>
+      db.update(db.categories).replace(category);
 
   Future<int> deleteCategory(String categoryId) async {
     final toReturn = await (db.delete(
       db.categories,
     )..where((tbl) => tbl.id.equals(categoryId))).go();
-    unawaited(FirebaseSyncService.instance.deleteCategory(categoryId));
     await AttachmentsService.instance.cleanUpDeletedOwners();
     return toReturn;
   }
@@ -46,7 +37,7 @@ class CategoryService {
     required String fromId,
     required String toId,
   }) async {
-    final (transactions, subcategories) = await db.transaction(() async {
+    await db.transaction(() async {
       final destiny = await (db.select(
         db.categories,
       )..where((c) => c.id.equals(toId))).getSingle();
@@ -56,17 +47,11 @@ class CategoryService {
       }
 
       final isMoved = db.transactions.categoryID.equals(fromId);
-      final transactions = await (db.select(
-        db.transactions,
-      )..where((_) => isMoved)).get();
 
       await (db.update(db.transactions)..where((_) => isMoved)).write(
         TransactionsCompanion(categoryID: Value(toId)),
       );
 
-      final subcategories = await (db.select(
-        db.categories,
-      )..where((c) => c.parentCategoryID.equals(fromId))).get();
       final parentId = destiny.parentCategoryID ?? toId;
 
       await (db.update(db.categories)
@@ -108,30 +93,7 @@ class CategoryService {
           ),
         );
       }
-
-      return (
-        [
-          for (final transaction in transactions)
-            transaction.copyWith(categoryID: Value(toId)),
-        ],
-        [
-          for (final subcategory in subcategories)
-            subcategory.copyWith(parentCategoryID: Value(parentId)),
-        ],
-      );
     });
-
-    final sync = FirebaseSyncService.instance;
-
-    // All of them are queued now. Each one ends when the server confirms it, so
-    // waiting to delete the category would forget it if the app is closed.
-    for (final subcategory in subcategories) {
-      unawaited(sync.pushCategory(subcategory));
-    }
-    for (final transaction in transactions) {
-      unawaited(sync.pushTransaction(transaction));
-    }
-    unawaited(sync.deleteCategory(fromId));
   }
 
   Stream<List<Category>> getCategories({
@@ -249,7 +211,7 @@ class CategoryService {
   /// many were missing. The categories that already exist are not modified.
   Future<int> restoreMissingDefaultCategories() async {
     final defaults = await _getDefaultCategories();
-    final restored = <CategoryInDB>[];
+    var restored = 0;
 
     await db.transaction(() async {
       final existing = await db.select(db.categories).get();
@@ -284,14 +246,10 @@ class CategoryService {
         await db.into(db.categories).insert(category);
         byId[category.id] = category;
         names.add(category.name.toLowerCase());
-        restored.add(category);
+        restored++;
       }
     });
 
-    for (final category in restored) {
-      unawaited(FirebaseSyncService.instance.pushCategory(category));
-    }
-
-    return restored.length;
+    return restored;
   }
 }

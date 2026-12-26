@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nitido/core/services/firebase_sync_service.dart';
+import 'package:nitido/core/services/firebase_sync/sync_tables.dart';
 
 void main() {
   group('the rates of the cloud', () {
@@ -8,14 +8,14 @@ void main() {
       double rate, {
       String? base,
       String? preferredCurrency = 'USD',
-    }) => FirebaseSyncService.readExchangeRate({
+    }) => repairExchangeRate({
       'id': 'id',
       'date': '2026-06-01T09:00:00.000',
       'currencyCode': currency,
       'exchangeRate': rate,
       'source': 'bcv',
       'base': ?base,
-    }, preferredCurrency: preferredCurrency)?.exchangeRate;
+    }, preferredCurrency: preferredCurrency)?['exchangeRate'];
 
     test('do not depend on the preferred currency', () {
       for (final preferredCurrency in ['USD', 'VES', 'EUR', null]) {
@@ -54,7 +54,7 @@ void main() {
       String accountCurrency = 'USD',
       String preferredCurrency = 'USD',
     }) {
-      final transaction = FirebaseSyncService.readTransaction(
+      final transaction = repairTransaction(
         {
           'id': 'id',
           'date': '2026-06-01T09:00:00.000',
@@ -68,7 +68,10 @@ void main() {
         preferredCurrency: preferredCurrency,
       );
 
-      return (value: transaction.value, rate: transaction.exchangeRateApplied);
+      return (
+        value: transaction['value'],
+        rate: transaction['exchangeRateApplied'],
+      );
     }
 
     test('keep the rate that they have', () {

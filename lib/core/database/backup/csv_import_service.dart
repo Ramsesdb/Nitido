@@ -10,7 +10,6 @@ import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
-import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/services/supported_icon/supported_icon_service.dart';
 import 'package:nitido/core/utils/uuid.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -249,7 +248,7 @@ class CsvImportService {
         (await CurrencyService.instance.ensureAndGetPreferredCurrency().first)
             .code;
 
-    final (data, result) = await db.transaction(() async {
+    return db.transaction(() async {
       final data = _CsvImport(
         columns: columns,
         decimalSeparator: decimalSeparator,
@@ -268,7 +267,7 @@ class CsvImportService {
       );
 
       final result = data.read(rows);
-      if (result.possibleDuplicates > 0) return (null, result);
+      if (result.possibleDuplicates > 0) return result;
 
       await db.batch((batch) {
         batch.insertAll(db.accounts, data.newAccounts);
@@ -284,28 +283,8 @@ class CsvImportService {
       // To update the getAccountsData() function results
       db.markTablesUpdated([db.accounts, db.transactions]);
 
-      return (data, result);
+      return result;
     });
-
-    // Not before, as the transaction could still be reverted
-    if (data != null) unawaited(_push(data));
-
-    return result;
-  }
-
-  Future<void> _push(_CsvImport data) async {
-    final sync = FirebaseSyncService.instance;
-
-    for (final account in data.newAccounts) {
-      await sync.pushAccount(account);
-    }
-    for (final tag in data.newTags) {
-      await sync.pushTag(tag);
-    }
-    for (final transaction in data.newTransactions) {
-      await sync.pushTransaction(transaction);
-    }
-    if (data.newTransactionTags.isNotEmpty) await sync.pushTransactionTags();
   }
 }
 

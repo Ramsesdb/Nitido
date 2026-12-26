@@ -438,3 +438,7 @@ INSERT INTO syncPending (collection, docId)
 SELECT 'userSettings', userSettings.settingKey FROM userSettings
  WHERE NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);
+
+-- The previous versions did not know whose data this is. If there is a session
+-- when the app starts, it is from its user.
+INSERT OR IGNORE INTO appData (appDataKey, appDataValue) VALUES ('syncOwner', '?');

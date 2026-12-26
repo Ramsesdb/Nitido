@@ -25,8 +25,7 @@ import 'package:nitido/core/utils/logger.dart';
 ///     `resetToFallback`) update the subject immediately so the UI re-renders
 ///     synchronously, then schedule a debounced write to disk.
 ///   - All persistence goes through [UserSettingService] so Firebase sync
-///     happens automatically (the layout is NOT in
-///     `_userSettingsSyncExclusions`).
+///     happens automatically.
 class DashboardLayoutService {
   DashboardLayoutService._()
     : _userSettingServiceOverride = null,

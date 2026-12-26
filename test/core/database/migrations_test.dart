@@ -621,6 +621,47 @@ void main() {
     );
   });
 
+  for (final hasDownloaded in [false, true]) {
+    test(
+      'prepares the sync of a phone that ${hasDownloaded ? 'downloaded '
+                'from' : 'never downloaded from'} the cloud',
+      () async {
+        await restore(
+          await sample(
+            from: 8,
+            to: 29,
+            changes: {
+              16: auditData,
+              29: [
+                if (hasDownloaded)
+                  "INSERT OR REPLACE INTO appData VALUES ('lastPullAt', '1000')",
+              ],
+            },
+          ),
+        );
+
+        final pending = {
+          for (final row in await db.select(db.syncPending).get())
+            if (row.collection == 'transactions') row.docId,
+        };
+        final transactions = await db.select(db.transactions).get();
+        expect(transactions, isNotEmpty);
+        // If it has downloaded once, the first sync compares the documents
+        expect(
+          pending,
+          hasDownloaded ? isEmpty : {for (final row in transactions) row.id},
+        );
+
+        final owner = await db
+            .customSelect(
+              "SELECT appDataValue FROM appData WHERE appDataKey = 'syncOwner'",
+            )
+            .getSingle();
+        expect(owner.read<String>('appDataValue'), '?');
+      },
+    );
+  }
+
   test('does nothing if another process has already migrated it', () async {
     await restore(await sample(from: 8, to: 8));
     final before = await db.select(db.transactions).get();

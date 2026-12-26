@@ -8,10 +8,33 @@ enum AppDataKey {
   introSeen,
   lastExportDate,
   onboarded,
-  lastPullAt,
 
   /// What has already been read from Binance. See `BinanceSyncState`.
   binanceSync,
+
+  /// Written by the previous versions every time that they downloaded the data
+  /// of the cloud, in milliseconds of the clock of the phone.
+  lastPullAt,
+
+  // The rest is only for the synchronization. Do not read them from
+  // [appStateData]: they can be out of date there. See `SyncStore`.
+
+  /// The uid of the account that the data of this device belongs to.
+  syncOwner,
+
+  /// Until which document of each collection this device has downloaded.
+  syncCursors,
+
+  /// `device:number`, where the number grows in each synchronization. It tells
+  /// if the database has been replaced by a backup.
+  syncSerial,
+
+  /// Milliseconds since the epoch.
+  syncLastSuccess,
+
+  /// It only exists while the changes of the cloud are being saved. The
+  /// triggers of `tables.drift` look for it.
+  syncApplying,
 }
 
 final Map<AppDataKey, String?> appStateData = {};

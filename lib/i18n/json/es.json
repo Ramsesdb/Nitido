@@ -1247,6 +1247,17 @@
       },
       "restored": "{{x}} categorías creadas de nuevo",
       "nothing-missing": "No faltaba ninguna categoría"
+    },
+    "SYNC": {
+      "done": "Sincronizado: {{uploaded}} subidos, {{downloaded}} descargados.",
+      "skipped": "{{n}} elementos de la nube todavía no se pueden guardar en este dispositivo.",
+      "rejected": "{{n}} elementos no se pudieron subir.",
+      "offline": "No hay conexión. Tus cambios se subirán más tarde.",
+      "signed_out": "Inicia sesión para sincronizar tus datos.",
+      "disabled": "La sincronización está desactivada.",
+      "not_owner": "Los datos de este dispositivo son de otra cuenta, así que no se sincronizaron.",
+      "restored_backup": "Has restaurado una copia. Elige si quieres subirla a la nube o descargar lo que hay en ella.",
+      "failed": "La sincronización falló. Inténtalo más tarde."
     }
   },
   "PROFILE": {

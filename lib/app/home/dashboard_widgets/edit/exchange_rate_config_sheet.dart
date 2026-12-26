@@ -64,7 +64,7 @@ class _ExchangeRateConfigSheetState extends State<ExchangeRateConfigSheet> {
     // Lee el descriptor VIVO desde el service (mismo patrón que
     // [QuickUseConfigSheet._persist]) en lugar de usar el snapshot capturado
     // en `widget.descriptor` (initState). Si entre la apertura del sheet y
-    // este `_persist` ocurre un `pullAllData()` (sync Firebase) o cualquier
+    // este `_persist` ocurre un `syncNow()` (sync Firebase) o cualquier
     // otra mutación al layout, hacer merge contra el snapshot viejo
     // sobrescribiría los cambios concurrentes y, en el siguiente ciclo de
     // sync, las divisas agregadas desaparecerían.

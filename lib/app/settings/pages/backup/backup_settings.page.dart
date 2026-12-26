@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/pages/backup/export_page.dart';
 import 'package:nitido/app/settings/pages/backup/import_csv.page.dart';
+import 'package:nitido/app/settings/pages/backup/sync_result_message.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/extensions/numbers.extensions.dart';
@@ -56,6 +57,16 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
     RouteUtils.popAllRoutesExceptFirst();
     tabsPageKey.currentState?.changePage(AppMenuDestinationsID.dashboard);
     NitidoSnackbar.success(SnackbarParams(t.backup.import.success));
+  }
+
+  void _showSyncResult(SyncResult result) {
+    final message = syncResultMessage(Translations.of(context), result);
+
+    if (result.isComplete) {
+      NitidoSnackbar.success(SnackbarParams(message));
+    } else {
+      NitidoSnackbar.error(SnackbarParams(message));
+    }
   }
 
   @override
@@ -283,21 +294,10 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                   );
 
                   if (confirmed == true) {
-                    try {
-                      await FirebaseSyncService.instance.pushAllData();
+                    final result = await FirebaseSyncService.instance
+                        .uploadEverything();
 
-                      if (context.mounted) {
-                        NitidoSnackbar.success(
-                          SnackbarParams(
-                            'Datos subidos exitosamente a la nube',
-                          ),
-                        );
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        NitidoSnackbar.error(SnackbarParams('Error: $e'));
-                      }
-                    }
+                    if (context.mounted) _showSyncResult(result);
                   }
                 },
               ),
@@ -331,33 +331,10 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                   );
 
                   if (confirmed == true) {
-                    try {
-                      final result = await FirebaseSyncService.instance
-                          .pullAllData();
+                    final result = await FirebaseSyncService.instance
+                        .downloadEverything();
 
-                      if (context.mounted) {
-                        final errors = result['errors'] as int? ?? 0;
-                        final firstErr = result['firstError'] as String? ?? '';
-                        final msg =
-                            'Descargados: '
-                                    '${result['accounts']} cuentas, '
-                                    '${result['categories']} categorías, '
-                                    '${result['transactions']} transacciones. '
-                                    '${errors > 0 ? 'Errores: $errors. $firstErr' : ''}'
-                                .trim();
-                        if (errors > 0) {
-                          NitidoSnackbar.error(SnackbarParams(msg));
-                        } else {
-                          NitidoSnackbar.success(
-                            SnackbarParams('$msg Reinicia la app para verlos.'),
-                          );
-                        }
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        NitidoSnackbar.error(SnackbarParams('Error: $e'));
-                      }
-                    }
+                    if (context.mounted) _showSyncResult(result);
                   }
                 },
               ),

@@ -1245,6 +1245,17 @@
       },
       "restored": "{{x}} categories created again",
       "nothing-missing": "No category was missing"
+    },
+    "SYNC": {
+      "done": "Synchronized: {{uploaded}} uploaded, {{downloaded}} downloaded.",
+      "skipped": "{{n}} items of the cloud could not be saved in this device yet.",
+      "rejected": "{{n}} items could not be uploaded.",
+      "offline": "There is no connection. Your changes will be uploaded later.",
+      "signed_out": "Sign in to synchronize your data.",
+      "disabled": "The synchronization is turned off.",
+      "not_owner": "The data of this device belongs to another account, so it was not synchronized.",
+      "restored_backup": "You have restored a backup. Choose whether to upload it to the cloud or to download what the cloud has.",
+      "failed": "The synchronization failed. Try again later."
     }
   },
   "PROFILE": {

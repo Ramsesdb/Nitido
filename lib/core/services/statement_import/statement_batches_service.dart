@@ -1,11 +1,9 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
-import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/utils/uuid.dart';
 
 class StatementBatchesService {
@@ -90,22 +88,12 @@ class StatementBatchesService {
       _db.statementImportBatches,
     ]);
 
-    if (updatedAccount != null) {
-      unawaited(FirebaseSyncService.instance.pushAccount(updatedAccount!));
-    }
-    for (final tx in transactionsToInsert) {
-      unawaited(FirebaseSyncService.instance.pushTransaction(tx));
-    }
-
     return batchId;
   }
 
   /// Deletes the transactions of an import, with their attachments, and leaves
   /// the account as it was before it.
   Future<void> undo(String batchId) async {
-    var ids = const <String>[];
-    AccountInDB? restoredAccount;
-
     await _db.transaction(() async {
       final batch = await (_db.select(
         _db.statementImportBatches,
@@ -116,10 +104,9 @@ class StatementBatchesService {
         return;
       }
 
-      ids = decodeTransactionIds(batch);
-
+      final ids = decodeTransactionIds(batch);
       await (_db.delete(_db.transactions)..where((t) => t.id.isIn(ids))).go();
-      restoredAccount = await _restoreAccount(batch);
+      await _restoreAccount(batch);
       await (_db.delete(
         _db.statementImportBatches,
       )..where((t) => t.id.equals(batchId))).go();
@@ -131,34 +118,26 @@ class StatementBatchesService {
       _db.statementImportBatches,
     ]);
 
-    if (restoredAccount != null) {
-      unawaited(FirebaseSyncService.instance.pushAccount(restoredAccount!));
-    }
-    for (final id in ids) {
-      unawaited(FirebaseSyncService.instance.deleteTransaction(id));
-    }
-
     await AttachmentsService.instance.cleanUpDeletedOwners();
   }
 
-  /// Returns the account as it was before the import, or null if it does not
-  /// have to change
-  Future<AccountInDB?> _restoreAccount(StatementImportBatchInDB batch) async {
+  /// Leaves the account as it was before the import, unless it has changed later
+  Future<void> _restoreAccount(StatementImportBatchInDB batch) async {
     final decoded = _decodeMode(batch);
-    if (decoded is! Map) return null;
+    if (decoded is! Map) return;
 
     final account = await _getAccount(batch.accountId);
     final before = decoded['before'];
     final after = decoded['after'];
 
-    if (before is! Map || after is! Map) return null;
+    if (before is! Map || after is! Map) return;
 
     final iniValue = before['iniValue'] as num?;
 
     if (jsonEncode(after) !=
         jsonEncode(_toJson(account, withBalance: iniValue != null))) {
       // The user has changed it later
-      return null;
+      return;
     }
 
     final openingDate = DateTime.parse(before['date'] as String);
@@ -178,7 +157,7 @@ class StatementBatchesService {
 
     if (olderTransactions.isNotEmpty) {
       // They were added thanks to the new dates, and need them
-      return null;
+      return;
     }
 
     await (_db.update(
@@ -192,8 +171,6 @@ class StatementBatchesService {
         iniValue: Value.absentIfNull(iniValue?.toDouble()),
       ),
     );
-
-    return _getAccount(account.id);
   }
 
   Future<AccountInDB> _getAccount(String id) =>
