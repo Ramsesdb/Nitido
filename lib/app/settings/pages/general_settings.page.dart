@@ -3,13 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/language_selector.dart';
 import 'package:nitido/app/settings/widgets/nitido_tile_switch.dart';
-import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
 import 'package:nitido/core/database/services/user-setting/enum/supported_locales.dart';
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
-import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/presentation/animations/scaled_animated_switcher.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
+import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 class GeneralSettingsPage extends StatefulWidget {
@@ -35,14 +34,11 @@ class _GeneralSettingsPageState extends State<GeneralSettingsPage> {
 
     return PageFramework(
       title: t.settings.general.menu_title,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 16).withSafeBottom(context),
-        child: ListTileTheme(
-          data: getSettingListTileStyle(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      body: SettingsPageBody(
+        children: [
+          SettingsSection(
+            title: t.settings.general.language.section,
             children: [
-              createListSeparator(context, t.settings.general.language.section),
               ListTile(
                 title: Text(t.settings.general.language.title),
                 leading: const Icon(Icons.language),
@@ -82,7 +78,11 @@ class _GeneralSettingsPageState extends State<GeneralSettingsPage> {
                 },
               ),
               ShowAllDecimalPlacesSwitch(),
-              createListSeparator(context, t.settings.security.title),
+            ],
+          ),
+          SettingsSection(
+            title: t.settings.security.title,
+            children: [
               NitidoTileSwitch(
                 title: t.settings.security.private_mode_at_launch,
                 subtitle: t.settings.security.private_mode_at_launch_descr,
@@ -122,7 +122,7 @@ class _GeneralSettingsPageState extends State<GeneralSettingsPage> {
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
@@ -140,7 +140,7 @@ class ShowAllDecimalPlacesSwitch extends StatelessWidget {
       icon: DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          color: Theme.of(context).colorScheme.primary,
         ),
         child: Icon(
           Icons.exposure_zero,

@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:nitido/app/layout/page_framework.dart';
-import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
-import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/services/auto_import/background/local_notification_service.dart';
 import 'package:nitido/core/services/auto_import/capture/permission_coordinator.dart';
 import 'package:nitido/core/services/notifications/reminders_service.dart';
+import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -97,14 +96,11 @@ class _RemindersSettingsPageState extends State<RemindersSettingsPage> {
 
     return PageFramework(
       title: texts.title,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 16).withSafeBottom(context),
-        child: ListTileTheme(
-          data: getSettingListTileStyle(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!_areAllowed)
+      body: SettingsPageBody(
+        children: [
+          if (!_areAllowed)
+            SettingsSection(
+              children: [
                 ListTile(
                   leading: Icon(
                     Icons.notifications_off_outlined,
@@ -114,6 +110,10 @@ class _RemindersSettingsPageState extends State<RemindersSettingsPage> {
                   subtitle: Text(texts.blocked_descr),
                   onTap: openAppSettings,
                 ),
+              ],
+            ),
+          SettingsSection(
+            children: [
               _reminderSwitch(
                 SettingKey.pendingReminders,
                 icon: Icons.event_repeat_rounded,
@@ -132,13 +132,13 @@ class _RemindersSettingsPageState extends State<RemindersSettingsPage> {
                 trailing: Text(RemindersService.time.format(context)),
                 onTap: _pickTime,
               ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(texts.privacy, style: theme.textTheme.bodySmall),
-              ),
             ],
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(texts.privacy, style: theme.textTheme.bodySmall),
+          ),
+        ],
       ),
     );
   }

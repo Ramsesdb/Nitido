@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
-import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
+import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/core/database/backup/backup_folder.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
@@ -248,97 +248,95 @@ class _ExportDataPageState extends State<ExportDataPage> {
     return PageFramework(
       title: t.backup.export.title,
       persistentFooterButtons: footerButtons,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 12, top: 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            createListSeparator(context, t.backup.export.type_of_export),
-            RadioGroup(
-              onChanged: (v) {
-                if (v == null) return;
+      body: SettingsPageBody(
+        children: [
+          SettingsSection(
+            title: t.backup.export.type_of_export,
+            children: [
+              RadioGroup(
+                onChanged: (v) {
+                  if (v == null) return;
 
-                selectedExportFormat = v;
+                  selectedExportFormat = v;
 
-                if (selectedExportFormat == _ExportFormats.db) {
-                  filters = const TransactionFilterSet();
-                }
+                  if (selectedExportFormat == _ExportFormats.db) {
+                    filters = const TransactionFilterSet();
+                  }
 
-                setState(() {});
-              },
-              groupValue: selectedExportFormat,
-              child: Column(
-                children: [
-                  RadioListTile(
-                    value: _ExportFormats.db,
-                    secondary: const Icon(Icons.security),
-                    title: Text(t.backup.export.all),
-                    subtitle: Text(t.backup.export.all_descr),
-                  ),
-                  RadioListTile(
-                    value: _ExportFormats.csv,
-                    secondary: const Icon(Icons.format_quote_rounded),
-                    title: Text(t.backup.export.transactions),
-                    subtitle: Text(t.backup.export.transactions_descr),
-                  ),
-                ],
+                  setState(() {});
+                },
+                groupValue: selectedExportFormat,
+                child: Column(
+                  children: [
+                    RadioListTile(
+                      value: _ExportFormats.db,
+                      secondary: const Icon(Icons.security),
+                      title: Text(t.backup.export.all),
+                      subtitle: Text(t.backup.export.all_descr),
+                    ),
+                    RadioListTile(
+                      value: _ExportFormats.csv,
+                      secondary: const Icon(Icons.format_quote_rounded),
+                      title: Text(t.backup.export.transactions),
+                      subtitle: Text(t.backup.export.transactions_descr),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
+          ),
+          AnimatedExpanded(
+            expand: selectedExportFormat == _ExportFormats.csv,
+            child: SettingsSection(
+              title: t.backup.export.other_options,
+              children: [
+                ListTile(
+                  leading: Builder(
+                    builder: (context) {
+                      final icon = const Icon(Icons.filter_alt_outlined);
 
-            AnimatedExpanded(
-              expand: selectedExportFormat == _ExportFormats.csv,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  createListSeparator(context, t.backup.export.other_options),
-                  ListTile(
-                    leading: Builder(
-                      builder: (context) {
-                        final icon = const Icon(Icons.filter_alt_outlined);
+                      if (!filters.hasFilter) {
+                        return icon;
+                      }
 
-                        if (!filters.hasFilter) {
-                          return icon;
-                        }
-
-                        return Badge(child: icon);
-                      },
-                    ),
-                    title: Text(t.home.filter_transactions),
-                    subtitle: StreamBuilder(
-                      stream: HiddenModeService.instance
-                          .applyTo(filters)
-                          .switchMap(
-                            (visibleFilters) => TransactionService.instance
-                                .countTransactions(filters: visibleFilters),
-                          ),
-                      builder: (context, asyncSnapshot) {
-                        return Text(
-                          !filters.hasFilter
-                              ? t.transaction.list.all
-                              : t.backup.export.transactions_to_export(
-                                  n: asyncSnapshot.data ?? 0,
-                                ),
-                        );
-                      },
-                    ),
-                    onTap: () {
-                      openFilterSheetModal(
-                        context,
-                        FilterSheetModal(preselectedFilter: filters),
-                      ).then((newFilters) {
-                        if (newFilters != null) {
-                          setState(() {
-                            filters = newFilters;
-                          });
-                        }
-                      });
+                      return Badge(child: icon);
                     },
                   ),
-                ],
-              ),
+                  title: Text(t.home.filter_transactions),
+                  subtitle: StreamBuilder(
+                    stream: HiddenModeService.instance
+                        .applyTo(filters)
+                        .switchMap(
+                          (visibleFilters) => TransactionService.instance
+                              .countTransactions(filters: visibleFilters),
+                        ),
+                    builder: (context, asyncSnapshot) {
+                      return Text(
+                        !filters.hasFilter
+                            ? t.transaction.list.all
+                            : t.backup.export.transactions_to_export(
+                                n: asyncSnapshot.data ?? 0,
+                              ),
+                      );
+                    },
+                  ),
+                  onTap: () {
+                    openFilterSheetModal(
+                      context,
+                      FilterSheetModal(preselectedFilter: filters),
+                    ).then((newFilters) {
+                      if (newFilters != null) {
+                        setState(() {
+                          filters = newFilters;
+                        });
+                      }
+                    });
+                  },
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

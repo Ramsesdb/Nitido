@@ -1,6 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
+
+/// The scrollable body of a page of settings, with its cards.
+class SettingsPageBody extends StatelessWidget {
+  const SettingsPageBody({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16).withSafeBottom(context),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: children,
+    ),
+  );
+}
 
 /// A group of settings in a card like the ones of the home, with one row below
 /// the other. Without a [title] it is only the card.

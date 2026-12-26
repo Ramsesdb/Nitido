@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
-import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
 import 'package:nitido/app/settings/widgets/nitido_tile_switch.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
-import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
+import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Settings page to enable/disable Hidden Mode and rotate the PIN.
@@ -80,16 +79,12 @@ class _HiddenModeSettingsPageState extends State<HiddenModeSettingsPage> {
 
     return PageFramework(
       title: t.settings.hidden_mode.title,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 16).withSafeBottom(context),
-        child: ListTileTheme(
-          data: getSettingListTileStyle(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      body: SettingsPageBody(
+        children: [
+          SettingsSection(
             children: [
-              createListSeparator(context, t.settings.hidden_mode.title),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: Text(
                   t.settings.hidden_mode.description,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -126,7 +121,7 @@ class _HiddenModeSettingsPageState extends State<HiddenModeSettingsPage> {
               ],
             ],
           ),
-        ),
+        ],
       ),
     );
   }

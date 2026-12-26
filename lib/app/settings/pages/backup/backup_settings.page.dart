@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -21,7 +21,7 @@ import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 import 'package:nitido/core/database/services/category/category_service.dart';
-import '../../widgets/settings_list_utils.dart';
+import '../../widgets/settings_section.dart';
 
 class BackupSettingsPage extends StatefulWidget {
   const BackupSettingsPage({super.key});
@@ -48,18 +48,14 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
 
     return PageFramework(
       title: t.more.data.display,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(top: 0),
-        child: ListTileTheme(
-          data: getSettingListTileStyle(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      body: SettingsPageBody(
+        children: [
+          SettingsSection(
+            title: t.backup.import.title,
             children: [
-              createListSeparator(context, t.backup.import.title),
               ListTile(
                 title: Text(t.backup.import.restore_backup),
                 subtitle: Text(t.backup.import.restore_backup_descr),
-                minVerticalPadding: 16,
                 onTap: () => _restore(restoreBackup),
               ),
               FutureBuilder(
@@ -74,7 +70,6 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                       '${t.backup.import.undo_restore_descr} '
                       '(${DateFormat.yMMMd().add_Hm().format(file.lastModifiedSync())})',
                     ),
-                    minVerticalPadding: 16,
                     onTap: () => _restore(undoLastRestore),
                   );
                 },
@@ -82,16 +77,18 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
               ListTile(
                 title: Text(t.backup.import.manual_import.title),
                 subtitle: Text(t.backup.import.manual_import.descr),
-                minVerticalPadding: 16,
                 onTap: () {
                   RouteUtils.pushRoute(const ImportCSVPage());
                 },
               ),
-              createListSeparator(context, t.backup.export.title_short),
+            ],
+          ),
+          SettingsSection(
+            title: t.backup.export.title_short,
+            children: [
               ListTile(
                 title: Text(t.backup.export.title),
                 subtitle: Text(t.backup.export.description),
-                minVerticalPadding: 16,
                 onTap: () {
                   RouteUtils.pushRoute(const ExportDataPage());
                 },
@@ -103,16 +100,20 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                       ? t.backup.auto.enabled
                       : t.backup.auto.disabled,
                 ),
-                minVerticalPadding: 16,
                 onTap: () async {
                   await RouteUtils.pushRoute(const AutoBackupPage());
                   if (mounted) setState(() {});
                 },
               ),
-              createListSeparator(context, t.backup.about.title),
+            ],
+          ),
+          SettingsSection(
+            title: t.backup.about.title,
+            children: [
               ListTile(
+                leading: const Icon(Icons.schedule_rounded),
                 title: Text(t.backup.about.modify_date),
-                trailing: FutureBuilder(
+                subtitle: FutureBuilder(
                   future: AppDB.instance.databasePath,
                   builder: (context, snapshot) {
                     final path = snapshot.data;
@@ -130,8 +131,9 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                 ),
               ),
               ListTile(
+                leading: const Icon(Icons.sd_storage_outlined),
                 title: Text(t.backup.about.size),
-                trailing: FutureBuilder(
+                subtitle: FutureBuilder(
                   future: AppDB.instance.databasePath.then(
                     (value) => File(value).stat(),
                   ),
@@ -220,11 +222,13 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                   }
                 },
               ),
-              createListSeparator(context, t.backup.sync.title),
-              const CloudSection(),
             ],
           ),
-        ),
+          SettingsSection(
+            title: t.backup.sync.title,
+            children: const [CloudSection()],
+          ),
+        ],
       ),
     );
   }

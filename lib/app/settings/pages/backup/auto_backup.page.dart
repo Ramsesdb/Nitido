@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
-import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
+import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/core/database/backup/auto_backup_logic.dart';
 import 'package:nitido/core/database/backup/auto_backup_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
@@ -148,11 +148,9 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
               ),
             ]
           : null,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: ListTileTheme(
-          data: getSettingListTileStyle(context),
-          child: Column(
+      body: SettingsPageBody(
+        children: [
+          SettingsSection(
             children: [
               SwitchListTile(
                 title: Text(t.title),
@@ -160,22 +158,21 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                 value: isEnabled,
                 onChanged: _isCopying ? null : _turn,
               ),
+            ],
+          ),
+          InlineInfoCard(mode: InlineInfoCardMode.warn, text: t.warning),
+          if (isEnabled) ...[
+            if (lastError != null)
               InlineInfoCard(
-                margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                mode: InlineInfoCardMode.warn,
-                text: t.warning,
+                mode: InlineInfoCardMode.custom(
+                  bgColor: Theme.of(context).colorScheme.errorContainer,
+                  iconColor: Theme.of(context).colorScheme.onErrorContainer,
+                  icon: Icons.error_outline_rounded,
+                ),
+                text: autoBackupErrorText(lastError),
               ),
-              if (isEnabled) ...[
-                if (lastError != null)
-                  InlineInfoCard(
-                    margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                    mode: InlineInfoCardMode.custom(
-                      bgColor: Theme.of(context).colorScheme.errorContainer,
-                      iconColor: Theme.of(context).colorScheme.onErrorContainer,
-                      icon: Icons.error_outline_rounded,
-                    ),
-                    text: autoBackupErrorText(lastError),
-                  ),
+            SettingsSection(
+              children: [
                 ListTile(
                   title: Text(t.folder),
                   subtitle: FutureBuilder(
@@ -215,9 +212,9 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                   ),
                 ),
               ],
-            ],
-          ),
-        ),
+            ),
+          ],
+        ],
       ),
     );
   }

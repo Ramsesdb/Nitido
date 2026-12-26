@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/page_framework.dart';
-import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
 import 'package:nitido/core/database/services/user-setting/app_lock_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
-import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
+import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 class AppLockSettingsPage extends StatefulWidget {
@@ -51,17 +50,10 @@ class _AppLockSettingsPageState extends State<AppLockSettingsPage> {
 
     return PageFramework(
       title: t.settings.security.biometric.section_title,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 16).withSafeBottom(context),
-        child: ListTileTheme(
-          data: getSettingListTileStyle(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      body: SettingsPageBody(
+        children: [
+          SettingsSection(
             children: [
-              createListSeparator(
-                context,
-                t.settings.security.biometric.section_title,
-              ),
               SwitchListTile.adaptive(
                 secondary: const Icon(Icons.fingerprint_outlined),
                 title: Text(t.settings.security.biometric.title),
@@ -71,7 +63,7 @@ class _AppLockSettingsPageState extends State<AppLockSettingsPage> {
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

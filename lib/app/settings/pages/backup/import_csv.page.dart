@@ -632,38 +632,42 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
   }
 
   InkWell selectCsvButton(Translations t, BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return InkWell(
       onTap: () => readFile(),
+      borderRadius: BorderRadius.circular(16),
       child: DottedBorder(
         options: RoundedRectDottedBorderOptions(
-          color: Colors.grey.withValues(alpha: 0.5),
-          strokeWidth: 3,
+          color: colors.outlineVariant,
+          strokeWidth: 2,
           strokeCap: StrokeCap.round,
           dashPattern: const [6, 8],
-          radius: const Radius.circular(12),
+          radius: const Radius.circular(16),
         ),
-        child: SizedBox(
-          height: 150,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 150),
           width: double.infinity,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 0, horizontal: 68),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.add,
-                  size: 48,
-                  weight: 10,
-                  color: Colors.grey.withValues(alpha: 0.95),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 8,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  t.backup.import.tap_to_select_file,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
+                child: Icon(Icons.add, size: 28, color: colors.primary),
+              ),
+              Text(
+                t.backup.import.tap_to_select_file,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
           ),
         ),
       ),

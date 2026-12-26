@@ -1,12 +1,10 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/nitido_tile_switch.dart';
-import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
 import 'package:nitido/core/database/services/user-setting/enum/app-fonts.enum.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/services/user-setting/utils/get_theme_from_string.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
-import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/presentation/animations/scaled_animated_switcher.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/theme.dart';
@@ -15,6 +13,7 @@ import 'package:nitido/core/presentation/widgets/color_picker/color_picker_modal
 import 'package:nitido/core/presentation/widgets/dynamic_selector_modal.dart';
 import 'package:nitido/core/presentation/widgets/nitido_dropdown_select.dart';
 import 'package:nitido/core/routes/route_utils.dart';
+import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 final GlobalKey<NitidoDropdownSelectState> _themeDropdownKey = GlobalKey();
@@ -28,17 +27,11 @@ class AppareanceSettingsPage extends StatelessWidget {
 
     return PageFramework(
       title: t.settings.appearance.menu_title,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 16).withSafeBottom(context),
-        child: ListTileTheme(
-          data: getSettingListTileStyle(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      body: SettingsPageBody(
+        children: [
+          SettingsSection(
+            title: t.settings.appearance.theme_and_colors,
             children: [
-              createListSeparator(
-                context,
-                t.settings.appearance.theme_and_colors,
-              ),
               Builder(
                 builder: (context) {
                   final theme = getThemeFromString(
@@ -146,8 +139,11 @@ class AppareanceSettingsPage extends StatelessWidget {
                   );
                 },
               ),
-              createListSeparator(context, t.settings.appearance.text),
-
+            ],
+          ),
+          SettingsSection(
+            title: t.settings.appearance.text,
+            children: [
               Builder(
                 builder: (context) {
                   final font = AppFonts.fromDB(
@@ -208,7 +204,7 @@ class AppareanceSettingsPage extends StatelessWidget {
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

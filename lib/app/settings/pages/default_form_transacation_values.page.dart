@@ -3,12 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:nitido/app/categories/selectors/category_picker.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/nitido_tile_switch.dart';
-import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
 import 'package:nitido/app/tags/tags_selector.modal.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/database/services/tags/tags_service.dart';
 import 'package:nitido/core/database/services/user-setting/default_transaction_values.service.dart';
-import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
 import 'package:nitido/core/models/tags/tag.dart';
@@ -17,6 +15,7 @@ import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/presentation/animations/animated_expanded.dart';
 import 'package:nitido/core/presentation/animations/scaled_animated_switcher.dart';
 import 'package:nitido/core/presentation/widgets/dynamic_selector_modal.dart';
+import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 class DefaultFormTransactionValuesPage extends StatelessWidget {
@@ -27,24 +26,20 @@ class DefaultFormTransactionValuesPage extends StatelessWidget {
     final t = Translations.of(context);
 
     return PageFramework(
-      title: t.settings.transactions.default_values.page_title,
-      body: ListTileTheme(
-        data: getSettingListTileStyle(context),
-        child: StreamBuilder(
-          stream: DefaultTransactionValuesService.instance.getAllSettings(),
-          builder: (context, snapshot) {
-            final data = snapshot.data;
-            if (data == null) return const SizedBox();
+      // The long title of the page was cut
+      title: t.settings.transactions.default_values.title,
+      body: StreamBuilder(
+        stream: DefaultTransactionValuesService.instance.getAllSettings(),
+        builder: (context, snapshot) {
+          final data = snapshot.data;
+          if (data == null) return const SizedBox();
 
-            final values = data.values;
-            final lastUsedFields = data.lastUsedFields;
+          final values = data.values;
+          final lastUsedFields = data.lastUsedFields;
 
-            return SingleChildScrollView(
-              padding: const EdgeInsets.only(
-                bottom: 16,
-              ).withSafeBottom(context),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          return SettingsPageBody(
+            children: [
+              SettingsSection(
                 children: [
                   NitidoTileSwitch(
                     title: t
@@ -83,27 +78,24 @@ class DefaultFormTransactionValuesPage extends StatelessWidget {
                             .map((e) => e.displayName(context))
                             .join(', '),
                       ),
-                      trailing: const Icon(Icons.arrow_forward_ios_rounded),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
                       onTap: () =>
                           _selectLastUsedFields(context, lastUsedFields),
                     ),
                   ),
-                  createListSeparator(
-                    context,
-                    t
-                        .settings
-                        .transactions
-                        .default_values
-                        .default_values_separator,
-                  ),
+                ],
+              ),
+              SettingsSection(
+                title: t.transaction.create,
+                children: [
                   _buildCategoryTile(context, values),
                   _buildStatusTile(context, values),
                   _buildTagsTile(context, values),
                 ],
               ),
-            );
-          },
-        ),
+            ],
+          );
+        },
       ),
     );
   }

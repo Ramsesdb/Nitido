@@ -1,23 +1,22 @@
-﻿import 'package:collection/collection.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/pages/default_form_transacation_values.page.dart';
 import 'package:nitido/app/settings/pages/general_settings.page.dart';
 import 'package:nitido/app/settings/widgets/nitido_tile_switch.dart';
-import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
 import 'package:nitido/app/settings/widgets/transaction_swipe_action_selector.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/database/services/user-setting/enum/transaction-swipe-actions.enum.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
-import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/models/tags/tag.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/widgets/dynamic_selector_modal.dart';
 import 'package:nitido/core/presentation/widgets/modal_container.dart';
 import 'package:nitido/core/routes/route_utils.dart';
+import 'package:nitido/app/settings/widgets/settings_section.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -30,12 +29,9 @@ class TransactionsSettingsPage extends StatelessWidget {
 
     return PageFramework(
       title: t.settings.transactions.title,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 16).withSafeBottom(context),
-        child: ListTileTheme(
-          data: getSettingListTileStyle(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      body: SettingsPageBody(
+        children: [
+          SettingsSection(
             children: [
               ListTile(
                 title: Text(t.settings.transactions.style.title),
@@ -163,11 +159,11 @@ class TransactionsSettingsPage extends StatelessWidget {
                   );
                 },
               ),
-              createListSeparator(
-                context,
-                t.settings.transactions.swipe_actions.title,
-              ),
-
+            ],
+          ),
+          SettingsSection(
+            title: t.settings.transactions.swipe_actions.title,
+            children: [
               buildSwipeActionTileSelector(
                 context,
                 SettingKey.transactionSwipeLeftAction,
@@ -176,9 +172,11 @@ class TransactionsSettingsPage extends StatelessWidget {
                 context,
                 SettingKey.transactionSwipeRightAction,
               ),
-
-              createListSeparator(context, t.transaction.create),
-
+            ],
+          ),
+          SettingsSection(
+            title: t.transaction.create,
+            children: [
               StreamBuilder<String?>(
                 stream: UserSettingService.instance.getSettingFromDB(
                   SettingKey.defaultTransactionType,
@@ -233,14 +231,14 @@ class TransactionsSettingsPage extends StatelessWidget {
               ),
               ListTile(
                 title: Text(t.settings.transactions.default_values.title),
-                trailing: const Icon(Icons.arrow_forward_ios_rounded),
+                trailing: const Icon(Icons.chevron_right, size: 18),
                 onTap: () => RouteUtils.pushRoute(
                   const DefaultFormTransactionValuesPage(),
                 ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
