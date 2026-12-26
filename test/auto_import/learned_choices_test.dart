@@ -125,6 +125,20 @@ void main() {
     expect(await learned('Maria Perez', rawText: mobile), isNull);
   });
 
+  test('payments sent to a name by an app are of a person too', () async {
+    for (final (name, raw) in [
+      ('Ana Lopez', r'Enviaste $10 a Ana Lopez'),
+      ('Luis Diaz', r'Luis Diaz te envió $10'),
+      ('Eva Ruiz', r'Zelle: $10 to Eva Ruiz'),
+    ]) {
+      await confirmed(name, 'food', raw: raw);
+      expect(await learned(name, rawText: raw), isNull, reason: raw);
+
+      await confirmed(name, 'food', raw: raw);
+      expect((await learned(name, rawText: raw))?.categoryId, 'food');
+    }
+  });
+
   test('forgets, and learns again from the next choice', () async {
     await confirmed('Farmatodo', 'health');
     await LearnedChoices.instance.forget(TransactionType.expense, 'Farmatodo');

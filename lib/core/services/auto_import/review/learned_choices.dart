@@ -237,8 +237,11 @@ class LearnedIndex {
     r'^\+?(?:[vejgp][\s.\-]*)?\d[\d\s.\-]{5,}$',
     caseSensitive: false,
   );
+
+  /// Also how the apps to send money between people tell it.
   static final _personalPayment = RegExp(
-    r'pago\s*m[oó]vil|transfer|transfiri',
+    r'pago\s*m[oó]vil|transfer|transfiri|zelle|enviaste|'
+    r'te (?:ha )?envi|you sent|sent you',
     caseSensitive: false,
   );
 
