@@ -258,6 +258,83 @@ class DedupeChecker {
     });
   }
 
+  /// Stricter than [check], for what is saved without looking at each one: any
+  /// movement of the account with the same money around that time, unless it has
+  /// another reference of the same [channel].
+  Future<bool> isAlreadyRegistered({
+    required TransactionType type,
+    required String accountId,
+    required double amount,
+    required DateTime date,
+    required CaptureChannel channel,
+    String? bankRef,
+    String? receivingAccountId,
+    double? valueInDestiny,
+  }) async {
+    // What the user wrote by hand may have only the day right
+    const manualWindow = Duration(hours: 24);
+    final window = channel == CaptureChannel.api
+        ? manualWindow
+        : const Duration(hours: 4);
+    final ref = bankRef?.split('@').first;
+
+    final rows =
+        await (db.select(db.transactions)..where(
+              (t) => buildDriftExpr([
+                t.accountID.isIn([accountId, ?receivingAccountId]) |
+                    t.receivingAccountID.isIn([accountId, ?receivingAccountId]),
+                t.date.isBetweenValues(
+                  date.subtract(manualWindow),
+                  date.add(manualWindow),
+                ),
+              ]),
+            ))
+            .get();
+
+    bool isSameMoney(TransactionInDB t) {
+      final isTransfer = t.type == TransactionType.transfer;
+      final leaves =
+          t.type != TransactionType.income && t.accountID == accountId;
+      bool arrives(String? account, double value) => isTransfer
+          ? t.receivingAccountID == account &&
+                _sameAmount(t.valueInDestiny ?? t.value, value)
+          : t.type == TransactionType.income &&
+                t.accountID == account &&
+                _sameAmount(t.value, value);
+
+      return switch (type) {
+        TransactionType.expense => leaves && _sameAmount(t.value.abs(), amount),
+        TransactionType.income => arrives(accountId, amount),
+        TransactionType.transfer =>
+          leaves && _sameAmount(t.value.abs(), amount) ||
+              valueInDestiny != null &&
+                  arrives(receivingAccountId, valueInDestiny),
+      };
+    }
+
+    return rows.where(isSameMoney).any((t) {
+      final notes = t.notes ?? '';
+      // Only the ones of the auto-import tell their movement apart
+      final otherChannel = _autoChannel.firstMatch(notes)?.group(1);
+      if (otherChannel == null) return true;
+
+      final refs = [
+        for (final m in _anyRef.allMatches(notes))
+          if (m.group(1) != '-') m.group(1),
+      ];
+      if (otherChannel == channel.dbValue &&
+          ref != null &&
+          refs.isNotEmpty &&
+          !refs.contains(ref)) {
+        return false;
+      }
+      return t.date.difference(date).abs() <= window;
+    });
+  }
+
+  static final _autoChannel = RegExp(r'^\[auto:([a-z_]+):');
+  static final _anyRef = RegExp(r'ref=([^\s|]+)');
+
   /// The transactions of the account of the [proposal] that move the money in
   /// the same direction, with the amount in the currency of that account.
   ///
