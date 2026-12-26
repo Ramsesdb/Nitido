@@ -12,8 +12,9 @@ The terms used in this Privacy Policy have the same meanings as in our Terms and
 
 - **Account information** (email, name): required for Firebase Authentication and cloud sync.
 - **Financial transactions**: entered manually by you or auto-imported from banking SMS/notifications. Stored locally. If you sign in, they are always synchronized with your private space in Firebase Firestore, together with your accounts, categories, budgets, goals, debts and preferences. Signing in is optional: without an account, they stay on your device.
-- **SMS messages**: only processed if you grant READ_SMS/RECEIVE_SMS permission for auto-import. The text of the messages that look like a movement is stored on your device, so you can review it, and it is not synchronized.
-- **Notifications**: only processed if you enable NotificationListenerService for auto-import. The text of the notifications that look like a movement is stored on your device, so you can review it, and it is not synchronized.
+- **Notifications**: only read if you turn on auto-import and give Nitido access to notifications in Android. Android delivers the notifications of every app, but Nitido only looks at the text of those from the banks you choose, and ignores the rest.
+- **SMS messages**: Nitido does not ask for any SMS permission. If you turn on "Bank SMS", it reads the messages of the supported banks from the notifications of your messages app, and ignores the ones from anybody else.
+- **What is stored**: the text of a bank notification waits in private storage on your phone until Nitido reads it. If it is a movement, its original text is kept in the app's local database so that you can review it, and it is deleted when the app is opened 30 days or more after it was captured, once you have confirmed or rejected the movement. Until you decide, it stays. This text is not synchronized. It is part of the backup files that you export. Texts that Nitido recognizes as passwords or one-time codes are discarded without being stored; the detection is automatic and may miss an unusual format.
 - **Photos that you choose**: receipts are stored only on your device. Your profile photo is also synchronized if you sign in.
 - **Audio**: only recorded when you activate AI dictation (button-initiated). Processed on-device and NOT stored.
 - **App usage analytics**: collected via Firebase Analytics to improve the Service.
@@ -22,8 +23,9 @@ The terms used in this Privacy Policy have the same meanings as in our Terms and
 
 **AI Features**
 
-When you use AI-powered auto-import or chat:
+The AI features are off until you turn them on. When you use AI-powered auto-import, categorization or chat:
 
+- Auto-import sends the text of the notifications that Nitido cannot read by itself, only from banks that you have chosen. Texts that mention passwords or codes are not sent.
 - By default, transaction text is sent to our Nexus AI Gateway (`api.ramsesdb.tech`) for ephemeral categorization. No text is logged beyond rate-limit metadata.
 - If you configure your own AI provider key (BYOK mode), text is sent directly to OpenAI, Anthropic, or Gemini. Their privacy policies apply to those requests.
 
@@ -68,7 +70,7 @@ This Service does not address anyone under the age of 13. We do not knowingly co
 
 **Changes to This Privacy Policy**
 
-We may update this Privacy Policy from time to time. Changes are posted on this page. This policy is effective as of 2026-05-03.
+We may update this Privacy Policy from time to time. Changes are posted on this page. This policy is effective as of 2026-12-26.
 
 **Contact Us**
 
