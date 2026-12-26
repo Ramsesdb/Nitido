@@ -139,7 +139,7 @@ class _AnimatedProgressBarState extends State<AnimatedProgressBar> {
           // Only one of the two copies of the text is read aloud
           ExcludeSemantics(
             child: label(
-              barColor.darkenPastel(amount: isDarkMode ? 0.6 : -0.9),
+              barColor.darkenPastel(amount: isDarkMode ? 0.8 : -0.9),
               onFill: true,
             ),
           ),
