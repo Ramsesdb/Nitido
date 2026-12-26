@@ -91,8 +91,8 @@ otro movimiento: rechaza el anterior en «Por revisar».
 
 ## Cambiar claves o desconectar
 
-- Clave nueva: cambia el secreto en Cloudflare (y **Deploy**) y ponla en la app
-  y en Claude.
+- Claves nuevas: en la app, «Desconectar» y empezar otra vez. Pon las que
+  genere en Cloudflare (y **Deploy**) y vuelve a añadir el conector en Claude.
 - Cortar el paso a la IA: borra el secreto `CLAVE_IA` (y **Deploy**).
 - «Desconectar» en la app borra todo lo del buzón. Para quitarlo del todo, borra
   el Worker en Cloudflare.
