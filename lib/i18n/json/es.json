@@ -466,7 +466,15 @@
       "BULK_EDIT": {
         "dates": "Editar fechas",
         "categories": "Editar categorías",
-        "status": "Editar estados"
+        "status": "Editar estados",
+        "transfers-skipped": {
+          "one": "{{n}} transferencia no ha cambiado, porque las transferencias no tienen categoría",
+          "other": "{{n}} transferencias no han cambiado, porque las transferencias no tienen categoría"
+        }
+      },
+      "upcoming": {
+        "one": "{{n}} transacción próxima",
+        "other": "{{n}} transacciones próximas"
       }
     },
     "FILTERS": {
@@ -713,7 +721,7 @@
     "title.short": "Mov. recurrentes",
     "empty": "Parece que no posees ninguna transacción recurrente. Crea una transacción que se repita mensual, anual o semanalmente y aparecerá aquí",
     "total-expense.title": "Gasto total por periodo",
-    "total-expense.descr": "* Sin considerar la fecha de inicio y fin de cada recurrencia",
+    "total-expense.descr": "* Sin las transferencias entre cuentas, y sin tener en cuenta la fecha de inicio y fin de cada recurrencia",
     "DETAILS": {
       "title": "Transaccion recurrente",
       "descr": "A continuación se muestran próximos movimientos de esta transacción. Podrás aceptar el primero de ellos o saltar este movimiento",
@@ -724,7 +732,10 @@
     "STATUS": {
       "delayed_by": "Atrasado por {{x}}d",
       "coming_in": "En {{x}} días"
-    }
+    },
+    "all": "Todos",
+    "total-income.title": "Ingreso total por periodo",
+    "total-balance.title": "Balance por periodo"
   },
   "ACCOUNT": {
     "details": "Detalles de la cuenta",
@@ -744,7 +755,9 @@
       "normal": "Cuenta corriente",
       "normal.descr": "Útil para registrar tus finanzas del día a día. Es la cuenta mas común, permite añadir gastos, ingresos...",
       "saving": "Cuenta de ahorros",
-      "saving.descr": "Solo podrás añadir y retirar dinero de ella desde otras cuentas. Perfecta para empezar a ahorrar"
+      "saving.descr": "Solo podrás añadir y retirar dinero de ella desde otras cuentas. Perfecta para empezar a ahorrar",
+      "to-saving": "¿Cambiarla a cuenta de ahorros?",
+      "to-saving-descr": "Los movimientos que ya tiene se conservan. Ya no podrás elegirla al añadir un ingreso o un gasto a mano, y el Modo Oculto la esconderá."
     },
     "FORM": {
       "name": "Nombre de la cuenta",
@@ -849,7 +862,13 @@
       "edit-success": "Divisa editada correctamente",
       "delete": "Eliminar moneda",
       "delete-success": "Moneda eliminada exitosamente",
-      "already-exists": "Ya existe una divisa con este código. Quizás quieras editarlo"
+      "already-exists": "Ya existe una divisa con este código. Quizás quieras editarlo",
+      "delete-warning": "También se borrarán sus tasas de cambio. Esta acción es irreversible.",
+      "in-use": "Esta moneda está en uso",
+      "in-use-descr": "Si se eliminara, también se perdería todo lo que la usa. Cambia antes la moneda de tus cuentas y deudas, o elimínalas.",
+      "in-use-accounts": "Cuentas: {{names}}",
+      "in-use-debts": "Deudas: {{names}}",
+      "in-use-display": "Además, es una de las monedas en las que la app muestra tus totales."
     },
     "delete-all-success": "Tipos de cambio borrados con exito",
     "historical": "Histórico de tasas",
@@ -862,7 +881,8 @@
     "empty": "Añade tipos de cambio aqui para que en caso de tener cuentas en otras divisas distintas a tu divisa base nuestros gráficos sean mas exactos",
     "select-a-currency": "Selecciona una divisa",
     "search": "Busca por nombre o por código de la divisa",
-    "missing-rates-hint": "Sin tasa de cambio para {{currencies}}: ese dinero no está en el total. Toca para añadirla"
+    "missing-rates-hint": "Sin tasa de cambio para {{currencies}}: ese dinero no está en el total. Toca para añadirla",
+    "missing-rate": "No hay tasa de cambio para: {{currencies}}"
   },
   "TAGS": {
     "display": {
@@ -921,7 +941,8 @@
       "without-subcategory": "Sin subcategoría",
       "all": "Todas las categorías",
       "all.short": "Todas"
-    }
+    },
+    "merge.subcategories": "Sus subcategorías se conservarán, dentro de <b>{{destiny}}</b>."
   },
   "BUDGETS": {
     "title": "Presupuestos",
