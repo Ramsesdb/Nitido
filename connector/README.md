@@ -85,6 +85,9 @@ ahí este conector, o al menos `proponer_movimientos`.
 Prueba: «Usa Nitido y propón un gasto de prueba de 1 USD». Abre la app, míralo
 en «Por revisar» y recházalo.
 
+Lo ya propuesto no se puede corregir desde Claude. Si le pides un cambio, propone
+otro movimiento: rechaza el anterior en «Por revisar».
+
 ## Cambiar claves o desconectar
 
 - Clave nueva: cambia el secreto en Cloudflare (y **Deploy**) y ponla en la app

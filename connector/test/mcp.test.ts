@@ -24,6 +24,15 @@ describe("protocol", () => {
     await client.close();
   });
 
+  it("tells the AI that the owner has to reject what was proposed wrong", async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+    for (const guidance of [client.getInstructions(), tools[1].description]) {
+      expect(guidance).toMatch(/no se puede corregir.*rechace la anterior/);
+    }
+    await client.close();
+  });
+
   it("serves the 2026-07-28 revision too", async () => {
     const client = await connect({ versionNegotiation: { mode: { pin: "2026-07-28" } } });
     expect(client.getNegotiatedProtocolVersion()).toBe("2026-07-28");
