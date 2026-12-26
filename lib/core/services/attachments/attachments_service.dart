@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/services/attachments/attachment_model.dart';
 import 'package:nitido/core/utils/image_compression.dart';
 import 'package:nitido/core/utils/uuid.dart';
@@ -231,6 +232,19 @@ class AttachmentsService {
         )..where((tbl) => tbl.id.equals(row.id))).go();
         removedItems++;
       }
+    }
+
+    // The copy to undo the last restore still needs its files. If it can not be
+    // read, none is deleted
+    try {
+      final previous = await BackupDatabaseService()
+          .getPreviousAttachmentPaths();
+      for (final localPath in previous) {
+        expectedFiles.add(p.normalize(p.join(docsDir.path, localPath)));
+      }
+    } catch (e) {
+      debugPrint('AttachmentsService.purgeOrphans keeps the files: $e');
+      return removedItems;
     }
 
     if (await rootDir.exists()) {

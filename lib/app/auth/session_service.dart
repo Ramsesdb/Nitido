@@ -7,6 +7,7 @@ import 'package:nitido/core/database/services/pending_import/pending_import_serv
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/app_reset.dart';
 import 'package:nitido/core/services/ai/ai_credentials_store.dart';
+import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
 import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/utils/logger.dart';
@@ -318,7 +319,19 @@ class SessionService {
       return SyncResult(SyncStatus.failed, error: e);
     }
 
-    return sync.syncNow();
+    final result = await sync.syncNow();
+
+    // The receipts are only in this phone: the ones of the backup go once the
+    // data of the cloud is here
+    if (result.status == SyncStatus.done) {
+      try {
+        await AttachmentsService.instance.purgeOrphans();
+      } catch (e, stack) {
+        Logger.recordError(e, stack, reason: 'Can not delete its receipts');
+      }
+    }
+
+    return result;
   }
 
   /// The captured movements that nobody has reviewed. They never go to the

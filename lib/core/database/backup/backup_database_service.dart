@@ -252,6 +252,20 @@ class BackupDatabaseService {
     return await file.exists() ? file : null;
   }
 
+  /// The `localPath` of the files that [undoLastRestore] would need.
+  Future<Set<String>> getPreviousAttachmentPaths() async {
+    final previous = await getPreviousDatabase();
+    if (previous == null) return const {};
+
+    return _withDatabaseFile(
+      previous.path,
+      (database) async => {
+        for (final row in database.select('SELECT localPath FROM attachments'))
+          row['localPath'] as String,
+      },
+    );
+  }
+
   /// Goes back to the data that the user had before the last restore. The
   /// current one is kept instead, so this can be undone in the same way.
   Future<void> undoLastRestore() => _withTempFolder((folder) async {

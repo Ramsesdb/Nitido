@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -8,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/auth/session_service.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/services/attachments/attachment_model.dart';
+import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
 import 'package:nitido/core/services/firebase_sync/sync_store.dart';
 import 'package:nitido/core/services/firebase_sync_service.dart';
@@ -468,6 +472,37 @@ void main() {
         SettingKey.autoImportEnabled,
         '0',
       );
+    });
+
+    test('deletes its receipts, but not the ones of before', () async {
+      final folder = await Directory.systemTemp.createTemp('receipts_');
+      addTearDown(() => folder.delete(recursive: true));
+      final source = File('${folder.path}/receipt.pdf')
+        ..writeAsStringSync('receipt');
+
+      Future<File> attach(String owner) async {
+        await addAccount(owner);
+        final attachment = await AttachmentsService.instance.attach(
+          ownerType: AttachmentOwnerType.account,
+          ownerId: owner,
+          sourceFile: source,
+        );
+        return AttachmentsService.instance.resolveFile(attachment);
+      }
+
+      // The data that the phone had before restoring, and then the backup
+      final before = await attach('before');
+      final previous = File(await db.preRestoreBackupPath);
+      if (previous.existsSync()) previous.deleteSync();
+      await db.customStatement('VACUUM INTO ?', [previous.path]);
+      addTearDown(previous.delete);
+      await db.customStatement('DELETE FROM attachments');
+      final ofBackup = await attach('of the backup');
+
+      expect((await session.replaceBackupWithCloud()).status, SyncStatus.done);
+
+      expect(ofBackup.existsSync(), isFalse);
+      expect(before.existsSync(), isTrue);
     });
 
     test('keeps it if the cloud can not be reached', () async {
