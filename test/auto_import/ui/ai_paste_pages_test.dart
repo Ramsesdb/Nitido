@@ -265,6 +265,37 @@ void main() {
       expect(answered.accountId, 'Tarjeta *1234 ana@example.com');
     });
 
+    testWidgets('never write a name that is only a number', (tester) async {
+      await onDb(tester, () => addAccount('0102-0000-00-0000000001'));
+      final clipboard = FakeClipboard(tester);
+      await openPages(tester, [const AiSharePage()]);
+
+      final text = await copy(tester, clipboard);
+      await closeApp(tester);
+
+      expect(text, isNot(contains('0102')));
+      expect(text, matches(RegExp(r'- Account \d \(USD\)')));
+    });
+
+    testWidgets('keep the numbers out also when the name is erased', (
+      tester,
+    ) async {
+      await onDb(tester, () => addAccount('Plaza 4321'));
+      final clipboard = FakeClipboard(tester);
+      await openPages(tester, [const AiSharePage()]);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Plaza 4321 (USD)'),
+        '',
+      );
+      await settle(tester);
+
+      final text = await copy(tester, clipboard);
+      await closeApp(tester);
+
+      expect(text, isNot(contains('4321')));
+      expect(text, contains('- Plaza (USD)'));
+    });
+
     testWidgets('leave out the saving accounts once the app locks', (
       tester,
     ) async {

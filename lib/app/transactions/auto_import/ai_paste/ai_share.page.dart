@@ -35,6 +35,9 @@ class _AiSharePageState extends State<AiSharePage> {
   final _excludedCategories = <String>{};
   final _nicknames = <String, TextEditingController>{};
 
+  /// What each account is called when the user writes no name.
+  final _defaultNames = <String, String>{};
+
   var _period = _Period.thisMonth;
   DateTimeRange? _customRange;
 
@@ -75,15 +78,18 @@ class _AiSharePageState extends State<AiSharePage> {
       _excludedAccounts.addAll(saved.excludedAccounts);
       _excludedCategories.addAll(saved.excludedCategories);
     }
-    for (final account in catalog.accounts) {
-      // The numbers of the accounts are not told, unless the user writes them
+    final texts = Translations.of(context).ai_paste;
+    for (final (i, account) in catalog.accounts.indexed) {
+      // The numbers of the accounts are only told if the user writes them
       final clean = shareableName(account.name);
+      final name = clean.isEmpty ? '${texts.unnamed_account} ${i + 1}' : clean;
+      _defaultNames[account.id] = name;
       _nicknames.putIfAbsent(
         account.id,
         () => TextEditingController(
           text:
               saved.nicknames[account.id] ??
-              (clean == account.name.trim() ? '' : clean),
+              (name == account.name.trim() ? '' : name),
         ),
       );
     }
@@ -93,7 +99,7 @@ class _AiSharePageState extends State<AiSharePage> {
 
   String _nameOf(Account account) {
     final nickname = _nicknames[account.id]!.text.trim();
-    return nickname.isEmpty ? account.name : nickname;
+    return nickname.isEmpty ? _defaultNames[account.id]! : nickname;
   }
 
   /// Two accounts with the same name could not be told apart.
@@ -148,7 +154,8 @@ class _AiSharePageState extends State<AiSharePage> {
     List<String> categoryNames(bool Function(CategoryType) isOfType) => [
       for (final category in catalog.categories)
         if (!_excludedCategories.contains(category.id) &&
-            isOfType(category.type))
+            isOfType(category.type) &&
+            _categoryName(category).isNotEmpty)
           _categoryName(category),
     ];
 
@@ -162,9 +169,11 @@ class _AiSharePageState extends State<AiSharePage> {
         to: to,
         categoryName: (MoneyTransaction transaction) {
           final category = transaction.category;
-          return category == null || _excludedCategories.contains(category.id)
-              ? t.ai_paste.summary_text.other_categories
+          final name =
+              category == null || _excludedCategories.contains(category.id)
+              ? ''
               : _categoryName(category);
+          return name.isEmpty ? t.ai_paste.summary_text.other_categories : name;
         },
         now: DateTime.now(),
       );
@@ -323,7 +332,7 @@ class _AiSharePageState extends State<AiSharePage> {
             decoration: InputDecoration(
               labelText: '${account.name} (${account.currency.code})',
               floatingLabelBehavior: FloatingLabelBehavior.always,
-              hintText: account.name,
+              hintText: _defaultNames[account.id],
               errorText: _isNameTaken(account)
                   ? Translations.of(context).ai_paste.name_taken
                   : null,

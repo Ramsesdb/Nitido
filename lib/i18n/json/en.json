@@ -1975,6 +1975,7 @@
       "incomes": "Income by category:",
       "other_categories": "Others",
       "only_totals": "Totals only: no merchants, notes or references."
-    }
+    },
+    "unnamed_account": "Account"
   }
 }

@@ -15,7 +15,7 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 typedef SharedAccount = ({Account account, String name});
 
 /// Account numbers, documents and phones, also the ones partly hidden.
-final _numbers = RegExp(r'[\d*#][\d*#\s.\-]{2,}[\d*#]');
+final _numbers = RegExp(r'\+?[\d*#][\d*#\s.\-]{2,}[\d*#]');
 final _emails = RegExp(r'\S+@\S+');
 
 /// What is left of them: empty brackets and marks at the end.

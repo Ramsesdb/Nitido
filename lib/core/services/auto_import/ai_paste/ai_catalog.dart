@@ -10,6 +10,7 @@ import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/ai/tools/ai_tool_data.dart';
 import 'package:nitido/core/services/auto_import/ai_paste/ai_choices.dart';
+import 'package:nitido/core/services/auto_import/ai_paste/ai_share.dart';
 import 'package:nitido/core/services/auto_import/review/captured_currency.dart';
 import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
 
@@ -246,7 +247,9 @@ class AiCatalog {
             accounts.where((a) => nicknames.containsKey(a.id)),
             (a) => nicknames[a.id]!,
           ) ??
-          _named(name, accounts, (a) => a.name);
+          _named(name, accounts, (a) => a.name) ??
+          // The instructions leave out the numbers of the names
+          _named(name, accounts, (a) => shareableName(a.name));
       if (account != null) return (account, false);
     }
 
@@ -262,8 +265,11 @@ class AiCatalog {
       (c) => c.type.matchWithTransactionType(type),
     );
 
-    // Also as "Parent > Child"
+    // Also as "Parent > Child", and without the numbers that the instructions
+    // leave out
+    final child = said.split(RegExp('[>›]')).last.trim();
     return _named(said, valid, (c) => c.name) ??
-        _named(said.split(RegExp('[>›]')).last.trim(), valid, (c) => c.name);
+        _named(child, valid, (c) => c.name) ??
+        _named(child, valid, (c) => shareableName(c.name));
   }
 }
