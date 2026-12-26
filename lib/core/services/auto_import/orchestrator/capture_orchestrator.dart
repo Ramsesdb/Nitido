@@ -8,6 +8,7 @@ import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
+import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/utils/uuid.dart';
 import 'package:nitido/core/services/auto_import/allowed_packages.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
@@ -25,6 +26,7 @@ import 'package:nitido/core/services/auto_import/profiles/bank_profile.dart';
 import 'package:nitido/core/services/auto_import/profiles/bank_profiles_registry.dart';
 import 'package:nitido/core/services/auto_import/profiles/generic_llm_profile.dart';
 import 'package:nitido/core/services/auto_import/profiles/movement_text.dart';
+import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
 import 'package:nitido/core/services/auto_import/secret_codes.dart';
 import 'package:nitido/core/services/auto_import/supported_banks.dart';
 import 'package:nitido/core/services/ai/auto_categorization_service.dart';
@@ -451,9 +453,7 @@ class CaptureOrchestrator {
     required CaptureEvent diagnostic,
     required bool isRepeated,
   }) async {
-    final proposal = parsed.copyWith(
-      accountId: await _resolveAccountId(bankName, parsed.currencyId),
-    );
+    final proposal = await _withAccounts(parsed, bankName);
     diagnostic = diagnostic.copyWith(
       parsedAmount: proposal.amount,
       parsedCurrency: proposal.currencyId,
@@ -524,6 +524,31 @@ class CaptureOrchestrator {
     unawaited(_suggestCategory(proposal));
   }
 
+  /// The proposal with the accounts that can be guessed: the ones of the bank,
+  /// or the one that the user chose the last times for the same payee.
+  Future<TransactionProposal> _withAccounts(
+    TransactionProposal parsed,
+    String bankName,
+  ) async {
+    final choice = await _learned(parsed);
+    return parsed.copyWith(
+      accountId:
+          choice?.accountId ??
+          await _resolveAccountId(bankName, parsed.currencyId),
+    );
+  }
+
+  Future<LearnedChoice?> _learned(TransactionProposal proposal) async =>
+      proposal.counterpartyName == null
+      ? null
+      : (await LearnedChoices(db).load()).find(
+          type: proposal.type,
+          counterparty: proposal.counterpartyName,
+          currencyId: proposal.currencyId,
+          sender: proposal.sender,
+          rawText: proposal.rawText,
+        );
+
   /// Returns false if there is already a row with the same reference.
   Future<bool> _insert(
     TransactionProposal proposal,
@@ -544,14 +569,17 @@ class CaptureOrchestrator {
   }
 
   /// Asks the AI for a category once the proposal is safe, however long it
-  /// takes.
+  /// takes. Not when the app already knows it from what the user did before.
   Future<void> _suggestCategory(TransactionProposal proposal) async {
     if (proposal.proposedCategoryId != null ||
+        proposal.type == TransactionType.transfer ||
         mayHaveSecret(proposal.rawText)) {
       return;
     }
 
     try {
+      if ((await _learned(proposal))?.categoryId != null) return;
+
       final suggestion = await AutoCategorizationService.instance.suggest(
         proposal: proposal,
       );

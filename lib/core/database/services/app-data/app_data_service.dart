@@ -56,6 +56,10 @@ enum AppDataKey {
 
   /// The newest of those copies that has all the files attached to the data
   autoBackupCompleteCopy,
+
+  /// What the user asked the auto-import to stop proposing. See
+  /// `LearnedChoices`.
+  forgottenChoices,
 }
 
 final Map<AppDataKey, String?> appStateData = {};
