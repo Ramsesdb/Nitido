@@ -40,13 +40,13 @@ If the list of tasks is too small for you, or you can't find one that matches yo
 Once you've decided on what you want to contribute it's time to create a new branch in your forked Nitido
 repository.
 
-    git checkout -b your-branch-name develop
+    git checkout -b your-branch-name main
 
 > **NOTE**: You should replace `your-branch-name` with a good name to give to your branch. For example `fix/XXXX` where XXXX is the Issue number, or `feature/some-new-feature`.
 
 This will be the branch in which you will code, make commits, etc. Before start coding it **is strongly recommended to read the git branch workflow and the commit message convention that we use in this project**.
 
-`main` and `develop` branches are protected and only administrators can upload changes to them directly. All other users will have to make a Pull Request (step 4).
+Only administrators can upload changes to the `main` branch directly. All other users will have to make a Pull Request (step 5).
 
 ## 4. Time to work
 
@@ -79,14 +79,11 @@ With your branch created, it’s time to start coding! Follow these steps and ti
 
 By following these steps and tips, you’ll maintain code quality and contribute effectively to Nitido.
 
-## 5. Submit a PR to `develop` branch
+## 5. Submit a PR to the `main` branch
 
-So far you should have pushed your work to your working branch and have tested that it works on all the compatible devices. Then final step is to open a pull request to the `develop` branch of the official Nitido repo.
+So far you should have pushed your work to your working branch and have tested that it works on all the compatible devices. Then final step is to open a pull request to the `main` branch of the official Nitido repo.
 
 **[How To Submit a PR Guide - by GitHub.com](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork)**
-
-> [!IMPORTANT]
-> Make sure that the `develop` branch is chosen as "base" in the PR. Pull requests to `main` will be changed to the `develop` branch, or in the worst case, rejected.
 
 > [!IMPORTANT]
 > This project doesn't have QA, so you are the QA! Please test your implementation carefully.

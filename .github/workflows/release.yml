@@ -4,7 +4,7 @@ on:
   push:
     # branches to consider in the event; optional, defaults to all
     branches:
-      - develop # We can push on develop only via a pull-request
+      - main
 
 permissions:
   contents: read
