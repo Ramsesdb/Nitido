@@ -4,6 +4,7 @@ import 'package:nitido/core/database/services/user-setting/enum/app-fonts.enum.d
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/presentation/styles/borders.dart';
+import 'package:nitido/core/presentation/styles/button_styles.dart';
 
 import 'app_colors.dart';
 
@@ -137,8 +138,14 @@ ThemeData getThemeData(
       ? (amoledMode ? const Color(0xFF0A0A0F) : const Color(0xFF1A1A2E))
       : theme.colorScheme.primary.lightenPastel(amount: .96);
 
+  final buttons = buttonThemes(isDark: isDark);
+
   return theme.copyWith(
     textTheme: textTheme,
+    filledButtonTheme: buttons.filled,
+    elevatedButtonTheme: buttons.elevated,
+    outlinedButtonTheme: buttons.outlined,
+    textButtonTheme: buttons.text,
     scaffoldBackgroundColor: isDark
         ? (amoledMode ? Colors.black : const Color(0xFF121220))
         : theme.colorScheme.surface,
@@ -176,7 +183,9 @@ ThemeData getThemeData(
       elevation: 0,
       dragHandleSize: const Size(25, 4),
       modalBackgroundColor: customAppColors.modalBackground,
-      dragHandleColor: Colors.grey[300],
+      dragHandleColor: theme.colorScheme.onSurfaceVariant.withValues(
+        alpha: 0.4,
+      ),
       clipBehavior: Clip.hardEdge,
     ),
     listTileTheme: ListTileThemeData(minVerticalPadding: 12),
