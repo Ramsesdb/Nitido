@@ -375,4 +375,47 @@ void main() {
       expect(s, contains('USD'));
     });
   });
+
+  group('computeCurrencyModeRepair', () {
+    CurrencyModeWrites? repair(
+      String? mode,
+      String? preferred, [
+      String? secondary,
+    ]) => computeCurrencyModeRepair(
+      currencyMode: mode,
+      preferredCurrency: preferred,
+      secondaryCurrency: secondary,
+    );
+
+    test('does nothing when the mode matches the currency', () {
+      expect(repair('single_usd', 'USD'), isNull);
+      expect(repair('single_bs', 'VES', 'USD'), isNull);
+      expect(repair('single_other', 'EUR'), isNull);
+      expect(repair('dual', 'USD', 'VES'), isNull);
+      expect(repair(null, 'USD'), isNull);
+      expect(repair('single_usd', null), isNull);
+    });
+
+    test('keeps the currency that the user chose', () {
+      for (final (mode, preferred, fixedMode) in [
+        ('single_usd', 'EUR', 'single_other'),
+        ('single_usd', 'VES', 'single_bs'),
+        ('single_bs', 'USD', 'single_usd'),
+      ]) {
+        final writes = repair(mode, preferred)!;
+        expect(writes.currencyMode, fixedMode);
+        expect(writes.preferredCurrency, preferred);
+      }
+    });
+
+    test('a dual mode has two currencies', () {
+      final bolivars = repair('dual', 'VES', 'VES')!;
+      expect(bolivars.preferredCurrency, 'VES');
+      expect(bolivars.secondaryCurrency, 'USD');
+
+      final dollars = repair('dual', 'USD', 'USD')!;
+      expect(dollars.preferredCurrency, 'USD');
+      expect(dollars.secondaryCurrency, 'VES');
+    });
+  });
 }

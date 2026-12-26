@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:nitido/core/database/services/shared/key_value_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/currency/currency_display_policy.dart';
+import 'package:nitido/core/models/currency/currency_display_policy_resolver.dart';
 import 'package:nitido/core/models/currency/currency_mode.dart';
 import 'package:nitido/core/presentation/widgets/currency_selector_modal.dart';
 import 'package:nitido/core/services/rate_providers/rate_refresh_service.dart';
@@ -172,6 +174,50 @@ CurrencyModeWrites computePreferredCurrencyWrites({
     secondary: null,
     selectedRateSource: null,
   );
+}
+
+/// The writes to do if the currency mode does not match the preferred currency,
+/// or `null` when they are right.
+///
+/// Older versions let the user change only the preferred currency. The app uses
+/// it everywhere but in the dashboard, so it is the one to keep.
+CurrencyModeWrites? computeCurrencyModeRepair({
+  required String? currencyMode,
+  required String? preferredCurrency,
+  required String? secondaryCurrency,
+}) {
+  if (preferredCurrency == null || preferredCurrency == 'DUAL') return null;
+
+  final policy = CurrencyDisplayPolicyResolver.buildPolicy(
+    preferredCurrency: preferredCurrency,
+    currencyMode: currencyMode,
+    secondaryCurrency: secondaryCurrency,
+  );
+
+  final isRight = switch (policy) {
+    SingleMode(:final code) => code == preferredCurrency,
+    DualMode(:final primary, :final secondary) => primary != secondary,
+  };
+  if (isRight) return null;
+
+  return computePreferredCurrencyWrites(
+    currentMode: CurrencyMode.fromDb(currencyMode),
+    // The pair of a dual mode that has the same currency twice
+    currentPrimary: preferredCurrency == 'USD' ? 'VES' : 'USD',
+    currentSecondary: secondaryCurrency,
+    newPrimary: preferredCurrency,
+  );
+}
+
+/// Applies [computeCurrencyModeRepair] to the settings of the user.
+Future<void> repairPreferredCurrencyMode() async {
+  final writes = computeCurrencyModeRepair(
+    currencyMode: appStateSettings[SettingKey.currencyMode],
+    preferredCurrency: appStateSettings[SettingKey.preferredCurrency],
+    secondaryCurrency: appStateSettings[SettingKey.secondaryCurrency],
+  );
+
+  if (writes != null) await persistCurrencyModeChange(writes);
 }
 
 /// Persist the write set computed by [computeModeWrites], and get the exchange
