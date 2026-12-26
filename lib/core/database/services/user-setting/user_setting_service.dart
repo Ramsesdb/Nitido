@@ -209,6 +209,7 @@ enum SettingKey {
 
   /// How many automatic copies are kept. Null is the default.
   autoBackupKeep,
+
   // ──── Reminders (only of this device, off until the user turns them on) ────
 
   /// Whether to remind of the payments on the day they are due. '1' = enabled.

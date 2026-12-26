@@ -67,6 +67,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsMoreEs more = _TranslationsMoreEs._(_root);
 	@override late final _TranslationsOnboardingEs onboarding = _TranslationsOnboardingEs._(_root);
 	@override late final _TranslationsStartupErrorEs startup_error = _TranslationsStartupErrorEs._(_root);
+	@override late final _TranslationsPendingImportsEs pending_imports = _TranslationsPendingImportsEs._(_root);
 }
 
 // Path: ui_actions
@@ -672,6 +673,8 @@ class _TranslationsBackupEs extends TranslationsBackupEn {
 	@override late final _TranslationsBackupAboutEs about = _TranslationsBackupAboutEs._(_root);
 	@override late final _TranslationsBackupRepairEs repair = _TranslationsBackupRepairEs._(_root);
 	@override late final _TranslationsBackupSyncEs sync = _TranslationsBackupSyncEs._(_root);
+	@override late final _TranslationsBackupAutoEs auto = _TranslationsBackupAutoEs._(_root);
+	@override late final _TranslationsBackupReminderEs reminder = _TranslationsBackupReminderEs._(_root);
 }
 
 // Path: profile
@@ -706,6 +709,7 @@ class _TranslationsSettingsEs extends TranslationsSettingsEn {
 	@override late final _TranslationsSettingsTransactionsEs transactions = _TranslationsSettingsTransactionsEs._(_root);
 	@override late final _TranslationsSettingsAutoImportEs auto_import = _TranslationsSettingsAutoImportEs._(_root);
 	@override late final _TranslationsSettingsAppearanceEs appearance = _TranslationsSettingsAppearanceEs._(_root);
+	@override late final _TranslationsSettingsRemindersEs reminders = _TranslationsSettingsRemindersEs._(_root);
 }
 
 // Path: statement_import
@@ -773,6 +777,58 @@ class _TranslationsStartupErrorEs extends TranslationsStartupErrorEn {
 	@override String get description => 'Tus datos siguen en este dispositivo. No desinstales la aplicación: antes exporta una copia de la base de datos y guárdala en un lugar seguro.';
 	@override String get export => 'Exportar base de datos';
 	@override String get export_failed => 'No se pudo exportar la base de datos';
+}
+
+// Path: pending_imports
+class _TranslationsPendingImportsEs extends TranslationsPendingImportsEn {
+	_TranslationsPendingImportsEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get select_many => 'Seleccionar varios';
+	@override String selected({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} seleccionado',
+		other: '${n} seleccionados',
+	);
+	@override String get discard_before => 'Descartar anteriores a una fecha';
+	@override String discard_title({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '¿Descartar ${n} propuesta?',
+		other: '¿Descartar ${n} propuestas?',
+	);
+	@override String get discard_body => 'No se registra nada, y no vuelven a aparecer en las próximas capturas.';
+	@override String discard_before_body({required Object date}) => 'Son las que tienen fecha anterior al ${date}.';
+	@override String get nothing_before => 'No hay propuestas anteriores a esa fecha';
+	@override String discarded({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} propuesta descartada',
+		other: '${n} propuestas descartadas',
+	);
+	@override String get batch_title => 'Confirmar varios';
+	@override String batch_ready({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: 'Se va a guardar ${n} movimiento:',
+		other: 'Se van a guardar ${n} movimientos:',
+	);
+	@override String get batch_nothing => 'Ninguna de las seleccionadas se puede confirmar sin revisarla.';
+	@override String converted({required Object original, required Object converted}) => '${original} se guarda como ${converted}';
+	@override String batch_left({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} queda por revisar:',
+		other: '${n} quedan por revisar:',
+	);
+	@override String save_n({required Object n}) => 'Guardar ${n}';
+	@override String saved({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} movimiento guardado',
+		other: '${n} movimientos guardados',
+	);
+	@override String get undone => 'Deshecho';
+	@override String get failed => 'No se pudo completar. No se cambió nada.';
+	@override late final _TranslationsPendingImportsReasonsEs reasons = _TranslationsPendingImportsReasonsEs._(_root);
+	@override String get learned => 'Como la última vez con esta contraparte';
+	@override String get forget => 'Olvidar';
+	@override String get forgotten => 'Ya no se propondrá para esta contraparte';
+	@override late final _TranslationsPendingImportsUnionEs union = _TranslationsPendingImportsUnionEs._(_root);
+	@override String transfer_tile({required Object sent, required Object received}) => 'Transferencia ${sent} → ${received}';
+	@override String transfer_tile_unknown({required Object sent}) => 'Transferencia ${sent}';
+	@override String batch_categories({required Object list}) => 'Categorías: ${list}';
 }
 
 // Path: general.leave_without_saving
@@ -1770,6 +1826,7 @@ class _TranslationsBackupExportEs extends TranslationsBackupExportEn {
 	@override String get send_file => 'Enviar archivo';
 	@override String get see_folder => 'Ver carpeta';
 	@override String success({required Object x}) => 'Archivo guardado correctamente en ${x}';
+	@override String get save_failed => 'No se pudo guardar en esa carpeta. Puedes compartirlo para guardarlo en otro sitio.';
 	@override String get error => 'Error al descargar el archivo. Por favor contacte con el desarrollador via ramsesdb.dev@gmail.com';
 	@override String get dialog_title => 'Guardar/Enviar archivo';
 }
@@ -1866,6 +1923,52 @@ class _TranslationsBackupSyncEs extends TranslationsBackupSyncEn {
 	@override String get use_cloud => 'Usar la nube';
 	@override String get not_now => 'Ahora no';
 	@override String restored_unknown_owner({required Object email}) => 'No sabemos de qué cuenta es esta copia. Si te quedas con ella, la nube de ${email} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.';
+}
+
+// Path: backup.auto
+class _TranslationsBackupAutoEs extends TranslationsBackupAutoEn {
+	_TranslationsBackupAutoEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Copias automáticas';
+	@override String get enabled => 'Activadas';
+	@override String get disabled => 'Desactivadas';
+	@override String get descr => 'Nitido guarda copias solo en una carpeta del teléfono y conserva las últimas. Lo revisa al abrir y al salir de la app.';
+	@override String get warning => 'Las copias no están cifradas e incluyen las cuentas del modo oculto y las fotos de recibos. Quien pueda abrir la carpeta, también otras apps, puede leerlas.';
+	@override String get folder => 'Carpeta';
+	@override String get no_folder => 'Ninguna';
+	@override String get frequency => 'Cada cuánto';
+	@override String get weekly => 'Semanal';
+	@override String get monthly => 'Mensual';
+	@override String get keep => 'Copias a conservar';
+	@override String get keep_descr => 'Se borran las más antiguas. Nunca las de otro teléfono ni las de antes de restaurar o borrar los datos.';
+	@override String get last => 'Última copia';
+	@override String get never => 'Todavía ninguna';
+	@override String get back_up_now => 'Hacer copia ahora';
+	@override String get done => 'Copia guardada';
+	@override String get channel => 'Copias de seguridad';
+	@override String get notification_title => 'No se hizo la copia automática';
+	@override String get notification_body => 'Abre Nitido para revisar la carpeta';
+	@override String get deletion_notice => 'Al borrar los datos del teléfono se apagan las copias automáticas. Las que ya están en tu carpeta no se borran.';
+	@override String get off_after_restore => 'Las copias automáticas quedaron apagadas. Puedes activarlas de nuevo en Datos > Copias automáticas.';
+	@override late final _TranslationsBackupAutoErrorsEs errors = _TranslationsBackupAutoErrorsEs._(_root);
+}
+
+// Path: backup.reminder
+class _TranslationsBackupReminderEs extends TranslationsBackupReminderEn {
+	_TranslationsBackupReminderEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Haz una copia de seguridad';
+	@override String descr({required Object x}) => 'Tienes ${x} cambios o más sin copia de seguridad.';
+	@override String get action => 'Hacer copia';
+	@override String get later => 'Más tarde';
+	@override String get failing_title => 'Revisa las copias automáticas';
+	@override String get review => 'Revisar';
 }
 
 // Path: settings.general
@@ -1970,6 +2073,34 @@ class _TranslationsSettingsAppearanceEs extends TranslationsSettingsAppearanceEn
 	@override String get text => 'Texto';
 	@override String get font => 'Fuente';
 	@override String get font_platform => 'Plataforma';
+}
+
+// Path: settings.reminders
+class _TranslationsSettingsRemindersEs extends TranslationsSettingsRemindersEn {
+	_TranslationsSettingsRemindersEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get channel => 'Recordatorios';
+	@override String get channel_descr => 'Pagos que vencen y movimientos por revisar';
+	@override String to_review({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} movimiento por revisar',
+		other: '${n} movimientos por revisar',
+	);
+	@override String get title => 'Recordatorios';
+	@override String get payments => 'Pagos que vencen';
+	@override String get payments_descr => 'El día en que vence un pago recurrente o programado';
+	@override String get review => 'Movimientos por revisar';
+	@override String get review_descr => 'Al día siguiente, si quedan movimientos importados sin revisar';
+	@override String get time => 'Hora del aviso';
+	@override String get privacy => 'Los avisos no dicen nombres ni importes. El teléfono puede retrasarlos unos minutos.';
+	@override String get blocked => 'Las notificaciones están desactivadas';
+	@override String get blocked_descr => 'Toca para permitirlas en los ajustes del sistema';
+	@override String due_on({required num n, required Object date}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} pago vence el ${date}',
+		other: '${n} pagos vencen el ${date}',
+	);
 }
 
 // Path: statement_import.capture
@@ -2332,6 +2463,54 @@ class _TranslationsOnboardingAutoImportEs extends TranslationsOnboardingAutoImpo
 	@override String get binance_badge => 'Con tu clave API';
 	@override String get ready_on => 'Tus movimientos del banco, listos para confirmar';
 	@override String get ready_off => 'La lectura de avisos del banco está apagada. Puedes activarla en Ajustes.';
+}
+
+// Path: pending_imports.reasons
+class _TranslationsPendingImportsReasonsEs extends TranslationsPendingImportsReasonsEn {
+	_TranslationsPendingImportsReasonsEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get already_reviewed => 'Ya revisada';
+	@override String get possible_duplicate => 'Posible duplicado';
+	@override String get p2p => 'Orden P2P, o movimiento que puede ser su otra parte';
+	@override String get no_amount => 'Sin un monto válido';
+	@override String get no_account => 'Sin cuenta';
+	@override String get no_category => 'Sin categoría';
+	@override String get no_rate => 'En otra moneda, sin tasa para convertirla';
+	@override String get no_destination => 'Transferencia sin cuenta destino';
+	@override String get low_confidence => 'Lectura dudosa';
+}
+
+// Path: pending_imports.union
+class _TranslationsPendingImportsUnionEs extends TranslationsPendingImportsUnionEn {
+	_TranslationsPendingImportsUnionEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '¿Es el mismo dinero?';
+	@override String get help => 'Si lo es, únelos en una sola transferencia para no contarlo dos veces.';
+	@override String get bank => 'Movimiento del banco';
+	@override String get sale => 'Venta P2P';
+	@override String get purchase => 'Compra P2P';
+	@override String get written => 'Transferencia ya registrada';
+	@override String get saved => 'ya guardado';
+	@override String get to_review => 'por revisar';
+	@override String get unite => 'Unir';
+	@override String get confirm_title => 'Unir en una transferencia';
+	@override String confirm_result({required Object from, required Object to, required Object sent, required Object received}) => 'De ${from} a ${to}: ${sent} → ${received}';
+	@override String get confirm_saved => 'Lo que ya estaba guardado se convierte en esta transferencia, sin repetirse.';
+	@override String get coins_account => 'Cuenta de la cripto';
+	@override String get bank_account => 'Cuenta del banco';
+	@override String get united => 'Unidos en una transferencia';
+	@override String get changed => 'Algo cambió mientras tanto. Vuelve a abrirla.';
+	@override String get undo_failed => 'No se pudo deshacer: la transferencia cambió.';
+	@override String get separate_title => '¿Guardar por separado?';
+	@override String get separate_body => 'Puede ser el mismo dinero que el movimiento de arriba. Si lo guardas aparte, se contará dos veces.';
+	@override String get separate => 'Guardar aparte';
+	@override String get duplicate => 'posible duplicado';
 }
 
 // Path: general.time.ranges
@@ -2897,6 +3076,19 @@ class _TranslationsBackupRepairOrphansEs extends TranslationsBackupRepairOrphans
 	// Translations
 	@override String get title => '¿Borrar archivos sin usar?';
 	@override String get descr => 'Las fotos y archivos que no estén unidos a ningún movimiento se borrarán para siempre. Si restauraste una copia antigua, eso incluye los recibos que agregaste después.';
+}
+
+// Path: backup.auto.errors
+class _TranslationsBackupAutoErrorsEs extends TranslationsBackupAutoErrorsEn {
+	_TranslationsBackupAutoErrorsEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get folder_unavailable => 'La carpeta ya no existe o Nitido ya no puede usarla. Elígela de nuevo.';
+	@override String get incomplete => 'La copia no se guardó completa. Revisa el espacio libre del teléfono.';
+	@override String get failed => 'No se pudo guardar la copia. Prueba con otra carpeta.';
+	@override String get missing_files => 'Faltan fotos de recibos en el teléfono, así que la última copia no las tiene. Se conserva la última copia que las tenía todas.';
 }
 
 // Path: settings.general.language
@@ -4000,6 +4192,7 @@ extension on TranslationsEs {
 			'backup.export.send_file' => 'Enviar archivo',
 			'backup.export.see_folder' => 'Ver carpeta',
 			'backup.export.success' => ({required Object x}) => 'Archivo guardado correctamente en ${x}',
+			'backup.export.save_failed' => 'No se pudo guardar en esa carpeta. Puedes compartirlo para guardarlo en otro sitio.',
 			'backup.export.error' => 'Error al descargar el archivo. Por favor contacte con el desarrollador via ramsesdb.dev@gmail.com',
 			'backup.export.dialog_title' => 'Guardar/Enviar archivo',
 			'backup.import.title' => 'Importar tus datos',
@@ -4101,6 +4294,37 @@ extension on TranslationsEs {
 			'backup.sync.use_cloud' => 'Usar la nube',
 			'backup.sync.not_now' => 'Ahora no',
 			'backup.sync.restored_unknown_owner' => ({required Object email}) => 'No sabemos de qué cuenta es esta copia. Si te quedas con ella, la nube de ${email} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.',
+			'backup.auto.title' => 'Copias automáticas',
+			'backup.auto.enabled' => 'Activadas',
+			'backup.auto.disabled' => 'Desactivadas',
+			'backup.auto.descr' => 'Nitido guarda copias solo en una carpeta del teléfono y conserva las últimas. Lo revisa al abrir y al salir de la app.',
+			'backup.auto.warning' => 'Las copias no están cifradas e incluyen las cuentas del modo oculto y las fotos de recibos. Quien pueda abrir la carpeta, también otras apps, puede leerlas.',
+			'backup.auto.folder' => 'Carpeta',
+			'backup.auto.no_folder' => 'Ninguna',
+			'backup.auto.frequency' => 'Cada cuánto',
+			'backup.auto.weekly' => 'Semanal',
+			'backup.auto.monthly' => 'Mensual',
+			'backup.auto.keep' => 'Copias a conservar',
+			'backup.auto.keep_descr' => 'Se borran las más antiguas. Nunca las de otro teléfono ni las de antes de restaurar o borrar los datos.',
+			'backup.auto.last' => 'Última copia',
+			'backup.auto.never' => 'Todavía ninguna',
+			'backup.auto.back_up_now' => 'Hacer copia ahora',
+			'backup.auto.done' => 'Copia guardada',
+			'backup.auto.channel' => 'Copias de seguridad',
+			'backup.auto.notification_title' => 'No se hizo la copia automática',
+			'backup.auto.notification_body' => 'Abre Nitido para revisar la carpeta',
+			'backup.auto.deletion_notice' => 'Al borrar los datos del teléfono se apagan las copias automáticas. Las que ya están en tu carpeta no se borran.',
+			'backup.auto.off_after_restore' => 'Las copias automáticas quedaron apagadas. Puedes activarlas de nuevo en Datos > Copias automáticas.',
+			'backup.auto.errors.folder_unavailable' => 'La carpeta ya no existe o Nitido ya no puede usarla. Elígela de nuevo.',
+			'backup.auto.errors.incomplete' => 'La copia no se guardó completa. Revisa el espacio libre del teléfono.',
+			'backup.auto.errors.failed' => 'No se pudo guardar la copia. Prueba con otra carpeta.',
+			'backup.auto.errors.missing_files' => 'Faltan fotos de recibos en el teléfono, así que la última copia no las tiene. Se conserva la última copia que las tenía todas.',
+			'backup.reminder.title' => 'Haz una copia de seguridad',
+			'backup.reminder.descr' => ({required Object x}) => 'Tienes ${x} cambios o más sin copia de seguridad.',
+			'backup.reminder.action' => 'Hacer copia',
+			'backup.reminder.later' => 'Más tarde',
+			'backup.reminder.failing_title' => 'Revisa las copias automáticas',
+			'backup.reminder.review' => 'Revisar',
 			'profile.your_avatar' => 'Tu avatar',
 			'profile.upload_photo' => 'Subir foto',
 			'profile.replace_photo' => 'Reemplazar',
@@ -4150,6 +4374,8 @@ extension on TranslationsEs {
 			'settings.hidden_mode.pin.confirm_title' => 'Confirma tu PIN',
 			'settings.hidden_mode.pin.unlock_title' => 'Ingresa tu PIN',
 			'settings.hidden_mode.pin.change_old_title' => 'Ingresa tu PIN actual',
+			_ => null,
+		} ?? switch (path) {
 			'settings.hidden_mode.pin.change_new_title' => 'Crea un PIN nuevo',
 			'settings.hidden_mode.pin.change_confirm_title' => 'Confirma el PIN nuevo',
 			'settings.hidden_mode.pin.disable_title' => 'Confirma tu PIN para desactivar el Modo Oculto',
@@ -4182,8 +4408,6 @@ extension on TranslationsEs {
 			'settings.transactions.swipe_actions.toggle_unreconciled' => 'Alternar no reconciliado',
 			'settings.transactions.swipe_actions.remove_status' => 'Eliminar estado',
 			'settings.transactions.default_values.title' => 'Valores por defecto',
-			_ => null,
-		} ?? switch (path) {
 			'settings.transactions.default_values.page_title' => 'Nueva transacción: Valores por defecto',
 			'settings.transactions.default_values.reuse_last_transaction' => 'Reutilizar valores de la última transacción',
 			'settings.transactions.default_values.reuse_last_transaction_descr' => 'Rellenar automáticamente el formulario con valores de la última transacción creada',
@@ -4230,6 +4454,19 @@ extension on TranslationsEs {
 			'settings.appearance.text' => 'Texto',
 			'settings.appearance.font' => 'Fuente',
 			'settings.appearance.font_platform' => 'Plataforma',
+			'settings.reminders.channel' => 'Recordatorios',
+			'settings.reminders.channel_descr' => 'Pagos que vencen y movimientos por revisar',
+			'settings.reminders.to_review' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} movimiento por revisar', other: '${n} movimientos por revisar', ), 
+			'settings.reminders.title' => 'Recordatorios',
+			'settings.reminders.payments' => 'Pagos que vencen',
+			'settings.reminders.payments_descr' => 'El día en que vence un pago recurrente o programado',
+			'settings.reminders.review' => 'Movimientos por revisar',
+			'settings.reminders.review_descr' => 'Al día siguiente, si quedan movimientos importados sin revisar',
+			'settings.reminders.time' => 'Hora del aviso',
+			'settings.reminders.privacy' => 'Los avisos no dicen nombres ni importes. El teléfono puede retrasarlos unos minutos.',
+			'settings.reminders.blocked' => 'Las notificaciones están desactivadas',
+			'settings.reminders.blocked_descr' => 'Toca para permitirlas en los ajustes del sistema',
+			'settings.reminders.due_on' => ({required num n, required Object date}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} pago vence el ${date}', other: '${n} pagos vencen el ${date}', ), 
 			'statement_import.title' => 'Importar estado de cuenta',
 			'statement_import.subtitle' => 'Procesaremos los movimientos con IA',
 			'statement_import.ai_badge' => 'La imagen se envía al proveedor de IA que elegiste para leerla',
@@ -4439,6 +4676,59 @@ extension on TranslationsEs {
 			'startup_error.description' => 'Tus datos siguen en este dispositivo. No desinstales la aplicación: antes exporta una copia de la base de datos y guárdala en un lugar seguro.',
 			'startup_error.export' => 'Exportar base de datos',
 			'startup_error.export_failed' => 'No se pudo exportar la base de datos',
+			'pending_imports.select_many' => 'Seleccionar varios',
+			'pending_imports.selected' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} seleccionado', other: '${n} seleccionados', ), 
+			'pending_imports.discard_before' => 'Descartar anteriores a una fecha',
+			'pending_imports.discard_title' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '¿Descartar ${n} propuesta?', other: '¿Descartar ${n} propuestas?', ), 
+			'pending_imports.discard_body' => 'No se registra nada, y no vuelven a aparecer en las próximas capturas.',
+			'pending_imports.discard_before_body' => ({required Object date}) => 'Son las que tienen fecha anterior al ${date}.',
+			'pending_imports.nothing_before' => 'No hay propuestas anteriores a esa fecha',
+			'pending_imports.discarded' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} propuesta descartada', other: '${n} propuestas descartadas', ), 
+			'pending_imports.batch_title' => 'Confirmar varios',
+			'pending_imports.batch_ready' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Se va a guardar ${n} movimiento:', other: 'Se van a guardar ${n} movimientos:', ), 
+			'pending_imports.batch_nothing' => 'Ninguna de las seleccionadas se puede confirmar sin revisarla.',
+			'pending_imports.converted' => ({required Object original, required Object converted}) => '${original} se guarda como ${converted}',
+			'pending_imports.batch_left' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} queda por revisar:', other: '${n} quedan por revisar:', ), 
+			'pending_imports.save_n' => ({required Object n}) => 'Guardar ${n}',
+			'pending_imports.saved' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} movimiento guardado', other: '${n} movimientos guardados', ), 
+			'pending_imports.undone' => 'Deshecho',
+			'pending_imports.failed' => 'No se pudo completar. No se cambió nada.',
+			'pending_imports.reasons.already_reviewed' => 'Ya revisada',
+			'pending_imports.reasons.possible_duplicate' => 'Posible duplicado',
+			'pending_imports.reasons.p2p' => 'Orden P2P, o movimiento que puede ser su otra parte',
+			'pending_imports.reasons.no_amount' => 'Sin un monto válido',
+			'pending_imports.reasons.no_account' => 'Sin cuenta',
+			'pending_imports.reasons.no_category' => 'Sin categoría',
+			'pending_imports.reasons.no_rate' => 'En otra moneda, sin tasa para convertirla',
+			'pending_imports.reasons.no_destination' => 'Transferencia sin cuenta destino',
+			'pending_imports.reasons.low_confidence' => 'Lectura dudosa',
+			'pending_imports.learned' => 'Como la última vez con esta contraparte',
+			'pending_imports.forget' => 'Olvidar',
+			'pending_imports.forgotten' => 'Ya no se propondrá para esta contraparte',
+			'pending_imports.union.title' => '¿Es el mismo dinero?',
+			'pending_imports.union.help' => 'Si lo es, únelos en una sola transferencia para no contarlo dos veces.',
+			'pending_imports.union.bank' => 'Movimiento del banco',
+			'pending_imports.union.sale' => 'Venta P2P',
+			'pending_imports.union.purchase' => 'Compra P2P',
+			'pending_imports.union.written' => 'Transferencia ya registrada',
+			'pending_imports.union.saved' => 'ya guardado',
+			'pending_imports.union.to_review' => 'por revisar',
+			'pending_imports.union.unite' => 'Unir',
+			'pending_imports.union.confirm_title' => 'Unir en una transferencia',
+			'pending_imports.union.confirm_result' => ({required Object from, required Object to, required Object sent, required Object received}) => 'De ${from} a ${to}: ${sent} → ${received}',
+			'pending_imports.union.confirm_saved' => 'Lo que ya estaba guardado se convierte en esta transferencia, sin repetirse.',
+			'pending_imports.union.coins_account' => 'Cuenta de la cripto',
+			'pending_imports.union.bank_account' => 'Cuenta del banco',
+			'pending_imports.union.united' => 'Unidos en una transferencia',
+			'pending_imports.union.changed' => 'Algo cambió mientras tanto. Vuelve a abrirla.',
+			'pending_imports.union.undo_failed' => 'No se pudo deshacer: la transferencia cambió.',
+			'pending_imports.union.separate_title' => '¿Guardar por separado?',
+			'pending_imports.union.separate_body' => 'Puede ser el mismo dinero que el movimiento de arriba. Si lo guardas aparte, se contará dos veces.',
+			'pending_imports.union.separate' => 'Guardar aparte',
+			'pending_imports.union.duplicate' => 'posible duplicado',
+			'pending_imports.transfer_tile' => ({required Object sent, required Object received}) => 'Transferencia ${sent} → ${received}',
+			'pending_imports.transfer_tile_unknown' => ({required Object sent}) => 'Transferencia ${sent}',
+			'pending_imports.batch_categories' => ({required Object list}) => 'Categorías: ${list}',
 			_ => null,
 		};
 	}

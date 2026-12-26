@@ -68,6 +68,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final TranslationsMoreEn more = TranslationsMoreEn.internal(_root);
 	late final TranslationsOnboardingEn onboarding = TranslationsOnboardingEn.internal(_root);
 	late final TranslationsStartupErrorEn startup_error = TranslationsStartupErrorEn.internal(_root);
+	late final TranslationsPendingImportsEn pending_imports = TranslationsPendingImportsEn.internal(_root);
 }
 
 // Path: ui_actions
@@ -1356,6 +1357,8 @@ class TranslationsBackupEn {
 	late final TranslationsBackupAboutEn about = TranslationsBackupAboutEn.internal(_root);
 	late final TranslationsBackupRepairEn repair = TranslationsBackupRepairEn.internal(_root);
 	late final TranslationsBackupSyncEn sync = TranslationsBackupSyncEn.internal(_root);
+	late final TranslationsBackupAutoEn auto = TranslationsBackupAutoEn.internal(_root);
+	late final TranslationsBackupReminderEn reminder = TranslationsBackupReminderEn.internal(_root);
 }
 
 // Path: profile
@@ -1411,6 +1414,7 @@ class TranslationsSettingsEn {
 	late final TranslationsSettingsTransactionsEn transactions = TranslationsSettingsTransactionsEn.internal(_root);
 	late final TranslationsSettingsAutoImportEn auto_import = TranslationsSettingsAutoImportEn.internal(_root);
 	late final TranslationsSettingsAppearanceEn appearance = TranslationsSettingsAppearanceEn.internal(_root);
+	late final TranslationsSettingsRemindersEn reminders = TranslationsSettingsRemindersEn.internal(_root);
 }
 
 // Path: statement_import
@@ -1504,6 +1508,106 @@ class TranslationsStartupErrorEn {
 
 	/// en: 'The database could not be exported'
 	String get export_failed => 'The database could not be exported';
+}
+
+// Path: pending_imports
+class TranslationsPendingImportsEn {
+	TranslationsPendingImportsEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Select several'
+	String get select_many => 'Select several';
+
+	/// en: '(one) {{{n}} selected} (other) {{{n}} selected}'
+	String selected({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} selected',
+		other: '${n} selected',
+	);
+
+	/// en: 'Discard older than a date'
+	String get discard_before => 'Discard older than a date';
+
+	/// en: '(one) {Discard {{n}} proposal?} (other) {Discard {{n}} proposals?}'
+	String discard_title({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'Discard ${n} proposal?',
+		other: 'Discard ${n} proposals?',
+	);
+
+	/// en: 'Nothing is recorded, and they will not come back in future captures.'
+	String get discard_body => 'Nothing is recorded, and they will not come back in future captures.';
+
+	/// en: 'They are the ones dated before {{date}}.'
+	String discard_before_body({required Object date}) => 'They are the ones dated before ${date}.';
+
+	/// en: 'There are no proposals before that date'
+	String get nothing_before => 'There are no proposals before that date';
+
+	/// en: '(one) {{{n}} proposal discarded} (other) {{{n}} proposals discarded}'
+	String discarded({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} proposal discarded',
+		other: '${n} proposals discarded',
+	);
+
+	/// en: 'Confirm several'
+	String get batch_title => 'Confirm several';
+
+	/// en: '(one) {{{n}} movement will be saved:} (other) {{{n}} movements will be saved:}'
+	String batch_ready({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} movement will be saved:',
+		other: '${n} movements will be saved:',
+	);
+
+	/// en: 'None of the selected ones can be confirmed without reviewing it.'
+	String get batch_nothing => 'None of the selected ones can be confirmed without reviewing it.';
+
+	/// en: '{{original}} is saved as {{converted}}'
+	String converted({required Object original, required Object converted}) => '${original} is saved as ${converted}';
+
+	/// en: '(one) {{{n}} is left to review:} (other) {{{n}} are left to review:}'
+	String batch_left({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} is left to review:',
+		other: '${n} are left to review:',
+	);
+
+	/// en: 'Save {{n}}'
+	String save_n({required Object n}) => 'Save ${n}';
+
+	/// en: '(one) {{{n}} movement saved} (other) {{{n}} movements saved}'
+	String saved({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} movement saved',
+		other: '${n} movements saved',
+	);
+
+	/// en: 'Undone'
+	String get undone => 'Undone';
+
+	/// en: 'It could not be done. Nothing changed.'
+	String get failed => 'It could not be done. Nothing changed.';
+
+	late final TranslationsPendingImportsReasonsEn reasons = TranslationsPendingImportsReasonsEn.internal(_root);
+
+	/// en: 'As the last time with this payee'
+	String get learned => 'As the last time with this payee';
+
+	/// en: 'Forget'
+	String get forget => 'Forget';
+
+	/// en: 'It will not be proposed for this payee anymore'
+	String get forgotten => 'It will not be proposed for this payee anymore';
+
+	late final TranslationsPendingImportsUnionEn union = TranslationsPendingImportsUnionEn.internal(_root);
+
+	/// en: 'Transfer {{sent}} → {{received}}'
+	String transfer_tile({required Object sent, required Object received}) => 'Transfer ${sent} → ${received}';
+
+	/// en: 'Transfer {{sent}}'
+	String transfer_tile_unknown({required Object sent}) => 'Transfer ${sent}';
+
+	/// en: 'Categories: {{list}}'
+	String batch_categories({required Object list}) => 'Categories: ${list}';
 }
 
 // Path: general.leave_without_saving
@@ -3200,6 +3304,9 @@ class TranslationsBackupExportEn {
 	/// en: 'File saved successfully in {{x}}'
 	String success({required Object x}) => 'File saved successfully in ${x}';
 
+	/// en: 'It could not be saved in that folder. You can share it to save it somewhere else.'
+	String get save_failed => 'It could not be saved in that folder. You can share it to save it somewhere else.';
+
 	/// en: 'Error downloading the file. Please contact the developer via ramsesdb.dev@gmail.com'
 	String get error => 'Error downloading the file. Please contact the developer via ramsesdb.dev@gmail.com';
 
@@ -3414,6 +3521,107 @@ class TranslationsBackupSyncEn {
 	String restored_unknown_owner({required Object email}) => 'We do not know which account this backup is from. If you keep it, the cloud of ${email} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.';
 }
 
+// Path: backup.auto
+class TranslationsBackupAutoEn {
+	TranslationsBackupAutoEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Automatic backups'
+	String get title => 'Automatic backups';
+
+	/// en: 'On'
+	String get enabled => 'On';
+
+	/// en: 'Off'
+	String get disabled => 'Off';
+
+	/// en: 'Nitido saves copies on its own in a folder of your phone and keeps the latest ones. It checks when you open or leave the app.'
+	String get descr => 'Nitido saves copies on its own in a folder of your phone and keeps the latest ones. It checks when you open or leave the app.';
+
+	/// en: 'The copies are not encrypted and include the Hidden Mode accounts and the receipt photos. Whoever can open the folder, other apps too, can read them.'
+	String get warning => 'The copies are not encrypted and include the Hidden Mode accounts and the receipt photos. Whoever can open the folder, other apps too, can read them.';
+
+	/// en: 'Folder'
+	String get folder => 'Folder';
+
+	/// en: 'None'
+	String get no_folder => 'None';
+
+	/// en: 'How often'
+	String get frequency => 'How often';
+
+	/// en: 'Weekly'
+	String get weekly => 'Weekly';
+
+	/// en: 'Monthly'
+	String get monthly => 'Monthly';
+
+	/// en: 'Copies to keep'
+	String get keep => 'Copies to keep';
+
+	/// en: 'The oldest ones are deleted, never those of another phone or from before restoring or deleting the data.'
+	String get keep_descr => 'The oldest ones are deleted, never those of another phone or from before restoring or deleting the data.';
+
+	/// en: 'Last copy'
+	String get last => 'Last copy';
+
+	/// en: 'None yet'
+	String get never => 'None yet';
+
+	/// en: 'Back up now'
+	String get back_up_now => 'Back up now';
+
+	/// en: 'Copy saved'
+	String get done => 'Copy saved';
+
+	/// en: 'Backups'
+	String get channel => 'Backups';
+
+	/// en: 'The automatic backup failed'
+	String get notification_title => 'The automatic backup failed';
+
+	/// en: 'Open Nitido to check the folder'
+	String get notification_body => 'Open Nitido to check the folder';
+
+	/// en: 'Deleting the data of the phone turns the automatic backups off. The copies already in your folder are not deleted.'
+	String get deletion_notice => 'Deleting the data of the phone turns the automatic backups off. The copies already in your folder are not deleted.';
+
+	/// en: 'Automatic backups were turned off. You can turn them on again in Data > Automatic backups.'
+	String get off_after_restore => 'Automatic backups were turned off. You can turn them on again in Data > Automatic backups.';
+
+	late final TranslationsBackupAutoErrorsEn errors = TranslationsBackupAutoErrorsEn.internal(_root);
+}
+
+// Path: backup.reminder
+class TranslationsBackupReminderEn {
+	TranslationsBackupReminderEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Back up your data'
+	String get title => 'Back up your data';
+
+	/// en: 'You have {{x}} or more changes without a backup.'
+	String descr({required Object x}) => 'You have ${x} or more changes without a backup.';
+
+	/// en: 'Back up'
+	String get action => 'Back up';
+
+	/// en: 'Later'
+	String get later => 'Later';
+
+	/// en: 'Check your automatic backups'
+	String get failing_title => 'Check your automatic backups';
+
+	/// en: 'Check'
+	String get review => 'Check';
+}
+
 // Path: settings.general
 class TranslationsSettingsGeneralEn {
 	TranslationsSettingsGeneralEn.internal(this._root);
@@ -3601,6 +3809,60 @@ class TranslationsSettingsAppearanceEn {
 
 	/// en: 'Platform'
 	String get font_platform => 'Platform';
+}
+
+// Path: settings.reminders
+class TranslationsSettingsRemindersEn {
+	TranslationsSettingsRemindersEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Reminders'
+	String get channel => 'Reminders';
+
+	/// en: 'Payments that are due and movements left to review'
+	String get channel_descr => 'Payments that are due and movements left to review';
+
+	/// en: '(one) {{{n}} movement to review} (other) {{{n}} movements to review}'
+	String to_review({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} movement to review',
+		other: '${n} movements to review',
+	);
+
+	/// en: 'Reminders'
+	String get title => 'Reminders';
+
+	/// en: 'Payments due'
+	String get payments => 'Payments due';
+
+	/// en: 'On the day a recurring or scheduled payment is due'
+	String get payments_descr => 'On the day a recurring or scheduled payment is due';
+
+	/// en: 'Movements to review'
+	String get review => 'Movements to review';
+
+	/// en: 'The next day, if there are imported movements left to review'
+	String get review_descr => 'The next day, if there are imported movements left to review';
+
+	/// en: 'Reminder time'
+	String get time => 'Reminder time';
+
+	/// en: 'Reminders never show names or amounts. Your phone may delay them a few minutes.'
+	String get privacy => 'Reminders never show names or amounts. Your phone may delay them a few minutes.';
+
+	/// en: 'Notifications are turned off'
+	String get blocked => 'Notifications are turned off';
+
+	/// en: 'Tap to allow them in the system settings'
+	String get blocked_descr => 'Tap to allow them in the system settings';
+
+	/// en: '(one) {{{n}} payment is due on {{date}}} (other) {{{n}} payments are due on {{date}}}'
+	String due_on({required num n, required Object date}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} payment is due on ${date}',
+		other: '${n} payments are due on ${date}',
+	);
 }
 
 // Path: statement_import.capture
@@ -4336,6 +4598,114 @@ class TranslationsOnboardingAutoImportEn {
 
 	/// en: 'The reading of bank notifications is off. You can turn it on in Settings.'
 	String get ready_off => 'The reading of bank notifications is off. You can turn it on in Settings.';
+}
+
+// Path: pending_imports.reasons
+class TranslationsPendingImportsReasonsEn {
+	TranslationsPendingImportsReasonsEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Already reviewed'
+	String get already_reviewed => 'Already reviewed';
+
+	/// en: 'Possible duplicate'
+	String get possible_duplicate => 'Possible duplicate';
+
+	/// en: 'P2P order, or a movement that may be its other side'
+	String get p2p => 'P2P order, or a movement that may be its other side';
+
+	/// en: 'No valid amount'
+	String get no_amount => 'No valid amount';
+
+	/// en: 'No account'
+	String get no_account => 'No account';
+
+	/// en: 'No category'
+	String get no_category => 'No category';
+
+	/// en: 'Another currency, with no rate to convert it'
+	String get no_rate => 'Another currency, with no rate to convert it';
+
+	/// en: 'Transfer without a destination account'
+	String get no_destination => 'Transfer without a destination account';
+
+	/// en: 'Not read for sure'
+	String get low_confidence => 'Not read for sure';
+}
+
+// Path: pending_imports.union
+class TranslationsPendingImportsUnionEn {
+	TranslationsPendingImportsUnionEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Is it the same money?'
+	String get title => 'Is it the same money?';
+
+	/// en: 'If it is, unite them into a single transfer so it is not counted twice.'
+	String get help => 'If it is, unite them into a single transfer so it is not counted twice.';
+
+	/// en: 'Bank movement'
+	String get bank => 'Bank movement';
+
+	/// en: 'P2P sale'
+	String get sale => 'P2P sale';
+
+	/// en: 'P2P purchase'
+	String get purchase => 'P2P purchase';
+
+	/// en: 'Transfer already recorded'
+	String get written => 'Transfer already recorded';
+
+	/// en: 'already saved'
+	String get saved => 'already saved';
+
+	/// en: 'to review'
+	String get to_review => 'to review';
+
+	/// en: 'Unite'
+	String get unite => 'Unite';
+
+	/// en: 'Unite into one transfer'
+	String get confirm_title => 'Unite into one transfer';
+
+	/// en: 'From {{from}} to {{to}}: {{sent}} → {{received}}'
+	String confirm_result({required Object from, required Object to, required Object sent, required Object received}) => 'From ${from} to ${to}: ${sent} → ${received}';
+
+	/// en: 'What was already saved becomes this transfer, without being added twice.'
+	String get confirm_saved => 'What was already saved becomes this transfer, without being added twice.';
+
+	/// en: 'Crypto account'
+	String get coins_account => 'Crypto account';
+
+	/// en: 'Bank account'
+	String get bank_account => 'Bank account';
+
+	/// en: 'United into a transfer'
+	String get united => 'United into a transfer';
+
+	/// en: 'Something changed in the meantime. Open it again.'
+	String get changed => 'Something changed in the meantime. Open it again.';
+
+	/// en: 'It could not be undone: the transfer changed.'
+	String get undo_failed => 'It could not be undone: the transfer changed.';
+
+	/// en: 'Save separately?'
+	String get separate_title => 'Save separately?';
+
+	/// en: 'It may be the same money as the movement above. Saved on its own, it would count twice.'
+	String get separate_body => 'It may be the same money as the movement above. Saved on its own, it would count twice.';
+
+	/// en: 'Save separately'
+	String get separate => 'Save separately';
+
+	/// en: 'possible duplicate'
+	String get duplicate => 'possible duplicate';
 }
 
 // Path: general.time.ranges
@@ -5264,6 +5634,27 @@ class TranslationsBackupRepairOrphansEn {
 
 	/// en: 'The photos and files that are not linked to any transaction will be deleted forever. If you restored an old backup, this includes the receipts that you added later.'
 	String get descr => 'The photos and files that are not linked to any transaction will be deleted forever. If you restored an old backup, this includes the receipts that you added later.';
+}
+
+// Path: backup.auto.errors
+class TranslationsBackupAutoErrorsEn {
+	TranslationsBackupAutoErrorsEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'The folder no longer exists or Nitido can not use it anymore. Choose it again.'
+	String get folder_unavailable => 'The folder no longer exists or Nitido can not use it anymore. Choose it again.';
+
+	/// en: 'The copy was not saved completely. Check the free space of your phone.'
+	String get incomplete => 'The copy was not saved completely. Check the free space of your phone.';
+
+	/// en: 'The copy could not be saved. Try with another folder.'
+	String get failed => 'The copy could not be saved. Try with another folder.';
+
+	/// en: 'Some receipt photos are missing on this phone, so the last copy does not have them. The last copy that had them all is kept.'
+	String get missing_files => 'Some receipt photos are missing on this phone, so the last copy does not have them. The last copy that had them all is kept.';
 }
 
 // Path: settings.general.language
@@ -6577,6 +6968,7 @@ extension on Translations {
 			'backup.export.send_file' => 'Send file',
 			'backup.export.see_folder' => 'See folder',
 			'backup.export.success' => ({required Object x}) => 'File saved successfully in ${x}',
+			'backup.export.save_failed' => 'It could not be saved in that folder. You can share it to save it somewhere else.',
 			'backup.export.error' => 'Error downloading the file. Please contact the developer via ramsesdb.dev@gmail.com',
 			'backup.export.dialog_title' => 'Save/Send file',
 			'backup.import.title' => 'Import your data',
@@ -6678,6 +7070,37 @@ extension on Translations {
 			'backup.sync.use_cloud' => 'Use the cloud',
 			'backup.sync.not_now' => 'Not now',
 			'backup.sync.restored_unknown_owner' => ({required Object email}) => 'We do not know which account this backup is from. If you keep it, the cloud of ${email} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.',
+			'backup.auto.title' => 'Automatic backups',
+			'backup.auto.enabled' => 'On',
+			'backup.auto.disabled' => 'Off',
+			'backup.auto.descr' => 'Nitido saves copies on its own in a folder of your phone and keeps the latest ones. It checks when you open or leave the app.',
+			'backup.auto.warning' => 'The copies are not encrypted and include the Hidden Mode accounts and the receipt photos. Whoever can open the folder, other apps too, can read them.',
+			'backup.auto.folder' => 'Folder',
+			'backup.auto.no_folder' => 'None',
+			'backup.auto.frequency' => 'How often',
+			'backup.auto.weekly' => 'Weekly',
+			'backup.auto.monthly' => 'Monthly',
+			'backup.auto.keep' => 'Copies to keep',
+			'backup.auto.keep_descr' => 'The oldest ones are deleted, never those of another phone or from before restoring or deleting the data.',
+			'backup.auto.last' => 'Last copy',
+			'backup.auto.never' => 'None yet',
+			'backup.auto.back_up_now' => 'Back up now',
+			'backup.auto.done' => 'Copy saved',
+			'backup.auto.channel' => 'Backups',
+			'backup.auto.notification_title' => 'The automatic backup failed',
+			'backup.auto.notification_body' => 'Open Nitido to check the folder',
+			'backup.auto.deletion_notice' => 'Deleting the data of the phone turns the automatic backups off. The copies already in your folder are not deleted.',
+			'backup.auto.off_after_restore' => 'Automatic backups were turned off. You can turn them on again in Data > Automatic backups.',
+			'backup.auto.errors.folder_unavailable' => 'The folder no longer exists or Nitido can not use it anymore. Choose it again.',
+			'backup.auto.errors.incomplete' => 'The copy was not saved completely. Check the free space of your phone.',
+			'backup.auto.errors.failed' => 'The copy could not be saved. Try with another folder.',
+			'backup.auto.errors.missing_files' => 'Some receipt photos are missing on this phone, so the last copy does not have them. The last copy that had them all is kept.',
+			'backup.reminder.title' => 'Back up your data',
+			'backup.reminder.descr' => ({required Object x}) => 'You have ${x} or more changes without a backup.',
+			'backup.reminder.action' => 'Back up',
+			'backup.reminder.later' => 'Later',
+			'backup.reminder.failing_title' => 'Check your automatic backups',
+			'backup.reminder.review' => 'Check',
 			'profile.your_avatar' => 'Your avatar',
 			'profile.upload_photo' => 'Upload photo',
 			'profile.replace_photo' => 'Replace',
@@ -6727,6 +7150,8 @@ extension on Translations {
 			'settings.hidden_mode.pin.confirm_title' => 'Confirm your PIN',
 			'settings.hidden_mode.pin.unlock_title' => 'Enter your PIN',
 			'settings.hidden_mode.pin.change_old_title' => 'Enter your current PIN',
+			_ => null,
+		} ?? switch (path) {
 			'settings.hidden_mode.pin.change_new_title' => 'Create a new PIN',
 			'settings.hidden_mode.pin.change_confirm_title' => 'Confirm the new PIN',
 			'settings.hidden_mode.pin.disable_title' => 'Confirm your PIN to disable Hidden Mode',
@@ -6759,8 +7184,6 @@ extension on Translations {
 			'settings.transactions.swipe_actions.toggle_unreconciled' => 'Toggle unreconciled',
 			'settings.transactions.swipe_actions.remove_status' => 'Remove status',
 			'settings.transactions.default_values.title' => 'Default Form Values',
-			_ => null,
-		} ?? switch (path) {
 			'settings.transactions.default_values.page_title' => 'New Transaction: Default Form Values',
 			'settings.transactions.default_values.reuse_last_transaction' => 'Reuse Last Transaction Values',
 			'settings.transactions.default_values.reuse_last_transaction_descr' => 'Automatically fill the form with some values from the last created transaction',
@@ -6807,6 +7230,19 @@ extension on Translations {
 			'settings.appearance.text' => 'Text',
 			'settings.appearance.font' => 'Font',
 			'settings.appearance.font_platform' => 'Platform',
+			'settings.reminders.channel' => 'Reminders',
+			'settings.reminders.channel_descr' => 'Payments that are due and movements left to review',
+			'settings.reminders.to_review' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} movement to review', other: '${n} movements to review', ), 
+			'settings.reminders.title' => 'Reminders',
+			'settings.reminders.payments' => 'Payments due',
+			'settings.reminders.payments_descr' => 'On the day a recurring or scheduled payment is due',
+			'settings.reminders.review' => 'Movements to review',
+			'settings.reminders.review_descr' => 'The next day, if there are imported movements left to review',
+			'settings.reminders.time' => 'Reminder time',
+			'settings.reminders.privacy' => 'Reminders never show names or amounts. Your phone may delay them a few minutes.',
+			'settings.reminders.blocked' => 'Notifications are turned off',
+			'settings.reminders.blocked_descr' => 'Tap to allow them in the system settings',
+			'settings.reminders.due_on' => ({required num n, required Object date}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} payment is due on ${date}', other: '${n} payments are due on ${date}', ), 
 			'statement_import.title' => 'Import account statement',
 			'statement_import.subtitle' => 'We will process the movements with AI',
 			'statement_import.ai_badge' => 'The image is sent to the AI provider that you chose to read it',
@@ -7016,6 +7452,59 @@ extension on Translations {
 			'startup_error.description' => 'Your data is still on this device. Do not uninstall the app: first export a copy of the database and keep it in a safe place.',
 			'startup_error.export' => 'Export database',
 			'startup_error.export_failed' => 'The database could not be exported',
+			'pending_imports.select_many' => 'Select several',
+			'pending_imports.selected' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} selected', other: '${n} selected', ), 
+			'pending_imports.discard_before' => 'Discard older than a date',
+			'pending_imports.discard_title' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Discard ${n} proposal?', other: 'Discard ${n} proposals?', ), 
+			'pending_imports.discard_body' => 'Nothing is recorded, and they will not come back in future captures.',
+			'pending_imports.discard_before_body' => ({required Object date}) => 'They are the ones dated before ${date}.',
+			'pending_imports.nothing_before' => 'There are no proposals before that date',
+			'pending_imports.discarded' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} proposal discarded', other: '${n} proposals discarded', ), 
+			'pending_imports.batch_title' => 'Confirm several',
+			'pending_imports.batch_ready' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} movement will be saved:', other: '${n} movements will be saved:', ), 
+			'pending_imports.batch_nothing' => 'None of the selected ones can be confirmed without reviewing it.',
+			'pending_imports.converted' => ({required Object original, required Object converted}) => '${original} is saved as ${converted}',
+			'pending_imports.batch_left' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} is left to review:', other: '${n} are left to review:', ), 
+			'pending_imports.save_n' => ({required Object n}) => 'Save ${n}',
+			'pending_imports.saved' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} movement saved', other: '${n} movements saved', ), 
+			'pending_imports.undone' => 'Undone',
+			'pending_imports.failed' => 'It could not be done. Nothing changed.',
+			'pending_imports.reasons.already_reviewed' => 'Already reviewed',
+			'pending_imports.reasons.possible_duplicate' => 'Possible duplicate',
+			'pending_imports.reasons.p2p' => 'P2P order, or a movement that may be its other side',
+			'pending_imports.reasons.no_amount' => 'No valid amount',
+			'pending_imports.reasons.no_account' => 'No account',
+			'pending_imports.reasons.no_category' => 'No category',
+			'pending_imports.reasons.no_rate' => 'Another currency, with no rate to convert it',
+			'pending_imports.reasons.no_destination' => 'Transfer without a destination account',
+			'pending_imports.reasons.low_confidence' => 'Not read for sure',
+			'pending_imports.learned' => 'As the last time with this payee',
+			'pending_imports.forget' => 'Forget',
+			'pending_imports.forgotten' => 'It will not be proposed for this payee anymore',
+			'pending_imports.union.title' => 'Is it the same money?',
+			'pending_imports.union.help' => 'If it is, unite them into a single transfer so it is not counted twice.',
+			'pending_imports.union.bank' => 'Bank movement',
+			'pending_imports.union.sale' => 'P2P sale',
+			'pending_imports.union.purchase' => 'P2P purchase',
+			'pending_imports.union.written' => 'Transfer already recorded',
+			'pending_imports.union.saved' => 'already saved',
+			'pending_imports.union.to_review' => 'to review',
+			'pending_imports.union.unite' => 'Unite',
+			'pending_imports.union.confirm_title' => 'Unite into one transfer',
+			'pending_imports.union.confirm_result' => ({required Object from, required Object to, required Object sent, required Object received}) => 'From ${from} to ${to}: ${sent} → ${received}',
+			'pending_imports.union.confirm_saved' => 'What was already saved becomes this transfer, without being added twice.',
+			'pending_imports.union.coins_account' => 'Crypto account',
+			'pending_imports.union.bank_account' => 'Bank account',
+			'pending_imports.union.united' => 'United into a transfer',
+			'pending_imports.union.changed' => 'Something changed in the meantime. Open it again.',
+			'pending_imports.union.undo_failed' => 'It could not be undone: the transfer changed.',
+			'pending_imports.union.separate_title' => 'Save separately?',
+			'pending_imports.union.separate_body' => 'It may be the same money as the movement above. Saved on its own, it would count twice.',
+			'pending_imports.union.separate' => 'Save separately',
+			'pending_imports.union.duplicate' => 'possible duplicate',
+			'pending_imports.transfer_tile' => ({required Object sent, required Object received}) => 'Transfer ${sent} → ${received}',
+			'pending_imports.transfer_tile_unknown' => ({required Object sent}) => 'Transfer ${sent}',
+			'pending_imports.batch_categories' => ({required Object list}) => 'Categories: ${list}',
 			_ => null,
 		};
 	}

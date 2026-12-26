@@ -18,7 +18,6 @@ import 'package:nitido/app/layout/widgets/app_navigation_sidebar.dart';
 import 'package:nitido/app/layout/window_bar.dart';
 import 'package:nitido/app/onboarding/onboarding.dart';
 import 'package:nitido/app/settings/pages/auto_import/capture_permissions.page.dart';
-import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/auto_backup_service.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/shared/key_value_service.dart';
