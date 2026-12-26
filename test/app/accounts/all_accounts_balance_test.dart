@@ -60,6 +60,31 @@ void main() {
     expect(shown.shares, [0.75, 0.25]);
   });
 
+  testWidgets('a big converted amount fits with big text', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await setCurrencyMode('dual', 'VES', 'USD');
+      await addAccount('a', iniValue: 123456789);
+      await addRate(480);
+    });
+
+    // An overflow fails the test by itself
+    await tester.pumpWidget(
+      wrapWithApp(
+        SingleChildScrollView(
+          child: AllAccountBalancePage(date: DateTime.now()),
+        ),
+        textScale: 2,
+      ),
+    );
+    await settle(tester);
+
+    expect(textOf(tester), contains('≈ '));
+    await unmount(tester);
+  });
+
   testWidgets('without a rate, the money is not compared', (tester) async {
     final shown = await show(tester, withRate: false);
 

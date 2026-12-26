@@ -293,22 +293,26 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
                                         .preferredCurrency])
                               Align(
                                 alignment: AlignmentDirectional.centerEnd,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '≈ ',
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.labelMedium,
-                                    ),
-                                    CurrencyDisplayer(
-                                      amountToConvert: converted,
-                                      integerStyle: Theme.of(
-                                        context,
-                                      ).textTheme.labelMedium!,
-                                    ),
-                                  ],
+                                // Smaller when a big amount does not fit
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '≈ ',
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.labelMedium,
+                                      ),
+                                      CurrencyDisplayer(
+                                        amountToConvert: converted,
+                                        integerStyle: Theme.of(
+                                          context,
+                                        ).textTheme.labelMedium!,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             _buildShare(converted, totalMoney),
