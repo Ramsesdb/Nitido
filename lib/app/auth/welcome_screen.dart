@@ -11,6 +11,7 @@ import 'package:nitido/app/onboarding/widgets/v3_primary_button.dart';
 import 'package:nitido/app/onboarding/widgets/v3_secondary_button.dart';
 import 'package:nitido/app/settings/pages/backup/restore_backup.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
+import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/widgets/nitido_animated_logo.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
@@ -62,15 +63,22 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   /// Returns the error, if there is any.
   Future<String?> _continueWithoutAccount() async {
-    final t = Translations.of(context).more.account;
+    final t = Translations.of(context).more;
 
     try {
-      await SessionService.instance.continueWithoutAccount();
+      final isClean = await SessionService.instance.continueWithoutAccount();
+      if (!isClean && mounted) {
+        await confirmDialog(
+          context,
+          dialogTitle: t.data.delete_all_incomplete_title,
+          contentParagraphs: [Text(t.data.delete_all_incomplete)],
+        );
+      }
       if (mounted) _enter(orElse: const OnboardingPage());
       return null;
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Can not continue without account');
-      return t.continue_failed;
+      return t.account.continue_failed;
     }
   }
 
@@ -111,9 +119,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     return mounted ? _continueWithoutAccount() : null;
   }
 
-  void _welcomeBack() => _enter(
-    orElse: ReturningUserFlow(displayName: SessionService.instance.userName),
-  );
+  void _welcomeBack() {
+    final SessionService(:isFirstTime, :userName) = SessionService.instance;
+    final welcome = ReturningUserFlow(displayName: userName);
+
+    isFirstTime ? _goTo(welcome) : _enter(orElse: welcome);
+  }
 
   /// Opens the app if the user has already seen the intro, or [orElse].
   void _enter({required Widget orElse}) {

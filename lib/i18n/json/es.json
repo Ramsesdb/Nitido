@@ -1276,10 +1276,11 @@
       "turn_on_descr": "Está desactivada: tus cambios no se están subiendo",
       "restored_title": "¿Qué hacemos con la nube?",
       "restored_message": "Has restaurado una copia, y en la nube hay otros datos. Si te quedas con la copia, lo que no esté en ella se borrará también de la nube y de tus otros dispositivos.",
-      "restored_other_owner": "La copia no era de esta cuenta. Si te quedas con ella, la nube de {{email}} quedará igual que este teléfono, y lo que no esté aquí se borrará.",
+      "restored_other_owner": "La copia no era de esta cuenta. Si te quedas con ella, la nube de {{email}} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.",
       "keep_backup": "Quedarme con la copia",
       "use_cloud": "Usar la nube",
-      "not_now": "Ahora no"
+      "not_now": "Ahora no",
+      "restored_unknown_owner": "No sabemos de qué cuenta es esta copia. Si te quedas con ella, la nube de {{email}} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono."
     }
   },
   "PROFILE": {
@@ -1568,7 +1569,7 @@
       "sign_out_message": "Puedes dejar tus datos en este teléfono o borrarlos. Si los dejas, quien abra la app podrá verlos.",
       "sign_out_keep": "Dejarlos aquí",
       "sign_out_delete": "Borrarlos",
-      "sign_out_delete_message": "Tus datos se borrarán de este teléfono, pero no de la nube. Las fotos de los recibos solo están aquí, así que se perderán.",
+      "sign_out_delete_message": "Tus datos se borrarán de este teléfono, pero no de la nube. Hay cosas que solo están aquí y se perderán: las fotos de los recibos, las claves de Binance y de la IA, y el PIN.",
       "sign_out_unsynced": "Atención: hay cambios que no se pudieron subir a la nube. Si continúas, los perderás para siempre.",
       "sign_out_failed": "No se pudo cerrar la sesión. Vuelve a intentarlo.",
       "delete": "Eliminar cuenta",
@@ -1576,7 +1577,15 @@
       "delete_done": "Se borraron tu cuenta y tus datos de la nube",
       "delete_not_verified": "No pudimos confirmar que la cuenta es tuya. No se ha borrado nada.",
       "delete_cloud_failed": "No se pudo borrar todo lo de la nube, así que tu cuenta sigue ahí. Revisa tu conexión y vuelve a intentarlo.",
-      "delete_account_failed": "Se borraron tus datos de la nube, pero no la cuenta. La sincronización está desactivada. Vuelve a intentarlo."
+      "delete_account_failed": "Se borraron tus datos de la nube, pero no la cuenta. La sincronización está desactivada. Vuelve a intentarlo.",
+      "unowned_title": "En este teléfono ya hay datos",
+      "unowned_message": "No son de ninguna cuenta. Si son tuyos, puedes subirlos a {{email}}. Si empiezas limpio, se borrarán de este teléfono para siempre.",
+      "unowned_keep": "Son míos, subirlos",
+      "unowned_discard": "Empezar limpio",
+      "sign_out_pending_imports": {
+        "one": "Atención: tienes {{n}} movimiento por revisar que solo está aquí. Si continúas, lo perderás.",
+        "other": "Atención: tienes {{n}} movimientos por revisar que solo están aquí. Si continúas, los perderás."
+      }
     },
     "THEME": {
       "title": "Tema",

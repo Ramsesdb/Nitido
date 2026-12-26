@@ -20,6 +20,7 @@ import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/app_reset.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import '../../support/app_database.dart';
 import '../../support/app_widget.dart';
@@ -41,6 +42,7 @@ void main() {
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
+    await db.delete(db.pendingImports).go();
     await UserSettingService.instance.initializeGlobalStateMap();
     await AppDataService.instance.initializeGlobalStateMap();
     await UserSettingService.instance.setItem(
@@ -136,10 +138,41 @@ void main() {
       await tap(tester, t.sign_out);
       await tap(tester, t.sign_out_delete);
       await waitFor(tester, find.textContaining(t.sign_out_unsynced));
+      expect(
+        find.textContaining(t.sign_out_pending_imports(n: 1)),
+        findsNothing,
+      );
       await tap(tester, data.buildSync().ui_actions.cancel);
 
       expect(device.uid, 'me');
       expect(await tester.runAsync(device.accounts), hasLength(1));
+      await closePage(tester);
+    });
+
+    testWidgets('warns about the movements to review', (tester) async {
+      await tester.runAsync(() async {
+        await addAccount('mine');
+        await db.customStatement(
+          'INSERT INTO pendingImports '
+          '(id, amount, currencyId, date, type, rawText, channel) VALUES '
+          "('p', 10, 'VES', '2026-01-01', 'E', 'message of the bank', 'sms')",
+        );
+      });
+      await pumpPage(tester, const MoreActionsPage());
+      final t = data.buildSync().more.account;
+
+      await tap(tester, t.sign_out);
+      await tap(tester, t.sign_out_delete);
+      await waitFor(
+        tester,
+        find.textContaining(t.sign_out_pending_imports(n: 1)),
+      );
+      await tap(tester, data.buildSync().ui_actions.cancel);
+
+      expect(
+        await tester.runAsync(() => db.select(db.pendingImports).get()),
+        hasLength(1),
+      );
       await closePage(tester);
     });
 
@@ -195,6 +228,11 @@ void main() {
       await tap(tester, 'Iniciar con Google');
       await waitFor(tester, find.byType(ReturningUserFlow));
       await closePage(tester);
+
+      // The app is closed there, and opened again
+      await tester.runAsync(AppDataService.instance.initializeGlobalStateMap);
+      expect(appStateData[AppDataKey.onboarded], '1');
+      expect(appStateData[AppDataKey.introSeen], '1');
     });
 
     testWidgets('does not start from scratch without connection', (
@@ -319,12 +357,50 @@ void main() {
       await tap(tester, t.backup.sync.upload);
       await tap(tester, t.ui_actions.continue_text);
       await waitFor(tester, find.text(t.backup.sync.restored_title));
-      expect(find.text(t.backup.sync.use_cloud), findsNothing);
+      expect(
+        find.text(t.backup.sync.restored_other_owner(email: '')),
+        findsOneWidget,
+      );
       expect(other.ids('accounts'), isEmpty);
 
       await tap(tester, t.backup.sync.keep_backup);
       await waitFor(tester, find.byType(SnackBar));
       expect(other.ids('accounts'), {'mine'});
+      await closePage(tester);
+    });
+
+    testWidgets('can replace a backup of nobody knows who', (tester) async {
+      await tester.runAsync(() async {
+        await addAccount('mine');
+        await device.sync.syncNow();
+        final folder = File(await db.databasePath).parent;
+        final backup = await BackupDatabaseService().exportDatabaseFile(
+          folder.path,
+        );
+        // What the migration leaves in a database of a previous version
+        sqlite3.open(backup.path)
+          ..execute("DELETE FROM appData WHERE appDataKey LIKE 'sync%'")
+          ..execute("INSERT INTO appData VALUES ('syncOwner', '?')")
+          ..execute("UPDATE accounts SET id = 'old', name = 'old'")
+          ..dispose();
+        FilePicker.platform = FakeFilePicker(backup.path);
+      });
+      await pumpPage(tester, const BackupSettingsPage());
+      final t = data.buildSync();
+
+      await tap(tester, t.backup.import.restore_backup);
+      await tap(tester, t.general.understood);
+      await waitFor(tester, find.text(t.backup.sync.restored_title));
+      expect(
+        find.text(t.backup.sync.restored_unknown_owner(email: '')),
+        findsOneWidget,
+      );
+      expect((await tester.runAsync(device.accounts))!.keys, ['old']);
+
+      await tap(tester, t.backup.sync.use_cloud);
+      await waitFor(tester, find.byType(SnackBar));
+      expect((await tester.runAsync(device.accounts))!.keys, ['mine']);
+      expect(cloud.ids('accounts'), {'mine'});
       await closePage(tester);
     });
   });

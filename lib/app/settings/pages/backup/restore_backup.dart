@@ -97,7 +97,8 @@ Future<void> askAboutCloudAfterRestoring(BuildContext context) async {
   final sync = SessionService.instance.sync;
   if (sync.currentUserId == null) return;
 
-  final isOwner = await sync.ownerUid == sync.currentUserId;
+  final owner = await sync.ownerUid;
+  final isOwner = owner == sync.currentUserId;
   if (!context.mounted) return;
 
   final t = Translations.of(context);
@@ -106,17 +107,27 @@ Future<void> askAboutCloudAfterRestoring(BuildContext context) async {
     title: t.backup.sync.restored_title,
     message: isOwner
         ? t.backup.sync.restored_message
+        : owner == null
+        ? t.backup.sync.restored_unknown_owner(
+            email: sync.currentUserEmail ?? '',
+          )
         : t.backup.sync.restored_other_owner(
             email: sync.currentUserEmail ?? '',
           ),
     cancelText: t.backup.sync.not_now,
     choices: [
-      // The data of another account can not be mixed with the one of the cloud
+      // Only the data of this account can be mixed with the one of the cloud
       if (isOwner)
         (
           label: t.backup.sync.use_cloud,
           value: sync.downloadEverything,
           isDangerous: false,
+        )
+      else
+        (
+          label: t.backup.sync.use_cloud,
+          value: SessionService.instance.replaceBackupWithCloud,
+          isDangerous: true,
         ),
       (
         label: t.backup.sync.keep_backup,

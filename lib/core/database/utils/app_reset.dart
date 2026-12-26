@@ -20,6 +20,7 @@ import 'package:nitido/core/services/auto_import/background/nitido_background_se
 import 'package:nitido/core/services/auto_import/capture/capture_event_log.dart';
 import 'package:nitido/core/services/auto_import/dedupe/fingerprint_registry.dart';
 import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrator.dart';
+import 'package:nitido/core/services/firebase_sync/sync_tables.dart';
 import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -27,25 +28,93 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Whether something outside of the database is still waiting to be deleted. It
+/// is not in the database so it does not travel in the backups.
+const _unfinishedKey = 'reset_unfinished';
+
 /// Leaves this device as in a fresh install: without accounts, transactions,
 /// receipts, settings, keys or PIN. What is in the cloud is not touched.
 ///
 /// If the database can not be emptied it throws, and nothing was deleted.
 /// Returns `false` if something else (a file, a key...) could not be deleted:
-/// the app can be used, but the user has to know it.
+/// the user has to know it, and [finishReset] tries it again.
 Future<bool> resetApp({FirebaseSyncService? sync}) async {
   final db = AppDB.instance;
+  final preferences = await SharedPreferences.getInstance();
 
   try {
     await _stopCapture();
-    await (sync ?? FirebaseSyncService.instance).forgetLocalData(
-      _resetDatabase,
-    );
+    await (sync ?? FirebaseSyncService.instance).forgetLocalData(() async {
+      await _resetDatabase();
+      // Before the database is committed, in case the app is closed just after
+      await preferences.setBool(_unfinishedKey, true);
+    });
   } catch (_) {
+    await preferences.remove(_unfinishedKey);
     await _reloadSettings();
     await _resumeCapture();
     rethrow;
   }
+
+  final isComplete = await _deleteOutsideDatabase();
+
+  DefaultTransactionValuesService.lastCreatedTransaction.value = null;
+  await _reloadSettings();
+  await PrivateModeService.instance.setPrivateMode(false);
+  await HiddenModeService.instance.init();
+  await LocaleSettings.useDeviceLocale();
+
+  db.markTablesUpdated(db.allTables);
+  onGlobalAppStateRefresh?.call();
+
+  return isComplete;
+}
+
+/// Deletes what a previous [resetApp] could not, or did not have time to.
+/// Returns whether there is nothing left.
+///
+/// Call it before the device is used again: it can not tell the new keys and
+/// files from the old ones. With [isLastTry], it will not be tried again.
+Future<bool> finishReset({bool isLastTry = false}) async {
+  final preferences = await SharedPreferences.getInstance();
+  if (preferences.getBool(_unfinishedKey) != true) return true;
+
+  final isComplete = await _deleteOutsideDatabase();
+  if (isLastTry) await preferences.remove(_unfinishedKey);
+
+  return isComplete;
+}
+
+/// Empties only the database, to fill it again from the cloud. The settings
+/// that are only of this device stay, and the user does not see the intro
+/// again.
+Future<void> emptyDatabase(FirebaseSyncService sync) async {
+  final db = AppDB.instance;
+
+  await sync.forgetLocalData(() async {
+    final settings = await db.select(db.userSettings).get();
+
+    await _resetDatabase();
+    for (final setting in settings) {
+      if (!isOnlyLocal('userSettings', setting.settingKey.name)) continue;
+      await db.into(db.userSettings).insertOnConflictUpdate(setting);
+    }
+    await db.customStatement('INSERT INTO appData VALUES (?, ?), (?, ?)', [
+      for (final key in [AppDataKey.introSeen, AppDataKey.onboarded]) ...[
+        key.name,
+        '1',
+      ],
+    ]);
+  });
+
+  await _reloadSettings();
+  db.markTablesUpdated(db.allTables);
+  onGlobalAppStateRefresh?.call();
+}
+
+Future<bool> _deleteOutsideDatabase() async {
+  final db = AppDB.instance;
+  final preferences = await SharedPreferences.getInstance();
 
   var isComplete = true;
   Future<void> delete(String what, Future<void> Function() action) async {
@@ -72,19 +141,16 @@ Future<bool> resetApp({FirebaseSyncService? sync}) async {
     // These two would write again what they have in memory
     await FingerprintRegistry.instance.clear();
     await CaptureEventLog.instance.clear();
-    await (await SharedPreferences.getInstance()).clear();
+    // The auto-import saves its own from another process
+    await preferences.reload();
+    for (final key in preferences.getKeys()) {
+      if (key != _unfinishedKey) await preferences.remove(key);
+    }
   });
   await delete('the files', _deleteFiles);
   await delete('the cache of Firestore', _deleteFirestoreCache);
 
-  DefaultTransactionValuesService.lastCreatedTransaction.value = null;
-  await _reloadSettings();
-  await PrivateModeService.instance.setPrivateMode(false);
-  await HiddenModeService.instance.init();
-  await LocaleSettings.useDeviceLocale();
-
-  db.markTablesUpdated(db.allTables);
-  onGlobalAppStateRefresh?.call();
+  if (isComplete) await preferences.remove(_unfinishedKey);
 
   return isComplete;
 }

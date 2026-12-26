@@ -166,8 +166,8 @@ class _ReturningUserFlowState extends State<ReturningUserFlow> {
     setState(() => _finishing = true);
 
     try {
-      // `onboarded` was already set by WelcomeScreen, but we re-assert for
-      // safety (idempotent if value is unchanged).
+      // Both were already set when signing in, but we re-assert for safety
+      // (idempotent if value is unchanged).
       await AppDataService.instance.setItem(
         AppDataKey.onboarded,
         '1',

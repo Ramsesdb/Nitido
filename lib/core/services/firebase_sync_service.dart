@@ -129,7 +129,7 @@ class FirebaseSyncService with WidgetsBindingObserver {
   // -------------------------------- Ownership --------------------------------
 
   /// The uid of the account that the data of this device belongs to, or `null`
-  /// if it was written without a session.
+  /// if it was written without a session or nobody knows.
   Future<String?> get ownerUid async {
     final owner = await _store.read(AppDataKey.syncOwner);
     return owner == SyncStore.unknownOwner ? null : owner;
@@ -139,11 +139,12 @@ class FirebaseSyncService with WidgetsBindingObserver {
   /// can only be the user that was already signed in when the app was updated.
   ///
   /// If Firebase could not start we do not know if there is a session, so it is
-  /// left for the next time.
+  /// left for the next time. A restored backup could be from anybody.
   Future<void> _claimAfterUpdate() async {
     if (!isFirebaseAvailable) return;
 
-    if (await _store.read(AppDataKey.syncOwner) == SyncStore.unknownOwner) {
+    if (await _store.read(AppDataKey.syncOwner) == SyncStore.unknownOwner &&
+        !await _isRestoredBackup()) {
       await _store.save(AppDataKey.syncOwner, currentUserId);
     }
   }
@@ -153,7 +154,10 @@ class FirebaseSyncService with WidgetsBindingObserver {
   ///
   /// If it was from another account, ask the user before. Returns `false` if
   /// there is no session.
-  Future<bool> claimOwnership() => _enqueue(() async {
+  ///
+  /// With [joinsBackup], if the data without an owner comes from a backup, the
+  /// user is not asked again about what to do with the cloud.
+  Future<bool> claimOwnership({bool joinsBackup = false}) => _enqueue(() async {
     final uid = currentUserId;
     if (uid == null) return false;
 
@@ -170,7 +174,7 @@ class FirebaseSyncService with WidgetsBindingObserver {
       if (owner != null) await _store.reset();
       await _store.save(AppDataKey.syncOwner, uid);
     });
-    if (owner != null) await _forgetSerial();
+    if (owner != null || joinsBackup) await _forgetSerial();
 
     return true;
   });

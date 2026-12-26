@@ -96,21 +96,25 @@ Future<SignInResult> signInWithDialogs(BuildContext context) {
           message: t.other_owner_message,
           confirmText: t.other_owner_confirm,
         ),
-    chooseData: () async => !context.mounted
+    chooseData: ({required isCloudEmpty}) async => !context.mounted
         ? null
         : await showChoiceDialog(
             context,
-            title: t.both_title,
-            message: t.both_message,
+            title: isCloudEmpty ? t.unowned_title : t.both_title,
+            message: isCloudEmpty
+                ? t.unowned_message(
+                    email: SessionService.instance.sync.currentUserEmail ?? '',
+                  )
+                : t.both_message,
             choices: [
               (
-                label: t.both_cloud,
-                value: LocalDataChoice.useCloud,
+                label: isCloudEmpty ? t.unowned_discard : t.both_cloud,
+                value: LocalDataChoice.discard,
                 isDangerous: true,
               ),
               (
-                label: t.both_merge,
-                value: LocalDataChoice.merge,
+                label: isCloudEmpty ? t.unowned_keep : t.both_merge,
+                value: LocalDataChoice.keep,
                 isDangerous: false,
               ),
             ],

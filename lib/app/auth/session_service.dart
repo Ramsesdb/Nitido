@@ -3,8 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'package:nitido/app/auth/session_account.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
+import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/app_reset.dart';
+import 'package:nitido/core/services/ai/ai_credentials_store.dart';
+import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
 import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/utils/logger.dart';
 
@@ -34,9 +37,17 @@ enum SignInResult {
   };
 }
 
-/// What to do with the data that was written without an account, when the
-/// account already has other data in the cloud.
-enum LocalDataChoice { merge, useCloud }
+/// What to do with the data of this device that is not of any account.
+enum LocalDataChoice {
+  /// It becomes of the account, joined with what the cloud has.
+  keep,
+
+  /// It is deleted, and only what the cloud has stays.
+  discard,
+}
+
+typedef ChooseLocalData =
+    Future<LocalDataChoice?> Function({required bool isCloudEmpty});
 
 enum DeletionResult {
   done,
@@ -90,9 +101,13 @@ class SessionService {
   /// The name of the account of the last [signIn].
   String? userName;
 
+  /// Whether the user had not seen the intro in this device before the last
+  /// [signIn].
+  bool isFirstTime = false;
+
   bool get isSignedIn => sync.currentUserId != null;
 
-  /// Whether the user has written something in this device.
+  /// Whether this device has accounts or something with money.
   Future<bool> hasLocalData() async {
     const tables = ['accounts', 'transactions', 'debts', 'goals', 'budgets'];
 
@@ -105,20 +120,48 @@ class SessionService {
         .getSingle();
   }
 
+  /// Whether somebody left something in this device, even if they never created
+  /// an account.
+  Future<bool> _hasPrivateData() async {
+    if (await hasLocalData()) return true;
+
+    for (final table in <TableInfo>[
+      _db.pendingImports,
+      _db.tags,
+      _db.attachments,
+    ]) {
+      final rows = await (_db.select(table)..limit(1)).get();
+      if (rows.isNotEmpty) return true;
+    }
+
+    try {
+      return await BinanceCredentialsStore.instance.hasCredentials() ||
+          (await AiCredentialsStore.instance.listConfiguredProviders())
+              .isNotEmpty;
+    } catch (e, stack) {
+      // If the app can not read them, nobody can use them from here
+      Logger.recordError(e, stack, reason: 'Can not read the keys');
+      return false;
+    }
+  }
+
   /// Signs in and brings the data of the cloud. Nothing changes in this device
   /// until we know what the cloud has.
   ///
   /// [confirmReplacing] is for when the data of this device is of another
-  /// account: it has to be deleted to go on.
+  /// account: it has to be deleted to go on. [chooseData] is for when nobody
+  /// knows whose it is.
   Future<SignInResult> signIn({
     required Future<bool> Function() confirmReplacing,
-    required Future<LocalDataChoice?> Function() chooseData,
+    required ChooseLocalData chooseData,
   }) async {
     var result = SignInResult.failed;
 
     try {
       // Whoever owned the data before updating the app is not this user
       if (!isSignedIn) await sync.syncNow();
+
+      if (!await finishReset()) return SignInResult.notDeleted;
 
       final user = await _account.signIn();
       result = user == null
@@ -137,7 +180,7 @@ class SessionService {
   Future<SignInResult> _enter(
     SessionUser user,
     Future<bool> Function() confirmReplacing,
-    Future<LocalDataChoice?> Function() chooseData,
+    ChooseLocalData chooseData,
   ) async {
     final owner = await sync.ownerUid;
     final isReturningHere = owner == user.uid && await hasLocalData();
@@ -154,10 +197,12 @@ class SessionService {
       if (owner != null && owner != user.uid) {
         if (!await confirmReplacing()) return SignInResult.cancelled;
         hasToReset = true;
-      } else if (cloud == CloudContent.hasData && await hasLocalData()) {
-        final choice = await chooseData();
+      } else if (owner == null && await _hasPrivateData()) {
+        final choice = await chooseData(
+          isCloudEmpty: cloud == CloudContent.empty,
+        );
         if (choice == null) return SignInResult.cancelled;
-        hasToReset = choice == LocalDataChoice.useCloud;
+        hasToReset = choice == LocalDataChoice.discard;
       }
 
       if (hasToReset && !await _reset()) return SignInResult.notDeleted;
@@ -165,13 +210,15 @@ class SessionService {
 
     userName = user.name;
     await _saveUser(user);
-    await sync.claimOwnership();
+    await sync.claimOwnership(joinsBackup: true);
     await sync.setSyncEnabled(true);
 
     final SyncResult(:status) = await sync.syncNow();
 
     // Whoever already had everything here can wait for the next one
-    if (status != SyncStatus.done && !isReturningHere) {
+    if (status != SyncStatus.done &&
+        status != SyncStatus.restoredBackup &&
+        !isReturningHere) {
       return status == SyncStatus.offline
           ? SignInResult.offline
           : SignInResult.failed;
@@ -184,6 +231,12 @@ class SessionService {
       await UserSettingService.instance.setItem(SettingKey.userName, user.name);
     }
 
+    // Before the other one: if the app is closed in the middle, the onboarding
+    // would write over the settings of the user
+    isFirstTime = appStateData[AppDataKey.introSeen] != '1';
+    if (hasData) {
+      await AppDataService.instance.setItem(AppDataKey.introSeen, '1');
+    }
     await AppDataService.instance.setItem(
       AppDataKey.onboarded,
       '1',
@@ -221,24 +274,60 @@ class SessionService {
 
   /// Prepares this device to be used without an account. If it already has
   /// data, it stays and there is no onboarding.
-  Future<void> continueWithoutAccount() async {
+  ///
+  /// Returns `false` if something of the previous user could not be deleted.
+  Future<bool> continueWithoutAccount() async {
     // One could be left from a sign-in that was cut in the middle
     if (isSignedIn) await sync.signOut();
 
+    // The last try, because the app has to work even if it always fails
+    final isClean = await finishReset(isLastTry: true);
     final appData = AppDataService.instance;
 
     if (await hasLocalData()) {
       await appData.setItem(AppDataKey.introSeen, '1');
-    } else if (await sync.ownerUid != null) {
+    } else if (await sync.ownerUid != null && !await _hasPrivateData()) {
       // Without data, this device is not of anybody
       await sync.forgetLocalData(() async {});
     }
 
     await appData.setItem(AppDataKey.onboarded, '1', updateGlobalState: true);
+    return isClean;
   }
 
-  /// Uploads what is left. Returns whether the cloud has everything, except the
-  /// receipts, that only exist in this device.
+  /// Discards the restored backup, and brings what the cloud has.
+  Future<SyncResult> replaceBackupWithCloud() async {
+    switch (await sync.peekCloud()) {
+      case CloudContent.hasData:
+        break;
+      case CloudContent.offline:
+        return const SyncResult(SyncStatus.offline);
+      case CloudContent.signedOut:
+        return const SyncResult(SyncStatus.signedOut);
+      // The backup could be the only thing that the user has
+      case CloudContent.empty || CloudContent.unknown:
+        return const SyncResult(SyncStatus.failed);
+    }
+
+    try {
+      await emptyDatabase(sync);
+      await sync.claimOwnership();
+      await sync.setSyncEnabled(true);
+    } catch (e, stack) {
+      Logger.recordError(e, stack, reason: 'Can not discard the backup');
+      return SyncResult(SyncStatus.failed, error: e);
+    }
+
+    return sync.syncNow();
+  }
+
+  /// The captured movements that nobody has reviewed. They never go to the
+  /// cloud.
+  Future<int> countPendingImports() =>
+      PendingImportService.instance.watchPendingCount().first;
+
+  /// Uploads what is left. Returns whether the cloud has everything that can be
+  /// there. The receipts, the movements to review and the keys never are.
   Future<bool> isEverythingInCloud() async {
     final result = await sync.syncNow();
     return result.status == SyncStatus.done && result.rejected == 0;

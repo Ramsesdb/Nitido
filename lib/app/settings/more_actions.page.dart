@@ -222,7 +222,13 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
       return;
     }
 
-    final isUploaded = await showProgress(context, session.isEverythingInCloud);
+    final (isUploaded, pendingImports) = await showProgress(
+      context,
+      () async => (
+        await session.isEverythingInCloud(),
+        await session.countPendingImports(),
+      ),
+    );
     if (!mounted) return;
 
     final confirmed = await showDangerDialog(
@@ -230,6 +236,7 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
       title: t.sign_out,
       message: [
         t.sign_out_delete_message,
+        if (pendingImports > 0) t.sign_out_pending_imports(n: pendingImports),
         if (!isUploaded) t.sign_out_unsynced,
       ].join('\n\n'),
     );
