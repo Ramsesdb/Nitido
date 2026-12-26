@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/transactions/recurrent_transactions_page.dart';
 import 'package:nitido/app/transactions/transactions.page.dart';
@@ -118,6 +119,28 @@ void main() {
   });
 
   group('transactions page', () {
+    testWidgets('its title is not cut on a narrow screen', (tester) async {
+      await pumpApp(tester, const TransactionsPage());
+      tester.view.physicalSize = const Size(360, 640);
+      await settle(tester);
+
+      // There is a back button and three actions
+      final title = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text(t.transaction.display(n: 10)),
+        ),
+      );
+      expect(find.byType(BackButton), findsOneWidget);
+      expect(title.didExceedMaxLines, isFalse);
+      expect(
+        title.getMaxIntrinsicWidth(double.infinity),
+        lessThanOrEqualTo(title.size.width),
+      );
+
+      await closeApp(tester);
+    });
+
     testWidgets('removing the chip of a type updates the list', (tester) async {
       await real(tester, () async {
         await addAccount('account');

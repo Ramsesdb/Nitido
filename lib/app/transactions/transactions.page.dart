@@ -402,6 +402,10 @@ class TransactionsPageState extends State<TransactionsPage> {
   }
 
   AppBar transactionsPageDefaultAppBar(Translations t, BuildContext context) {
+    // The back button and the actions leave little room to the title
+    final hasBackButton =
+        ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
+
     return AppBar(
       // The list always starts scrolled, with the future ones above it, and
       // the bar must not be tinted for it
@@ -410,6 +414,7 @@ class TransactionsPageState extends State<TransactionsPage> {
       leading: searchActive
           ? IconButton(onPressed: closeSearch, icon: const Icon(Icons.close))
           : null,
+      titleSpacing: hasBackButton && !searchActive ? 0 : null,
       title: AnimatedSwitcher(
         duration: const Duration(milliseconds: 175),
         child: searchActive
@@ -433,7 +438,11 @@ class TransactionsPageState extends State<TransactionsPage> {
                   );
                 },
               )
-            : Text(t.transaction.display(n: 10)),
+            // Smaller on narrow screens and with big texts, never cut
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(t.transaction.display(n: 10)),
+              ),
       ),
       actions: [
         if (!searchActive)
