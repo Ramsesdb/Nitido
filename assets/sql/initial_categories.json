@@ -37,6 +37,24 @@
   },
   {
     "names": {
+      "en": "USD Sales",
+      "es": "Venta de USD",
+      "de": "USD-Verkauf",
+      "fr": "Vente de USD",
+      "hu": "USD eladas",
+      "it": "Vendita di USD",
+      "tr": "USD Satisi",
+      "uk": "Продаж USD",
+      "zh_CN": "出售美元",
+      "zh_TW": "出售美元"
+    },
+    "id": "C04",
+    "icon": "universal_currency_alt",
+    "color": "FB8C00",
+    "type": "I"
+  },
+  {
+    "names": {
       "en": "Other Income",
       "es": "Otros Ingresos",
       "de": "Sonstige Einnahmen",
@@ -527,6 +545,42 @@
     "id": "C18",
     "icon": "card_giftcard",
     "color": "D84315",
+    "type": "E"
+  },
+  {
+    "names": {
+      "en": "Bank Fees",
+      "es": "Comisiones bancarias",
+      "de": "Bankgebuehren",
+      "fr": "Frais bancaires",
+      "hu": "Bankkoltsegek",
+      "it": "Commissioni bancarie",
+      "tr": "Banka Ucretleri",
+      "uk": "Банківські комісії",
+      "zh_CN": "银行手续费",
+      "zh_TW": "銀行手續費"
+    },
+    "id": "C20",
+    "icon": "account_balance",
+    "color": "546E7A",
+    "type": "E"
+  },
+  {
+    "names": {
+      "en": "Savings",
+      "es": "Ahorros",
+      "de": "Ersparnisse",
+      "fr": "Epargne",
+      "hu": "Megtakaritas",
+      "it": "Risparmi",
+      "tr": "Birikim",
+      "uk": "Заощадження",
+      "zh_CN": "储蓄",
+      "zh_TW": "儲蓄"
+    },
+    "id": "C21",
+    "icon": "savings",
+    "color": "0277BD",
     "type": "E"
   },
   {

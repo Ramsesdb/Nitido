@@ -1128,7 +1128,7 @@
       "type-of-export": "Tipo de exportación",
       "other-options": "Opciones",
       "all": "Respaldo total",
-      "all.descr": "Exporta todos tus datos (cuentas, transacciones, presupuestos, ajustes...). Importalos de nuevo en cualquier momento para no perder nada.",
+      "all.descr": "Exporta todos tus datos (cuentas, transacciones, presupuestos, ajustes, fotos de recibos...). Impórtalos de nuevo en cualquier momento para no perder nada.",
       "transactions": "Respaldo de transacciones",
       "transactions.descr": "Exporta tus transacciones en CSV para que puedas analizarlas mas facilmente en otros programas o aplicaciones.",
       "transactions-to-export": {
@@ -1174,11 +1174,35 @@
           "Selecciona la columna donde se especifica la fecha de cada transacción. En caso de no especificarse, se crearan transacciones con la fecha actual",
           "Especifica las columnas para otros atributos optativos de las transacciones"
         ],
-        "success": "Se han importado correctamente {{x}} transacciones"
+        "success": "Se han importado correctamente {{x}} transacciones",
+        "currencyColumn": "Columna para la moneda",
+        "currencyColumn.none": "Si no eliges ninguna, los montos están en la moneda de cada cuenta",
+        "decimalSeparator": "Separador decimal",
+        "decimalSeparator.point": "Punto (1,234.56)",
+        "decimalSeparator.comma": "Coma (1.234,56)",
+        "decimalSeparator.ask": "No podemos saber si montos como {{x}} tienen decimales. Elígelo antes de continuar.",
+        "dateFormat": "Formato de la fecha",
+        "noteColumn": "Columna para la nota",
+        "titleColumn": "Columna para el título",
+        "skipped-duplicates": "{{x}} ya estaban en la app y se omitieron.",
+        "skipped-transfers": "Se omitieron {{x}} filas de transferencias porque falta la otra cuenta.",
+        "errors": {
+          "empty": "El archivo no tiene filas para importar",
+          "amount": "Fila {{row}}: \"{{x}}\" no es un monto válido",
+          "date": "Fila {{row}}: \"{{x}}\" no es una fecha con el formato {{format}}",
+          "currency": "Fila {{row}}: la moneda \"{{x}}\" no existe",
+          "currency-mismatch": "Fila {{row}}: el monto está en {{x}}, pero la cuenta \"{{account}}\" está en {{y}}",
+          "nothing-saved": "No se importó nada"
+        }
       },
       "success": "Importación realizada con exito",
       "error": "Error al importar el archivo. Por favor contacte con el desarrollador via ramsesdb.dev@gmail.com",
-      "cancelled": "La importación fue cancelada por el usuario"
+      "cancelled": "La importación fue cancelada por el usuario",
+      "invalid-file": "Este archivo no es una copia de Nitido o está dañado. Tus datos no han cambiado.",
+      "newer-version": "Esta copia se hizo con una versión más nueva de Nitido. Actualiza la app e inténtalo de nuevo. Tus datos no han cambiado.",
+      "undo-restore": "Deshacer la última restauración",
+      "undo-restore-descr": "Vuelve a los datos que tenías antes de restaurar una copia",
+      "undo-restore-warn": "Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer."
     },
     "ABOUT": {
       "title": "Información sobre tu base de datos",
@@ -1186,6 +1210,14 @@
       "modify-date": "Última modificación",
       "last-backup": "Última copia de seguridad",
       "size": "Tamaño"
+    },
+    "REPAIR": {
+      "orphans": {
+        "title": "¿Borrar archivos sin usar?",
+        "descr": "Las fotos y archivos que no estén unidos a ningún movimiento se borrarán para siempre. Si restauraste una copia antigua, eso incluye los recibos que agregaste después."
+      },
+      "restored": "{{x}} categorías creadas de nuevo",
+      "nothing-missing": "No faltaba ninguna categoría"
     }
   },
   "PROFILE": {
@@ -1529,6 +1561,11 @@
       "cta_done": "Listo, continuar",
       "still_blocked_hint": "Si ya lo activaste, vuelve a abrir la información de la app.",
       "success_toast": "Listo, configuración desbloqueada"
+    },
+    "seeding_error": {
+      "title": "No pudimos preparar tus cuentas",
+      "message": "No se guardó nada. Puedes intentarlo de nuevo, o continuar y crear tus cuentas después.",
+      "retry": "Reintentar"
     }
   },
   "STARTUP_ERROR": {

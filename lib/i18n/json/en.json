@@ -1126,7 +1126,7 @@
       "type-of-export": "Type of export",
       "other-options": "Options",
       "all": "Full backup",
-      "all.descr": "Export all your data (accounts, transactions, budgets, settings...). Import them again at any time so you don't lose anything.",
+      "all.descr": "Export all your data (accounts, transactions, budgets, settings, receipt photos...). Import them again at any time so you don't lose anything.",
       "transactions": "Transactions backup",
       "transactions.descr": "Export your transactions in CSV so you can more easily analyze them in other programs or applications.",
       "transactions-to-export": {
@@ -1172,11 +1172,35 @@
           "Select the column where the date of each transaction is specified. If not specified, transactions will be created with the current date",
           "Specifies the columns for other optional transaction attributes"
         ],
-        "success": "Successfully imported {{x}} transactions"
+        "success": "Successfully imported {{x}} transactions",
+        "currencyColumn": "Column for currency",
+        "currencyColumn.none": "If you do not choose one, the amounts are in the currency of each account",
+        "decimalSeparator": "Decimal separator",
+        "decimalSeparator.point": "Point (1,234.56)",
+        "decimalSeparator.comma": "Comma (1.234,56)",
+        "decimalSeparator.ask": "We cannot tell if amounts such as {{x}} have decimals. Choose it before continuing.",
+        "dateFormat": "Date format",
+        "noteColumn": "Note column",
+        "titleColumn": "Title column",
+        "skipped-duplicates": "{{x}} were already in the app and were skipped.",
+        "skipped-transfers": "{{x}} transfer rows were skipped because the other account is missing.",
+        "errors": {
+          "empty": "The file has no rows to import",
+          "amount": "Row {{row}}: \"{{x}}\" is not a valid amount",
+          "date": "Row {{row}}: \"{{x}}\" is not a date with the format {{format}}",
+          "currency": "Row {{row}}: the currency \"{{x}}\" does not exist",
+          "currency-mismatch": "Row {{row}}: the amount is in {{x}}, but the account \"{{account}}\" is in {{y}}",
+          "nothing-saved": "Nothing was imported"
+        }
       },
       "success": "Import performed successfully",
       "error": "Error importing file. Please contact developer via ramsesdb.dev@gmail.com",
-      "cancelled": "Import was cancelled by the user"
+      "cancelled": "Import was cancelled by the user",
+      "invalid-file": "This file is not a Nitido backup, or it is damaged. Your data has not changed.",
+      "newer-version": "This backup was made with a newer version of Nitido. Update the app and try again. Your data has not changed.",
+      "undo-restore": "Undo the last restore",
+      "undo-restore-descr": "Go back to the data you had before restoring a backup",
+      "undo-restore-warn": "The current data will be replaced by the data you had before the last restore. You can undo this too."
     },
     "ABOUT": {
       "title": "Information about your database",
@@ -1184,6 +1208,14 @@
       "modify-date": "Last modified",
       "last-backup": "Last backup",
       "size": "Size"
+    },
+    "REPAIR": {
+      "orphans": {
+        "title": "Delete unused files?",
+        "descr": "The photos and files that are not linked to any transaction will be deleted forever. If you restored an old backup, this includes the receipts that you added later."
+      },
+      "restored": "{{x}} categories created again",
+      "nothing-missing": "No category was missing"
     }
   },
   "PROFILE": {
@@ -1527,6 +1559,11 @@
       "cta_done": "Done, continue",
       "still_blocked_hint": "If you already enabled it, open app info again.",
       "success_toast": "Done, settings unlocked"
+    },
+    "seeding_error": {
+      "title": "We could not prepare your accounts",
+      "message": "Nothing was saved. You can try again, or continue and create your accounts later.",
+      "retry": "Try again"
     }
   },
   "STARTUP_ERROR": {
