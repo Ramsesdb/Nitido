@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:saf_stream/saf_stream_platform_interface.dart';
 import 'package:saf_util/saf_util_platform_interface.dart';
 
@@ -17,6 +18,9 @@ class FakeBackupSaf {
 
   bool hasPermission = true;
   bool exists = true;
+
+  /// Writing leaves half of the file and fails, as with no space left
+  bool failsToWrite = false;
 
   /// The URIs whose permission was released
   final released = <String>[];
@@ -84,6 +88,10 @@ class _FakeSafUtil extends SafUtilPlatform {
   }
 
   @override
+  Future<SafDocumentFile?> child(String uri, List<String> names) async =>
+      saf.files.containsKey(names.single) ? saf._file(names.single) : null;
+
+  @override
   Future<bool> hasPersistedPermission(
     String uri, {
     bool checkRead = true,
@@ -128,7 +136,15 @@ class _FakeSafStream extends SafStreamPlatform {
     bool? overwrite,
     bool? append,
   }) async {
-    saf.files[fileName] = await File(srcPath).readAsBytes();
+    final bytes = await File(srcPath).readAsBytes();
+    if (saf.failsToWrite) {
+      // Android never replaces a file when creating one with its name
+      final name = saf.files.containsKey(fileName) ? '$fileName (1)' : fileName;
+      saf.files[name] = bytes.sublist(0, bytes.length ~/ 2);
+      throw PlatformException(code: 'PluginError', message: 'No space left');
+    }
+
+    saf.files[fileName] = bytes;
     return SafNewFile(Uri.parse(FakeBackupSaf.uriOf(fileName)), fileName);
   }
 }

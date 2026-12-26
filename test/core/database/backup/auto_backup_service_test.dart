@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/backup/auto_backup_logic.dart';
 import 'package:nitido/core/database/backup/auto_backup_service.dart';
@@ -365,6 +366,27 @@ void main() {
         ]..sort(),
       );
       expect(await service.folderName(), 'Copias');
+    });
+
+    test('a write that fails leaves nothing in the folder', () async {
+      final source = File(path.join(folder.path, 'source'))
+        ..writeAsStringSync('a copy of the data');
+      saf.files['nitido-20260101-090000.zip'] = [1];
+      saf.failsToWrite = true;
+      final destination = SafBackupFolder(FakeBackupSaf.folderUri);
+
+      await expectLater(
+        destination.write(source, 'nitido-20260102-090000.zip'),
+        throwsA(isA<PlatformException>()),
+      );
+      expect(saf.files.keys, ['nitido-20260101-090000.zip']);
+
+      // Never a file that was already there
+      await expectLater(
+        destination.write(source, 'nitido-20260101-090000.zip'),
+        throwsA(isA<PlatformException>()),
+      );
+      expect(saf.files['nitido-20260101-090000.zip'], [1]);
     });
 
     test('says when the permission was lost', () async {

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:nitido/core/utils/logger.dart';
 import 'package:path/path.dart' as path;
 import 'package:saf_stream/saf_stream.dart';
 import 'package:saf_util/saf_util.dart';
@@ -146,19 +147,36 @@ class SafBackupFolder implements BackupFolder {
     String name, {
     String mimeType = 'application/octet-stream',
   }) async {
-    final created = await SafStream().pasteLocalFile(
-      source.path,
-      uri,
-      name,
-      mimeType,
-    );
-    final file = await SafUtil().stat(created.uri.toString(), false);
+    final existed = await SafUtil().child(uri, [name]) != null;
 
-    if (file == null) {
-      throw FileSystemException('The file was not created', name);
+    try {
+      final created = await SafStream().pasteLocalFile(
+        source.path,
+        uri,
+        name,
+        mimeType,
+      );
+      final file = await SafUtil().stat(created.uri.toString(), false);
+
+      if (file == null) {
+        throw FileSystemException('The file was not created', name);
+      }
+
+      return BackupFile(name: file.name, uri: file.uri, size: file.length);
+    } catch (_) {
+      // The plugin leaves what it could write, that would look like a copy
+      if (!existed) await _deleteIfThere(name);
+      rethrow;
     }
+  }
 
-    return BackupFile(name: file.name, uri: file.uri, size: file.length);
+  Future<void> _deleteIfThere(String name) async {
+    try {
+      final file = await SafUtil().child(uri, [name]);
+      if (file != null) await SafUtil().delete(file.uri, false);
+    } catch (e) {
+      Logger.printDebug('Can not delete the incomplete file: $e');
+    }
   }
 
   @override
