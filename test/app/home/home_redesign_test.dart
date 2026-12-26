@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nitido/app/common/widgets/user_avatar_display.dart';
 import 'package:nitido/app/home/dashboard.page.dart';
 import 'package:nitido/app/home/dashboard_widgets/edit/accounts_config_sheet.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
@@ -17,8 +19,11 @@ import 'package:nitido/app/home/widgets/balance_history_chart.dart';
 import 'package:nitido/app/home/widgets/converted_amount.dart';
 import 'package:nitido/app/home/widgets/horizontal_scrollable_account_list.dart';
 import 'package:nitido/app/home/widgets/income_or_expense_card.dart';
+import 'package:nitido/app/layout/page_context.dart';
+import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
+import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/date-utils/date_period.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
@@ -83,12 +88,15 @@ void main() {
     ),
   );
 
+  // Like in the app, where the tabs have the + button
+  const dashboard = PageContext(isInTabs: true, child: DashboardPage());
+
   Future<void> showDashboard(WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 800);
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(wrapWithApp(const DashboardPage()));
+    await tester.pumpWidget(wrapWithApp(dashboard));
     await settle(tester);
   }
 
@@ -305,7 +313,7 @@ void main() {
     tester.view.physicalSize = const Size(360, 2400);
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(wrapWithApp(const DashboardPage(), textScale: 1.3));
+    await tester.pumpWidget(wrapWithApp(dashboard, textScale: 1.3));
     await settle(tester);
     final error = tester.takeException();
     await unmount(tester);
@@ -386,6 +394,39 @@ void main() {
 
     expect(before, 0);
     expect(after, 1);
+  });
+
+  testWidgets('a long press on the avatar asks to unlock Hidden Mode', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await addAccount('usd', iniValue: 100);
+      await enableHiddenMode();
+    });
+    addTearDown(HiddenModeService.instance.unlockWithBiometric);
+    await showDashboard(tester);
+
+    await tester.longPress(find.byType(UserAvatarDisplay));
+    await settle(tester);
+    final asked = find.byType(PinModal).evaluate().length;
+    await unmount(tester);
+
+    expect(asked, 1);
+  });
+
+  testWidgets('the chart does not show figures in the private mode', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await addAccount('usd', iniValue: 100);
+      await PrivateModeService.instance.setPrivateMode(true);
+    });
+    addTearDown(() => PrivateModeService.instance.setPrivateMode(false));
+    await showDashboard(tester);
+    final chart = tester.widget<LineChart>(find.byType(LineChart));
+    await unmount(tester);
+
+    expect(chart.data.lineTouchData.enabled, isFalse);
   });
 
   testWidgets('Hidden Mode keeps the whole history and the savings out', (

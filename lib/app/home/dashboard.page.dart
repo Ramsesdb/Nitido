@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_expandable_fab/flutter_expandable_fab.dart';
 import 'package:nitido/app/common/widgets/user_avatar_display.dart';
 import 'package:nitido/app/currencies/refresh_exchange_rates.dart';
 import 'package:nitido/app/currencies/widgets/currency_mode_picker.dart';
@@ -316,7 +315,6 @@ class _DashboardPageState extends State<DashboardPage>
               key: const Key('dashboard--new-transaction-button'),
               scrollController: _scrollController,
             ),
-      floatingActionButtonLocation: ExpandableFab.location,
       body: RefreshIndicator(
         onRefresh: _refreshData,
         // Single top-level subscription to the (already shared) visible
