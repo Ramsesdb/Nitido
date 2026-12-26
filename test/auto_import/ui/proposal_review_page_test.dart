@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/transactions/auto_import/proposal_review.page.dart';
@@ -102,6 +103,60 @@ void main() {
     );
   });
 
+  testWidgets('a P2P purchase paid in dollars does not reuse its price', (
+    tester,
+  ) async {
+    final item = await p2p(tester, 'BUY');
+    await openPages(tester, [ProposalReviewPage(pendingImport: item)]);
+    await tap(tester, 'Transfer.');
+    await tap(tester, 'VES');
+    await tap(tester, 'USD');
+    final amounts = (
+      textOf(tester, 'Monto'),
+      textOf(tester, 'Monto recibido (neto)'),
+    );
+    await tap(tester, 'Seleccionar cuenta');
+    await tap(tester, 'Dollars');
+    await confirm(tester);
+    final incomplete = await transactions(tester);
+    await tester.enterText(field('Monto'), '102');
+    await confirm(tester);
+    final saved = await transactions(tester);
+    await closeApp(tester);
+
+    expect(amounts, ('', '100.00'));
+    expect(incomplete, isEmpty);
+    expect((saved.single.accountID, saved.single.value), ('Dollars', 102));
+    expect(
+      (saved.single.receivingAccountID, saved.single.valueInDestiny),
+      ('Binance', 100),
+    );
+  });
+
+  testWidgets('what arrived is known before choosing the account', (
+    tester,
+  ) async {
+    final item = await p2p(tester, 'BUY');
+    await openPages(tester, [
+      ProposalReviewPage(
+        pendingImport: item.copyWith(accountId: const Value(null)),
+      ),
+    ]);
+    await tap(tester, 'Transfer.');
+    await tap(tester, 'Seleccionar cuenta destino');
+    await tap(tester, 'Binance');
+    final inBinance = textOf(tester, 'Monto recibido (neto)');
+    await tap(tester, 'VES');
+    await tap(tester, 'USD');
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await settle(tester);
+    await tap(tester, 'VES');
+    final price = textOf(tester, 'Monto');
+    await closeApp(tester);
+
+    expect((inBinance, price), ('100.00', '40000.00'));
+  });
+
   testWidgets('going back from a transfer keeps the movement', (tester) async {
     final item = await p2p(tester, 'BUY');
     await openPages(tester, [ProposalReviewPage(pendingImport: item)]);
@@ -157,7 +212,12 @@ void main() {
     tester,
   ) async {
     await onDb(tester, () => addAccount('Dollars'));
-    final item = await addProposal(tester, account: 'Dollars');
+    final item = await addProposal(
+      tester,
+      account: 'Dollars',
+      sender: 'com.bancodevenezuela.bdvdigital',
+      channel: CaptureChannel.notification,
+    );
     await openPages(tester, [ProposalReviewPage(pendingImport: item)]);
     await tester.tap(find.byType(DropdownButtonFormField<String>));
     await settle(tester);

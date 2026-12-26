@@ -50,6 +50,10 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
   Account? _selectedTransferAccount;
   late TextEditingController _valueInDestinyController;
 
+  /// What was captured, when it is what a transfer brought: the amount that was
+  /// paid for it does not change it.
+  ({String amount, String currency})? _received;
+
   @override
   void initState() {
     super.initState();
@@ -159,6 +163,7 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
 
     final currency = account.currency.code;
     _valueInDestinyController.text = switch (_p2pPrice) {
+      _ when _received?.currency == currency => _received!.amount,
       _ when currency == _currencyId => _amountController.text,
       final price? when price.currency == currency => _formatAmount(
         price.amount,
@@ -176,6 +181,7 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     if (type == TransactionType.transfer &&
         previousType == TransactionType.income) {
       // What was captured is what arrived
+      _received = (amount: _amountController.text, currency: _currencyId);
       _selectedTransferAccount = _selectedAccount;
       _selectedAccount = null;
       _valueInDestinyController.text = _amountController.text;
@@ -185,9 +191,22 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
         _amountController.text = _formatAmount(price.amount);
         _currencyId = price.currency;
       }
-    } else if (type == TransactionType.income &&
-        previousType == TransactionType.transfer &&
-        _selectedTransferAccount != null) {
+      return;
+    }
+
+    final received = _received;
+    _received = null;
+    if (type != TransactionType.income ||
+        previousType != TransactionType.transfer) {
+      return;
+    }
+
+    if (_selectedTransferAccount == null) {
+      if (received == null) return;
+      _selectedAccount = null;
+      _amountController.text = received.amount;
+      _currencyId = received.currency;
+    } else {
       _selectedAccount = _selectedTransferAccount;
       _selectedTransferAccount = null;
       _amountController.text = _valueInDestinyController.text;
@@ -196,18 +215,38 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
   }
 
   void _setCurrency(String currency) {
-    // The bank texts can confuse dollars and bolivars, but an amount in another
-    // currency (e.g. BTC) is never the same number
+    // The bank texts can confuse dollars and bolivars. In any other case (e.g.
+    // BTC, or what Binance tells) the amount is never the same number.
     const confused = {'USD', 'VES'};
-    if (!confused.contains(_currencyId) || !confused.contains(currency)) {
-      _amountController.clear();
-    }
+    final isSameNumber =
+        widget.pendingImport.channel != CaptureChannel.api.dbValue &&
+        _received == null &&
+        confused.contains(_currencyId) &&
+        confused.contains(currency);
+
+    if (!isSameNumber) _amountController.text = _knownAmount(currency);
 
     _currencyId = currency;
     if (_selectedAccount?.currency.code != currency) _selectedAccount = null;
-    if (_selectedTransferAccount case final account?) {
+    if (_selectedTransferAccount case final account? when _received == null) {
       _setTransferAccount(account);
     }
+  }
+
+  /// What was captured in that currency, or nothing if only the user knows it.
+  String _knownAmount(String currency) {
+    final pi = widget.pendingImport;
+    final captured = pi.currencyId == 'USDT' ? 'USD' : pi.currencyId;
+
+    return switch (_p2pPrice) {
+      final price? when price.currency == currency => _formatAmount(
+        price.amount,
+      ),
+      _ when currency == captured && _received == null => _formatAmount(
+        pi.amount,
+      ),
+      _ => '',
+    };
   }
 
   Future<void> _resolveInitialCategorySuggestion() async {
