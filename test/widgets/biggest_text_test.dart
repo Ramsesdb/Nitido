@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/budgets/budget_form_page.dart';
 import 'package:nitido/app/budgets/budgets_page.dart';
+import 'package:nitido/app/layout/widgets/app_bottom_bar.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/goal/goal_service.dart';
@@ -9,6 +11,7 @@ import 'package:nitido/core/database/services/transaction/transaction_service.da
 import 'package:nitido/core/models/goal/goal_type.enum.dart';
 import 'package:nitido/core/presentation/widgets/targets/target_status_card.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
+import 'package:nitido/core/routes/destinations.dart';
 
 import '../support/app_database.dart';
 import '../support/widgets.dart';
@@ -61,6 +64,22 @@ void main() {
       width: 240,
     );
     expect(textOf(tester), contains('2024'));
+    await unmount(tester);
+  });
+
+  testWidgets('the bottom bar fits, with its names whole', (tester) async {
+    await show(
+      tester,
+      const AppBottomBar(
+        selectedDestination: AppMenuDestinationsID.transactions,
+      ),
+      width: 320,
+    );
+
+    final name = tester.renderObject<RenderParagraph>(
+      find.text('Transacciones'),
+    );
+    expect(name.didExceedMaxLines, isFalse);
     await unmount(tester);
   });
 
