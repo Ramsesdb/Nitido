@@ -23,6 +23,9 @@ typedef LearnedChoice = ({String? categoryId, String? accountId});
 /// transactions that were saved from them, so the last decision wins, later
 /// edits of the category included, and nothing leaves the phone. Only what the
 /// user asked to forget is kept, in [AppDataKey.forgottenChoices].
+///
+/// A category that an AI wrote and was saved as it was is not a decision of the
+/// same weight: it does not replace one that the user chose.
 class LearnedChoices {
   LearnedChoices(this.db);
 
@@ -97,6 +100,9 @@ class LearnedChoices {
           .add(
             _Decision(
               categoryId: transaction.categoryID,
+              isFromAi:
+                  proposal.channel == CaptureChannel.ai.dbValue &&
+                  proposal.proposedCategoryId == transaction.categoryID,
               accountId: transaction.accountID,
               sender: proposal.sender,
               currencyId: capturedCurrency(proposal.currencyId),
@@ -222,12 +228,18 @@ class LearnedIndex {
       return last.first;
     }
 
-    var categoryId = latest(history.map((d) => d.categoryId));
-    // The neutral category means that the user did not choose one
-    final isUnknown =
-        categoryId == kFallbackExpenseCategoryId ||
-        categoryId == kFallbackIncomeCategoryId;
-    if (isUnknown ||
+    // What the user chose the last time, if ever. An AI only adds to it when it
+    // says the same
+    final chosen = history
+        .where((d) => !d.isFromAi && !_isNeutral(d.categoryId))
+        .firstOrNull
+        ?.categoryId;
+    var categoryId = latest(
+      history
+          .where((d) => chosen == null || !d.isFromAi || d.categoryId == chosen)
+          .map((d) => d.categoryId),
+    );
+    if (_isNeutral(categoryId) ||
         !(categories[categoryId]?.matchWithTransactionType(type) ?? false)) {
       categoryId = null;
     }
@@ -243,6 +255,11 @@ class LearnedIndex {
     if (categoryId == null && accountId == null) return null;
     return (categoryId: categoryId, accountId: accountId);
   }
+
+  /// The neutral category means that the user did not choose one.
+  static bool _isNeutral(String? categoryId) =>
+      categoryId == kFallbackExpenseCategoryId ||
+      categoryId == kFallbackIncomeCategoryId;
 
   static final _phoneOrId = RegExp(
     r'^\+?(?:[vejgp][\s.\-]*)?\d[\d\s.\-]{5,}$',
@@ -267,6 +284,7 @@ class LearnedIndex {
 class _Decision {
   _Decision({
     required this.categoryId,
+    required this.isFromAi,
     required this.accountId,
     required this.sender,
     required this.currencyId,
@@ -274,6 +292,9 @@ class _Decision {
   });
 
   final String? categoryId;
+
+  /// An AI wrote [categoryId], and it was saved as it was.
+  final bool isFromAi;
   final String accountId;
   final String? sender;
   final String currencyId;

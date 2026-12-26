@@ -139,6 +139,44 @@ void main() {
     }
   });
 
+  test('a category of an AI, saved as it was, does not replace the one that '
+      'the user chose', () async {
+    /// Saves what an AI proposed, in [saved] if the user changed it.
+    Future<void> fromAi(
+      String counterparty,
+      String category, {
+      String? saved,
+    }) async {
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+      final pending = await addCaptured(
+        counterparty: counterparty,
+        account: 'bank',
+        category: category,
+        channel: CaptureChannel.ai,
+      );
+      await confirmAs(pending, account: 'bank', category: saved ?? category);
+    }
+
+    // Without a choice of the user, the one of the AI is what there is
+    await fromAi('Kiosco', 'food');
+    expect((await learned('Kiosco'))?.categoryId, 'food');
+
+    await confirmed('Farmatodo', 'health');
+    await fromAi('Farmatodo', 'food');
+    expect((await learned('Farmatodo'))?.categoryId, 'health');
+
+    // Changed by the user: the last one wins
+    await fromAi('Farmatodo', 'health', saved: 'food');
+    expect((await learned('Farmatodo'))?.categoryId, 'food');
+
+    // For a person, an AI that says the same still agrees with the user
+    await confirmed('0412-0000009', 'health');
+    await fromAi('0412-0000009', 'health');
+    expect((await learned('0412-0000009'))?.categoryId, 'health');
+    await fromAi('0412-0000009', 'food');
+    expect((await learned('0412-0000009'))?.categoryId, 'health');
+  });
+
   test('forgets, and learns again from the next choice', () async {
     await confirmed('Farmatodo', 'health');
     await LearnedChoices.instance.forget(TransactionType.expense, 'Farmatodo');
