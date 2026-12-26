@@ -48,13 +48,13 @@ The system MUST enforce an `AgentProfile.maxToolLoops` cap on the number of mode
 
 ### Requirement: Mutating Tool Approval Gate
 
-The system MUST require explicit user approval before executing `create_transaction` or `create_transfer` in the `nitidoAssistant` profile. Read-only tools MUST execute without approval.
+The system MUST require explicit user approval before executing `create_transaction` or `create_transfer` in the `nitidoAssistant` profile. The call MUST be resolved first: if the account, the date, the category or the rate are not valid, the model gets an error and the user is not asked. Amounts in other currency are converted with the rate of the app, and never 1:1. Read-only tools MUST execute without approval. The tools MUST NOT read nor write the accounts that Hidden Mode hides.
 
 #### Scenario: Approval required for create_transaction
 
 - GIVEN the model returns a `create_transaction` tool call in chat
 - WHEN the loop reaches that call
-- THEN an approval UI bubble renders with the proposed arguments
+- THEN an approval UI bubble renders with the resolved transaction
 - AND `execute()` is NOT invoked until the user taps "Confirmar"
 
 #### Scenario: User rejects mutation

@@ -25,7 +25,7 @@ The system MUST render a mic button in the chat input row when both `SettingKey.
 
 ### Requirement: Tool-Enabled Message Flow
 
-The system MUST refactor `_send` into `_sendToAgent(AgentProfile profile, {String userText})` that runs the bounded tool loop via `NexusAiService.completeWithTools`. When the first response contains NO `tool_calls`, the system SHALL route to the existing `streamComplete` path for the final text so streaming UX is preserved byte-for-byte.
+The system MUST refactor `_send` into `_sendToAgent(AgentProfile profile, {String userText})` that runs the bounded tool loop via `AiService.chat`, which uses the active provider. When the first response contains NO `tool_calls`, the system SHALL route to the existing `streamComplete` path for the final text so streaming UX is preserved byte-for-byte.
 
 #### Scenario: Plain question streams as before
 
@@ -42,7 +42,7 @@ The system MUST refactor `_send` into `_sendToAgent(AgentProfile profile, {Strin
 
 ### Requirement: Approval Bubble for Mutating Tools
 
-Mutating tool calls in chat (`create_transaction`, `create_transfer`) MUST render an approval bubble inline in the message list showing decoded arguments before `execute()` runs. (See ai-tools for gate mechanics.)
+Mutating tool calls in chat (`create_transaction`, `create_transfer`) MUST render an approval bubble inline in the message list showing the resolved transaction (account, amount with its currency, date and category) before it is saved. What is shown is exactly what is saved. (See ai-tools for gate mechanics.)
 
 #### Scenario: User approves a chat-proposed expense
 
