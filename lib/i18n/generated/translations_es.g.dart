@@ -69,6 +69,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsStartupErrorEs startup_error = _TranslationsStartupErrorEs._(_root);
 	@override late final _TranslationsPendingImportsEs pending_imports = _TranslationsPendingImportsEs._(_root);
 	@override late final _TranslationsAiPasteEs ai_paste = _TranslationsAiPasteEs._(_root);
+	@override late final _TranslationsAiMailboxEs ai_mailbox = _TranslationsAiMailboxEs._(_root);
 }
 
 // Path: ui_actions
@@ -893,6 +894,62 @@ class _TranslationsAiPasteEs extends TranslationsAiPasteEn {
 	@override String added_again({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
 		one: '${n} queda en «Por revisar», como posible duplicado.',
 		other: '${n} quedan en «Por revisar», como posibles duplicados.',
+	);
+}
+
+// Path: ai_mailbox
+class _TranslationsAiMailboxEs extends TranslationsAiMailboxEn {
+	_TranslationsAiMailboxEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Conectar con Claude';
+	@override String get intro => 'Claude puede proponer movimientos desde su app, su web o Claude Code. Quedan en «Por revisar», con la etiqueta «Añadido por IA», hasta que tú los confirmes. Claude no puede borrar, editar ni confirmar nada.';
+	@override String get intro_server => 'Necesita un buzón en tu cuenta de Cloudflare (el plan gratis alcanza). Allí solo van los nombres que elijas compartir y lo que Claude propone, hasta que la app lo recoja.';
+	@override String get start => 'Empezar';
+	@override late final _TranslationsAiMailboxStepsEs steps = _TranslationsAiMailboxStepsEs._(_root);
+	@override String get address => 'Dirección del buzón';
+	@override String get test => 'Probar y conectar';
+	@override String get connected => 'Conectado';
+	@override String last_ai_use({required Object date}) => 'Claude lo usó por última vez: ${date}';
+	@override String get no_ai_use => 'Claude todavía no lo ha usado';
+	@override String last_collect({required Object date}) => 'Última recogida: ${date}';
+	@override String get collect_now => 'Recoger ahora';
+	@override String collected({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} propuesta nueva en «Por revisar»',
+		other: '${n} propuestas nuevas en «Por revisar»',
+	);
+	@override String get nothing_new => 'No hay propuestas nuevas';
+	@override String expired({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} propuesta caducó en el buzón sin que la app la recogiera.',
+		other: '${n} propuestas caducaron en el buzón sin que la app las recogiera.',
+	);
+	@override String get understood => 'Entendido';
+	@override String rejected({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} propuesta de Claude no se puede añadir:',
+		other: '${n} propuestas de Claude no se pueden añadir:',
+	);
+	@override String get discard_rejected => 'Descartarlas';
+	@override late final _TranslationsAiMailboxSharingEs sharing = _TranslationsAiMailboxSharingEs._(_root);
+	@override late final _TranslationsAiMailboxClaudeEs claude = _TranslationsAiMailboxClaudeEs._(_root);
+	@override String get keys_title => 'Claves del buzón';
+	@override String get show => 'Mostrar';
+	@override String get hide => 'Ocultar';
+	@override String get copied => 'Copiado';
+	@override String get disconnect => 'Desconectar';
+	@override String get disconnect_message => 'Se borra lo que haya en el buzón y las claves de este teléfono; al volver a conectar se crean claves nuevas. En claude.ai, quita también el conector. Para quitar el buzón del todo, borra el Worker en Cloudflare.';
+	@override String get disconnect_offline => 'No se pudo vaciar el buzón. Si desconectas igual, lo que haya en él caduca en 30 días; también puedes borrar el Worker en Cloudflare.';
+	@override String get disconnect_anyway => 'Desconectar igual';
+	@override String get delete_keys => 'Borrar las claves';
+	@override String get delete_keys_message => 'Se borran las claves de este teléfono y al empezar otra vez serán otras. Si ya las pusiste en Cloudflare o en Claude, habrá que cambiarlas allí.';
+	@override String get review => 'Revisar';
+	@override late final _TranslationsAiMailboxErrorsEs errors = _TranslationsAiMailboxErrorsEs._(_root);
+	@override String collect_failed({required Object reason}) => 'No se pudo recoger lo de Claude. ${reason}';
+	@override String get result_title => 'Propuestas de Claude';
+	@override String proposed({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: 'Claude propuso ${n} movimiento.',
+		other: 'Claude propuso ${n} movimientos.',
 	);
 }
 
@@ -2420,7 +2477,7 @@ class _TranslationsMoreAccountEs extends TranslationsMoreAccountEn {
 	@override String get sign_out_message => 'Puedes dejar tus datos en este teléfono o borrarlos. Si los dejas, quien abra la app podrá verlos.';
 	@override String get sign_out_keep => 'Dejarlos aquí';
 	@override String get sign_out_delete => 'Borrarlos';
-	@override String get sign_out_delete_message => 'Tus datos se borrarán de este teléfono, pero no de la nube. Hay cosas que solo están aquí y se perderán: las fotos de los recibos, las claves de Binance y de la IA, y el PIN.';
+	@override String get sign_out_delete_message => 'Tus datos se borrarán de este teléfono, pero no de la nube. Hay cosas que solo están aquí y se perderán: las fotos de los recibos, las claves de Binance y de la IA, la conexión con Claude y el PIN.';
 	@override String get sign_out_unsynced => 'Atención: hay cambios que no se pudieron subir a la nube. Si continúas, los perderás para siempre.';
 	@override String get sign_out_failed => 'No se pudo cerrar la sesión. Vuelve a intentarlo.';
 	@override String get delete => 'Eliminar cuenta';
@@ -2700,6 +2757,71 @@ class _TranslationsAiPasteSummaryTextEs extends TranslationsAiPasteSummaryTextEn
 	@override String get incomes => 'Ingresos por categoría:';
 	@override String get other_categories => 'Otras';
 	@override String get only_totals => 'Solo totales: sin comercios, notas ni referencias.';
+}
+
+// Path: ai_mailbox.steps
+class _TranslationsAiMailboxStepsEs extends TranslationsAiMailboxStepsEn {
+	_TranslationsAiMailboxStepsEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get server => '1. Crea el buzón en Cloudflare';
+	@override String get server_help => 'En dash.cloudflare.com, en Workers & Pages > Create application, importa desde GitHub tu copia del repositorio de la app. Nombre del proyecto: nitido-buzon. Build command: npm ci. Deploy command: npx wrangler deploy. Root directory: connector. La guía completa está en connector/README.md.';
+	@override String get keys => '2. Guarda estas claves en el buzón';
+	@override String get keys_help => 'En el Worker, en Settings > Variables and Secrets, añade dos secretos de tipo Secret con estos nombres y valores, y toca Deploy.';
+	@override String get address => '3. Escribe la dirección del buzón';
+	@override String get address_help => 'Está en Settings > Domains & Routes y termina en .workers.dev.';
+}
+
+// Path: ai_mailbox.sharing
+class _TranslationsAiMailboxSharingEs extends TranslationsAiMailboxSharingEn {
+	_TranslationsAiMailboxSharingEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Qué ve Claude';
+	@override String get none => 'Claude todavía no ve tus cuentas ni tus categorías.';
+	@override String summary({required Object accounts, required Object categories}) => 'Cuentas compartidas: ${accounts}. Categorías: ${categories}.';
+	@override String get choose => 'Elegir qué compartir';
+	@override String get help => 'Claude solo ve los nombres marcados y la moneda de cada cuenta: nunca saldos ni movimientos. Las cuentas y categorías nuevas no se comparten hasta que vuelvas aquí.';
+	@override String get savings_hidden => 'Con el Modo Oculto activado, las cuentas de ahorro no se comparten.';
+	@override String get share => 'Compartir con Claude';
+	@override String get shared => 'Listo. Claude ya ve esto.';
+	@override String get not_sent => 'Guardado. Se enviará cuando se pueda llegar al buzón.';
+}
+
+// Path: ai_mailbox.claude
+class _TranslationsAiMailboxClaudeEs extends TranslationsAiMailboxClaudeEn {
+	_TranslationsAiMailboxClaudeEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Conecta Claude (una sola vez)';
+	@override String get help => 'En claude.ai/customize/connectors, toca «Add custom connector», ponle de nombre Nitido y usa esto:';
+	@override String get api_key_help => 'Envíala como Authorization: Bearer.';
+	@override String get no_sign_in => 'Si no aparece «API key»: elige «No sign-in» y añade el request header authorization con este valor.';
+	@override String get notes => 'El teléfono, la web y Claude Code usan el mismo conector y la misma clave: no se puede desconectar solo uno. La clave no se puede editar: para cambiarla hay que quitar el conector y añadirlo otra vez. En el modo Research desactiva el conector: ahí Claude usa las herramientas sin preguntar.';
+}
+
+// Path: ai_mailbox.errors
+class _TranslationsAiMailboxErrorsEs extends TranslationsAiMailboxErrorsEn {
+	_TranslationsAiMailboxErrorsEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get bad_address => 'Escribe la dirección del buzón. Tiene que empezar por https://.';
+	@override String get unreachable => 'No se pudo llegar al buzón. Revisa la dirección y tu conexión.';
+	@override String get server => 'El buzón tuvo un error. Vuelve a intentarlo.';
+	@override String get wrong_app_key => 'El buzón no acepta la clave de la app. Revisa CLAVE_APP en Cloudflare y toca Deploy.';
+	@override String get wrong_ai_key => 'El buzón no acepta la clave de Claude. Revisa CLAVE_IA en Cloudflare y toca Deploy.';
+	@override String get same_keys => 'CLAVE_IA y CLAVE_APP tienen que ser distintas.';
+	@override String get daily_limit => 'El buzón llegó a su límite de hoy. Prueba mañana.';
+	@override String get unexpected => 'Esa dirección no responde como el buzón de Nitido.';
+	@override String get failed => 'Algo falló. Vuelve a intentarlo.';
 }
 
 // Path: general.time.ranges
@@ -4839,7 +4961,7 @@ extension on TranslationsEs {
 			'more.account.sign_out_message' => 'Puedes dejar tus datos en este teléfono o borrarlos. Si los dejas, quien abra la app podrá verlos.',
 			'more.account.sign_out_keep' => 'Dejarlos aquí',
 			'more.account.sign_out_delete' => 'Borrarlos',
-			'more.account.sign_out_delete_message' => 'Tus datos se borrarán de este teléfono, pero no de la nube. Hay cosas que solo están aquí y se perderán: las fotos de los recibos, las claves de Binance y de la IA, y el PIN.',
+			'more.account.sign_out_delete_message' => 'Tus datos se borrarán de este teléfono, pero no de la nube. Hay cosas que solo están aquí y se perderán: las fotos de los recibos, las claves de Binance y de la IA, la conexión con Claude y el PIN.',
 			'more.account.sign_out_unsynced' => 'Atención: hay cambios que no se pudieron subir a la nube. Si continúas, los perderás para siempre.',
 			'more.account.sign_out_failed' => 'No se pudo cerrar la sesión. Vuelve a intentarlo.',
 			'more.account.delete' => 'Eliminar cuenta',
@@ -5045,6 +5167,68 @@ extension on TranslationsEs {
 			'ai_paste.closed_account' => 'Cuenta cerrada',
 			'ai_paste.add_again' => 'Son otros movimientos: añadirlos',
 			'ai_paste.added_again' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} queda en «Por revisar», como posible duplicado.', other: '${n} quedan en «Por revisar», como posibles duplicados.', ), 
+			'ai_mailbox.title' => 'Conectar con Claude',
+			'ai_mailbox.intro' => 'Claude puede proponer movimientos desde su app, su web o Claude Code. Quedan en «Por revisar», con la etiqueta «Añadido por IA», hasta que tú los confirmes. Claude no puede borrar, editar ni confirmar nada.',
+			'ai_mailbox.intro_server' => 'Necesita un buzón en tu cuenta de Cloudflare (el plan gratis alcanza). Allí solo van los nombres que elijas compartir y lo que Claude propone, hasta que la app lo recoja.',
+			'ai_mailbox.start' => 'Empezar',
+			'ai_mailbox.steps.server' => '1. Crea el buzón en Cloudflare',
+			'ai_mailbox.steps.server_help' => 'En dash.cloudflare.com, en Workers & Pages > Create application, importa desde GitHub tu copia del repositorio de la app. Nombre del proyecto: nitido-buzon. Build command: npm ci. Deploy command: npx wrangler deploy. Root directory: connector. La guía completa está en connector/README.md.',
+			'ai_mailbox.steps.keys' => '2. Guarda estas claves en el buzón',
+			'ai_mailbox.steps.keys_help' => 'En el Worker, en Settings > Variables and Secrets, añade dos secretos de tipo Secret con estos nombres y valores, y toca Deploy.',
+			'ai_mailbox.steps.address' => '3. Escribe la dirección del buzón',
+			'ai_mailbox.steps.address_help' => 'Está en Settings > Domains & Routes y termina en .workers.dev.',
+			'ai_mailbox.address' => 'Dirección del buzón',
+			'ai_mailbox.test' => 'Probar y conectar',
+			'ai_mailbox.connected' => 'Conectado',
+			'ai_mailbox.last_ai_use' => ({required Object date}) => 'Claude lo usó por última vez: ${date}',
+			'ai_mailbox.no_ai_use' => 'Claude todavía no lo ha usado',
+			'ai_mailbox.last_collect' => ({required Object date}) => 'Última recogida: ${date}',
+			'ai_mailbox.collect_now' => 'Recoger ahora',
+			'ai_mailbox.collected' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} propuesta nueva en «Por revisar»', other: '${n} propuestas nuevas en «Por revisar»', ), 
+			'ai_mailbox.nothing_new' => 'No hay propuestas nuevas',
+			'ai_mailbox.expired' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} propuesta caducó en el buzón sin que la app la recogiera.', other: '${n} propuestas caducaron en el buzón sin que la app las recogiera.', ), 
+			'ai_mailbox.understood' => 'Entendido',
+			'ai_mailbox.rejected' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} propuesta de Claude no se puede añadir:', other: '${n} propuestas de Claude no se pueden añadir:', ), 
+			'ai_mailbox.discard_rejected' => 'Descartarlas',
+			'ai_mailbox.sharing.title' => 'Qué ve Claude',
+			'ai_mailbox.sharing.none' => 'Claude todavía no ve tus cuentas ni tus categorías.',
+			'ai_mailbox.sharing.summary' => ({required Object accounts, required Object categories}) => 'Cuentas compartidas: ${accounts}. Categorías: ${categories}.',
+			'ai_mailbox.sharing.choose' => 'Elegir qué compartir',
+			'ai_mailbox.sharing.help' => 'Claude solo ve los nombres marcados y la moneda de cada cuenta: nunca saldos ni movimientos. Las cuentas y categorías nuevas no se comparten hasta que vuelvas aquí.',
+			'ai_mailbox.sharing.savings_hidden' => 'Con el Modo Oculto activado, las cuentas de ahorro no se comparten.',
+			'ai_mailbox.sharing.share' => 'Compartir con Claude',
+			'ai_mailbox.sharing.shared' => 'Listo. Claude ya ve esto.',
+			'ai_mailbox.sharing.not_sent' => 'Guardado. Se enviará cuando se pueda llegar al buzón.',
+			'ai_mailbox.claude.title' => 'Conecta Claude (una sola vez)',
+			'ai_mailbox.claude.help' => 'En claude.ai/customize/connectors, toca «Add custom connector», ponle de nombre Nitido y usa esto:',
+			'ai_mailbox.claude.api_key_help' => 'Envíala como Authorization: Bearer.',
+			'ai_mailbox.claude.no_sign_in' => 'Si no aparece «API key»: elige «No sign-in» y añade el request header authorization con este valor.',
+			'ai_mailbox.claude.notes' => 'El teléfono, la web y Claude Code usan el mismo conector y la misma clave: no se puede desconectar solo uno. La clave no se puede editar: para cambiarla hay que quitar el conector y añadirlo otra vez. En el modo Research desactiva el conector: ahí Claude usa las herramientas sin preguntar.',
+			'ai_mailbox.keys_title' => 'Claves del buzón',
+			'ai_mailbox.show' => 'Mostrar',
+			'ai_mailbox.hide' => 'Ocultar',
+			'ai_mailbox.copied' => 'Copiado',
+			'ai_mailbox.disconnect' => 'Desconectar',
+			'ai_mailbox.disconnect_message' => 'Se borra lo que haya en el buzón y las claves de este teléfono; al volver a conectar se crean claves nuevas. En claude.ai, quita también el conector. Para quitar el buzón del todo, borra el Worker en Cloudflare.',
+			'ai_mailbox.disconnect_offline' => 'No se pudo vaciar el buzón. Si desconectas igual, lo que haya en él caduca en 30 días; también puedes borrar el Worker en Cloudflare.',
+			'ai_mailbox.disconnect_anyway' => 'Desconectar igual',
+			'ai_mailbox.delete_keys' => 'Borrar las claves',
+			'ai_mailbox.delete_keys_message' => 'Se borran las claves de este teléfono y al empezar otra vez serán otras. Si ya las pusiste en Cloudflare o en Claude, habrá que cambiarlas allí.',
+			_ => null,
+		} ?? switch (path) {
+			'ai_mailbox.review' => 'Revisar',
+			'ai_mailbox.errors.bad_address' => 'Escribe la dirección del buzón. Tiene que empezar por https://.',
+			'ai_mailbox.errors.unreachable' => 'No se pudo llegar al buzón. Revisa la dirección y tu conexión.',
+			'ai_mailbox.errors.server' => 'El buzón tuvo un error. Vuelve a intentarlo.',
+			'ai_mailbox.errors.wrong_app_key' => 'El buzón no acepta la clave de la app. Revisa CLAVE_APP en Cloudflare y toca Deploy.',
+			'ai_mailbox.errors.wrong_ai_key' => 'El buzón no acepta la clave de Claude. Revisa CLAVE_IA en Cloudflare y toca Deploy.',
+			'ai_mailbox.errors.same_keys' => 'CLAVE_IA y CLAVE_APP tienen que ser distintas.',
+			'ai_mailbox.errors.daily_limit' => 'El buzón llegó a su límite de hoy. Prueba mañana.',
+			'ai_mailbox.errors.unexpected' => 'Esa dirección no responde como el buzón de Nitido.',
+			'ai_mailbox.errors.failed' => 'Algo falló. Vuelve a intentarlo.',
+			'ai_mailbox.collect_failed' => ({required Object reason}) => 'No se pudo recoger lo de Claude. ${reason}',
+			'ai_mailbox.result_title' => 'Propuestas de Claude',
+			'ai_mailbox.proposed' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Claude propuso ${n} movimiento.', other: 'Claude propuso ${n} movimientos.', ), 
 			_ => null,
 		};
 	}

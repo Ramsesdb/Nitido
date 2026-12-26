@@ -70,6 +70,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final TranslationsStartupErrorEn startup_error = TranslationsStartupErrorEn.internal(_root);
 	late final TranslationsPendingImportsEn pending_imports = TranslationsPendingImportsEn.internal(_root);
 	late final TranslationsAiPasteEn ai_paste = TranslationsAiPasteEn.internal(_root);
+	late final TranslationsAiMailboxEn ai_mailbox = TranslationsAiMailboxEn.internal(_root);
 }
 
 // Path: ui_actions
@@ -1748,6 +1749,127 @@ class TranslationsAiPasteEn {
 	String added_again({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
 		one: '${n} is in To review, as a possible duplicate.',
 		other: '${n} are in To review, as possible duplicates.',
+	);
+}
+
+// Path: ai_mailbox
+class TranslationsAiMailboxEn {
+	TranslationsAiMailboxEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Connect with Claude'
+	String get title => 'Connect with Claude';
+
+	/// en: 'Claude can propose movements from its app, its website or Claude Code. They wait in “To review”, tagged “Added by AI”, until you confirm them. Claude cannot delete, edit or confirm anything.'
+	String get intro => 'Claude can propose movements from its app, its website or Claude Code. They wait in “To review”, tagged “Added by AI”, until you confirm them. Claude cannot delete, edit or confirm anything.';
+
+	/// en: 'It needs a mailbox in your Cloudflare account (the free plan is enough). Only the names that you choose to share and what Claude proposes go there, until the app collects it.'
+	String get intro_server => 'It needs a mailbox in your Cloudflare account (the free plan is enough). Only the names that you choose to share and what Claude proposes go there, until the app collects it.';
+
+	/// en: 'Start'
+	String get start => 'Start';
+
+	late final TranslationsAiMailboxStepsEn steps = TranslationsAiMailboxStepsEn.internal(_root);
+
+	/// en: 'Address of the mailbox'
+	String get address => 'Address of the mailbox';
+
+	/// en: 'Test and connect'
+	String get test => 'Test and connect';
+
+	/// en: 'Connected'
+	String get connected => 'Connected';
+
+	/// en: 'Claude last used it: {{date}}'
+	String last_ai_use({required Object date}) => 'Claude last used it: ${date}';
+
+	/// en: 'Claude has not used it yet'
+	String get no_ai_use => 'Claude has not used it yet';
+
+	/// en: 'Last collected: {{date}}'
+	String last_collect({required Object date}) => 'Last collected: ${date}';
+
+	/// en: 'Collect now'
+	String get collect_now => 'Collect now';
+
+	/// en: '(one) {{{n}} new proposal in To review} (other) {{{n}} new proposals in To review}'
+	String collected({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} new proposal in To review',
+		other: '${n} new proposals in To review',
+	);
+
+	/// en: 'There are no new proposals'
+	String get nothing_new => 'There are no new proposals';
+
+	/// en: '(one) {{{n}} proposal expired in the mailbox before the app collected it.} (other) {{{n}} proposals expired in the mailbox before the app collected them.}'
+	String expired({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} proposal expired in the mailbox before the app collected it.',
+		other: '${n} proposals expired in the mailbox before the app collected them.',
+	);
+
+	/// en: 'Got it'
+	String get understood => 'Got it';
+
+	/// en: '(one) {{{n}} proposal from Claude cannot be added:} (other) {{{n}} proposals from Claude cannot be added:}'
+	String rejected({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} proposal from Claude cannot be added:',
+		other: '${n} proposals from Claude cannot be added:',
+	);
+
+	/// en: 'Discard them'
+	String get discard_rejected => 'Discard them';
+
+	late final TranslationsAiMailboxSharingEn sharing = TranslationsAiMailboxSharingEn.internal(_root);
+	late final TranslationsAiMailboxClaudeEn claude = TranslationsAiMailboxClaudeEn.internal(_root);
+
+	/// en: 'Keys of the mailbox'
+	String get keys_title => 'Keys of the mailbox';
+
+	/// en: 'Show'
+	String get show => 'Show';
+
+	/// en: 'Hide'
+	String get hide => 'Hide';
+
+	/// en: 'Copied'
+	String get copied => 'Copied';
+
+	/// en: 'Disconnect'
+	String get disconnect => 'Disconnect';
+
+	/// en: 'What the mailbox has and the keys of this phone are deleted; new keys are made when you connect again. Also remove the connector in claude.ai. To remove the mailbox for good, delete the Worker in Cloudflare.'
+	String get disconnect_message => 'What the mailbox has and the keys of this phone are deleted; new keys are made when you connect again. Also remove the connector in claude.ai. To remove the mailbox for good, delete the Worker in Cloudflare.';
+
+	/// en: 'The mailbox could not be emptied. If you disconnect anyway, what it has expires in 30 days; you can also delete the Worker in Cloudflare.'
+	String get disconnect_offline => 'The mailbox could not be emptied. If you disconnect anyway, what it has expires in 30 days; you can also delete the Worker in Cloudflare.';
+
+	/// en: 'Disconnect anyway'
+	String get disconnect_anyway => 'Disconnect anyway';
+
+	/// en: 'Delete the keys'
+	String get delete_keys => 'Delete the keys';
+
+	/// en: 'The keys of this phone are deleted, and they will be others when you start again. If you already put them in Cloudflare or Claude, you will have to change them there.'
+	String get delete_keys_message => 'The keys of this phone are deleted, and they will be others when you start again. If you already put them in Cloudflare or Claude, you will have to change them there.';
+
+	/// en: 'Check'
+	String get review => 'Check';
+
+	late final TranslationsAiMailboxErrorsEn errors = TranslationsAiMailboxErrorsEn.internal(_root);
+
+	/// en: 'What Claude proposed could not be collected. {{reason}}'
+	String collect_failed({required Object reason}) => 'What Claude proposed could not be collected. ${reason}';
+
+	/// en: 'Proposed by Claude'
+	String get result_title => 'Proposed by Claude';
+
+	/// en: '(one) {Claude proposed {{n}} movement.} (other) {Claude proposed {{n}} movements.}'
+	String proposed({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'Claude proposed ${n} movement.',
+		other: 'Claude proposed ${n} movements.',
 	);
 }
 
@@ -4533,8 +4655,8 @@ class TranslationsMoreAccountEn {
 	/// en: 'Delete it'
 	String get sign_out_delete => 'Delete it';
 
-	/// en: 'Your data will be deleted from this device, but not from the cloud. Some things are only here and will be lost: the photos of the receipts, the Binance and AI keys, and the PIN.'
-	String get sign_out_delete_message => 'Your data will be deleted from this device, but not from the cloud. Some things are only here and will be lost: the photos of the receipts, the Binance and AI keys, and the PIN.';
+	/// en: 'Your data will be deleted from this device, but not from the cloud. Some things are only here and will be lost: the photos of the receipts, the Binance and AI keys, the connection with Claude, and the PIN.'
+	String get sign_out_delete_message => 'Your data will be deleted from this device, but not from the cloud. Some things are only here and will be lost: the photos of the receipts, the Binance and AI keys, the connection with Claude, and the PIN.';
 
 	/// en: 'Attention: there are changes that could not be uploaded to the cloud. If you continue, you will lose them forever.'
 	String get sign_out_unsynced => 'Attention: there are changes that could not be uploaded to the cloud. If you continue, you will lose them forever.';
@@ -5093,6 +5215,129 @@ class TranslationsAiPasteSummaryTextEn {
 
 	/// en: 'Totals only: no merchants, notes or references.'
 	String get only_totals => 'Totals only: no merchants, notes or references.';
+}
+
+// Path: ai_mailbox.steps
+class TranslationsAiMailboxStepsEn {
+	TranslationsAiMailboxStepsEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: '1. Create the mailbox in Cloudflare'
+	String get server => '1. Create the mailbox in Cloudflare';
+
+	/// en: 'In dash.cloudflare.com, in Workers & Pages > Create application, import your copy of the repository of the app from GitHub. Project name: nitido-buzon. Build command: npm ci. Deploy command: npx wrangler deploy. Root directory: connector. The full guide is in connector/README.md.'
+	String get server_help => 'In dash.cloudflare.com, in Workers & Pages > Create application, import your copy of the repository of the app from GitHub. Project name: nitido-buzon. Build command: npm ci. Deploy command: npx wrangler deploy. Root directory: connector. The full guide is in connector/README.md.';
+
+	/// en: '2. Save these keys in the mailbox'
+	String get keys => '2. Save these keys in the mailbox';
+
+	/// en: 'In the Worker, in Settings > Variables and Secrets, add two secrets of type Secret with these names and values, and tap Deploy.'
+	String get keys_help => 'In the Worker, in Settings > Variables and Secrets, add two secrets of type Secret with these names and values, and tap Deploy.';
+
+	/// en: '3. Write the address of the mailbox'
+	String get address => '3. Write the address of the mailbox';
+
+	/// en: 'It is in Settings > Domains & Routes and ends in .workers.dev.'
+	String get address_help => 'It is in Settings > Domains & Routes and ends in .workers.dev.';
+}
+
+// Path: ai_mailbox.sharing
+class TranslationsAiMailboxSharingEn {
+	TranslationsAiMailboxSharingEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'What Claude sees'
+	String get title => 'What Claude sees';
+
+	/// en: 'Claude does not see your accounts or categories yet.'
+	String get none => 'Claude does not see your accounts or categories yet.';
+
+	/// en: 'Shared accounts: {{accounts}}. Categories: {{categories}}.'
+	String summary({required Object accounts, required Object categories}) => 'Shared accounts: ${accounts}. Categories: ${categories}.';
+
+	/// en: 'Choose what to share'
+	String get choose => 'Choose what to share';
+
+	/// en: 'Claude only sees the checked names and the currency of each account: never balances or transactions. New accounts and categories are not shared until you come back here.'
+	String get help => 'Claude only sees the checked names and the currency of each account: never balances or transactions. New accounts and categories are not shared until you come back here.';
+
+	/// en: 'While Hidden Mode is on, saving accounts are not shared.'
+	String get savings_hidden => 'While Hidden Mode is on, saving accounts are not shared.';
+
+	/// en: 'Share with Claude'
+	String get share => 'Share with Claude';
+
+	/// en: 'Done. Claude can see this now.'
+	String get shared => 'Done. Claude can see this now.';
+
+	/// en: 'Saved. It will be sent when the mailbox can be reached.'
+	String get not_sent => 'Saved. It will be sent when the mailbox can be reached.';
+}
+
+// Path: ai_mailbox.claude
+class TranslationsAiMailboxClaudeEn {
+	TranslationsAiMailboxClaudeEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Connect Claude (only once)'
+	String get title => 'Connect Claude (only once)';
+
+	/// en: 'In claude.ai/customize/connectors, tap “Add custom connector”, name it Nitido and use this:'
+	String get help => 'In claude.ai/customize/connectors, tap “Add custom connector”, name it Nitido and use this:';
+
+	/// en: 'Send it as Authorization: Bearer.'
+	String get api_key_help => 'Send it as Authorization: Bearer.';
+
+	/// en: 'If “API key” is not there: choose “No sign-in” and add the request header authorization with this value.'
+	String get no_sign_in => 'If “API key” is not there: choose “No sign-in” and add the request header authorization with this value.';
+
+	/// en: 'The phone, the web and Claude Code use the same connector and key: one cannot be disconnected alone. The key cannot be edited: to change it, remove the connector and add it again. In Research mode turn the connector off: there Claude uses the tools without asking.'
+	String get notes => 'The phone, the web and Claude Code use the same connector and key: one cannot be disconnected alone. The key cannot be edited: to change it, remove the connector and add it again. In Research mode turn the connector off: there Claude uses the tools without asking.';
+}
+
+// Path: ai_mailbox.errors
+class TranslationsAiMailboxErrorsEn {
+	TranslationsAiMailboxErrorsEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Write the address of the mailbox. It has to start with https://.'
+	String get bad_address => 'Write the address of the mailbox. It has to start with https://.';
+
+	/// en: 'The mailbox could not be reached. Check the address and your connection.'
+	String get unreachable => 'The mailbox could not be reached. Check the address and your connection.';
+
+	/// en: 'The mailbox had an error. Try again.'
+	String get server => 'The mailbox had an error. Try again.';
+
+	/// en: 'The mailbox does not take the key of the app. Check CLAVE_APP in Cloudflare and tap Deploy.'
+	String get wrong_app_key => 'The mailbox does not take the key of the app. Check CLAVE_APP in Cloudflare and tap Deploy.';
+
+	/// en: 'The mailbox does not take the key of Claude. Check CLAVE_IA in Cloudflare and tap Deploy.'
+	String get wrong_ai_key => 'The mailbox does not take the key of Claude. Check CLAVE_IA in Cloudflare and tap Deploy.';
+
+	/// en: 'CLAVE_IA and CLAVE_APP have to be different.'
+	String get same_keys => 'CLAVE_IA and CLAVE_APP have to be different.';
+
+	/// en: 'The mailbox reached its limit of today. Try tomorrow.'
+	String get daily_limit => 'The mailbox reached its limit of today. Try tomorrow.';
+
+	/// en: 'That address does not answer like the Nitido mailbox.'
+	String get unexpected => 'That address does not answer like the Nitido mailbox.';
+
+	/// en: 'Something went wrong. Try again.'
+	String get failed => 'Something went wrong. Try again.';
 }
 
 // Path: general.time.ranges
@@ -7843,7 +8088,7 @@ extension on Translations {
 			'more.account.sign_out_message' => 'You can leave your data in this device, or delete it. If you leave it, whoever opens the app will be able to see it.',
 			'more.account.sign_out_keep' => 'Leave it here',
 			'more.account.sign_out_delete' => 'Delete it',
-			'more.account.sign_out_delete_message' => 'Your data will be deleted from this device, but not from the cloud. Some things are only here and will be lost: the photos of the receipts, the Binance and AI keys, and the PIN.',
+			'more.account.sign_out_delete_message' => 'Your data will be deleted from this device, but not from the cloud. Some things are only here and will be lost: the photos of the receipts, the Binance and AI keys, the connection with Claude, and the PIN.',
 			'more.account.sign_out_unsynced' => 'Attention: there are changes that could not be uploaded to the cloud. If you continue, you will lose them forever.',
 			'more.account.sign_out_failed' => 'The session could not be closed. Try again.',
 			'more.account.delete' => 'Delete account',
@@ -8049,6 +8294,68 @@ extension on Translations {
 			'ai_paste.closed_account' => 'Closed account',
 			'ai_paste.add_again' => 'They are other movements: add them',
 			'ai_paste.added_again' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} is in To review, as a possible duplicate.', other: '${n} are in To review, as possible duplicates.', ), 
+			'ai_mailbox.title' => 'Connect with Claude',
+			'ai_mailbox.intro' => 'Claude can propose movements from its app, its website or Claude Code. They wait in “To review”, tagged “Added by AI”, until you confirm them. Claude cannot delete, edit or confirm anything.',
+			'ai_mailbox.intro_server' => 'It needs a mailbox in your Cloudflare account (the free plan is enough). Only the names that you choose to share and what Claude proposes go there, until the app collects it.',
+			'ai_mailbox.start' => 'Start',
+			'ai_mailbox.steps.server' => '1. Create the mailbox in Cloudflare',
+			'ai_mailbox.steps.server_help' => 'In dash.cloudflare.com, in Workers & Pages > Create application, import your copy of the repository of the app from GitHub. Project name: nitido-buzon. Build command: npm ci. Deploy command: npx wrangler deploy. Root directory: connector. The full guide is in connector/README.md.',
+			'ai_mailbox.steps.keys' => '2. Save these keys in the mailbox',
+			'ai_mailbox.steps.keys_help' => 'In the Worker, in Settings > Variables and Secrets, add two secrets of type Secret with these names and values, and tap Deploy.',
+			'ai_mailbox.steps.address' => '3. Write the address of the mailbox',
+			'ai_mailbox.steps.address_help' => 'It is in Settings > Domains & Routes and ends in .workers.dev.',
+			'ai_mailbox.address' => 'Address of the mailbox',
+			'ai_mailbox.test' => 'Test and connect',
+			'ai_mailbox.connected' => 'Connected',
+			'ai_mailbox.last_ai_use' => ({required Object date}) => 'Claude last used it: ${date}',
+			'ai_mailbox.no_ai_use' => 'Claude has not used it yet',
+			'ai_mailbox.last_collect' => ({required Object date}) => 'Last collected: ${date}',
+			'ai_mailbox.collect_now' => 'Collect now',
+			'ai_mailbox.collected' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} new proposal in To review', other: '${n} new proposals in To review', ), 
+			'ai_mailbox.nothing_new' => 'There are no new proposals',
+			'ai_mailbox.expired' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} proposal expired in the mailbox before the app collected it.', other: '${n} proposals expired in the mailbox before the app collected them.', ), 
+			'ai_mailbox.understood' => 'Got it',
+			'ai_mailbox.rejected' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} proposal from Claude cannot be added:', other: '${n} proposals from Claude cannot be added:', ), 
+			'ai_mailbox.discard_rejected' => 'Discard them',
+			'ai_mailbox.sharing.title' => 'What Claude sees',
+			'ai_mailbox.sharing.none' => 'Claude does not see your accounts or categories yet.',
+			'ai_mailbox.sharing.summary' => ({required Object accounts, required Object categories}) => 'Shared accounts: ${accounts}. Categories: ${categories}.',
+			'ai_mailbox.sharing.choose' => 'Choose what to share',
+			'ai_mailbox.sharing.help' => 'Claude only sees the checked names and the currency of each account: never balances or transactions. New accounts and categories are not shared until you come back here.',
+			'ai_mailbox.sharing.savings_hidden' => 'While Hidden Mode is on, saving accounts are not shared.',
+			'ai_mailbox.sharing.share' => 'Share with Claude',
+			'ai_mailbox.sharing.shared' => 'Done. Claude can see this now.',
+			'ai_mailbox.sharing.not_sent' => 'Saved. It will be sent when the mailbox can be reached.',
+			'ai_mailbox.claude.title' => 'Connect Claude (only once)',
+			'ai_mailbox.claude.help' => 'In claude.ai/customize/connectors, tap “Add custom connector”, name it Nitido and use this:',
+			'ai_mailbox.claude.api_key_help' => 'Send it as Authorization: Bearer.',
+			'ai_mailbox.claude.no_sign_in' => 'If “API key” is not there: choose “No sign-in” and add the request header authorization with this value.',
+			'ai_mailbox.claude.notes' => 'The phone, the web and Claude Code use the same connector and key: one cannot be disconnected alone. The key cannot be edited: to change it, remove the connector and add it again. In Research mode turn the connector off: there Claude uses the tools without asking.',
+			'ai_mailbox.keys_title' => 'Keys of the mailbox',
+			'ai_mailbox.show' => 'Show',
+			'ai_mailbox.hide' => 'Hide',
+			'ai_mailbox.copied' => 'Copied',
+			'ai_mailbox.disconnect' => 'Disconnect',
+			'ai_mailbox.disconnect_message' => 'What the mailbox has and the keys of this phone are deleted; new keys are made when you connect again. Also remove the connector in claude.ai. To remove the mailbox for good, delete the Worker in Cloudflare.',
+			'ai_mailbox.disconnect_offline' => 'The mailbox could not be emptied. If you disconnect anyway, what it has expires in 30 days; you can also delete the Worker in Cloudflare.',
+			'ai_mailbox.disconnect_anyway' => 'Disconnect anyway',
+			'ai_mailbox.delete_keys' => 'Delete the keys',
+			'ai_mailbox.delete_keys_message' => 'The keys of this phone are deleted, and they will be others when you start again. If you already put them in Cloudflare or Claude, you will have to change them there.',
+			_ => null,
+		} ?? switch (path) {
+			'ai_mailbox.review' => 'Check',
+			'ai_mailbox.errors.bad_address' => 'Write the address of the mailbox. It has to start with https://.',
+			'ai_mailbox.errors.unreachable' => 'The mailbox could not be reached. Check the address and your connection.',
+			'ai_mailbox.errors.server' => 'The mailbox had an error. Try again.',
+			'ai_mailbox.errors.wrong_app_key' => 'The mailbox does not take the key of the app. Check CLAVE_APP in Cloudflare and tap Deploy.',
+			'ai_mailbox.errors.wrong_ai_key' => 'The mailbox does not take the key of Claude. Check CLAVE_IA in Cloudflare and tap Deploy.',
+			'ai_mailbox.errors.same_keys' => 'CLAVE_IA and CLAVE_APP have to be different.',
+			'ai_mailbox.errors.daily_limit' => 'The mailbox reached its limit of today. Try tomorrow.',
+			'ai_mailbox.errors.unexpected' => 'That address does not answer like the Nitido mailbox.',
+			'ai_mailbox.errors.failed' => 'Something went wrong. Try again.',
+			'ai_mailbox.collect_failed' => ({required Object reason}) => 'What Claude proposed could not be collected. ${reason}',
+			'ai_mailbox.result_title' => 'Proposed by Claude',
+			'ai_mailbox.proposed' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Claude proposed ${n} movement.', other: 'Claude proposed ${n} movements.', ), 
 			_ => null,
 		};
 	}
