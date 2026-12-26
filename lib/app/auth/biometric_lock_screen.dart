@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
-import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/database/services/user-setting/app_lock_service.dart';
 import 'package:nitido/core/presentation/widgets/nitido_animated_logo.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
-/// Full-screen biometric lock gate shown on app launch.
+/// Full-screen lock shown on app launch and when returning to the app. See
+/// [AppLockService].
 ///
 /// Behavior:
 /// - Automatically triggers biometric prompt on load.
@@ -33,8 +34,6 @@ class _BiometricLockScreenState extends State<BiometricLockScreen> {
   static const Color _errorIcon = Color(0xFFEF4444);
   static const Color _errorText = Color(0xFFFCA5A5);
 
-  final LocalAuthentication _auth = LocalAuthentication();
-
   bool _isAuthenticating = false;
   String? _errorMessage;
 
@@ -48,54 +47,25 @@ class _BiometricLockScreenState extends State<BiometricLockScreen> {
   Future<void> _authenticate() async {
     if (_isAuthenticating) return;
 
-    // Opt-in: only run the lock if the user explicitly enabled it ('1').
-    // A null/missing value (fresh install) means the user has never turned it
-    // on, so we skip the prompt entirely.
-    final biometricEnabled = appStateSettings[SettingKey.biometricEnabled];
-    if (biometricEnabled != '1') {
-      widget.onAuthenticated();
-      return;
-    }
-
     setState(() {
       _isAuthenticating = true;
       _errorMessage = null;
     });
 
-    try {
-      // Check if the device supports any form of security.
-      final isDeviceSupported = await _auth.isDeviceSupported();
-      final canCheckBiometrics = await _auth.canCheckBiometrics;
+    final result = await AppLockService.instance.authenticate(
+      t.settings.security.biometric.reason,
+    );
+    if (!mounted) return;
 
-      if (!isDeviceSupported && !canCheckBiometrics) {
-        // Device has NO lock screen at all -- let the user through.
+    switch (result) {
+      case DeviceAuthResult.success || DeviceAuthResult.noCredentials:
+        // Without credentials, the user would be locked out forever
         widget.onAuthenticated();
-        return;
-      }
-
-      final authenticated = await _auth.authenticate(
-        localizedReason: 'Desbloquea Nitido para acceder a tus finanzas',
-        options: const AuthenticationOptions(
-          // Allow PIN/pattern/password as fallback.
-          biometricOnly: false,
-          stickyAuth: true,
-          useErrorDialogs: true,
-        ),
-      );
-
-      if (authenticated) {
-        widget.onAuthenticated();
-      } else {
+      case DeviceAuthResult.failed:
         setState(() {
-          _errorMessage = 'Autenticacion cancelada';
+          _errorMessage = t.settings.security.biometric.failed;
           _isAuthenticating = false;
         });
-      }
-    } catch (e) {
-      setState(() {
-        _errorMessage = 'Error: $e';
-        _isAuthenticating = false;
-      });
     }
   }
 
@@ -126,12 +96,13 @@ class _BiometricLockScreenState extends State<BiometricLockScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const NitidoAnimatedLogo(
+                    NitidoAnimatedLogo(
                       showIcon: true,
                       fontSize: 40,
                       iconSize: 96,
-                      subtitle: 'Toca para desbloquear',
+                      subtitle: t.settings.security.biometric.tap_to_unlock,
                       animateIn: false,
+                      color: Colors.white,
                     ),
                     const SizedBox(height: 48),
                     if (_isAuthenticating)
@@ -205,9 +176,9 @@ class _BiometricLockScreenState extends State<BiometricLockScreen> {
                       const SizedBox(height: 16),
                       TextButton(
                         onPressed: _authenticate,
-                        child: const Text(
-                          'Reintentar',
-                          style: TextStyle(
+                        child: Text(
+                          t.ui_actions.retry,
+                          style: const TextStyle(
                             color: _teal,
                             fontWeight: FontWeight.bold,
                           ),

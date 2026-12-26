@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
+import 'package:nitido/core/database/services/user-setting/app_lock_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/extensions/padding.extension.dart';
+import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 class AppLockSettingsPage extends StatefulWidget {
@@ -19,6 +21,28 @@ class _AppLockSettingsPageState extends State<AppLockSettingsPage> {
   void initState() {
     super.initState();
     _biometricEnabled = appStateSettings[SettingKey.biometricEnabled] == '1';
+  }
+
+  /// Both changes ask for authentication: to be sure that the user will be able
+  /// to unlock the app, and that nobody else removes the lock.
+  Future<void> _onChanged(bool value) async {
+    final t = Translations.of(context);
+    final result = await AppLockService.instance.authenticate(
+      t.settings.security.biometric.reason,
+    );
+
+    switch (result) {
+      case DeviceAuthResult.failed:
+        return;
+      case DeviceAuthResult.noCredentials when value:
+        NitidoSnackbar.warning(
+          SnackbarParams(t.settings.security.biometric.no_credentials),
+        );
+        return;
+      case DeviceAuthResult.success || DeviceAuthResult.noCredentials:
+        await AppLockService.instance.setEnabled(value);
+        if (mounted) setState(() => _biometricEnabled = value);
+    }
   }
 
   @override
@@ -43,14 +67,7 @@ class _AppLockSettingsPageState extends State<AppLockSettingsPage> {
                 title: Text(t.settings.security.biometric.title),
                 subtitle: Text(t.settings.security.biometric.descr),
                 value: _biometricEnabled,
-                onChanged: (v) async {
-                  await UserSettingService.instance.setItem(
-                    SettingKey.biometricEnabled,
-                    v ? '1' : '0',
-                    updateGlobalState: true,
-                  );
-                  if (mounted) setState(() => _biometricEnabled = v);
-                },
+                onChanged: _onChanged,
               ),
             ],
           ),

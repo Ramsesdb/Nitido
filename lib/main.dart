@@ -6,11 +6,11 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart';
-import 'package:nitido/app/auth/biometric_lock_screen.dart';
+import 'package:nitido/app/auth/app_lock_gate.dart';
+import 'package:nitido/app/auth/startup_error_screen.dart';
 import 'package:nitido/app/auth/welcome_screen.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry_bootstrap.dart';
 import 'package:nitido/app/layout/page_switcher.dart';
@@ -19,6 +19,7 @@ import 'package:nitido/app/layout/window_bar.dart';
 import 'package:nitido/app/onboarding/onboarding.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/shared/key_value_service.dart';
+import 'package:nitido/core/database/services/user-setting/app_lock_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
@@ -52,250 +53,281 @@ Future<void> main() async {
       () async {
         WidgetsFlutterBinding.ensureInitialized();
 
-        // Hold the native splash screen while Vulkan shader pipelines compile.
-        // The first 3 frames take ~85 ms each on cold start; deferring the first
-        // frame keeps the OS splash visible until we explicitly call allowFirstFrame,
-        // so the user never sees the shader-compilation jank.
-        // This only runs on cold start — warm/hot restarts do not re-enter main().
+        // Keep the native splash screen until there is something to show
         WidgetsBinding.instance.deferFirstFrame();
 
-        // Wire the KeyValueService refresh hook to the live root state. The base
-        // service avoids importing main.dart (so unit tests for any subclass can
-        // run without pulling the full app graph); we install the callback here
-        // before the first setItem can fire from app startup code.
-        onGlobalAppStateRefresh = () {
-          appStateKey.currentState?.refreshAppState();
-        };
+        // Before anything else, to know if the rest fails
+        await _initializeErrorReports();
 
-        // Initialize settings first so we can check the sync flag
-        await UserSettingService.instance.initializeGlobalStateMap();
-        await AppDataService.instance.initializeGlobalStateMap();
-
-        // One-time migration: move pre-BYOK Nexus credentials into the new
-        // per-provider store. Idempotent — subsequent runs no-op.
-        unawaited(
-          AiCredentialsStore.instance.migrateFromLegacyStore().catchError((e) {
-            debugPrint('AiCredentialsStore.migrateFromLegacyStore error: $e');
-            return false;
-          }),
-        );
-
-        // Must complete BEFORE runApp: visibleAccountIdsStream seeds from the
-        // locked state, and a late init lets the dashboard render with
-        // `visibleIds == null` for the first frame — leaking saving accounts.
-        await HiddenModeService.instance.init();
-
-        // Populate the dashboard widget registry BEFORE runApp so the dashboard
-        // renderer always observes a fully populated registry on its first frame
-        // (see dashboard-widgets spec § DashboardWidgetRegistry).
-        registerDashboardWidgets();
-
-        // Always initialize Firebase — sync is always available.
-        // If Firebase init fails (offline, misconfigured), the app works offline.
-        try {
-          await Firebase.initializeApp();
-          await FirebaseSyncService.instance.initialize();
-
-          // Hook 1: errores de Flutter framework
-          FlutterError.onError =
-              FirebaseCrashlytics.instance.recordFlutterFatalError;
-
-          // Hook 2: errores async no capturados a nivel platform
-          PlatformDispatcher.instance.onError = (error, stack) {
-            FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-            return true;
-          };
-
-          // Solo reportar en release (evita ruido en debug)
-          await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
-            !kDebugMode,
-          );
-        } catch (e) {
-          debugPrint('Firebase initialization failed (app works offline): $e');
-        }
-
-        // --- One-time migration: purge legacy color/type fields on Firestore
-        // subcategory docs (see cleanupLegacySubcategoryFields for context).
-        // Fire-and-forget: gated internally by a SharedPreferences flag, no-ops
-        // when Firebase sync is not initialized or the user is signed out.
-        unawaited(
-          FirebaseSyncService.instance
-              .cleanupLegacySubcategoryFields()
-              .catchError((e) {
-                debugPrint('Error running Firebase subcategory cleanup: $e');
-              }),
-        );
-        // -----------------------------------------
-
-        unawaited(
-          RateRefreshService.instance.refreshIfNeeded().catchError((e) {
-            debugPrint('Error updating the exchange rates: $e');
-          }),
-        );
-
-        if (kDebugMode) {
-          // Debug-only housekeeping to keep attachment storage clean while iterating.
-          unawaited(
-            AttachmentsService.instance
-                .purgeOrphans()
-                .then((removed) {
-                  debugPrint('purgeOrphans removed $removed items');
-                })
-                .catchError((e) {
-                  debugPrint('purgeOrphans error: $e');
-                }),
-          );
-        }
-
-        // --- Local notifications bootstrap ---
-        unawaited(
-          LocalNotificationService.instance
-              .initialize(
-                onTap: (response) {
-                  // Navigate to PendingImportsPage when user taps the notification
-                  if (response.payload == 'pending_imports') {
-                    RouteUtils.pushRoute(const PendingImportsPage());
-                  }
-                },
-              )
-              .catchError((e) {
-                debugPrint('Local notification init error: $e');
-              }),
-        );
-        // -----------------------------------------
-
-        // --- Background service + Auto-import bootstrap (DEFERRED) ---
-        // The background service spins up a second Flutter engine (second
-        // libflutter.so load) which visibly delays the cold-start frame on MIUI /
-        // HyperOS. We configure + start the service 3s AFTER the first frame so the
-        // main UI renders immediately; the service is not needed to paint the UI.
-        final autoImportEnabled =
-            appStateSettings[SettingKey.autoImportEnabled] == '1';
-
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          Future.delayed(const Duration(seconds: 8), () {
-            unawaited(
-              NitidoBackgroundService.instance
-                  .initialize()
-                  .then((_) async {
-                    if (autoImportEnabled) {
-                      // Wire the orchestrator's callback so the main isolate can show
-                      // local notifications when a new pending import arrives.
-                      CaptureOrchestrator.instance.onNewPendingImport =
-                          (int count) async {
-                            await LocalNotificationService.instance
-                                .showNewPendingNotification(count);
-                          };
-
-                      // The notification EventChannel is bound to the main FlutterEngine,
-                      // so the background isolate excludes it — the main isolate must
-                      // own the notification capture source and its health monitor.
-                      unawaited(
-                        CaptureOrchestrator.instance
-                            .applySettings(
-                              channels: {CaptureChannel.notification},
-                            )
-                            .catchError((e) {
-                              debugPrint(
-                                'CaptureOrchestrator.applySettings (main isolate) error: $e',
-                              );
-                            }),
-                      );
-
-                      // Start the background service — it handles ALL capture sources
-                      // (SMS, notifications, Binance API) and keeps capture alive when
-                      // the app is closed.  The notification_listener_service plugin uses
-                      // a BroadcastReceiver that works in both isolates; running it only
-                      // in the background service avoids duplicate captures.
-                      await NitidoBackgroundService.instance.startService();
-                    }
-                  })
-                  .catchError((e) {
-                    debugPrint('Auto-import bootstrap error: $e');
-                  })
-                  .whenComplete(() {
-                    // Mark startup window as closed so the lifecycle watchdog
-                    // is now allowed to trigger background service restarts.
-                    appStateKey.currentState?._startupComplete = true;
-                  }),
-            );
-          });
-        });
-        // ---------------------------------------------------
-
-        // Initial state: ON if the user asked us to start locked, OR if the user
-        // left the runtime toggle ON in the previous session. This keeps the
-        // toggle sticky across restarts (FIX: was only reading privateModeAtLaunch).
-        unawaited(
-          PrivateModeService.instance.setPrivateMode(
-            appStateSettings[SettingKey.privateModeAtLaunch] == '1' ||
-                appStateSettings[SettingKey.privateMode] == '1',
-          ),
-        );
-
-        // Set plural resolver for Turkish
-        unawaited(
-          LocaleSettings.setPluralResolver(
-            language: 'tr',
-            cardinalResolver:
-                (
-                  n, {
-                  String? few,
-                  String? many,
-                  String? one,
-                  String? other,
-                  String? two,
-                  String? zero,
-                }) {
-                  if (n == 1) return 'one';
-                  return 'other';
-                },
-          ),
-        );
-
-        // --- Preload locale asynchronously BEFORE runApp ---
-        // slang uses deferred imports for locale libs, so the *Sync variants fail
-        // at runtime with "Deferred library l_xx was not loaded". Awaiting the
-        // async version here still guarantees the locale is ready before the first
-        // frame, avoiding the translation-stream pulse that caused extra rebuilds.
-        try {
-          final lang = appStateSettings[SettingKey.appLanguage];
-          if (lang != null && lang.isNotEmpty) {
-            final setLocale = await LocaleSettings.setLocaleRaw(lang);
-            if (setLocale.languageTag != lang) {
-              Logger.printDebug(
-                'Warning: requested locale `$lang` unavailable. '
-                'Fallback to `${setLocale.languageTag}`.',
-              );
-              // Clear the stored value so we fall back to device locale next launch.
-              unawaited(
-                UserSettingService.instance
-                    .setItem(SettingKey.appLanguage, null)
-                    .then((_) {}),
-              );
-            }
-          } else {
-            await LocaleSettings.useDeviceLocale();
-          }
-        } catch (e) {
-          debugPrint('Error preloading locale: $e');
-        }
-        // -----------------------------------------
-
-        debugPaintSizeEnabled = false;
-        runApp(InitializeApp(key: appStateKey));
-
-        // Release the native splash after 1.5 s to let Vulkan shader pipelines
-        // finish compiling in the background before the user sees interactive UI.
-        await Future.delayed(const Duration(milliseconds: 1500));
+        await _startApp();
         WidgetsBinding.instance.allowFirstFrame();
       },
-      (error, stack) {
-        // Hook 3: errores async dentro de la zona
-        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-      },
+      // Hook 3: errores async dentro de la zona
+      (error, stack) => Logger.recordError(error, stack, fatal: true),
     ),
   );
+}
+
+/// Always initialize Firebase — sync is always available.
+/// If Firebase init fails (offline, misconfigured), the app works offline.
+Future<void> _initializeErrorReports() async {
+  try {
+    await Firebase.initializeApp();
+
+    // Hook 1: errores de Flutter framework
+    FlutterError.onError = (details) {
+      FlutterError.presentError(details);
+      Logger.recordError(
+        details.exception,
+        details.stack,
+        reason: details.context?.toDescription(),
+        fatal: true,
+      );
+    };
+
+    // Hook 2: errores async no capturados a nivel platform
+    PlatformDispatcher.instance.onError = (error, stack) {
+      Logger.recordError(error, stack, fatal: true);
+      return true;
+    };
+
+    // Solo reportar en release (evita ruido en debug)
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+      !kDebugMode,
+    );
+  } catch (e) {
+    debugPrint('Firebase initialization failed (app works offline): $e');
+  }
+}
+
+/// Shows the app or, if it can not be started, a screen to try it again and to
+/// export the data. It must never stay in the splash screen.
+Future<void> _startApp() async {
+  try {
+    await _initializeApp();
+    runApp(InitializeApp(key: appStateKey));
+  } catch (e, stack) {
+    Logger.recordError(e, stack, reason: 'The app could not start');
+
+    try {
+      await LocaleSettings.useDeviceLocale();
+    } catch (e) {
+      debugPrint('Error loading the locale: $e');
+    }
+    runApp(
+      TranslationProvider(child: const StartupErrorApp(onRetry: _startApp)),
+    );
+  }
+}
+
+/// What the app needs before the first frame.
+Future<void> _initializeApp() async {
+  // Wire the KeyValueService refresh hook to the live root state. The base
+  // service avoids importing main.dart (so unit tests for any subclass can
+  // run without pulling the full app graph); we install the callback here
+  // before the first setItem can fire from app startup code.
+  onGlobalAppStateRefresh = () {
+    appStateKey.currentState?.refreshAppState();
+    unawaited(HiddenModeService.instance.reloadIfChanged());
+    unawaited(AppLockService.instance.updateRecentsProtection());
+  };
+
+  // Initialize settings first so we can check the sync flag
+  await UserSettingService.instance.initializeGlobalStateMap();
+  await AppDataService.instance.initializeGlobalStateMap();
+
+  // One-time migration: move pre-BYOK Nexus credentials into the new
+  // per-provider store. Idempotent — subsequent runs no-op.
+  unawaited(
+    AiCredentialsStore.instance.migrateFromLegacyStore().catchError((e) {
+      debugPrint('AiCredentialsStore.migrateFromLegacyStore error: $e');
+      return false;
+    }),
+  );
+
+  // Must complete BEFORE runApp: visibleAccountIdsStream seeds from the
+  // locked state, and a late init lets the dashboard render with
+  // `visibleIds == null` for the first frame — leaking saving accounts.
+  await HiddenModeService.instance.init();
+
+  // Populate the dashboard widget registry BEFORE runApp so the dashboard
+  // renderer always observes a fully populated registry on its first frame
+  // (see dashboard-widgets spec § DashboardWidgetRegistry).
+  registerDashboardWidgets();
+
+  // Sync is always available. If Firebase could not be initialized, this does
+  // nothing and the app works offline.
+  try {
+    await FirebaseSyncService.instance.initialize();
+  } catch (e, stack) {
+    Logger.recordError(e, stack, reason: 'Sync initialization failed');
+  }
+
+  // --- One-time migration: purge legacy color/type fields on Firestore
+  // subcategory docs (see cleanupLegacySubcategoryFields for context).
+  // Fire-and-forget: gated internally by a SharedPreferences flag, no-ops
+  // when Firebase sync is not initialized or the user is signed out.
+  unawaited(
+    FirebaseSyncService.instance.cleanupLegacySubcategoryFields().catchError((
+      e,
+    ) {
+      debugPrint('Error running Firebase subcategory cleanup: $e');
+    }),
+  );
+  // -----------------------------------------
+
+  unawaited(
+    RateRefreshService.instance.refreshIfNeeded().catchError((e) {
+      debugPrint('Error updating the exchange rates: $e');
+    }),
+  );
+
+  if (kDebugMode) {
+    // Debug-only housekeeping to keep attachment storage clean while iterating.
+    unawaited(
+      AttachmentsService.instance
+          .purgeOrphans()
+          .then((removed) {
+            debugPrint('purgeOrphans removed $removed items');
+          })
+          .catchError((e) {
+            debugPrint('purgeOrphans error: $e');
+          }),
+    );
+  }
+
+  // --- Local notifications bootstrap ---
+  unawaited(
+    LocalNotificationService.instance
+        .initialize(
+          onTap: (response) {
+            // Navigate to PendingImportsPage when user taps the notification
+            if (response.payload == 'pending_imports') {
+              RouteUtils.pushRoute(const PendingImportsPage());
+            }
+          },
+        )
+        .catchError((e) {
+          debugPrint('Local notification init error: $e');
+        }),
+  );
+  // -----------------------------------------
+
+  // --- Background service + Auto-import bootstrap (DEFERRED) ---
+  // The background service spins up a second Flutter engine (second
+  // libflutter.so load) which visibly delays the cold-start frame on MIUI /
+  // HyperOS. We configure + start the service 3s AFTER the first frame so the
+  // main UI renders immediately; the service is not needed to paint the UI.
+  final autoImportEnabled =
+      appStateSettings[SettingKey.autoImportEnabled] == '1';
+
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    Future.delayed(const Duration(seconds: 8), () {
+      unawaited(
+        NitidoBackgroundService.instance
+            .initialize()
+            .then((_) async {
+              if (autoImportEnabled) {
+                // Wire the orchestrator's callback so the main isolate can show
+                // local notifications when a new pending import arrives.
+                CaptureOrchestrator.instance.onNewPendingImport =
+                    (int count) async {
+                      await LocalNotificationService.instance
+                          .showNewPendingNotification(count);
+                    };
+
+                // The notification EventChannel is bound to the main FlutterEngine,
+                // so the background isolate excludes it — the main isolate must
+                // own the notification capture source and its health monitor.
+                unawaited(
+                  CaptureOrchestrator.instance
+                      .applySettings(channels: {CaptureChannel.notification})
+                      .catchError((e) {
+                        debugPrint(
+                          'CaptureOrchestrator.applySettings (main isolate) error: $e',
+                        );
+                      }),
+                );
+
+                // Start the background service — it handles ALL capture sources
+                // (SMS, notifications, Binance API) and keeps capture alive when
+                // the app is closed.  The notification_listener_service plugin uses
+                // a BroadcastReceiver that works in both isolates; running it only
+                // in the background service avoids duplicate captures.
+                await NitidoBackgroundService.instance.startService();
+              }
+            })
+            .catchError((e) {
+              debugPrint('Auto-import bootstrap error: $e');
+            })
+            .whenComplete(() {
+              // Mark startup window as closed so the lifecycle watchdog
+              // is now allowed to trigger background service restarts.
+              appStateKey.currentState?._startupComplete = true;
+            }),
+      );
+    });
+  });
+  // ---------------------------------------------------
+
+  // Initial state: ON if the user asked us to start locked, OR if the user
+  // left the runtime toggle ON in the previous session. This keeps the
+  // toggle sticky across restarts (FIX: was only reading privateModeAtLaunch).
+  unawaited(
+    PrivateModeService.instance.setPrivateMode(
+      appStateSettings[SettingKey.privateModeAtLaunch] == '1' ||
+          appStateSettings[SettingKey.privateMode] == '1',
+    ),
+  );
+
+  // Set plural resolver for Turkish
+  unawaited(
+    LocaleSettings.setPluralResolver(
+      language: 'tr',
+      cardinalResolver:
+          (
+            n, {
+            String? few,
+            String? many,
+            String? one,
+            String? other,
+            String? two,
+            String? zero,
+          }) {
+            if (n == 1) return 'one';
+            return 'other';
+          },
+    ),
+  );
+
+  // --- Preload locale asynchronously BEFORE runApp ---
+  // slang uses deferred imports for locale libs, so the *Sync variants fail
+  // at runtime with "Deferred library l_xx was not loaded". Awaiting the
+  // async version here still guarantees the locale is ready before the first
+  // frame, avoiding the translation-stream pulse that caused extra rebuilds.
+  try {
+    final lang = appStateSettings[SettingKey.appLanguage];
+    if (lang != null && lang.isNotEmpty) {
+      final setLocale = await LocaleSettings.setLocaleRaw(lang);
+      if (setLocale.languageTag != lang) {
+        Logger.printDebug(
+          'Warning: requested locale `$lang` unavailable. '
+          'Fallback to `${setLocale.languageTag}`.',
+        );
+        // Clear the stored value so we fall back to device locale next launch.
+        unawaited(
+          UserSettingService.instance
+              .setItem(SettingKey.appLanguage, null)
+              .then((_) {}),
+        );
+      }
+    } else {
+      await LocaleSettings.useDeviceLocale();
+    }
+  } catch (e) {
+    debugPrint('Error preloading locale: $e');
+  }
+  // -----------------------------------------
 }
 
 // ignore: library_private_types_in_public_api
@@ -310,8 +342,6 @@ class InitializeApp extends StatefulWidget {
 
 class _InitializeAppState extends State<InitializeApp>
     with WidgetsBindingObserver {
-  bool _biometricPassed = false;
-
   /// Guard for the lifecycle watchdog: true once the post-frame background
   /// service startup path has fired. Prevents the watchdog from doubling up
   /// with the deferred post-frame startup during the first few seconds of
@@ -326,6 +356,7 @@ class _InitializeAppState extends State<InitializeApp>
     // lifecycle observer so the app re-locks when it goes to background.
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addObserver(HiddenModeService.instance);
+    AppLockService.instance.lockIfEnabled();
   }
 
   @override
@@ -334,6 +365,11 @@ class _InitializeAppState extends State<InitializeApp>
     WidgetsBinding.instance.removeObserver(HiddenModeService.instance);
     super.dispose();
   }
+
+  /// While the app is locked, the back button must not close the screens that
+  /// are behind. This is asked before than to the navigator.
+  @override
+  Future<bool> didPopRoute() async => AppLockService.instance.isLocked.value;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -380,29 +416,6 @@ class _InitializeAppState extends State<InitializeApp>
 
   @override
   Widget build(BuildContext context) {
-    // Skip the lock entirely when there is no user session yet (pre-onboarding
-    // installs). Locking the WelcomeScreen has no protective value and breaks
-    // first-impression UX. `appStateData` is hydrated synchronously in main()
-    // before runApp(), so no flicker.
-    final hasSession = appStateData[AppDataKey.onboarded] == '1';
-    final biometricEnabled =
-        appStateSettings[SettingKey.biometricEnabled] == '1';
-    if (hasSession && biometricEnabled && !_biometricPassed) {
-      // Show biometric lock gate before any app content.
-      // Uses a minimal MaterialApp so the lock screen has a theme.
-      return MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData.light(useMaterial3: true),
-        darkTheme: ThemeData.dark(useMaterial3: true),
-        themeMode: ThemeMode.system,
-        home: BiometricLockScreen(
-          onAuthenticated: () {
-            setState(() => _biometricPassed = true);
-          },
-        ),
-      );
-    }
-
     // ignore: prefer_const_constructors
     return NitidoAppEntryPoint(key: const ValueKey('App Entry Point'));
   }
@@ -510,9 +523,7 @@ class MaterialAppContainer extends StatelessWidget {
               getSystemUiOverlayStyle(Theme.of(context).brightness),
             );
 
-            child ??= const SizedBox.shrink();
-
-            return child;
+            return AppLockGate(child: child ?? const SizedBox.shrink());
           },
           home: HandleWillPopScope(
             child: Builder(

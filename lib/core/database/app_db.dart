@@ -10,6 +10,7 @@ import 'package:nitido/core/database/services/user-setting/user_setting_service.
 import 'package:nitido/core/database/sql/initial/seed.dart';
 import 'package:nitido/core/database/utils/database_enum.dart';
 import 'package:nitido/core/database/utils/list_converters.dart';
+import 'package:nitido/core/database/utils/reopenable_database.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/budget/budget.dart';
 import 'package:nitido/core/models/category/category.dart';
@@ -294,8 +295,8 @@ class AppDB extends _$AppDB {
   }
 }
 
-LazyDatabase openConnection(String dbName, {bool logStatements = false}) {
-  return LazyDatabase(() async {
+QueryExecutor openConnection(String dbName, {bool logStatements = false}) {
+  return ReopenableDatabase(() async {
     // Should be in the same route as the indicated in the databasePath getter of the AppDB class
     final file = File(
       join((await getApplicationDocumentsDirectory()).path, dbName),

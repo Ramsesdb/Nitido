@@ -8,5 +8,6 @@ class MainActivity: FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         // Tanda 3: OEM-specific deep-links for autostart / battery optimization.
         DeviceQuirksChannel.register(applicationContext, flutterEngine)
+        AppLockChannel.register(this, flutterEngine)
     }
 }
