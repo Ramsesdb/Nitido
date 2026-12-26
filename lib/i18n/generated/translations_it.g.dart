@@ -150,6 +150,7 @@ class _TranslationsHomeIt extends TranslationsHomeEn {
 	@override String get filter_transactions => 'Filtra transazioni';
 	@override String get hello_day => 'Buongiorno,';
 	@override String get hello_night => 'Buonasera,';
+	@override String get thanks_for_trusting => 'Grazie per la fiducia ❤️';
 	@override String get total_balance => 'Saldo totale';
 	@override String get my_accounts => 'I miei conti';
 	@override String get active_accounts => 'Conti attivi';
@@ -2202,6 +2203,7 @@ extension on TranslationsIt {
 			'home.filter_transactions' => 'Filtra transazioni',
 			'home.hello_day' => 'Buongiorno,',
 			'home.hello_night' => 'Buonasera,',
+			'home.thanks_for_trusting' => 'Grazie per la fiducia ❤️',
 			'home.total_balance' => 'Saldo totale',
 			'home.my_accounts' => 'I miei conti',
 			'home.active_accounts' => 'Conti attivi',
@@ -2594,9 +2596,9 @@ extension on TranslationsIt {
 			'goals.target_timeline_statuses.future' => 'Obiettivo futuro',
 			'goals.progress.labels.active_on_track' => 'In pista',
 			'goals.progress.labels.active_behind_schedule' => 'In ritardo rispetto al programma',
-			'goals.progress.labels.active_indeterminate' => 'Attivo',
 			_ => null,
 		} ?? switch (path) {
+			'goals.progress.labels.active_indeterminate' => 'Attivo',
 			'goals.progress.labels.success' => 'Obiettivo raggiunto',
 			'goals.progress.labels.fail' => 'Obiettivo fallito',
 			'goals.progress.description.active_on_track' => ({required Object dailyAmount, required Object remainingDays}) => 'Sei sulla buona strada per raggiungere il tuo obiettivo! Devi risparmiare ${dailyAmount} al giorno per i restanti ${remainingDays} giorni',

@@ -150,6 +150,7 @@ class _TranslationsHomeZhCn extends TranslationsHomeEn {
 	@override String get filter_transactions => '筛选交易';
 	@override String get hello_day => '您好，';
 	@override String get hello_night => '晚上好，';
+	@override String get thanks_for_trusting => '感谢您的信任 ❤️';
 	@override String get total_balance => '总余额';
 	@override String get my_accounts => '我的账户';
 	@override String get active_accounts => '活动账户';
@@ -2202,6 +2203,7 @@ extension on TranslationsZhCn {
 			'home.filter_transactions' => '筛选交易',
 			'home.hello_day' => '您好，',
 			'home.hello_night' => '晚上好，',
+			'home.thanks_for_trusting' => '感谢您的信任 ❤️',
 			'home.total_balance' => '总余额',
 			'home.my_accounts' => '我的账户',
 			'home.active_accounts' => '活动账户',
@@ -2594,9 +2596,9 @@ extension on TranslationsZhCn {
 			'goals.target_timeline_statuses.future' => '未来的目标',
 			'goals.progress.labels.active_on_track' => '步入正轨',
 			'goals.progress.labels.active_behind_schedule' => '落后于计划',
-			'goals.progress.labels.active_indeterminate' => '积极的',
 			_ => null,
 		} ?? switch (path) {
+			'goals.progress.labels.active_indeterminate' => '积极的',
 			'goals.progress.labels.success' => '目标达成',
 			'goals.progress.labels.fail' => '目标失败',
 			'goals.progress.description.active_on_track' => ({required Object remainingDays, required Object dailyAmount}) => '您正在寻找目标的轨道上！您必须在剩余的 ${remainingDays} 天内每天节省 ${dailyAmount}',

@@ -150,6 +150,7 @@ class _TranslationsHomeZhTw extends TranslationsHomeEn {
 	@override String get filter_transactions => '過濾交易';
 	@override String get hello_day => '早安，';
 	@override String get hello_night => '晚安，';
+	@override String get thanks_for_trusting => '感謝您的信任 ❤️';
 	@override String get total_balance => '總餘額';
 	@override String get my_accounts => '我的帳戶';
 	@override String get active_accounts => '活躍帳戶';
@@ -2202,6 +2203,7 @@ extension on TranslationsZhTw {
 			'home.filter_transactions' => '過濾交易',
 			'home.hello_day' => '早安，',
 			'home.hello_night' => '晚安，',
+			'home.thanks_for_trusting' => '感謝您的信任 ❤️',
 			'home.total_balance' => '總餘額',
 			'home.my_accounts' => '我的帳戶',
 			'home.active_accounts' => '活躍帳戶',
@@ -2594,9 +2596,9 @@ extension on TranslationsZhTw {
 			'goals.target_timeline_statuses.future' => '未來的目標',
 			'goals.progress.labels.active_on_track' => '步入正軌',
 			'goals.progress.labels.active_behind_schedule' => '落後於計劃',
-			'goals.progress.labels.active_indeterminate' => '積極的',
 			_ => null,
 		} ?? switch (path) {
+			'goals.progress.labels.active_indeterminate' => '積極的',
 			'goals.progress.labels.success' => '目標達成',
 			'goals.progress.labels.fail' => '目標失敗',
 			'goals.progress.description.active_on_track' => ({required Object remainingDays, required Object dailyAmount}) => '您正在尋找目標的軌道上！您必須在剩餘的 ${remainingDays} 天內每天節省 ${dailyAmount}',

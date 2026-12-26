@@ -67,6 +67,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final TranslationsStatementImportEn statement_import = TranslationsStatementImportEn.internal(_root);
 	late final TranslationsMoreEn more = TranslationsMoreEn.internal(_root);
 	late final TranslationsOnboardingEn onboarding = TranslationsOnboardingEn.internal(_root);
+	late final TranslationsStartupErrorEn startup_error = TranslationsStartupErrorEn.internal(_root);
 }
 
 // Path: ui_actions
@@ -316,6 +317,9 @@ class TranslationsHomeEn {
 
 	late final TranslationsHomeDashboardWidgetsEn dashboard_widgets = TranslationsHomeDashboardWidgetsEn.internal(_root);
 	late final TranslationsHomeQuickActionsEn quick_actions = TranslationsHomeQuickActionsEn.internal(_root);
+
+	/// en: 'Thanks for trusting us ❤️'
+	String get thanks_for_trusting => 'Thanks for trusting us ❤️';
 }
 
 // Path: calculator
@@ -420,6 +424,18 @@ class TranslationsStatsEn {
 
 	/// en: 'Breakdown'
 	String get finance_health_breakdown => 'Breakdown';
+
+	/// en: 'Income'
+	String get income => 'Income';
+
+	/// en: 'Total income of the period'
+	String get income_total => 'Total income of the period';
+
+	/// en: 'Trend by period'
+	String get income_evolution => 'Trend by period';
+
+	/// en: 'Detailed breakdown'
+	String get income_breakdown => 'Detailed breakdown';
 }
 
 // Path: icon_selector
@@ -986,6 +1002,9 @@ class TranslationsCurrenciesEn {
 
 	/// en: 'Search by name or by currency code'
 	String get search => 'Search by name or by currency code';
+
+	/// en: 'No exchange rate for {{currencies}}: that money is not in the total. Tap to add it'
+	String missing_rates_hint({required Object currencies}) => 'No exchange rate for ${currencies}: that money is not in the total. Tap to add it';
 }
 
 // Path: tags
@@ -1390,6 +1409,27 @@ class TranslationsOnboardingEn {
 	late final TranslationsOnboardingRestrictedSettingsEn restricted_settings = TranslationsOnboardingRestrictedSettingsEn.internal(_root);
 }
 
+// Path: startup_error
+class TranslationsStartupErrorEn {
+	TranslationsStartupErrorEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Nitido could not open your data'
+	String get title => 'Nitido could not open your data';
+
+	/// en: 'Your data is still on this device. Do not uninstall the app: first export a copy of the database and keep it in a safe place.'
+	String get description => 'Your data is still on this device. Do not uninstall the app: first export a copy of the database and keep it in a safe place.';
+
+	/// en: 'Export database'
+	String get export => 'Export database';
+
+	/// en: 'The database could not be exported'
+	String get export_failed => 'The database could not be exported';
+}
+
 // Path: general.leave_without_saving
 class TranslationsGeneralLeaveWithoutSavingEn {
 	TranslationsGeneralLeaveWithoutSavingEn.internal(this._root);
@@ -1535,14 +1575,14 @@ class TranslationsHomeDashboardWidgetsEn {
 	/// en: 'Recommended'
 	String get recommended_badge => 'Recommended';
 
-	/// en: 'Reset to my goals'
-	String get reset_to_goals_action => 'Reset to my goals';
+	/// en: 'Reset layout'
+	String get reset_to_goals_action => 'Reset layout';
 
 	/// en: 'Reset dashboard?'
 	String get reset_to_goals_confirm_title => 'Reset dashboard?';
 
-	/// en: 'Replace your current dashboard with the layout suggested by your onboarding goals.'
-	String get reset_to_goals_confirm_message => 'Replace your current dashboard with the layout suggested by your onboarding goals.';
+	/// en: 'This will replace the current dashboard with the default one.'
+	String get reset_to_goals_confirm_message => 'This will replace the current dashboard with the default one.';
 
 	/// en: 'Long-press to reorder'
 	String get drag_handle_tooltip => 'Long-press to reorder';
@@ -3199,8 +3239,8 @@ class TranslationsSettingsHiddenModeEn {
 	/// en: 'Enable Hidden Mode'
 	String get enable => 'Enable Hidden Mode';
 
-	/// en: 'When active, your savings accounts and their transactions are hidden from balances, charts and lists. To see the real balance: 6 taps on your profile picture + PIN.'
-	String get description => 'When active, your savings accounts and their transactions are hidden from balances, charts and lists. To see the real balance: 6 taps on your profile picture + PIN.';
+	/// en: 'When active, your savings accounts and their transactions are hidden from balances, charts and lists. To see the real balance: long-press your profile picture on the home screen and enter your PIN.'
+	String get description => 'When active, your savings accounts and their transactions are hidden from balances, charts and lists. To see the real balance: long-press your profile picture on the home screen and enter your PIN.';
 
 	/// en: 'Change PIN'
 	String get change_pin => 'Change PIN';
@@ -3212,6 +3252,12 @@ class TranslationsSettingsHiddenModeEn {
 	String get enabled_badge => 'Active';
 
 	late final TranslationsSettingsHiddenModePinEn pin = TranslationsSettingsHiddenModePinEn.internal(_root);
+
+	/// en: 'This account is hidden'
+	String get hidden_account => 'This account is hidden';
+
+	/// en: 'Hidden accounts: {{n}}'
+	String hidden_accounts({required Object n}) => 'Hidden accounts: ${n}';
 }
 
 // Path: settings.transactions
@@ -4139,6 +4185,18 @@ class TranslationsHomeDashboardWidgetsPendingImportsAlertEn {
 
 	/// en: 'Movements waiting for your review.'
 	String get description => 'Movements waiting for your review.';
+
+	/// en: '(one) {{{n}} transaction to review} (other) {{{n}} transactions to review}'
+	String to_review({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} transaction to review',
+		other: '${n} transactions to review',
+	);
+
+	/// en: 'Captured automatically · tap to confirm'
+	String get tap_to_confirm => 'Captured automatically · tap to confirm';
+
+	/// en: 'It will appear when you have transactions to review'
+	String get hidden_placeholder => 'It will appear when you have transactions to review';
 }
 
 // Path: calculator.keypad.a11y
@@ -4422,11 +4480,11 @@ class TranslationsBudgetsProgressDescriptionEn {
 
 	// Translations
 
-	/// en: 'You can spend {{ dailyAmount }} per day for the remaining {{ remainingDays }} days'
-	String active_on_track({required Object dailyAmount, required Object remainingDays}) => 'You can spend ${dailyAmount} per day for the remaining ${remainingDays} days';
+	/// en: 'You can spend {{ dailyAmount }} per day. Days left: {{ remainingDays }}'
+	String active_on_track({required Object dailyAmount, required Object remainingDays}) => 'You can spend ${dailyAmount} per day. Days left: ${remainingDays}';
 
-	/// en: 'To get back on track, you should limit your spending to {{ dailyAmount }} per day for the remaining {{ remainingDays }} days'
-	String active_overspending({required Object dailyAmount, required Object remainingDays}) => 'To get back on track, you should limit your spending to ${dailyAmount} per day for the remaining ${remainingDays} days';
+	/// en: 'To get back on track, you should limit your spending to {{ dailyAmount }} per day. Days left: {{ remainingDays }}'
+	String active_overspending({required Object dailyAmount, required Object remainingDays}) => 'To get back on track, you should limit your spending to ${dailyAmount} per day. Days left: ${remainingDays}';
 
 	/// en: 'You have {{ amount }} left to spend.'
 	String active_indeterminate({required Object amount}) => 'You have ${amount} left to spend.';
@@ -4452,8 +4510,8 @@ class TranslationsGoalsTypeIncomeEn {
 	/// en: 'Savings Goal'
 	String get title => 'Savings Goal';
 
-	/// en: 'Ideal for saving money. You succeed when the balance goes above your target.'
-	String get descr => 'Ideal for saving money. You succeed when the balance goes above your target.';
+	/// en: 'Ideal for saving money. You succeed when the balance goes above your target. If you choose accounts, their transfers and expenses count too; if you filter by category, only the income does.'
+	String get descr => 'Ideal for saving money. You succeed when the balance goes above your target. If you choose accounts, their transfers and expenses count too; if you filter by category, only the income does.';
 }
 
 // Path: goals.type.expense
@@ -4503,11 +4561,11 @@ class TranslationsGoalsProgressDescriptionEn {
 
 	// Translations
 
-	/// en: 'You are on track to seek your goal! You have to save {{ dailyAmount }} per day for the remaining {{ remainingDays }} days'
-	String active_on_track({required Object dailyAmount, required Object remainingDays}) => 'You are on track to seek your goal! You have to save ${dailyAmount} per day for the remaining ${remainingDays} days';
+	/// en: 'You are on track to reach your goal! You have to save {{ dailyAmount }} per day. Days left: {{ remainingDays }}'
+	String active_on_track({required Object dailyAmount, required Object remainingDays}) => 'You are on track to reach your goal! You have to save ${dailyAmount} per day. Days left: ${remainingDays}';
 
-	/// en: 'You are behind schedule. You have to save {{ dailyAmount }} per day to reach your goal in {{ remainingDays }} days'
-	String active_behind_schedule({required Object dailyAmount, required Object remainingDays}) => 'You are behind schedule. You have to save ${dailyAmount} per day to reach your goal in ${remainingDays} days';
+	/// en: 'You are behind schedule. You have to save {{ dailyAmount }} per day to reach your goal. Days left: {{ remainingDays }}'
+	String active_behind_schedule({required Object dailyAmount, required Object remainingDays}) => 'You are behind schedule. You have to save ${dailyAmount} per day to reach your goal. Days left: ${remainingDays}';
 
 	/// en: 'You need {{ amount }} more to reach your goal.'
 	String active_indeterminate({required Object amount}) => 'You need ${amount} more to reach your goal.';
@@ -4775,11 +4833,23 @@ class TranslationsSettingsSecurityBiometricEn {
 	/// en: 'Use fingerprint/biometrics'
 	String get title => 'Use fingerprint/biometrics';
 
-	/// en: 'Require authentication when opening the app'
-	String get descr => 'Require authentication when opening the app';
+	/// en: 'Require authentication when opening the app and when returning to it after 30 seconds'
+	String get descr => 'Require authentication when opening the app and when returning to it after 30 seconds';
 
 	/// en: 'Biometric lock'
 	String get section_title => 'Biometric lock';
+
+	/// en: 'Unlock Nitido to access your finances'
+	String get reason => 'Unlock Nitido to access your finances';
+
+	/// en: 'Tap to unlock'
+	String get tap_to_unlock => 'Tap to unlock';
+
+	/// en: 'Your identity could not be verified'
+	String get failed => 'Your identity could not be verified';
+
+	/// en: 'First set a PIN, a pattern or a fingerprint in the settings of your phone'
+	String get no_credentials => 'First set a PIN, a pattern or a fingerprint in the settings of your phone';
 }
 
 // Path: settings.hidden_mode.pin
@@ -4834,6 +4904,12 @@ class TranslationsSettingsHiddenModePinEn {
 
 	/// en: 'Full view unlocked'
 	String get unlocked => 'Full view unlocked';
+
+	/// en: 'I forgot my PIN'
+	String get forgot => 'I forgot my PIN';
+
+	/// en: 'The saved PIN could not be read'
+	String get unreadable => 'The saved PIN could not be read';
 }
 
 // Path: settings.transactions.style
@@ -5193,9 +5269,9 @@ extension on Translations {
 			'home.dashboard_widgets.remove_widget_message' => 'Remove "{name}" from your dashboard?',
 			'home.dashboard_widgets.add_widget' => 'Add widget',
 			'home.dashboard_widgets.recommended_badge' => 'Recommended',
-			'home.dashboard_widgets.reset_to_goals_action' => 'Reset to my goals',
+			'home.dashboard_widgets.reset_to_goals_action' => 'Reset layout',
 			'home.dashboard_widgets.reset_to_goals_confirm_title' => 'Reset dashboard?',
-			'home.dashboard_widgets.reset_to_goals_confirm_message' => 'Replace your current dashboard with the layout suggested by your onboarding goals.',
+			'home.dashboard_widgets.reset_to_goals_confirm_message' => 'This will replace the current dashboard with the default one.',
 			'home.dashboard_widgets.drag_handle_tooltip' => 'Long-press to reorder',
 			'home.dashboard_widgets.configure_tooltip' => 'Configure',
 			'home.dashboard_widgets.remove_tooltip' => 'Remove',
@@ -5216,6 +5292,9 @@ extension on Translations {
 			'home.dashboard_widgets.quick_use.description' => 'One-tap shortcuts you choose.',
 			'home.dashboard_widgets.pending_imports_alert.name' => 'Pending imports',
 			'home.dashboard_widgets.pending_imports_alert.description' => 'Movements waiting for your review.',
+			'home.dashboard_widgets.pending_imports_alert.to_review' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} transaction to review', other: '${n} transactions to review', ), 
+			'home.dashboard_widgets.pending_imports_alert.tap_to_confirm' => 'Captured automatically · tap to confirm',
+			'home.dashboard_widgets.pending_imports_alert.hidden_placeholder' => 'It will appear when you have transactions to review',
 			'home.quick_actions.toggle_private_mode' => 'Private mode',
 			'home.quick_actions.toggle_hidden_mode' => 'Hidden mode',
 			'home.quick_actions.toggle_preferred_currency' => 'Currency',
@@ -5228,6 +5307,7 @@ extension on Translations {
 			'home.quick_actions.open_transactions' => 'Transactions',
 			'home.quick_actions.open_exchange_rates' => 'Exchange rates',
 			'home.quick_actions.go_to_calculator' => 'Calculator',
+			'home.thanks_for_trusting' => 'Thanks for trusting us ❤️',
 			'calculator.title' => 'Calculator',
 			'calculator.settings_subtitle' => 'Quick converter USD/EUR/USDT to VES',
 			'calculator.swap.a11y' => 'Invert conversion',
@@ -5311,6 +5391,10 @@ extension on Translations {
 			'stats.distribution' => 'Distribution',
 			'stats.finance_health_resume' => 'Resume',
 			'stats.finance_health_breakdown' => 'Breakdown',
+			'stats.income' => 'Income',
+			'stats.income_total' => 'Total income of the period',
+			'stats.income_evolution' => 'Trend by period',
+			'stats.income_breakdown' => 'Detailed breakdown',
 			'icon_selector.name' => 'Name:',
 			'icon_selector.icon' => 'Icon',
 			'icon_selector.color' => 'Color',
@@ -5561,6 +5645,8 @@ extension on Translations {
 			'account.details' => 'Account details',
 			'account.date' => 'Opening date',
 			'account.close_date' => 'Closing date',
+			_ => null,
+		} ?? switch (path) {
 			'account.reopen' => 'Re-open account',
 			'account.reopen_short' => 'Re-open',
 			'account.reopen_descr' => 'Are you sure you want to reopen this account?',
@@ -5569,8 +5655,6 @@ extension on Translations {
 			'account.add_money' => 'Add money',
 			'account.withdraw_money' => 'Withdraw money',
 			'account.no_accounts' => 'No accounts found to display here. Add an account by clicking the \'+\' button at the bottom',
-			_ => null,
-		} ?? switch (path) {
 			'account.types.title' => 'Account type',
 			'account.types.warning' => 'Once the type of account has been chosen, it cannot be changed in the future',
 			'account.types.normal' => 'Normal account',
@@ -5671,6 +5755,7 @@ extension on Translations {
 			'currencies.empty' => 'Add exchange rates here so that if you have accounts in currencies other than your base currency our charts are more accurate',
 			'currencies.select_a_currency' => 'Select a currency',
 			'currencies.search' => 'Search by name or by currency code',
+			'currencies.missing_rates_hint' => ({required Object currencies}) => 'No exchange rate for ${currencies}: that money is not in the total. Tap to add it',
 			'tags.display' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Label', other: 'Tags', ), 
 			'tags.form.name' => 'Tag name',
 			'tags.form.description' => 'Description',
@@ -5750,8 +5835,8 @@ extension on Translations {
 			'budgets.progress.labels.active_indeterminate' => 'Active',
 			'budgets.progress.labels.success' => 'Achieved',
 			'budgets.progress.labels.fail' => 'Budget exceeded',
-			'budgets.progress.description.active_on_track' => ({required Object dailyAmount, required Object remainingDays}) => 'You can spend ${dailyAmount} per day for the remaining ${remainingDays} days',
-			'budgets.progress.description.active_overspending' => ({required Object dailyAmount, required Object remainingDays}) => 'To get back on track, you should limit your spending to ${dailyAmount} per day for the remaining ${remainingDays} days',
+			'budgets.progress.description.active_on_track' => ({required Object dailyAmount, required Object remainingDays}) => 'You can spend ${dailyAmount} per day. Days left: ${remainingDays}',
+			'budgets.progress.description.active_overspending' => ({required Object dailyAmount, required Object remainingDays}) => 'To get back on track, you should limit your spending to ${dailyAmount} per day. Days left: ${remainingDays}',
 			'budgets.progress.description.active_indeterminate' => ({required Object amount}) => 'You have ${amount} left to spend.',
 			'budgets.progress.description.active_exceeded' => ({required Object amount}) => 'You have already exceeded your budget limit by ${amount}. If you don\'t find any incomes for this budget, you should stop spending for the rest of its period',
 			'budgets.progress.description.success' => 'Great job! This budget has already finish successfully. Keep creating budgets to manage your expenses',
@@ -5760,7 +5845,7 @@ extension on Translations {
 			'goals.status' => 'Goal status',
 			'goals.type.display' => 'Goal Type',
 			'goals.type.income.title' => 'Savings Goal',
-			'goals.type.income.descr' => 'Ideal for saving money. You succeed when the balance goes above your target.',
+			'goals.type.income.descr' => 'Ideal for saving money. You succeed when the balance goes above your target. If you choose accounts, their transfers and expenses count too; if you filter by category, only the income does.',
 			'goals.type.expense.title' => 'Spending Goal',
 			'goals.type.expense.descr' => 'Track how much you spend and aim to reach a target amount. Works good for donations, charity, leisure spending...',
 			'goals.empty_title' => 'No goals found',
@@ -5789,8 +5874,8 @@ extension on Translations {
 			'goals.progress.labels.active_indeterminate' => 'Active',
 			'goals.progress.labels.success' => 'Goal reached',
 			'goals.progress.labels.fail' => 'Goal failed',
-			'goals.progress.description.active_on_track' => ({required Object dailyAmount, required Object remainingDays}) => 'You are on track to seek your goal! You have to save ${dailyAmount} per day for the remaining ${remainingDays} days',
-			'goals.progress.description.active_behind_schedule' => ({required Object dailyAmount, required Object remainingDays}) => 'You are behind schedule. You have to save ${dailyAmount} per day to reach your goal in ${remainingDays} days',
+			'goals.progress.description.active_on_track' => ({required Object dailyAmount, required Object remainingDays}) => 'You are on track to reach your goal! You have to save ${dailyAmount} per day. Days left: ${remainingDays}',
+			'goals.progress.description.active_behind_schedule' => ({required Object dailyAmount, required Object remainingDays}) => 'You are behind schedule. You have to save ${dailyAmount} per day to reach your goal. Days left: ${remainingDays}',
 			'goals.progress.description.active_indeterminate' => ({required Object amount}) => 'You need ${amount} more to reach your goal.',
 			'goals.progress.description.success' => 'Congratulations! You reached your goal.',
 			'goals.progress.description.fail' => ({required Object amount}) => 'You missed your goal by ${amount}.',
@@ -5925,12 +6010,16 @@ extension on Translations {
 			'settings.security.private_mode_activated' => 'Private mode activated',
 			'settings.security.private_mode_deactivated' => 'Private mode disabled',
 			'settings.security.biometric.title' => 'Use fingerprint/biometrics',
-			'settings.security.biometric.descr' => 'Require authentication when opening the app',
+			'settings.security.biometric.descr' => 'Require authentication when opening the app and when returning to it after 30 seconds',
 			'settings.security.biometric.section_title' => 'Biometric lock',
+			'settings.security.biometric.reason' => 'Unlock Nitido to access your finances',
+			'settings.security.biometric.tap_to_unlock' => 'Tap to unlock',
+			'settings.security.biometric.failed' => 'Your identity could not be verified',
+			'settings.security.biometric.no_credentials' => 'First set a PIN, a pattern or a fingerprint in the settings of your phone',
 			'settings.hidden_mode.title' => 'Hidden Mode',
 			'settings.hidden_mode.menu_descr' => 'Hide your savings accounts behind a PIN',
 			'settings.hidden_mode.enable' => 'Enable Hidden Mode',
-			'settings.hidden_mode.description' => 'When active, your savings accounts and their transactions are hidden from balances, charts and lists. To see the real balance: 6 taps on your profile picture + PIN.',
+			'settings.hidden_mode.description' => 'When active, your savings accounts and their transactions are hidden from balances, charts and lists. To see the real balance: long-press your profile picture on the home screen and enter your PIN.',
 			'settings.hidden_mode.change_pin' => 'Change PIN',
 			'settings.hidden_mode.change_pin_descr' => 'Replace your current PIN with a new one',
 			'settings.hidden_mode.enabled_badge' => 'Active',
@@ -5949,6 +6038,10 @@ extension on Translations {
 			'settings.hidden_mode.pin.biometric_reason' => 'Unlock NITIDO',
 			'settings.hidden_mode.pin.pin_changed' => 'PIN updated',
 			'settings.hidden_mode.pin.unlocked' => 'Full view unlocked',
+			'settings.hidden_mode.pin.forgot' => 'I forgot my PIN',
+			'settings.hidden_mode.pin.unreadable' => 'The saved PIN could not be read',
+			'settings.hidden_mode.hidden_account' => 'This account is hidden',
+			'settings.hidden_mode.hidden_accounts' => ({required Object n}) => 'Hidden accounts: ${n}',
 			'settings.transactions.menu_title' => 'Transactions',
 			'settings.transactions.menu_descr' => 'Configure the behavior of your transactions',
 			'settings.transactions.title' => 'Transactions Settings',
@@ -6066,6 +6159,8 @@ extension on Translations {
 			'statement_import.confirm.existing_warning' => ({required Object n}) => '${n} of these movements seem to be in the app already. If you import them, they will be duplicated.',
 			'statement_import.confirm.before_opening_title' => 'Movements before the account',
 			'statement_import.confirm.before_opening_body' => ({required Object n, required Object date, required Object balance}) => '${n} movements are from before the account was opened (${date}). Does the current balance (${balance}) already include them?',
+			_ => null,
+		} ?? switch (path) {
 			'statement_import.confirm.before_opening_new_balance' => ({required Object balance}) => 'If it does not, the balance will become ${balance}.',
 			'statement_import.confirm.before_opening_yes' => 'Yes, it includes them',
 			'statement_import.confirm.before_opening_no' => 'No, change the balance',
@@ -6083,8 +6178,6 @@ extension on Translations {
 			'statement_import.pre_fresh.auto_adjust_title' => 'Adjust tracking date',
 			'statement_import.pre_fresh.auto_adjust_body' => ({required Object date}) => 'These movements are older than your tracking date. Move the tracking start to ${date}?',
 			'statement_import.entry_point' => 'Import account statement',
-			_ => null,
-		} ?? switch (path) {
 			'statement_import.ai_unavailable' => 'To read statements you need to turn on the AI and set up a Nexus key. Nothing has been sent.',
 			'statement_import.ai_settings_cta' => 'Open AI settings',
 			'more.title' => 'More',
@@ -6153,6 +6246,10 @@ extension on Translations {
 			'onboarding.restricted_settings.cta_done' => 'Done, continue',
 			'onboarding.restricted_settings.still_blocked_hint' => 'If you already enabled it, open app info again.',
 			'onboarding.restricted_settings.success_toast' => 'Done, settings unlocked',
+			'startup_error.title' => 'Nitido could not open your data',
+			'startup_error.description' => 'Your data is still on this device. Do not uninstall the app: first export a copy of the database and keep it in a safe place.',
+			'startup_error.export' => 'Export database',
+			'startup_error.export_failed' => 'The database could not be exported',
 			_ => null,
 		};
 	}

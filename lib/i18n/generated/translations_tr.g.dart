@@ -150,6 +150,7 @@ class _TranslationsHomeTr extends TranslationsHomeEn {
 	@override String get filter_transactions => 'İşlemleri filtrele';
 	@override String get hello_day => 'Günaydın,';
 	@override String get hello_night => 'İyi geceler,';
+	@override String get thanks_for_trusting => 'Bize güvendiğiniz için teşekkürler ❤️';
 	@override String get total_balance => 'Toplam bakiye';
 	@override String get my_accounts => 'Hesaplarım';
 	@override String get active_accounts => 'Aktif hesaplar';
@@ -2202,6 +2203,7 @@ extension on TranslationsTr {
 			'home.filter_transactions' => 'İşlemleri filtrele',
 			'home.hello_day' => 'Günaydın,',
 			'home.hello_night' => 'İyi geceler,',
+			'home.thanks_for_trusting' => 'Bize güvendiğiniz için teşekkürler ❤️',
 			'home.total_balance' => 'Toplam bakiye',
 			'home.my_accounts' => 'Hesaplarım',
 			'home.active_accounts' => 'Aktif hesaplar',
@@ -2594,9 +2596,9 @@ extension on TranslationsTr {
 			'goals.target_timeline_statuses.future' => 'Gelecek hedef',
 			'goals.progress.labels.active_on_track' => 'Yolda',
 			'goals.progress.labels.active_behind_schedule' => 'Programın gerisinde',
-			'goals.progress.labels.active_indeterminate' => 'Aktif',
 			_ => null,
 		} ?? switch (path) {
+			'goals.progress.labels.active_indeterminate' => 'Aktif',
 			'goals.progress.labels.success' => 'Hedefe ulaşıldı',
 			'goals.progress.labels.fail' => 'Hedef başarısız oldu',
 			'goals.progress.description.active_on_track' => ({required Object remainingDays, required Object dailyAmount}) => 'Hedefinizi arama yolundasınız! Kalan ${remainingDays} gün boyunca günde ${dailyAmount} tasarruf etmelisiniz',

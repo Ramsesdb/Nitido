@@ -150,6 +150,7 @@ class _TranslationsHomeUk extends TranslationsHomeEn {
 	@override String get filter_transactions => 'Фільтрувати транзакції';
 	@override String get hello_day => 'Доброго ранку,';
 	@override String get hello_night => 'Доброї ночі,';
+	@override String get thanks_for_trusting => 'Дякуємо за довіру ❤️';
 	@override String get total_balance => 'Загальний баланс';
 	@override String get my_accounts => 'Мої рахунки';
 	@override String get active_accounts => 'Активні рахунки';
@@ -2202,6 +2203,7 @@ extension on TranslationsUk {
 			'home.filter_transactions' => 'Фільтрувати транзакції',
 			'home.hello_day' => 'Доброго ранку,',
 			'home.hello_night' => 'Доброї ночі,',
+			'home.thanks_for_trusting' => 'Дякуємо за довіру ❤️',
 			'home.total_balance' => 'Загальний баланс',
 			'home.my_accounts' => 'Мої рахунки',
 			'home.active_accounts' => 'Активні рахунки',
@@ -2594,9 +2596,9 @@ extension on TranslationsUk {
 			'goals.target_timeline_statuses.future' => 'Майбутня ціль',
 			'goals.progress.labels.active_on_track' => 'На шляху',
 			'goals.progress.labels.active_behind_schedule' => 'Відставання від графіка',
-			'goals.progress.labels.active_indeterminate' => 'Активний',
 			_ => null,
 		} ?? switch (path) {
+			'goals.progress.labels.active_indeterminate' => 'Активний',
 			'goals.progress.labels.success' => 'Мета досягнута',
 			'goals.progress.labels.fail' => 'Мета не вдалася',
 			'goals.progress.description.active_on_track' => ({required Object dailyAmount, required Object remainingDays}) => 'Ви на шляху до своєї мети! Ви повинні відкладати ${dailyAmount} на день протягом ${remainingDays} днів, що залишилися',

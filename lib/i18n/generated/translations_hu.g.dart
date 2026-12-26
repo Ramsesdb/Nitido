@@ -150,6 +150,7 @@ class _TranslationsHomeHu extends TranslationsHomeEn {
 	@override String get filter_transactions => 'Tranzakciók szűrése';
 	@override String get hello_day => 'Jó reggelt,';
 	@override String get hello_night => 'Jó éjszakát,';
+	@override String get thanks_for_trusting => 'Köszönjük a bizalmat ❤️';
 	@override String get total_balance => 'Teljes egyenleg';
 	@override String get my_accounts => 'Saját számláim';
 	@override String get active_accounts => 'Aktív számlák';
@@ -2202,6 +2203,7 @@ extension on TranslationsHu {
 			'home.filter_transactions' => 'Tranzakciók szűrése',
 			'home.hello_day' => 'Jó reggelt,',
 			'home.hello_night' => 'Jó éjszakát,',
+			'home.thanks_for_trusting' => 'Köszönjük a bizalmat ❤️',
 			'home.total_balance' => 'Teljes egyenleg',
 			'home.my_accounts' => 'Saját számláim',
 			'home.active_accounts' => 'Aktív számlák',
@@ -2594,9 +2596,9 @@ extension on TranslationsHu {
 			'goals.target_timeline_statuses.future' => 'Jövőbeli cél',
 			'goals.progress.labels.active_on_track' => 'Pályán',
 			'goals.progress.labels.active_behind_schedule' => 'A menetrend lemaradásával',
-			'goals.progress.labels.active_indeterminate' => 'Aktív',
 			_ => null,
 		} ?? switch (path) {
+			'goals.progress.labels.active_indeterminate' => 'Aktív',
 			'goals.progress.labels.success' => 'A cél elérve',
 			'goals.progress.labels.fail' => 'A gól nem sikerült',
 			'goals.progress.description.active_on_track' => ({required Object dailyAmount, required Object remainingDays}) => 'Jó úton haladsz a cél felé! Naponta ${dailyAmount} összeget kell megtakarítania a fennmaradó ${remainingDays} napig',

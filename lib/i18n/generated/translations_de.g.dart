@@ -151,6 +151,7 @@ class _TranslationsHomeDe extends TranslationsHomeEn {
 	@override String get filter_transactions => 'Transaktionen filtern';
 	@override String get hello_day => 'Guten Morgen,';
 	@override String get hello_night => 'Gute Nacht,';
+	@override String get thanks_for_trusting => 'Danke für dein Vertrauen ❤️';
 	@override String get total_balance => 'Gesamtbilanz';
 	@override String get my_accounts => 'Meine Konten';
 	@override String get active_accounts => 'Aktive Konten';
@@ -2270,6 +2271,7 @@ extension on TranslationsDe {
 			'home.filter_transactions' => 'Transaktionen filtern',
 			'home.hello_day' => 'Guten Morgen,',
 			'home.hello_night' => 'Gute Nacht,',
+			'home.thanks_for_trusting' => 'Danke für dein Vertrauen ❤️',
 			'home.total_balance' => 'Gesamtbilanz',
 			'home.my_accounts' => 'Meine Konten',
 			'home.active_accounts' => 'Aktive Konten',
@@ -2662,9 +2664,9 @@ extension on TranslationsDe {
 			'budgets.progress.description.fail' => ({required Object amount}) => 'Sie haben das Budget um ${amount} überschritten. Versuchen Sie beim nächsten Mal vorsichtiger zu sein!',
 			'goals.title' => 'Ziele',
 			'goals.status' => 'Zielstatus',
-			'goals.type.display' => 'Zieltyp',
 			_ => null,
 		} ?? switch (path) {
+			'goals.type.display' => 'Zieltyp',
 			'goals.type.income.title' => 'Sparziel',
 			'goals.type.income.descr' => 'Ideal zum Sparen. Du bist erfolgreich, wenn der Saldo dein Ziel übersteigt.',
 			'goals.type.expense.title' => 'Ausgabenziel',

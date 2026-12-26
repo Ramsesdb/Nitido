@@ -66,6 +66,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsStatementImportEs statement_import = _TranslationsStatementImportEs._(_root);
 	@override late final _TranslationsMoreEs more = _TranslationsMoreEs._(_root);
 	@override late final _TranslationsOnboardingEs onboarding = _TranslationsOnboardingEs._(_root);
+	@override late final _TranslationsStartupErrorEs startup_error = _TranslationsStartupErrorEs._(_root);
 }
 
 // Path: ui_actions
@@ -177,6 +178,7 @@ class _TranslationsHomeEs extends TranslationsHomeEn {
 	@override String get should_create_account_message => 'Debes tener al menos una cuenta no archivada que no sea de ahorros antes de empezar a crear transacciones';
 	@override late final _TranslationsHomeDashboardWidgetsEs dashboard_widgets = _TranslationsHomeDashboardWidgetsEs._(_root);
 	@override late final _TranslationsHomeQuickActionsEs quick_actions = _TranslationsHomeQuickActionsEs._(_root);
+	@override String get thanks_for_trusting => 'Gracias por confiar en nosotros ❤️';
 }
 
 // Path: calculator
@@ -237,6 +239,10 @@ class _TranslationsStatsEs extends TranslationsStatsEn {
 	@override String get distribution => 'Distribución';
 	@override String get finance_health_resume => 'Resumen';
 	@override String get finance_health_breakdown => 'Desglose';
+	@override String get income => 'Ingresos';
+	@override String get income_total => 'Total de ingresos del periodo';
+	@override String get income_evolution => 'Evolución por periodo';
+	@override String get income_breakdown => 'Desglose detallado';
 }
 
 // Path: icon_selector
@@ -489,6 +495,7 @@ class _TranslationsCurrenciesEs extends TranslationsCurrenciesEn {
 	@override String get empty => 'Añade tipos de cambio aqui para que en caso de tener cuentas en otras divisas distintas a tu divisa base nuestros gráficos sean mas exactos';
 	@override String get select_a_currency => 'Selecciona una divisa';
 	@override String get search => 'Busca por nombre o por código de la divisa';
+	@override String missing_rates_hint({required Object currencies}) => 'Sin tasa de cambio para ${currencies}: ese dinero no está en el total. Toca para añadirla';
 }
 
 // Path: tags
@@ -727,6 +734,19 @@ class _TranslationsOnboardingEs extends TranslationsOnboardingEn {
 	@override late final _TranslationsOnboardingRestrictedSettingsEs restricted_settings = _TranslationsOnboardingRestrictedSettingsEs._(_root);
 }
 
+// Path: startup_error
+class _TranslationsStartupErrorEs extends TranslationsStartupErrorEn {
+	_TranslationsStartupErrorEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Nitido no pudo abrir tus datos';
+	@override String get description => 'Tus datos siguen en este dispositivo. No desinstales la aplicación: antes exporta una copia de la base de datos y guárdala en un lugar seguro.';
+	@override String get export => 'Exportar base de datos';
+	@override String get export_failed => 'No se pudo exportar la base de datos';
+}
+
 // Path: general.leave_without_saving
 class _TranslationsGeneralLeaveWithoutSavingEs extends TranslationsGeneralLeaveWithoutSavingEn {
 	_TranslationsGeneralLeaveWithoutSavingEs._(TranslationsEs root) : this._root = root, super.internal(root);
@@ -812,9 +832,9 @@ class _TranslationsHomeDashboardWidgetsEs extends TranslationsHomeDashboardWidge
 	@override String get remove_widget_message => '¿Quitar "{name}" del dashboard?';
 	@override String get add_widget => 'Agregar widget';
 	@override String get recommended_badge => 'Recomendado';
-	@override String get reset_to_goals_action => 'Restablecer según mis objetivos';
+	@override String get reset_to_goals_action => 'Restablecer diseño';
 	@override String get reset_to_goals_confirm_title => '¿Restablecer dashboard?';
-	@override String get reset_to_goals_confirm_message => 'Reemplaza el dashboard actual por el sugerido a partir de tus objetivos del onboarding.';
+	@override String get reset_to_goals_confirm_message => 'Se reemplazará el diseño actual de Inicio por el predeterminado.';
 	@override String get drag_handle_tooltip => 'Mantén presionado para reordenar';
 	@override String get configure_tooltip => 'Configurar';
 	@override String get remove_tooltip => 'Quitar';
@@ -1790,11 +1810,13 @@ class _TranslationsSettingsHiddenModeEs extends TranslationsSettingsHiddenModeEn
 	@override String get title => 'Modo Oculto';
 	@override String get menu_descr => 'Oculta tus cuentas de ahorro detrás de un PIN';
 	@override String get enable => 'Activar Modo Oculto';
-	@override String get description => 'Cuando está activo, las cuentas de ahorro y sus transacciones se ocultan del saldo, gráficos y listas. Para ver el saldo real: 6 toques en tu foto de perfil + PIN.';
+	@override String get description => 'Cuando está activo, las cuentas de ahorro y sus transacciones se ocultan del saldo, gráficos y listas. Para ver el saldo real: mantén pulsada tu foto de perfil en Inicio e ingresa el PIN.';
 	@override String get change_pin => 'Cambiar PIN';
 	@override String get change_pin_descr => 'Reemplaza tu PIN actual por uno nuevo';
 	@override String get enabled_badge => 'Activo';
 	@override late final _TranslationsSettingsHiddenModePinEs pin = _TranslationsSettingsHiddenModePinEs._(_root);
+	@override String get hidden_account => 'Esta cuenta está oculta';
+	@override String hidden_accounts({required Object n}) => 'Cuentas ocultas: ${n}';
 }
 
 // Path: settings.transactions
@@ -2312,6 +2334,12 @@ class _TranslationsHomeDashboardWidgetsPendingImportsAlertEs extends Translation
 	// Translations
 	@override String get name => 'Movimientos por revisar';
 	@override String get description => 'Movimientos pendientes de revisión.';
+	@override String to_review({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} movimiento por revisar',
+		other: '${n} movimientos por revisar',
+	);
+	@override String get tap_to_confirm => 'Capturados automáticamente · toca para confirmar';
+	@override String get hidden_placeholder => 'Aparecerá cuando tengas movimientos por revisar';
 }
 
 // Path: calculator.keypad.a11y
@@ -2472,8 +2500,8 @@ class _TranslationsBudgetsProgressDescriptionEs extends TranslationsBudgetsProgr
 	final TranslationsEs _root; // ignore: unused_field
 
 	// Translations
-	@override String active_on_track({required Object dailyAmount, required Object remainingDays}) => 'Puedes gastar ${dailyAmount} al día durante los ${remainingDays} días restantes para cumplir con el presupuesto';
-	@override String active_overspending({required Object dailyAmount, required Object remainingDays}) => 'Para volver al camino correcto, deberías limitar tu gasto a ${dailyAmount} al día durante los ${remainingDays} días restantes de este presuesto';
+	@override String active_on_track({required Object dailyAmount, required Object remainingDays}) => 'Puedes gastar ${dailyAmount} al día para cumplir con el presupuesto. Días restantes: ${remainingDays}';
+	@override String active_overspending({required Object dailyAmount, required Object remainingDays}) => 'Para volver al camino correcto, deberías limitar tu gasto a ${dailyAmount} al día. Días restantes: ${remainingDays}';
 	@override String active_indeterminate({required Object amount}) => 'Te queda ${amount} para gastar.';
 	@override String active_exceeded({required Object amount}) => 'Ya has excedido el límite de tu presupuesto por ${amount}. Si no encuentras ningún ingreso para este presupuesto, deberías dejar de gastar durante el resto de su periodo';
 	@override String get success => '¡Buen trabajo! Este presupuesto ha finalizado con éxito. Sigue creando presupuestos para gestionar tus gastos';
@@ -2488,7 +2516,7 @@ class _TranslationsGoalsTypeIncomeEs extends TranslationsGoalsTypeIncomeEn {
 
 	// Translations
 	@override String get title => 'Objetivo de ahorro';
-	@override String get descr => 'Ideal para ahorrar dinero. Tienes éxito cuando el saldo supera tu objetivo.';
+	@override String get descr => 'Ideal para ahorrar dinero. Tienes éxito cuando el saldo supera tu objetivo. Si eliges cuentas, también cuentan sus transferencias y gastos; si filtras por categoría, solo los ingresos.';
 }
 
 // Path: goals.type.expense
@@ -2523,8 +2551,8 @@ class _TranslationsGoalsProgressDescriptionEs extends TranslationsGoalsProgressD
 	final TranslationsEs _root; // ignore: unused_field
 
 	// Translations
-	@override String active_on_track({required Object dailyAmount, required Object remainingDays}) => '¡Vas por buen camino! Tienes que ahorrar ${dailyAmount} al día durante los ${remainingDays} días restantes';
-	@override String active_behind_schedule({required Object dailyAmount, required Object remainingDays}) => 'Vas con retraso. Tienes que ahorrar ${dailyAmount} al día para alcanzar tu objetivo en ${remainingDays} días';
+	@override String active_on_track({required Object dailyAmount, required Object remainingDays}) => '¡Vas por buen camino! Tienes que ahorrar ${dailyAmount} al día. Días restantes: ${remainingDays}';
+	@override String active_behind_schedule({required Object dailyAmount, required Object remainingDays}) => 'Vas con retraso. Tienes que ahorrar ${dailyAmount} al día para alcanzar tu objetivo. Días restantes: ${remainingDays}';
 	@override String active_indeterminate({required Object amount}) => 'Necesitas ${amount} más para alcanzar tu objetivo.';
 	@override String get success => '¡Felicidades! Has alcanzado tu objetivo.';
 	@override String fail({required Object amount}) => 'No has alcanzado tu objetivo por ${amount}.';
@@ -2702,8 +2730,12 @@ class _TranslationsSettingsSecurityBiometricEs extends TranslationsSettingsSecur
 
 	// Translations
 	@override String get title => 'Usar huella/biometría';
-	@override String get descr => 'Solicitar autenticación al iniciar la aplicación';
+	@override String get descr => 'Solicitar autenticación al abrir la aplicación y al volver a ella tras 30 segundos';
 	@override String get section_title => 'Bloqueo biométrico';
+	@override String get reason => 'Desbloquea Nitido para acceder a tus finanzas';
+	@override String get tap_to_unlock => 'Toca para desbloquear';
+	@override String get failed => 'No se pudo verificar tu identidad';
+	@override String get no_credentials => 'Configura primero un PIN, un patrón o una huella en los ajustes del teléfono';
 }
 
 // Path: settings.hidden_mode.pin
@@ -2728,6 +2760,8 @@ class _TranslationsSettingsHiddenModePinEs extends TranslationsSettingsHiddenMod
 	@override String get biometric_reason => 'Desbloquea NITIDO';
 	@override String get pin_changed => 'PIN actualizado';
 	@override String get unlocked => 'Modo completo activado';
+	@override String get forgot => 'Olvidé mi PIN';
+	@override String get unreadable => 'No se pudo leer el PIN guardado';
 }
 
 // Path: settings.transactions.style
@@ -2993,9 +3027,9 @@ extension on TranslationsEs {
 			'home.dashboard_widgets.remove_widget_message' => '¿Quitar "{name}" del dashboard?',
 			'home.dashboard_widgets.add_widget' => 'Agregar widget',
 			'home.dashboard_widgets.recommended_badge' => 'Recomendado',
-			'home.dashboard_widgets.reset_to_goals_action' => 'Restablecer según mis objetivos',
+			'home.dashboard_widgets.reset_to_goals_action' => 'Restablecer diseño',
 			'home.dashboard_widgets.reset_to_goals_confirm_title' => '¿Restablecer dashboard?',
-			'home.dashboard_widgets.reset_to_goals_confirm_message' => 'Reemplaza el dashboard actual por el sugerido a partir de tus objetivos del onboarding.',
+			'home.dashboard_widgets.reset_to_goals_confirm_message' => 'Se reemplazará el diseño actual de Inicio por el predeterminado.',
 			'home.dashboard_widgets.drag_handle_tooltip' => 'Mantén presionado para reordenar',
 			'home.dashboard_widgets.configure_tooltip' => 'Configurar',
 			'home.dashboard_widgets.remove_tooltip' => 'Quitar',
@@ -3016,6 +3050,9 @@ extension on TranslationsEs {
 			'home.dashboard_widgets.quick_use.description' => 'Atajos de un toque que tú eliges.',
 			'home.dashboard_widgets.pending_imports_alert.name' => 'Movimientos por revisar',
 			'home.dashboard_widgets.pending_imports_alert.description' => 'Movimientos pendientes de revisión.',
+			'home.dashboard_widgets.pending_imports_alert.to_review' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} movimiento por revisar', other: '${n} movimientos por revisar', ), 
+			'home.dashboard_widgets.pending_imports_alert.tap_to_confirm' => 'Capturados automáticamente · toca para confirmar',
+			'home.dashboard_widgets.pending_imports_alert.hidden_placeholder' => 'Aparecerá cuando tengas movimientos por revisar',
 			'home.quick_actions.toggle_private_mode' => 'Modo privado',
 			'home.quick_actions.toggle_hidden_mode' => 'Modo oculto',
 			'home.quick_actions.toggle_preferred_currency' => 'Moneda',
@@ -3028,6 +3065,7 @@ extension on TranslationsEs {
 			'home.quick_actions.open_transactions' => 'Transacciones',
 			'home.quick_actions.open_exchange_rates' => 'Tasas de cambio',
 			'home.quick_actions.go_to_calculator' => 'Calculadora',
+			'home.thanks_for_trusting' => 'Gracias por confiar en nosotros ❤️',
 			'calculator.title' => 'Calculadora',
 			'calculator.settings_subtitle' => 'Conversor rápido USD/EUR/USDT a VES',
 			'calculator.swap.a11y' => 'Invertir conversión',
@@ -3111,6 +3149,10 @@ extension on TranslationsEs {
 			'stats.distribution' => 'Distribución',
 			'stats.finance_health_resume' => 'Resumen',
 			'stats.finance_health_breakdown' => 'Desglose',
+			'stats.income' => 'Ingresos',
+			'stats.income_total' => 'Total de ingresos del periodo',
+			'stats.income_evolution' => 'Evolución por periodo',
+			'stats.income_breakdown' => 'Desglose detallado',
 			'icon_selector.name' => 'Nombre:',
 			'icon_selector.icon' => 'Icono',
 			'icon_selector.color' => 'Color',
@@ -3361,6 +3403,8 @@ extension on TranslationsEs {
 			'account.details' => 'Detalles de la cuenta',
 			'account.date' => 'Fecha de apertura',
 			'account.close_date' => 'Fecha de cierre',
+			_ => null,
+		} ?? switch (path) {
 			'account.reopen' => 'Reabrir cuenta',
 			'account.reopen_short' => 'Reabrir',
 			'account.reopen_descr' => '¿Seguro que quieres volver a abrir esta cuenta?',
@@ -3369,8 +3413,6 @@ extension on TranslationsEs {
 			'account.add_money' => 'Añadir dinero',
 			'account.withdraw_money' => 'Retirar dinero',
 			'account.no_accounts' => 'No se han encontrado cuentas que mostrar aquí. Añade una cuenta pulsando el botón \'+\' de la parte inferior',
-			_ => null,
-		} ?? switch (path) {
 			'account.types.title' => 'Tipo de cuenta',
 			'account.types.warning' => 'Una vez elegido el tipo de cuenta este no podrá cambiarse en un futuro',
 			'account.types.normal' => 'Cuenta corriente',
@@ -3471,6 +3513,7 @@ extension on TranslationsEs {
 			'currencies.empty' => 'Añade tipos de cambio aqui para que en caso de tener cuentas en otras divisas distintas a tu divisa base nuestros gráficos sean mas exactos',
 			'currencies.select_a_currency' => 'Selecciona una divisa',
 			'currencies.search' => 'Busca por nombre o por código de la divisa',
+			'currencies.missing_rates_hint' => ({required Object currencies}) => 'Sin tasa de cambio para ${currencies}: ese dinero no está en el total. Toca para añadirla',
 			'tags.display' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Etiqueta', other: 'Etiquetas', ), 
 			'tags.form.name' => 'Nombre de la etiqueta',
 			'tags.form.description' => 'Descripción',
@@ -3550,8 +3593,8 @@ extension on TranslationsEs {
 			'budgets.progress.labels.active_indeterminate' => 'Activo',
 			'budgets.progress.labels.success' => 'Objetivo cumplido',
 			'budgets.progress.labels.fail' => 'Presupuesto excedido',
-			'budgets.progress.description.active_on_track' => ({required Object dailyAmount, required Object remainingDays}) => 'Puedes gastar ${dailyAmount} al día durante los ${remainingDays} días restantes para cumplir con el presupuesto',
-			'budgets.progress.description.active_overspending' => ({required Object dailyAmount, required Object remainingDays}) => 'Para volver al camino correcto, deberías limitar tu gasto a ${dailyAmount} al día durante los ${remainingDays} días restantes de este presuesto',
+			'budgets.progress.description.active_on_track' => ({required Object dailyAmount, required Object remainingDays}) => 'Puedes gastar ${dailyAmount} al día para cumplir con el presupuesto. Días restantes: ${remainingDays}',
+			'budgets.progress.description.active_overspending' => ({required Object dailyAmount, required Object remainingDays}) => 'Para volver al camino correcto, deberías limitar tu gasto a ${dailyAmount} al día. Días restantes: ${remainingDays}',
 			'budgets.progress.description.active_indeterminate' => ({required Object amount}) => 'Te queda ${amount} para gastar.',
 			'budgets.progress.description.active_exceeded' => ({required Object amount}) => 'Ya has excedido el límite de tu presupuesto por ${amount}. Si no encuentras ningún ingreso para este presupuesto, deberías dejar de gastar durante el resto de su periodo',
 			'budgets.progress.description.success' => '¡Buen trabajo! Este presupuesto ha finalizado con éxito. Sigue creando presupuestos para gestionar tus gastos',
@@ -3560,7 +3603,7 @@ extension on TranslationsEs {
 			'goals.status' => 'Estado del objetivo',
 			'goals.type.display' => 'Tipo de objetivo',
 			'goals.type.income.title' => 'Objetivo de ahorro',
-			'goals.type.income.descr' => 'Ideal para ahorrar dinero. Tienes éxito cuando el saldo supera tu objetivo.',
+			'goals.type.income.descr' => 'Ideal para ahorrar dinero. Tienes éxito cuando el saldo supera tu objetivo. Si eliges cuentas, también cuentan sus transferencias y gastos; si filtras por categoría, solo los ingresos.',
 			'goals.type.expense.title' => 'Objetivo de gasto',
 			'goals.type.expense.descr' => 'Sigue cuánto gastas y apunta a alcanzar una cantidad objetivo. Funciona bien para donaciones, caridad, gastos de ocio...',
 			'goals.empty_title' => 'No se encontraron objetivos',
@@ -3589,8 +3632,8 @@ extension on TranslationsEs {
 			'goals.progress.labels.active_indeterminate' => 'Activo',
 			'goals.progress.labels.success' => 'Objetivo alcanzado',
 			'goals.progress.labels.fail' => 'Objetivo fallido',
-			'goals.progress.description.active_on_track' => ({required Object dailyAmount, required Object remainingDays}) => '¡Vas por buen camino! Tienes que ahorrar ${dailyAmount} al día durante los ${remainingDays} días restantes',
-			'goals.progress.description.active_behind_schedule' => ({required Object dailyAmount, required Object remainingDays}) => 'Vas con retraso. Tienes que ahorrar ${dailyAmount} al día para alcanzar tu objetivo en ${remainingDays} días',
+			'goals.progress.description.active_on_track' => ({required Object dailyAmount, required Object remainingDays}) => '¡Vas por buen camino! Tienes que ahorrar ${dailyAmount} al día. Días restantes: ${remainingDays}',
+			'goals.progress.description.active_behind_schedule' => ({required Object dailyAmount, required Object remainingDays}) => 'Vas con retraso. Tienes que ahorrar ${dailyAmount} al día para alcanzar tu objetivo. Días restantes: ${remainingDays}',
 			'goals.progress.description.active_indeterminate' => ({required Object amount}) => 'Necesitas ${amount} más para alcanzar tu objetivo.',
 			'goals.progress.description.success' => '¡Felicidades! Has alcanzado tu objetivo.',
 			'goals.progress.description.fail' => ({required Object amount}) => 'No has alcanzado tu objetivo por ${amount}.',
@@ -3725,12 +3768,16 @@ extension on TranslationsEs {
 			'settings.security.private_mode_activated' => 'Modo privado activado',
 			'settings.security.private_mode_deactivated' => 'Modo privado desactivado',
 			'settings.security.biometric.title' => 'Usar huella/biometría',
-			'settings.security.biometric.descr' => 'Solicitar autenticación al iniciar la aplicación',
+			'settings.security.biometric.descr' => 'Solicitar autenticación al abrir la aplicación y al volver a ella tras 30 segundos',
 			'settings.security.biometric.section_title' => 'Bloqueo biométrico',
+			'settings.security.biometric.reason' => 'Desbloquea Nitido para acceder a tus finanzas',
+			'settings.security.biometric.tap_to_unlock' => 'Toca para desbloquear',
+			'settings.security.biometric.failed' => 'No se pudo verificar tu identidad',
+			'settings.security.biometric.no_credentials' => 'Configura primero un PIN, un patrón o una huella en los ajustes del teléfono',
 			'settings.hidden_mode.title' => 'Modo Oculto',
 			'settings.hidden_mode.menu_descr' => 'Oculta tus cuentas de ahorro detrás de un PIN',
 			'settings.hidden_mode.enable' => 'Activar Modo Oculto',
-			'settings.hidden_mode.description' => 'Cuando está activo, las cuentas de ahorro y sus transacciones se ocultan del saldo, gráficos y listas. Para ver el saldo real: 6 toques en tu foto de perfil + PIN.',
+			'settings.hidden_mode.description' => 'Cuando está activo, las cuentas de ahorro y sus transacciones se ocultan del saldo, gráficos y listas. Para ver el saldo real: mantén pulsada tu foto de perfil en Inicio e ingresa el PIN.',
 			'settings.hidden_mode.change_pin' => 'Cambiar PIN',
 			'settings.hidden_mode.change_pin_descr' => 'Reemplaza tu PIN actual por uno nuevo',
 			'settings.hidden_mode.enabled_badge' => 'Activo',
@@ -3749,6 +3796,10 @@ extension on TranslationsEs {
 			'settings.hidden_mode.pin.biometric_reason' => 'Desbloquea NITIDO',
 			'settings.hidden_mode.pin.pin_changed' => 'PIN actualizado',
 			'settings.hidden_mode.pin.unlocked' => 'Modo completo activado',
+			'settings.hidden_mode.pin.forgot' => 'Olvidé mi PIN',
+			'settings.hidden_mode.pin.unreadable' => 'No se pudo leer el PIN guardado',
+			'settings.hidden_mode.hidden_account' => 'Esta cuenta está oculta',
+			'settings.hidden_mode.hidden_accounts' => ({required Object n}) => 'Cuentas ocultas: ${n}',
 			'settings.transactions.menu_title' => 'Transacciones',
 			'settings.transactions.menu_descr' => 'Configura el comportamiento de tus transacciones',
 			'settings.transactions.title' => 'Ajustes de transacciones',
@@ -3866,6 +3917,8 @@ extension on TranslationsEs {
 			'statement_import.confirm.existing_warning' => ({required Object n}) => '${n} de estos movimientos parecen estar ya en la app. Si los importas, quedarán duplicados.',
 			'statement_import.confirm.before_opening_title' => 'Movimientos anteriores a la cuenta',
 			'statement_import.confirm.before_opening_body' => ({required Object n, required Object date, required Object balance}) => '${n} movimientos son anteriores a la apertura de la cuenta (${date}). ¿El saldo actual (${balance}) ya los incluye?',
+			_ => null,
+		} ?? switch (path) {
 			'statement_import.confirm.before_opening_new_balance' => ({required Object balance}) => 'Si no los incluye, el saldo pasará a ser ${balance}.',
 			'statement_import.confirm.before_opening_yes' => 'Sí, ya los incluye',
 			'statement_import.confirm.before_opening_no' => 'No, cambiar el saldo',
@@ -3883,8 +3936,6 @@ extension on TranslationsEs {
 			'statement_import.pre_fresh.auto_adjust_title' => 'Ajustar fecha de seguimiento',
 			'statement_import.pre_fresh.auto_adjust_body' => ({required Object date}) => 'Estos movimientos son anteriores a tu fecha de seguimiento. ¿Mover el inicio de tracking a ${date}?',
 			'statement_import.entry_point' => 'Importar estado de cuenta',
-			_ => null,
-		} ?? switch (path) {
 			'statement_import.ai_unavailable' => 'Para leer estados de cuenta necesitas activar la IA y configurar una clave de Nexus. No se ha enviado nada.',
 			'statement_import.ai_settings_cta' => 'Abrir ajustes de IA',
 			'more.title' => 'Más',
@@ -3953,6 +4004,10 @@ extension on TranslationsEs {
 			'onboarding.restricted_settings.cta_done' => 'Listo, continuar',
 			'onboarding.restricted_settings.still_blocked_hint' => 'Si ya lo activaste, vuelve a abrir la información de la app.',
 			'onboarding.restricted_settings.success_toast' => 'Listo, configuración desbloqueada',
+			'startup_error.title' => 'Nitido no pudo abrir tus datos',
+			'startup_error.description' => 'Tus datos siguen en este dispositivo. No desinstales la aplicación: antes exporta una copia de la base de datos y guárdala en un lugar seguro.',
+			'startup_error.export' => 'Exportar base de datos',
+			'startup_error.export_failed' => 'No se pudo exportar la base de datos',
 			_ => null,
 		};
 	}
