@@ -340,6 +340,34 @@ void main() {
     expect(plugin.shown, isEmpty);
   });
 
+  test('only the use of the app moves the reminder to review', () async {
+    await setSetting(SettingKey.pendingReminders, null);
+    await setSetting(SettingKey.reviewReminder, '1');
+    FakeReminder? toReview() => plugin.scheduled[RemindersService.reviewId];
+    await addPendingImport('one');
+    await service.sync();
+    expect(toReview()?.date, at(1));
+
+    // Another one is captured before it rings, with the app in the background
+    service.clock = () => at(1, 8);
+    await addPendingImport('two');
+    await service.sync();
+    expect(toReview()?.date, at(1));
+    expect(toReview()?.body, '2 movements to review');
+
+    // Once it has rung, the next ones do not bring it back
+    plugin.fire(RemindersService.reviewId);
+    service.clock = () => at(1, 10);
+    await addPendingImport('three');
+    await service.sync();
+    expect(toReview(), isNull);
+
+    service.didChangeAppLifecycleState(AppLifecycleState.paused);
+    await service.sync();
+    expect(toReview()?.date, at(2));
+    expect(toReview()?.body, '3 movements to review');
+  });
+
   test(
     'they are replaced when the data changes or the app comes back',
     () async {

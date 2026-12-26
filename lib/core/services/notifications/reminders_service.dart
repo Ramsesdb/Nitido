@@ -83,6 +83,11 @@ class RemindersService with WidgetsBindingObserver {
   /// One at a time.
   Future<void> _last = Future.value();
 
+  /// The day of the reminder of the movements to review. Only the use of the app
+  /// moves it: the data also changes without the user, as with what is captured
+  /// while the app is in the background.
+  DateTime? _reviewDay;
+
   FlutterLocalNotificationsPlugin get _plugin =>
       LocalNotificationService.instance.plugin;
 
@@ -113,6 +118,7 @@ class RemindersService with WidgetsBindingObserver {
     await _changes?.cancel();
     _changes = null;
     _last = Future.value();
+    _reviewDay = null;
     clock = DateTime.now;
   }
 
@@ -122,6 +128,8 @@ class RemindersService with WidgetsBindingObserver {
     // last changes
     if (state == AppLifecycleState.resumed ||
         state == AppLifecycleState.paused) {
+      // The app has just been used, so there is another day to review them
+      _reviewDay = null;
       unawaited(sync());
     }
   }
@@ -189,7 +197,8 @@ class RemindersService with WidgetsBindingObserver {
     if (!byDay.containsKey(today)) await _plugin.cancel(paymentsId(today));
   }
 
-  /// One reminder, the day after the app was used for the last time.
+  /// One reminder, the day after the app was used for the last time. Or after the
+  /// first movement, if there was none to review then.
   Future<void> _syncReview() async {
     final count = _isOn(SettingKey.reviewReminder)
         ? await PendingImportService.instance.countPending()
@@ -197,14 +206,18 @@ class RemindersService with WidgetsBindingObserver {
 
     if (count > 0) {
       final now = clock();
+      // Once its time has passed, nothing is scheduled: it has rung already
       await _schedule(
         reviewId,
         t.settings.reminders.to_review(n: count),
-        date: _atTime(DateTime(now.year, now.month, now.day + 1)),
+        date: _atTime(
+          _reviewDay ??= DateTime(now.year, now.month, now.day + 1),
+        ),
         now: now,
         payload: LocalNotificationService.pendingImportsPayload,
       );
     } else {
+      _reviewDay = null;
       // Also if it is already shown
       await _plugin.cancel(reviewId);
     }
