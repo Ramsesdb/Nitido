@@ -60,7 +60,7 @@ void main() {
             'generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
           ),
         );
-        expect(request.url.queryParameters['key'], 'AIza-test');
+        expect(request.headers['x-goog-api-key'], 'AIza-test');
 
         final payload = jsonDecode(request.body) as Map<String, dynamic>;
         expect(payload['systemInstruction'], isA<Map<String, dynamic>>());

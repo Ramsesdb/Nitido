@@ -5,13 +5,13 @@ import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/services/ai/agents/agent_profile.dart';
 import 'package:nitido/core/services/ai/agents/agent_run_result.dart';
 import 'package:nitido/core/services/ai/ai_completion_result.dart';
-import 'package:nitido/core/services/ai/nexus_ai_service.dart';
+import 'package:nitido/core/services/ai/ai_service.dart';
 import 'package:nitido/core/services/ai/tools/ai_tool.dart';
 
 /// Shared tool-loop runner used by every agent.
 ///
 /// Iterates up to `profile.maxLoops` times:
-///  1. Call `NexusAiService.streamWithTools` (single streaming POST that also
+///  1. Call `AiService.chat` (single streaming POST that also
 ///     carries tool definitions). As SSE chunks arrive:
 ///     - text deltas are forwarded to [onTextChunk] so the UI can render
 ///       token-by-token immediately,
@@ -30,10 +30,9 @@ import 'package:nitido/core/services/ai/tools/ai_tool.dart';
 /// The runner never touches the UI directly — text streaming flows through
 /// the [onTextChunk] callback the caller supplies (typically the chat page).
 class AgentRunner {
-  final NexusAiService _nexus;
+  final AiService _ai;
 
-  AgentRunner({NexusAiService? nexus})
-    : _nexus = nexus ?? NexusAiService.instance;
+  AgentRunner({AiService? ai}) : _ai = ai ?? AiService.instance;
 
   Future<AgentRunResult> run({
     required AgentProfile profile,
@@ -67,7 +66,7 @@ class AgentRunner {
       // (post tool-execution) sometimes leak chain-of-thought tokens before
       // the next tool call; gating by iteration also keeps things simple —
       // the UI sees a clean single stream of the final answer.
-      final r = await _nexus.streamWithTools(
+      final r = await _ai.chat(
         messages: messages,
         tools: toolsJson,
         toolChoice: profile.toolChoice,
@@ -79,7 +78,11 @@ class AgentRunner {
 
       if (r.finishReason == AiCompletionFinishReason.error ||
           r.finishReason == AiCompletionFinishReason.unavailable) {
-        return AgentRunResult.fromCompletionError(r);
+        return AgentRunResult(
+          status: AgentRunStatus.error,
+          error: r.error ?? 'unknown_error',
+          messages: messages,
+        );
       }
 
       if (r.finishReason == AiCompletionFinishReason.stop) {

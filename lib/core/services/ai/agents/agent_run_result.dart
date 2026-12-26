@@ -1,6 +1,5 @@
 ﻿import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/services/ai/agents/agent_profile.dart';
-import 'package:nitido/core/services/ai/ai_completion_result.dart';
 
 /// Outcome of one agent run.
 enum AgentRunStatus {
@@ -65,12 +64,4 @@ class AgentRunResult {
     this.proposals = const [],
     this.error,
   });
-
-  factory AgentRunResult.fromCompletionError(AiCompletionResult r) {
-    return AgentRunResult(
-      status: AgentRunStatus.error,
-      error: r.error ?? 'unknown_error',
-      messages: r.messages,
-    );
-  }
 }

@@ -1,4 +1,4 @@
-/// A single tool call emitted by the model in a non-streaming response.
+/// A single tool call emitted by the model.
 class AiToolCall {
   final String id;
   final String name;
@@ -42,7 +42,7 @@ enum AiCompletionFinishReason {
   unavailable,
 }
 
-/// Result shape for `NexusAiService.completeWithTools` + agent tool loop.
+/// Answer of an `AiProvider` to a turn of a conversation.
 class AiCompletionResult {
   /// Final textual content from the last assistant turn, if any. May be empty
   /// when the loop terminated due to [AiCompletionFinishReason.toolCalls] (i.e.
@@ -56,10 +56,6 @@ class AiCompletionResult {
   /// Why the model stopped on this turn. Callers route behavior off this.
   final AiCompletionFinishReason finishReason;
 
-  /// Full running message history including any tool messages appended by the
-  /// loop. Carried so callers can persist or replay the conversation context.
-  final List<Map<String, dynamic>> messages;
-
   /// Error details when [finishReason] is [AiCompletionFinishReason.error] or
   /// [AiCompletionFinishReason.unavailable].
   final String? error;
@@ -68,7 +64,6 @@ class AiCompletionResult {
     this.content,
     this.toolCalls = const [],
     required this.finishReason,
-    this.messages = const [],
     this.error,
   });
 }

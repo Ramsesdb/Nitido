@@ -8,6 +8,7 @@ import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/services/ai/agents/agent_run_result.dart';
 import 'package:nitido/core/services/ai/agents/quick_expense_agent.dart';
+import 'package:nitido/core/services/ai/ai_error_message.dart';
 import 'package:nitido/core/services/voice/voice_permission_dialog.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -99,19 +100,10 @@ abstract class VoiceCaptureFlow {
     if (!context.mounted) return;
 
     if (result.status == AgentRunStatus.error) {
-      // Distinguish "gateway / upstream LLM transient failure" (502/503/504,
-      // surfaced by NexusAiService as 'gateway_unavailable') from genuine
-      // comprehension failures — the former is a server issue, not the user's
-      // fault, so we show a clearer message instead of "no pude interpretar".
-      final isGatewayDown = result.error == 'gateway_unavailable';
       NitidoSnackbar.error(
         SnackbarParams(
-          isGatewayDown
-              ? t.nitido_ai.voice_flow_gateway_unavailable_title
-              : t.nitido_ai.voice_flow_error_title,
-          message: isGatewayDown
-              ? t.nitido_ai.voice_flow_gateway_unavailable
-              : result.error,
+          t.nitido_ai.voice_flow_error_title,
+          message: aiErrorMessage(t.nitido_ai, result.error),
         ),
       );
       return;

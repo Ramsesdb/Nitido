@@ -1,183 +1,212 @@
-import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import 'package:nitido/core/services/ai/ai_completion_result.dart';
 import 'package:nitido/core/services/ai/ai_provider.dart';
 import 'package:nitido/core/services/ai/ai_provider_type.dart';
 
 /// BYOK provider for Google's Gemini `generateContent` API.
 ///
 /// Differences from OpenAI:
-///   1. The API key travels in the query string (`?key=<apiKey>`) — there
-///      is no header-based auth.
+///   1. The API key travels in the `x-goog-api-key` header. The API also takes
+///      it in the query string, but then it would appear in the network errors.
 ///   2. The endpoint embeds the model id in the path
 ///      (`/models/<model>:generateContent`).
 ///   3. System prompts go in `systemInstruction.parts[*].text` and are kept
 ///      out of the `contents[]` list. Roles for `contents[]` are `user` and
 ///      `model` (NOT `assistant`).
 ///   4. Sampling parameters live under `generationConfig`.
-class GeminiProvider implements AiProvider {
+///   5. The results of the tools say the name of the tool instead of an id.
+class GeminiProvider extends AiProvider {
   GeminiProvider({
-    required this.apiKey,
-    required this.model,
-    http.Client? client,
-    Duration requestTimeout = const Duration(seconds: 20),
-  }) : _client = client ?? http.Client(),
-       _requestTimeout = requestTimeout;
-
-  static const _baseUrl =
-      'https://generativelanguage.googleapis.com/v1beta/models';
-
-  final String apiKey;
-  final String model;
-  final http.Client _client;
-  final Duration _requestTimeout;
+    required super.apiKey,
+    required super.model,
+    super.client,
+    super.requestTimeout,
+  });
 
   @override
   AiProviderType get type => AiProviderType.gemini;
 
-  /// Translates an OpenAI-style message list into Gemini's `contents` +
-  /// `systemInstruction` shape. System messages are concatenated into a
-  /// single instruction; assistant messages map to `role: 'model'`.
-  static ({String? systemText, List<Map<String, dynamic>> contents}) _convert(
-    List<Map<String, String>> input,
+  @override
+  Uri uriOf(AiChatRequest request) => Uri.parse(
+    'https://generativelanguage.googleapis.com/v1beta/models/'
+    '${request.model}:generateContent',
+  );
+
+  @override
+  Map<String, String> get authHeaders => {'x-goog-api-key': apiKey};
+
+  /// A wrong key is a 400, like a wrong request.
+  @override
+  String errorCodeOf(int status, String body) =>
+      body.contains('API_KEY_INVALID')
+      ? 'http_401'
+      : super.errorCodeOf(status, body);
+
+  @override
+  Map<String, dynamic> bodyOf(AiChatRequest request) {
+    final system = [
+      for (final message in request.messages)
+        if (message['role'] == 'system') message['content'],
+    ];
+    // Without a limit, the thoughts of the model use up the tokens of a short
+    // answer. The Pro model can not stop thinking.
+    final thinkingTokens = switch (request.model) {
+      _ when request.maxTokens == null => null,
+      'gemini-2.5-flash' => 0,
+      'gemini-2.5-pro' => 128,
+      _ => null,
+    };
+    final generationConfig = {
+      'temperature': ?request.temperature,
+      if (request.maxTokens case final maxTokens?)
+        'maxOutputTokens': maxTokens + (thinkingTokens ?? 0),
+      if (thinkingTokens != null)
+        'thinkingConfig': {'thinkingBudget': thinkingTokens},
+    };
+
+    return {
+      'contents': _translateMessages(request.messages),
+      if (system.isNotEmpty)
+        'systemInstruction': {
+          'parts': [
+            {'text': system.join('\n')},
+          ],
+        },
+      if (generationConfig.isNotEmpty) 'generationConfig': generationConfig,
+      if (request.tools.isNotEmpty) ...{
+        'tools': [
+          {
+            'functionDeclarations': [
+              for (final {'function': Map function} in request.tools)
+                {
+                  'name': function['name'],
+                  'description': function['description'],
+                  'parameters': _translateSchema(function['parameters']),
+                },
+            ],
+          },
+        ],
+        'toolConfig': {
+          'functionCallingConfig': switch (request.toolChoice) {
+            {'function': {'name': final name}} => {
+              'mode': 'ANY',
+              'allowedFunctionNames': [name],
+            },
+            'required' => {'mode': 'ANY'},
+            'none' => {'mode': 'NONE'},
+            _ => {'mode': 'AUTO'},
+          },
+        },
+      },
+    };
+  }
+
+  /// Gemini rejects the schemas with fields that it does not know.
+  static Object? _translateSchema(Object? schema) => switch (schema) {
+    Map() => {
+      for (final MapEntry(:key, :value) in schema.entries)
+        if (key != 'additionalProperties' && key != 'default')
+          key: _translateSchema(value),
+    },
+    List() => schema.map(_translateSchema).toList(),
+    _ => schema,
+  };
+
+  static List<Map<String, dynamic>> _translateMessages(
+    List<Map<String, dynamic>> messages,
   ) {
-    final systemBuf = StringBuffer();
-    final contents = <Map<String, dynamic>>[];
-    for (final msg in input) {
-      final role = msg['role'];
-      final content = msg['content'] ?? '';
-      if (role == 'system') {
-        if (systemBuf.isNotEmpty) systemBuf.write('\n');
-        systemBuf.write(content);
+    final result = <Map<String, dynamic>>[];
+    final toolNames = <Object?, Object?>{};
+    List<Object>? toolResults;
+
+    for (final message in messages) {
+      final role = message['role'];
+      final content = message['content'];
+      if (role == 'system') continue;
+
+      if (role == 'tool') {
+        if (toolResults == null) {
+          toolResults = [];
+          result.add({'role': 'user', 'parts': toolResults});
+        }
+        toolResults.add({
+          'functionResponse': {
+            'name': toolNames[message['tool_call_id']],
+            'response': decodeToolArguments(content),
+          },
+        });
         continue;
       }
-      // 'assistant' → 'model'; everything else → 'user' (default).
-      final geminiRole = role == 'assistant' ? 'model' : 'user';
-      contents.add({
-        'role': geminiRole,
+
+      toolResults = null;
+      final calls = message['tool_calls'] as List? ?? const [];
+      for (final {'id': id, 'function': Map function} in calls) {
+        toolNames[id] = function['name'];
+      }
+
+      result.add({
+        'role': role == 'assistant' ? 'model' : 'user',
         'parts': [
-          {'text': content},
+          if (content is List)
+            for (final part in content)
+              switch (part) {
+                {'image_url': {'url': final String url}} => {
+                  'inlineData': {
+                    'mimeType': UriData.parse(url).mimeType,
+                    'data': url.substring(url.indexOf(',') + 1),
+                  },
+                },
+                _ => {'text': (part as Map)['text']},
+              }
+          else if (calls.isEmpty || (content is String && content.isNotEmpty))
+            {'text': content ?? ''},
+          for (final {'function': Map function} in calls)
+            {
+              'functionCall': {
+                'name': function['name'],
+                'args': decodeToolArguments(function['arguments']),
+              },
+            },
         ],
       });
     }
-    final systemText = systemBuf.isEmpty ? null : systemBuf.toString();
-    return (systemText: systemText, contents: contents);
-  }
 
-  Uri _buildUri(String resolvedModel) {
-    return Uri.parse('$_baseUrl/$resolvedModel:generateContent?key=$apiKey');
+    return result;
   }
 
   @override
-  Future<String?> complete({
-    required List<Map<String, String>> messages,
-    double? temperature,
-    int? maxTokens,
-    String? model,
-  }) async {
-    if (apiKey.isEmpty) {
-      debugPrint('GeminiProvider.complete ABORT: no API key configured');
-      return null;
-    }
+  AiCompletionResult readAnswer(Map<String, dynamic> json) {
+    final candidate = (json['candidates'] as List).first as Map;
 
-    final converted = _convert(messages);
-    final resolvedModel = (model != null && model.isNotEmpty)
-        ? model
-        : this.model;
+    // There are no parts if the answer was cut before the first one
+    final parts =
+        ((candidate['content'] as Map?)?['parts'] as List? ?? const [])
+            .cast<Map>();
 
-    final body = <String, dynamic>{'contents': converted.contents};
-    if (converted.systemText != null) {
-      body['systemInstruction'] = {
-        'parts': [
-          {'text': converted.systemText},
-        ],
-      };
-    }
-    final genConfig = <String, dynamic>{};
-    if (temperature != null) genConfig['temperature'] = temperature;
-    if (maxTokens != null) genConfig['maxOutputTokens'] = maxTokens;
-    if (genConfig.isNotEmpty) body['generationConfig'] = genConfig;
+    final text = [
+      for (final part in parts)
+        if (part['text'] case final String text when part['thought'] != true)
+          text,
+    ].join();
 
-    final startedAt = DateTime.now();
-    try {
-      final response = await _client
-          .post(
-            _buildUri(resolvedModel),
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode(body),
-          )
-          .timeout(_requestTimeout);
+    final toolCalls = [
+      if (candidate['finishReason'] != 'MAX_TOKENS')
+        for (final part in parts)
+          if (part['functionCall'] case final Map call)
+            AiToolCall(
+              id: call['id'] as String? ?? newToolCallId(),
+              name: call['name'] as String,
+              argumentsJson: jsonEncode(call['args'] ?? const {}),
+            ),
+    ];
 
-      final latencyMs = DateTime.now().difference(startedAt).inMilliseconds;
-      debugPrint(
-        'GeminiProvider.complete status=${response.statusCode} latencyMs=$latencyMs',
-      );
-
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        return null;
-      }
-
-      final data = jsonDecode(response.body);
-      if (data is! Map<String, dynamic>) return null;
-      final candidates = data['candidates'];
-      if (candidates is! List || candidates.isEmpty) return null;
-      final firstCandidate = candidates.first;
-      if (firstCandidate is! Map<String, dynamic>) return null;
-      final content = firstCandidate['content'];
-      if (content is! Map<String, dynamic>) return null;
-      final parts = content['parts'];
-      if (parts is! List || parts.isEmpty) return null;
-      final firstPart = parts.first;
-      if (firstPart is! Map<String, dynamic>) return null;
-      final text = firstPart['text'];
-      if (text is String && text.trim().isNotEmpty) {
-        return text.trim();
-      }
-      return null;
-    } catch (e) {
-      debugPrint('GeminiProvider.complete ERROR: $e');
-      return null;
-    }
-  }
-
-  @override
-  Future<String?> testConnection() async {
-    if (apiKey.isEmpty) return 'No hay API key configurada';
-    try {
-      final response = await _client
-          .post(
-            _buildUri(model),
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'contents': [
-                {
-                  'role': 'user',
-                  'parts': [
-                    {'text': 'ping'},
-                  ],
-                },
-              ],
-              'generationConfig': {'maxOutputTokens': 10},
-            }),
-          )
-          .timeout(_requestTimeout);
-
-      if (response.statusCode == 400 || response.statusCode == 403) {
-        return 'API key inválida o solicitud rechazada (HTTP ${response.statusCode})';
-      }
-      if (response.statusCode == 429) {
-        return 'Cuota agotada (HTTP 429)';
-      }
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        return 'Error HTTP ${response.statusCode}';
-      }
-      return null;
-    } on TimeoutException {
-      return 'Timeout — el servidor tardó demasiado en responder';
-    } catch (e) {
-      return 'Error de red: $e';
-    }
+    return AiCompletionResult(
+      content: text.trim().isEmpty ? null : text,
+      toolCalls: toolCalls,
+      finishReason: toolCalls.isEmpty
+          ? AiCompletionFinishReason.stop
+          : AiCompletionFinishReason.toolCalls,
+    );
   }
 }

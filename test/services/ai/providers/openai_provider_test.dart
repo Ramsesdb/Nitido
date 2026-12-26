@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:nitido/core/services/ai/providers/openai_provider.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 class _FakeClient extends http.BaseClient {
   _FakeClient(this._statusCode, this._body);
@@ -105,6 +106,7 @@ void main() {
     });
 
     test('testConnection maps 401/403 to API key error', () async {
+      await LocaleSettings.setLocale(AppLocale.es);
       final client = _FakeClient(401, '{"error":"unauthorized"}');
       final provider = OpenAiProvider(
         apiKey: 'sk-bad',
