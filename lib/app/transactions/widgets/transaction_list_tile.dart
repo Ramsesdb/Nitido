@@ -15,8 +15,10 @@ import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/presentation/animations/animated_expanded.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/theme.dart';
+import 'package:nitido/core/presentation/widgets/fit_words.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
+import 'package:nitido/core/presentation/widgets/title_and_amount.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/view-actions/transaction_view_actions_service.dart';
 import 'package:nitido/core/utils/constants.dart';
@@ -156,102 +158,88 @@ class TransactionListTile extends StatelessWidget {
         appStateSettings[SettingKey.transactionTileShowTime] == '1';
 
     final tileContent = ListTile(
-      title: Row(
-        mainAxisSize: MainAxisSize.max,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
-        children: [
-          Expanded(
-            child: Row(
-              // The marks go next to the first line of a long name
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Flexible(
-                  child: Text(
-                    transaction.displayName(context),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textWidthBasis: TextWidthBasis.longestLine,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
+      // A big amount goes below the name instead of breaking it
+      title: TitleAndAmount(
+        titleShare: 0.5,
+        title: Row(
+          // The marks go next to the first line of a long name
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Flexible(
+              child: FitWords(
+                minScale: 0.6,
+                child: Text(
+                  transaction.displayName(context),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textWidthBasis: TextWidthBasis.longestLine,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
                   ),
-                ),
-                if (transaction.status case final status?
-                    when periodicityInfo == null)
-                  _nameMark(
-                    Icon(
-                      status.icon,
-                      color: status.color.darken(0.1),
-                      size: 12,
-                    ),
-                  ),
-                if (transaction.recurrentInfo.isRecurrent)
-                  _nameMark(
-                    Icon(
-                      Icons.repeat,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 12,
-                    ),
-                  ),
-                if (transaction.isReversed)
-                  _nameMark(
-                    Icon(
-                      MoneyTransaction.reversedIcon,
-                      size: 12,
-                      color: AppColors.of(context).brand,
-                    ),
-                  ),
-                if (transaction.account.isTrackingHistorical(transaction.date))
-                  _nameMark(
-                    Tooltip(
-                      message: t.account.badge.pre_tracking_tooltip,
-                      child: Icon(
-                        Icons.history,
-                        size: 12,
-                        color: Theme.of(context).disabledColor,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          // A big amount gets smaller instead of hiding the name
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.sizeOf(context).width * 0.45,
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: CurrencyDisplayer(
-                amountToConvert: periodicityInfo != null
-                    ? transaction.getUnifiedMoneyForAPeriod(
-                        periodicity: periodicityInfo!,
-                      )
-                    : transaction.value,
-                currency: transaction.account.currency,
-                integerStyle: TextStyle(
-                  color: transaction.status == TransactionStatus.voided
-                      ? Colors.grey.shade400
-                      : transaction.isIncomeOrExpense
-                      ? transaction.type.color(context)
-                      : null,
-                  decoration: transaction.status == TransactionStatus.voided
-                      ? TextDecoration.lineThrough
-                      : null,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
+            if (transaction.status case final status?
+                when periodicityInfo == null)
+              _nameMark(
+                Icon(status.icon, color: status.color.darken(0.1), size: 12),
+              ),
+            if (transaction.recurrentInfo.isRecurrent)
+              _nameMark(
+                Icon(
+                  Icons.repeat,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 12,
+                ),
+              ),
+            if (transaction.isReversed)
+              _nameMark(
+                Icon(
+                  MoneyTransaction.reversedIcon,
+                  size: 12,
+                  color: AppColors.of(context).brand,
+                ),
+              ),
+            if (transaction.account.isTrackingHistorical(transaction.date))
+              _nameMark(
+                Tooltip(
+                  message: t.account.badge.pre_tracking_tooltip,
+                  child: Icon(
+                    Icons.history,
+                    size: 12,
+                    color: Theme.of(context).disabledColor,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        amount: CurrencyDisplayer(
+          amountToConvert: periodicityInfo != null
+              ? transaction.getUnifiedMoneyForAPeriod(
+                  periodicity: periodicityInfo!,
+                )
+              : transaction.value,
+          currency: transaction.account.currency,
+          integerStyle: TextStyle(
+            color: transaction.status == TransactionStatus.voided
+                ? Colors.grey.shade400
+                : transaction.isIncomeOrExpense
+                ? transaction.type.color(context)
+                : null,
+            decoration: transaction.status == TransactionStatus.voided
+                ? TextDecoration.lineThrough
+                : null,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
           ),
-        ],
+        ),
       ),
       isThreeLine: true,
       // Without it, the ones of two lines can take the 88 of the three lines
       minTileHeight: 64,
+      // The same on both sides, as the totals of the days and the cards
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       subtitle: DefaultTextStyle(
         style: Theme.of(context).textTheme.labelMedium!.copyWith(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -330,7 +318,7 @@ class TransactionListTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Wrap(
                       spacing: 4,
-                      runSpacing: -8,
+                      runSpacing: 4,
                       children: transaction.tags
                           .map(
                             (tag) => TransactionTagChip(
@@ -349,48 +337,62 @@ class TransactionListTile extends StatelessWidget {
             if (!showDateTime && !showPeriodicityInfo && showTime)
               Text(DateFormat.Hm().format(transaction.date)),
             if (showPeriodicityInfo)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                spacing: 4,
-                children: [
-                  AnimatedExpanded(
-                    expand: periodicityInfo! != transaction.intervalPeriod,
-                    child: BlurBasedOnPrivateMode(
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            ...UINumberFormatter.currency(
-                              amountToConvert: transaction.value,
-                              currency: transaction.account.currency,
-                            ).getTextSpanList(context),
-                            if (transaction.recurrentInfo.intervalEach! != 1)
-                              TextSpan(
-                                text:
-                                    ' / ${transaction.recurrentInfo.intervalEach!.toStringAsFixed(0)}',
-                              ),
-                            if (transaction.recurrentInfo.intervalEach! == 1)
-                              const TextSpan(text: ' / '),
+              // With big texts it gets smaller, to leave room for the account
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.5,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.topEnd,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      AnimatedExpanded(
+                        expand: periodicityInfo! != transaction.intervalPeriod,
+                        child: BlurBasedOnPrivateMode(
+                          child: Text.rich(
                             TextSpan(
-                              text: transaction.recurrentInfo.intervalPeriod!
-                                  .periodText(
-                                    context,
-                                    isPlural:
-                                        transaction
-                                            .recurrentInfo
-                                            .intervalEach! >
-                                        1,
-                                  )
-                                  .toLowerCase(),
+                              children: [
+                                ...UINumberFormatter.currency(
+                                  amountToConvert: transaction.value,
+                                  currency: transaction.account.currency,
+                                ).getTextSpanList(context),
+                                if (transaction.recurrentInfo.intervalEach! !=
+                                    1)
+                                  TextSpan(
+                                    text:
+                                        ' / ${transaction.recurrentInfo.intervalEach!.toStringAsFixed(0)}',
+                                  ),
+                                if (transaction.recurrentInfo.intervalEach! ==
+                                    1)
+                                  const TextSpan(text: ' / '),
+                                TextSpan(
+                                  text: transaction
+                                      .recurrentInfo
+                                      .intervalPeriod!
+                                      .periodText(
+                                        context,
+                                        isPlural:
+                                            transaction
+                                                .recurrentInfo
+                                                .intervalEach! >
+                                            1,
+                                      )
+                                      .toLowerCase(),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
 
-                  buildNextPayStatusChip(context),
-                ],
+                      buildNextPayStatusChip(context),
+                    ],
+                  ),
+                ),
               ),
           ],
         ),

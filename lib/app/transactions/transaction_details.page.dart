@@ -835,11 +835,15 @@ class TransactionTagChip extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Tag.icon, color: colors.foreground, size: 14),
-            Text(
-              tag.name,
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium!.copyWith(color: colors.foreground),
+            Flexible(
+              child: Text(
+                tag.name,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelMedium!.copyWith(color: colors.foreground),
+              ),
             ),
           ],
         ),

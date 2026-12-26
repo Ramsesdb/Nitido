@@ -27,6 +27,7 @@ import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
+import 'package:nitido/core/presentation/widgets/title_and_amount.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_sheet_modal.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/routes/route_utils.dart';
@@ -244,16 +245,14 @@ class TransactionsPageState extends State<TransactionsPage> {
                               child: DefaultTextStyle(
                                 style: Theme.of(context).textTheme.titleMedium!
                                     .copyWith(fontWeight: FontWeight.w700),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                // Big totals go below the count
+                                child: TitleAndAmount(
+                                  titleShare: 1,
                                   spacing: 12,
-                                  children: [
-                                    if (trCountAndBalance == null)
-                                      const SizedBox.shrink(),
-                                    if (trCountAndBalance != null)
-                                      Flexible(
-                                        child: Text.rich(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  title: trCountAndBalance == null
+                                      ? const SizedBox.shrink()
+                                      : Text.rich(
                                           TextSpan(
                                             text:
                                                 selectedTransactions.isNotEmpty
@@ -284,56 +283,63 @@ class TransactionsPageState extends State<TransactionsPage> {
                                             ],
                                           ),
                                         ),
-                                      ),
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (selectedTransactions
-                                            .isNotEmpty) ...[
-                                          CurrencyDisplayer(
-                                            amountToConvert: selectedTransactions
-                                                .map(
-                                                  (e) =>
-                                                      e.getCurrentBalanceInPreferredCurrency() ??
-                                                      0.0,
-                                                )
-                                                .sum,
-                                            showDecimals: false,
-                                          ),
-                                          Text(" / ", style: smallerTextStyle),
-                                        ],
+                                  // The selected ones go above the total
+                                  amount: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      if (selectedTransactions.isNotEmpty)
                                         CurrencyDisplayer(
-                                          amountToConvert:
-                                              trCountAndBalance?.value ?? 0,
-                                          showDecimals:
-                                              selectedTransactions.isEmpty,
-                                          integerStyle:
-                                              selectedTransactions.isEmpty
-                                              ? const TextStyle(
-                                                  fontSize: 18,
-                                                  fontWeight: FontWeight.w700,
-                                                )
-                                              : smallerTextStyle,
+                                          amountToConvert: selectedTransactions
+                                              .map(
+                                                (e) =>
+                                                    e.getCurrentBalanceInPreferredCurrency() ??
+                                                    0.0,
+                                              )
+                                              .sum,
+                                          showDecimals: false,
                                         ),
-                                        if (hasMissingRates) ...[
-                                          const SizedBox(width: 6),
-                                          Tooltip(
-                                            message: t.currencies.missing_rate(
-                                              currencies: missingCurrencies
-                                                  .join(', '),
-                                            ),
-                                            child: Icon(
-                                              Icons.info_outline,
-                                              size: 16,
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.error,
-                                            ),
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (selectedTransactions.isNotEmpty)
+                                            Text("/ ", style: smallerTextStyle),
+                                          CurrencyDisplayer(
+                                            amountToConvert:
+                                                trCountAndBalance?.value ?? 0,
+                                            showDecimals:
+                                                selectedTransactions.isEmpty,
+                                            integerStyle:
+                                                selectedTransactions.isEmpty
+                                                ? const TextStyle(
+                                                    fontSize: 18,
+                                                    fontWeight: FontWeight.w700,
+                                                  )
+                                                : smallerTextStyle,
                                           ),
+                                          if (hasMissingRates) ...[
+                                            const SizedBox(width: 6),
+                                            Tooltip(
+                                              message: t.currencies
+                                                  .missing_rate(
+                                                    currencies:
+                                                        missingCurrencies.join(
+                                                          ', ',
+                                                        ),
+                                                  ),
+                                              child: Icon(
+                                                Icons.info_outline,
+                                                size: 16,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.error,
+                                              ),
+                                            ),
+                                          ],
                                         ],
-                                      ],
-                                    ),
-                                  ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

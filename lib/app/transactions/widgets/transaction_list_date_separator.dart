@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
+import 'package:nitido/core/presentation/widgets/title_and_amount.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -35,63 +36,68 @@ class TransactionListDateSeparator extends StatelessWidget {
             ),
           ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.end,
+        // A big total goes below the date
+        child: TitleAndAmount(
+          titleShare: 1,
           spacing: 12,
-          children: [
-            DefaultTextStyle(
-              style: Theme.of(context).textTheme.labelMedium!,
-              child: Row(
-                spacing: 8,
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    DateFormat.d().format(date),
-                    style: TextStyle(fontSize: 26),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        (DateUtils.isSameDay(date, DateTime.now())
-                                ? t.general.today
-                                : DateFormat.EEEE().format(date))
-                            .toUpperCase(),
-                        style: Theme.of(context).textTheme.labelSmall!.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          title: DefaultTextStyle(
+            style: Theme.of(context).textTheme.labelMedium!,
+            child: Row(
+              spacing: 8,
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  DateFormat.d().format(date),
+                  style: TextStyle(fontSize: 26),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(
+                      (DateUtils.isSameDay(date, DateTime.now())
+                              ? t.general.today
+                              : DateFormat.EEEE().format(date))
+                          .toUpperCase(),
+                      style: Theme.of(context).textTheme.labelSmall!.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(DateFormat.yMMMM().format(date)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          amount: isFutureDate
+              ? const SizedBox.shrink()
+              : StreamBuilder(
+                  initialData: 0.0,
+                  stream: TransactionService.instance
+                      .getTransactionsValueBalance(
+                        filters: filters.copyWith(
+                          minDate: DateTime(date.year, date.month, date.day),
+                          maxDate: DateTime(
+                            date.year,
+                            date.month,
+                            date.day + 1,
+                          ),
                         ),
                       ),
-                      Text(DateFormat.yMMMM().format(date)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            if (!isFutureDate)
-              StreamBuilder(
-                initialData: 0.0,
-                stream: TransactionService.instance.getTransactionsValueBalance(
-                  filters: filters.copyWith(
-                    minDate: DateTime(date.year, date.month, date.day),
-                    maxDate: DateTime(date.year, date.month, date.day + 1),
-                  ),
-                ),
-                builder: (context, snapshot) {
-                  final partialBalance = snapshot.data!;
+                  builder: (context, snapshot) {
+                    final partialBalance = snapshot.data!;
 
-                  return CurrencyDisplayer(
-                    amountToConvert: partialBalance,
-                    integerStyle: Theme.of(context).textTheme.labelLarge!
-                        .copyWith(fontWeight: FontWeight.w700),
-                  );
-                },
-              ),
-          ],
+                    return CurrencyDisplayer(
+                      amountToConvert: partialBalance,
+                      integerStyle: Theme.of(context).textTheme.labelLarge!
+                          .copyWith(fontWeight: FontWeight.w700),
+                    );
+                  },
+                ),
         ),
       ),
     );
