@@ -1310,7 +1310,7 @@
     },
     "REMINDER": {
       "title": "Back up your data",
-      "descr": "You have {{x}} changes or more without a backup.",
+      "descr": "You have {{x}} or more changes without a backup.",
       "action": "Back up",
       "later": "Later"
     }
