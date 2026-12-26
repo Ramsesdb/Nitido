@@ -1701,7 +1701,7 @@
       "sign_out_message": "You can leave your data in this device, or delete it. If you leave it, whoever opens the app will be able to see it.",
       "sign_out_keep": "Leave it here",
       "sign_out_delete": "Delete it",
-      "sign_out_delete_message": "Your data will be deleted from this device, but not from the cloud. Some things are only here and will be lost: the photos of the receipts, the Binance and AI keys, and the PIN.",
+      "sign_out_delete_message": "Your data will be deleted from this device, but not from the cloud. Some things are only here and will be lost: the photos of the receipts, the Binance and AI keys, the connection with Claude, and the PIN.",
       "sign_out_unsynced": "Attention: there are changes that could not be uploaded to the cloud. If you continue, you will lose them forever.",
       "sign_out_failed": "The session could not be closed. Try again.",
       "delete": "Delete account",

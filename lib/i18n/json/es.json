@@ -1703,7 +1703,7 @@
       "sign_out_message": "Puedes dejar tus datos en este teléfono o borrarlos. Si los dejas, quien abra la app podrá verlos.",
       "sign_out_keep": "Dejarlos aquí",
       "sign_out_delete": "Borrarlos",
-      "sign_out_delete_message": "Tus datos se borrarán de este teléfono, pero no de la nube. Hay cosas que solo están aquí y se perderán: las fotos de los recibos, las claves de Binance y de la IA, y el PIN.",
+      "sign_out_delete_message": "Tus datos se borrarán de este teléfono, pero no de la nube. Hay cosas que solo están aquí y se perderán: las fotos de los recibos, las claves de Binance y de la IA, la conexión con Claude y el PIN.",
       "sign_out_unsynced": "Atención: hay cambios que no se pudieron subir a la nube. Si continúas, los perderás para siempre.",
       "sign_out_failed": "No se pudo cerrar la sesión. Vuelve a intentarlo.",
       "delete": "Eliminar cuenta",
