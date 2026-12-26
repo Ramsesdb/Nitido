@@ -1495,7 +1495,16 @@
       "to_review": {
         "one": "{{n}} movimiento por revisar",
         "other": "{{n}} movimientos por revisar"
-      }
+      },
+      "title": "Recordatorios",
+      "payments": "Pagos que vencen",
+      "payments_descr": "El día en que vence un pago recurrente o programado",
+      "review": "Movimientos por revisar",
+      "review_descr": "Al día siguiente, si quedan movimientos importados sin revisar",
+      "time": "Hora del aviso",
+      "privacy": "Los avisos no dicen nombres ni importes. El teléfono puede retrasarlos unos minutos.",
+      "blocked": "Las notificaciones están desactivadas",
+      "blocked_descr": "Toca para permitirlas en los ajustes del sistema"
     }
   },
   "STATEMENT_IMPORT": {

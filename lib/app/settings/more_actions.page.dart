@@ -20,6 +20,7 @@ import 'package:nitido/app/settings/pages/backup/backup_settings.page.dart';
 import 'package:nitido/app/settings/pages/general_settings.page.dart';
 import 'package:nitido/app/settings/pages/app_lock_settings.page.dart';
 import 'package:nitido/app/settings/pages/hidden_mode_settings.page.dart';
+import 'package:nitido/app/settings/pages/reminders_settings.page.dart';
 import 'package:nitido/app/settings/pages/transactions_settings.page.dart';
 import 'package:nitido/app/settings/widgets/profile_hero_card.dart';
 import 'package:nitido/app/settings/widgets/setting_card_item.dart';
@@ -37,6 +38,7 @@ import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
 import 'package:nitido/core/routes/route_utils.dart';
+import 'package:nitido/core/services/notifications/reminders_service.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -79,6 +81,13 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
         icon: Icons.bolt_outlined,
         onTap: () => RouteUtils.pushRoute(const AutoImportSettingsPage()),
       ),
+      if (RemindersService.isSupported)
+        _SearchItem(
+          label: t.settings.reminders.title,
+          section: sections.configuration,
+          icon: Icons.notifications_active_outlined,
+          onTap: () => RouteUtils.pushRoute(const RemindersSettingsPage()),
+        ),
       _SearchItem(
         label: t.settings.appearance.menu_title,
         section: sections.configuration,
@@ -627,6 +636,13 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
                   onTap: () =>
                       RouteUtils.pushRoute(const AutoImportSettingsPage()),
                 ),
+                if (RemindersService.isSupported)
+                  _settingsTile(
+                    icon: Icons.notifications_active_outlined,
+                    title: t.settings.reminders.title,
+                    onTap: () =>
+                        RouteUtils.pushRoute(const RemindersSettingsPage()),
+                  ),
                 _settingsTile(
                   icon: Icons.palette_outlined,
                   title: t.settings.appearance.menu_title,

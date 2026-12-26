@@ -1493,7 +1493,16 @@
       "to_review": {
         "one": "{{n}} movement to review",
         "other": "{{n}} movements to review"
-      }
+      },
+      "title": "Reminders",
+      "payments": "Payments due",
+      "payments_descr": "On the day a recurring or scheduled payment is due",
+      "review": "Movements to review",
+      "review_descr": "The next day, if there are imported movements left to review",
+      "time": "Reminder time",
+      "privacy": "Reminders never show names or amounts. Your phone may delay them a few minutes.",
+      "blocked": "Notifications are turned off",
+      "blocked_descr": "Tap to allow them in the system settings"
     }
   },
   "STATEMENT_IMPORT": {
