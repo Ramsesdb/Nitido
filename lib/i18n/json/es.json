@@ -34,7 +34,8 @@
     "apply": "Aplicar",
     "discard": "Descartar",
     "refresh": "Actualizar",
-    "share": "Compartir"
+    "share": "Compartir",
+    "done": "Listo"
   },
   "GENERAL": {
     "or": "o",
@@ -897,7 +898,8 @@
     "select-a-currency": "Selecciona una divisa",
     "search": "Busca por nombre o por código de la divisa",
     "missing-rates-hint": "Sin tasa de cambio para {{currencies}}: ese dinero no está en el total. Toca para añadirla",
-    "missing-rate": "No hay tasa de cambio para: {{currencies}}"
+    "missing-rate": "No hay tasa de cambio para: {{currencies}}",
+    "average-short": "Prom."
   },
   "TAGS": {
     "display": {

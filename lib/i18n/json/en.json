@@ -34,7 +34,8 @@
     "apply": "Apply",
     "discard": "Discard",
     "refresh": "Refresh",
-    "share": "Share"
+    "share": "Share",
+    "done": "Done"
   },
   "GENERAL": {
     "or": "or",
@@ -895,7 +896,8 @@
     "select-a-currency": "Select a currency",
     "search": "Search by name or by currency code",
     "missing-rates-hint": "No exchange rate for {{currencies}}: that money is not in the total. Tap to add it",
-    "missing-rate": "There is no exchange rate for: {{currencies}}"
+    "missing-rate": "There is no exchange rate for: {{currencies}}",
+    "average-short": "Avg."
   },
   "TAGS": {
     "display": {

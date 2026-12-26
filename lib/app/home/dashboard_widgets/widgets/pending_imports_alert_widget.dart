@@ -4,6 +4,7 @@ import 'package:nitido/app/home/dashboard_widgets/registry.dart';
 import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -37,80 +38,62 @@ class _PendingImportsAlertWidgetState extends State<PendingImportsAlertWidget> {
         final t = Translations.of(
           context,
         ).home.dashboard_widgets.pending_imports_alert;
-        final primary = Theme.of(context).colorScheme.primary;
-        final onSurface = Theme.of(context).colorScheme.onSurface;
+        final colors = Theme.of(context).colorScheme;
+        final decoration = cardSurfaceDecoration(context);
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  primary.withValues(alpha: 0.10),
-                  primary.withValues(alpha: 0.03),
-                ],
-              ),
-              border: Border.all(
-                color: primary.withValues(alpha: 0.20),
-                width: 1,
-              ),
-              borderRadius: BorderRadius.circular(14),
-            ),
+            decoration: decoration,
             child: Material(
-              color: Colors.transparent,
+              type: MaterialType.transparency,
+              borderRadius: decoration.borderRadius,
+              clipBehavior: Clip.antiAlias,
               child: InkWell(
-                borderRadius: BorderRadius.circular(14),
                 onTap: () => RouteUtils.pushRoute(const PendingImportsPage()),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+                    horizontal: 16,
+                    vertical: 14,
                   ),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                    spacing: 12,
                     children: [
                       IconDisplayer(
                         icon: Icons.priority_high_rounded,
-                        mainColor: Theme.of(context).colorScheme.onPrimary,
-                        secondaryColor: primary,
+                        mainColor: colors.onPrimary,
+                        secondaryColor: colors.primary,
                         displayMode: IconDisplayMode.polygon,
                         size: 18,
                         padding: 9,
                       ),
-                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
+                          spacing: 2,
                           children: [
                             Text(
                               t.to_review(n: count),
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: onSurface,
-                                letterSpacing: -0.1,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 2),
                             Text(
                               t.tap_to_confirm,
                               style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w400,
-                                color: onSurface.withValues(alpha: 0.55),
+                                fontSize: 12,
+                                color: colors.onSurfaceVariant,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
                       Icon(
                         Icons.chevron_right,
-                        size: 14,
-                        color: onSurface.withValues(alpha: 0.55),
+                        size: 18,
+                        color: colors.onSurfaceVariant,
                       ),
                     ],
                   ),

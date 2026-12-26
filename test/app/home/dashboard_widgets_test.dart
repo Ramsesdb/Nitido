@@ -112,6 +112,16 @@ void main() {
       );
     });
 
+    testWidgets('writes the numbers as in the language', (tester) async {
+      final locale = Intl.defaultLocale;
+      Intl.defaultLocale = 'es';
+      addTearDown(() => Intl.defaultLocale = locale);
+      await tester.runAsync(() => addRate(1485.5));
+      final text = await showCard(tester, currencies: ['VES']);
+
+      expect(text, contains(r'$ USD|1.486|—'));
+    });
+
     testWidgets('does not take the rate of a market for the other one', (
       tester,
     ) async {

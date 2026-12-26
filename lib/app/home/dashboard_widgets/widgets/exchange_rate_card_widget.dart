@@ -13,6 +13,7 @@ import 'package:nitido/core/extensions/string.extension.dart';
 import 'package:nitido/core/models/currency/currency_display_policy.dart';
 import 'package:nitido/core/models/currency/currency_display_policy_resolver.dart';
 import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
+import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/core/services/rate_providers/rate_source.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -66,77 +67,36 @@ class _ExchangeRateCardWidgetState extends State<ExchangeRateCardWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = Theme.of(context).colorScheme.primary;
     final t = Translations.of(context);
 
-    final cardContent = Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.currency_exchange, size: 18, color: primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  t.currencies.exchange_rates,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ),
-              IconButton(
-                tooltip: t.currencies.exchange_rate_refresh.title,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                onPressed: () => refreshExchangeRates(context),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          StreamBuilder<CurrencyDisplayPolicy>(
-            stream: _policy,
-            builder: (context, policySnapshot) => StreamBuilder(
-              stream: _rates,
-              builder: (context, ratesSnapshot) {
-                final policy = policySnapshot.data;
-                final rates = ratesSnapshot.data;
+    return CardWithHeader(
+      title: t.currencies.exchange_rates,
+      headerAction: IconButton(
+        tooltip: t.currencies.exchange_rate_refresh.title,
+        icon: const Icon(Icons.refresh_rounded, size: 20),
+        onPressed: () => refreshExchangeRates(context),
+      ),
+      bodyPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      body: StreamBuilder<CurrencyDisplayPolicy>(
+        stream: _policy,
+        builder: (context, policySnapshot) => StreamBuilder(
+          stream: _rates,
+          builder: (context, ratesSnapshot) {
+            final policy = policySnapshot.data;
+            final rates = ratesSnapshot.data;
 
-                if (policy == null || rates == null) {
-                  return const Padding(
-                    padding: EdgeInsets.all(8),
-                    child: Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  );
-                }
+            if (policy == null || rates == null) {
+              return const Padding(
+                padding: EdgeInsets.all(8),
+                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              );
+            }
 
-                return _buildTable(context, policy, rates);
-              },
-            ),
-          ),
-        ],
+            return _buildTable(context, policy, rates);
+          },
+        ),
       ),
     );
-
-    if (isDark) {
-      return Padding(
-        padding: const EdgeInsets.all(4),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: primary.withValues(alpha: 0.1),
-              width: 0.5,
-            ),
-          ),
-          child: cardContent,
-        ),
-      );
-    } else {
-      return Card(child: cardContent);
-    }
   }
 
   Widget _buildTable(
@@ -189,14 +149,19 @@ class _ExchangeRateCardWidgetState extends State<ExchangeRateCardWidget> {
         markets.length > 1 &&
         rows.values.any((values) => values.nonNulls.length > 1);
 
-    Widget buildValue(double? value, {Color? color}) => Text(
-      _format(value),
-      style: theme.textTheme.bodyMedium!.copyWith(
-        fontFeatures: const [FontFeature.tabularFigures()],
-        fontWeight: FontWeight.w600,
-        color: value == null
-            ? theme.colorScheme.onSurface.withValues(alpha: 0.38)
-            : color,
+    // Smaller instead of split in two lines
+    Widget fit(Widget child) => FittedBox(fit: BoxFit.scaleDown, child: child);
+
+    Widget buildValue(double? value, {Color? color}) => fit(
+      Text(
+        _format(value),
+        style: theme.textTheme.bodyMedium!.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+          fontWeight: FontWeight.w600,
+          color: value == null
+              ? theme.colorScheme.onSurface.withValues(alpha: 0.38)
+              : color,
+        ),
       ),
     );
 
@@ -224,8 +189,8 @@ class _ExchangeRateCardWidgetState extends State<ExchangeRateCardWidget> {
         buildRow([
           const SizedBox.shrink(),
           for (final market in markets)
-            RateSourceBadge(rawSource: market.dbValue),
-          if (showsAverage) const _AverageBadge(),
+            fit(RateSourceBadge(rawSource: market.dbValue)),
+          if (showsAverage) fit(const _AverageBadge()),
         ], padding: const EdgeInsets.only(bottom: 6)),
         for (final MapEntry(key: code, value: values) in rows.entries)
           buildRow([
@@ -288,9 +253,10 @@ class _ExchangeRateCardWidgetState extends State<ExchangeRateCardWidget> {
 
   String _format(double? value) {
     if (value == null) return '—';
-    if (value >= 1000) return value.toStringAsFixed(0);
-    if (value >= 0.01) return value.toStringAsFixed(2);
-    return value.toStringAsFixed(4);
+
+    return NumberFormat.decimalPatternDigits(
+      decimalDigits: value >= 1000 ? 0 : (value >= 0.01 ? 2 : 4),
+    ).format(value);
   }
 
   Future<void> _typeRate(
@@ -325,7 +291,7 @@ class _AverageBadge extends StatelessWidget {
         border: Border.all(color: cs.tertiary.withValues(alpha: 0.4)),
       ),
       child: Text(
-        'Prom.',
+        Translations.of(context).currencies.average_short,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,

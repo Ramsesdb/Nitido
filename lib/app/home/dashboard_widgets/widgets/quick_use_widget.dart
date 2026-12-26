@@ -92,16 +92,19 @@ class QuickUseWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chips = _activeChips;
+    // Wider with bigger text, so the words of the labels are not split
+    final textScale = MediaQuery.textScalerOf(context).scale(11) / 11;
+    final slotWidth = kQuickUseSlotWidth * textScale.clamp(1, 1.5);
 
     final children = <Widget>[
       for (final id in chips)
         SizedBox(
-          width: kQuickUseSlotWidth,
+          width: slotWidth,
           child: _QuickUseChip(id: id),
         ),
       if (!editing)
         SizedBox(
-          width: kQuickUseSlotWidth,
+          width: slotWidth,
           child: _AddMoreSlot(descriptor: descriptor),
         ),
     ];
@@ -114,7 +117,6 @@ class QuickUseWidget extends StatelessWidget {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,7 +193,7 @@ class _QuickUseChip extends StatelessWidget {
 /// - Tamaño: [kQuickUseAvatarSize] (56) con icono [kQuickUseAvatarIconSize].
 /// - Colores: tinte derivado de `primaryContainer` por defecto;
 ///   `primary` lleno cuando [highlighted] es `true` (toggle activo).
-/// - Label: 1 línea, ellipsis, centrado, ancho fijo del slot.
+/// - Label: hasta 2 líneas, centrado, ancho del slot.
 class QuickUseAvatar extends StatelessWidget {
   const QuickUseAvatar({
     super.key,
@@ -243,9 +245,8 @@ class QuickUseAvatar extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           label,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          softWrap: false,
           textAlign: TextAlign.center,
           style: theme.textTheme.labelSmall?.copyWith(
             color: cs.onSurface.withValues(alpha: 0.85),
@@ -311,10 +312,9 @@ class _AddMoreSlot extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'Más',
-          maxLines: 1,
+          Translations.of(context).more.title,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          softWrap: false,
           textAlign: TextAlign.center,
           style: theme.textTheme.labelSmall?.copyWith(
             color: cs.onSurface.withValues(alpha: 0.7),
