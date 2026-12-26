@@ -110,7 +110,9 @@ class FakeBinance {
       });
     }
     if (path.contains('pay/transactions')) {
-      return ok({'data': slice(pay, 'startTime', 'endTime', 'transactionTime')});
+      return ok({
+        'data': slice(pay, 'startTime', 'endTime', 'transactionTime'),
+      });
     }
     if (path.contains('capital/withdraw')) {
       return ok(int.parse(query['offset']!) > 0 ? [] : withdrawals);

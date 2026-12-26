@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 

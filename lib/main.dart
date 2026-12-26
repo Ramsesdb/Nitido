@@ -17,6 +17,7 @@ import 'package:nitido/app/layout/page_switcher.dart';
 import 'package:nitido/app/layout/widgets/app_navigation_sidebar.dart';
 import 'package:nitido/app/layout/window_bar.dart';
 import 'package:nitido/app/onboarding/onboarding.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/shared/key_value_service.dart';
 import 'package:nitido/core/database/services/user-setting/app_lock_service.dart';
@@ -374,6 +375,11 @@ class _InitializeAppState extends State<InitializeApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      // The background service writes with its own connection, so the screens
+      // do not know what it has captured
+      final db = AppDB.instance;
+      db.markTablesUpdated([db.pendingImports, db.accounts, db.transactions]);
+
       // Only run the watchdog after the post-frame startup path has completed.
       // During the first few seconds of a cold start the deferred
       // addPostFrameCallback path is already scheduling the service; firing

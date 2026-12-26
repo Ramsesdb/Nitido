@@ -371,13 +371,18 @@ class _AutoImportSettingsPageState extends State<AutoImportSettingsPage> {
                   leading: const Icon(Icons.refresh),
                   onTap: () async {
                     try {
-                      final count = await CaptureOrchestrator.instance
+                      final result = await CaptureOrchestrator.instance
                           .pollNow();
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Sincronizacion completada ($count fuentes)',
+                              !result.isActive
+                                  ? 'Binance no esta activado'
+                                  : result.error != null
+                                  ? 'No se pudo consultar Binance'
+                                  : 'Sincronizacion completada '
+                                        '(${result.added} nuevos)',
                             ),
                           ),
                         );

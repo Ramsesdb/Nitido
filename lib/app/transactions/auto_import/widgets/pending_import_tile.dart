@@ -64,7 +64,7 @@ class PendingImportTile extends StatelessWidget {
     final currency = pendingImport.currencyId;
     final amount = pendingImport.amount;
 
-    final formatter = NumberFormat('#,##0.00', 'es_VE');
+    final formatter = NumberFormat('#,##0.00######', 'es_VE');
     final formatted = formatter.format(amount);
 
     if (currency == 'VES') {

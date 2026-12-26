@@ -1,5 +1,3 @@
-import 'dart:developer' as developer;
-
 import 'package:flutter/material.dart';
 import 'package:nitido/app/transactions/auto_import/proposal_review.page.dart';
 import 'package:nitido/app/transactions/auto_import/widgets/pending_import_tile.dart';
@@ -13,7 +11,8 @@ import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrat
 /// Page showing the inbox of auto-imported transaction proposals.
 ///
 /// Two tabs:
-/// - "Por revisar": pending proposals awaiting user action.
+/// - "Por revisar": pending proposals awaiting user action, with the possible
+///   duplicates at the end.
 /// - "Historial": confirmed + rejected proposals.
 class PendingImportsPage extends StatefulWidget {
   const PendingImportsPage({super.key});
@@ -38,12 +37,57 @@ class _PendingImportsPageState extends State<PendingImportsPage>
     super.dispose();
   }
 
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
+    );
+  }
+
   Future<void> _onRefresh() async {
-    try {
-      await CaptureOrchestrator.instance.pollNow();
-    } catch (e) {
-      developer.log('pollNow error: $e', name: 'PendingImportsPage');
-    }
+    final (:isActive, :added, :error) = await CaptureOrchestrator.instance
+        .pollNow();
+
+    _showMessage(
+      !isActive
+          ? 'Binance no esta activado. Las notificaciones y SMS llegan solos.'
+          : added > 0
+          ? 'Movimientos nuevos por revisar: $added'
+          : error != null
+          ? 'No se pudo consultar Binance. Intenta mas tarde.'
+          : 'No hay movimientos nuevos',
+    );
+  }
+
+  Future<void> _adjustBinanceBalance() async {
+    final isConfirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Ajustar al saldo de Binance'),
+        content: const Text(
+          'El saldo inicial de tu cuenta Binance cambiara para que su saldo '
+          'actual sea el mismo que en Binance. Tus movimientos no cambian.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Ajustar'),
+          ),
+        ],
+      ),
+    );
+    if (isConfirmed != true) return;
+
+    _showMessage(
+      await CaptureOrchestrator.instance.adjustBinanceBalance()
+          ? 'Saldo de Binance ajustado'
+          : 'No se pudo ajustar. Revisa la conexion y que tengas una cuenta '
+                'llamada Binance en USD.',
+    );
   }
 
   @override
@@ -55,17 +99,7 @@ class _PendingImportsPageState extends State<PendingImportsPage>
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Forzar sincronizacion',
-            onPressed: () async {
-              await _onRefresh();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Sincronizacion completada'),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              }
-            },
+            onPressed: _onRefresh,
           ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
@@ -73,6 +107,14 @@ class _PendingImportsPageState extends State<PendingImportsPage>
             onPressed: () {
               RouteUtils.pushRoute(const AutoImportSettingsPage());
             },
+          ),
+          PopupMenuButton<void>(
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                onTap: _adjustBinanceBalance,
+                child: const Text('Ajustar al saldo de Binance'),
+              ),
+            ],
           ),
         ],
         bottom: TabBar(
@@ -87,7 +129,10 @@ class _PendingImportsPageState extends State<PendingImportsPage>
         controller: _tabController,
         children: [
           _PendingList(
-            statusFilter: const [TransactionProposalStatus.pending],
+            statusFilter: const [
+              TransactionProposalStatus.pending,
+              TransactionProposalStatus.duplicate,
+            ],
             emptyMessage:
                 'No hay movimientos por revisar.\nLas capturas apareceran aqui.',
             onRefresh: _onRefresh,
@@ -119,9 +164,6 @@ class _PendingList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // We use the first status to stream and combine manually
-    // Since PendingImportService streams by single status, we
-    // get all and filter client-side for multi-status tabs.
     return StreamBuilder<List<PendingImportInDB>>(
       stream: PendingImportService.instance.getPendingImports(),
       builder: (context, snapshot) {
@@ -130,12 +172,16 @@ class _PendingList extends StatelessWidget {
         }
 
         final allItems = snapshot.data ?? [];
-        final items = allItems
-            .where(
-              (item) =>
-                  statusFilter.map((s) => s.dbValue).contains(item.status),
-            )
-            .toList();
+        final items = [
+          for (final status in statusFilter)
+            ...allItems.where((item) => item.status == status.dbValue),
+        ];
+        if (!statusFilter.contains(TransactionProposalStatus.duplicate)) {
+          items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        }
+        final firstDuplicate = items.indexWhere(
+          (item) => item.status == TransactionProposalStatus.duplicate.dbValue,
+        );
 
         if (items.isEmpty) {
           return RefreshIndicator(
@@ -172,7 +218,22 @@ class _PendingList extends StatelessWidget {
             itemCount: items.length,
             itemBuilder: (context, index) {
               final item = items[index];
-              return _buildDismissibleTile(context, item);
+              final tile = _buildDismissibleTile(context, item);
+              if (index != firstDuplicate) return tile;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: Text(
+                      'Posibles duplicados',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                  tile,
+                ],
+              );
             },
           ),
         );
@@ -211,7 +272,7 @@ class _PendingList extends StatelessWidget {
                   onPressed: () {
                     PendingImportService.instance.updatePendingImportStatus(
                       item.id,
-                      TransactionProposalStatus.pending,
+                      TransactionProposalStatus.fromDbValue(item.status),
                     );
                   },
                 ),

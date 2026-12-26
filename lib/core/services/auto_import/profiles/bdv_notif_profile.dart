@@ -41,12 +41,16 @@ class BdvNotifProfile implements BankProfile {
 
   /// `Bs. 4.500,00`, `Bs 4.500`, `Bs.4,500.00`
   static final _amountVesRegex = RegExp(
-    r'\bBs\.?\s*(' + amountPattern + ')',
+    r'\bBs\.?\s*'
+    '($amountPattern)',
     caseSensitive: false,
   );
 
   /// `$.300,00` (international card)
-  static final _amountUsdRegex = RegExp(r'\$\.?\s*(' + amountPattern + ')');
+  static final _amountUsdRegex = RegExp(
+    r'\$\.?\s*'
+    '($amountPattern)',
+  );
 
   /// The amount that comes right after is not the one of the movement
   static final _otherAmountRegex = RegExp(

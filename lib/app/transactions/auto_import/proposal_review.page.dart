@@ -1,4 +1,5 @@
-import 'package:drift/drift.dart' hide Column;
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/accounts/account_selector.dart';
@@ -12,10 +13,12 @@ import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/models/account/account.dart';
+import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
 import 'package:nitido/core/utils/uuid.dart';
 
 /// Review page for a single pending import proposal.
@@ -57,138 +60,153 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
         : pi.type == 'I'
         ? TransactionType.income
         : TransactionType.expense;
-    _amountController = TextEditingController(
-      text: pi.amount.toStringAsFixed(2),
-    );
+    _amountController = TextEditingController(text: _formatAmount(pi.amount));
     _counterpartyController = TextEditingController(
       text: pi.counterpartyName ?? '',
     );
-    _currencyId = pi.currencyId;
+    // There are no accounts in USDT: its movements are saved as dollars
+    _currencyId = pi.currencyId == 'USDT' ? 'USD' : pi.currencyId;
     _date = pi.date;
 
-    // Handle transfer type from pending import
-    if (pi.type == 'T') {
-      _type = TransactionType.transfer;
-      if (pi.receivingAccountId != null) {
-        _resolveTransferAccount(pi.receivingAccountId!);
-      }
-      if (pi.valueInDestiny != null) {
-        _valueInDestinyController = TextEditingController(
-          text: pi.valueInDestiny!.toStringAsFixed(2),
-        );
-      } else {
-        _valueInDestinyController = TextEditingController(
-          text: pi.amount.toStringAsFixed(2),
-        );
-      }
-    } else {
-      _valueInDestinyController = TextEditingController(
-        text: pi.amount.toStringAsFixed(2),
-      );
+    _valueInDestinyController = TextEditingController(
+      text: pi.valueInDestiny == null ? '' : _formatAmount(pi.valueInDestiny!),
+    );
+    if (_type == TransactionType.transfer && pi.receivingAccountId != null) {
+      _resolveTransferAccount(pi.receivingAccountId!);
     }
 
     // Build auto-populated notes
     final channelTag = pi.channel;
     final bankTag = _bankTagFromSender(pi.sender);
-    final refTag = pi.bankRef ?? '-';
+    // What follows the @ is only to tell apart movements with the same reference
+    final refTag = pi.bankRef?.split('@').first ?? '-';
+    final fee = double.tryParse('${_binanceItem['transactionFee']}') ?? 0;
     _notesController = TextEditingController(
-      text: '[auto:$channelTag:$bankTag] ref=$refTag',
+      text:
+          '[auto:$channelTag:$bankTag] ref=$refTag'
+          '${fee > 0 ? ' comision=${_formatAmount(fee)} ${_binanceItem['coin']}' : ''}',
     );
 
     // Resolve the account if accountId is present
     if (pi.accountId != null) {
       _resolveAccount(pi.accountId!);
-    } else {
-      _resolveOrCreateSuggestedAccount();
     }
 
     _resolveInitialCategorySuggestion();
   }
 
+  static String _formatAmount(double amount) =>
+      NumberFormat('0.00######', 'en_US').format(amount);
+
+  /// What Binance sent, or nothing for the rest of the channels.
+  late final Map<String, dynamic> _binanceItem = () {
+    if (widget.pendingImport.channel != CaptureChannel.api.dbValue) {
+      return const <String, dynamic>{};
+    }
+    try {
+      return jsonDecode(widget.pendingImport.rawText) as Map<String, dynamic>;
+    } catch (_) {
+      return const <String, dynamic>{};
+    }
+  }();
+
+  /// The other side of a P2P order: what was paid or received for the coins.
+  ({double amount, String currency})? get _p2pPrice {
+    final price = double.tryParse('${_binanceItem['totalPrice']}') ?? 0;
+    final fiat = _binanceItem['fiat'];
+    return price > 0 && fiat is String ? (amount: price, currency: fiat) : null;
+  }
+
   String _bankTagFromSender(String? sender) {
     if (sender == null) return 'unknown';
-    if (sender.contains('bdv') || sender == '2661') return 'bdv';
+    if (sender.contains('bdv') || sender == '2661' || sender == '2662') {
+      return 'bdv';
+    }
     if (sender.contains('binance')) return 'binance';
     if (sender.contains('zinli')) return 'zinli';
     return sender;
   }
 
-  Future<void> _resolveAccount(String accountId) async {
-    final accounts = await AccountService.instance.getAccounts().first;
-    final match = accounts.where((a) => a.id == accountId).toList();
-    if (match.isNotEmpty && mounted) {
-      setState(() {
-        _selectedAccount = match.first;
-      });
+  Future<Account?> _findAccount(String id) async =>
+      (await AccountService.instance.getAccounts().first)
+          .where((a) => a.id == id)
+          .firstOrNull;
 
-      final sender = (widget.pendingImport.sender ?? '').toLowerCase();
-      final isBdv =
-          sender.contains('bdv') || sender == '2661' || sender == '2662';
-      final selectedCurrency = match.first.currency.code.toUpperCase();
-      if (isBdv && selectedCurrency != _currencyId.toUpperCase()) {
-        await _resolveOrCreateSuggestedAccount();
-      }
+  Future<void> _resolveAccount(String accountId) async {
+    final account = await _findAccount(accountId);
+    // The amount of a movement is saved in the currency of its account
+    if (account != null && account.currency.code == _currencyId && mounted) {
+      setState(() => _selectedAccount = account);
     }
   }
 
   Future<void> _resolveTransferAccount(String accountId) async {
-    final accounts = await AccountService.instance.getAccounts().first;
-    final match = accounts.where((a) => a.id == accountId).toList();
-    if (match.isNotEmpty && mounted) {
-      setState(() => _selectedTransferAccount = match.first);
+    final account = await _findAccount(accountId);
+    if (account != null && mounted) {
+      setState(() => _setTransferAccount(account));
     }
   }
 
-  Future<void> _resolveOrCreateSuggestedAccount() async {
+  void _setTransferAccount(Account account) {
+    _selectedTransferAccount = account;
+
     final pi = widget.pendingImport;
-    final sender = (pi.sender ?? '').toLowerCase();
-    final isBdv =
-        sender.contains('bdv') || sender == '2661' || sender == '2662';
-    if (!isBdv) return;
-
-    final currency = _currencyId.toUpperCase();
-    if (currency != 'USD' && currency != 'VES') return;
-
-    final accounts = await AccountService.instance.getAccounts().first;
-
-    Account? match = accounts.where((a) {
-      final name = a.name.toLowerCase();
-      return name.startsWith('banco de venezuela') &&
-          a.currency.code.toUpperCase() == currency;
-    }).firstOrNull;
-
-    if (match == null) {
-      final nextOrder = accounts.isEmpty
-          ? 1
-          : (accounts
-                    .map((a) => a.displayOrder)
-                    .reduce((a, b) => a > b ? a : b) +
-                1);
-
-      final accountName = currency == 'VES'
-          ? 'Banco de Venezuela'
-          : 'Banco de Venezuela $currency';
-
-      final newAccount = AccountInDB(
-        id: generateUUID(),
-        name: accountName,
-        displayOrder: nextOrder,
-        type: AccountType.normal,
-        currencyId: currency,
-        iniValue: 0,
-        date: DateTime.now(),
-        iconId: 'account_balance',
-        color: '1A237E',
-      );
-
-      await AccountService.instance.insertAccount(newAccount);
-
-      final refreshed = await AccountService.instance.getAccounts().first;
-      match = refreshed.where((a) => a.id == newAccount.id).firstOrNull;
+    if (pi.type == TransactionType.transfer.databaseValue &&
+        pi.valueInDestiny != null &&
+        pi.receivingAccountId == account.id) {
+      return;
     }
 
-    if (match != null && mounted) {
-      setState(() => _selectedAccount = match);
+    final currency = account.currency.code;
+    _valueInDestinyController.text = switch (_p2pPrice) {
+      _ when currency == _currencyId => _amountController.text,
+      final price? when price.currency == currency => _formatAmount(
+        price.amount,
+      ),
+      // Only the user knows it
+      _ => '',
+    };
+  }
+
+  void _setType(TransactionType type) {
+    final previousType = _type;
+    if (type == previousType) return;
+    _type = type;
+
+    if (type == TransactionType.transfer &&
+        previousType == TransactionType.income) {
+      // What was captured is what arrived
+      _selectedTransferAccount = _selectedAccount;
+      _selectedAccount = null;
+      _valueInDestinyController.text = _amountController.text;
+
+      final price = _p2pPrice;
+      if (price != null) {
+        _amountController.text = _formatAmount(price.amount);
+        _currencyId = price.currency;
+      }
+    } else if (type == TransactionType.income &&
+        previousType == TransactionType.transfer &&
+        _selectedTransferAccount != null) {
+      _selectedAccount = _selectedTransferAccount;
+      _selectedTransferAccount = null;
+      _amountController.text = _valueInDestinyController.text;
+      _currencyId = _selectedAccount!.currency.code;
+    }
+  }
+
+  void _setCurrency(String currency) {
+    // The bank texts can confuse dollars and bolivars, but an amount in another
+    // currency (e.g. BTC) is never the same number
+    const confused = {'USD', 'VES'};
+    if (!confused.contains(_currencyId) || !confused.contains(currency)) {
+      _amountController.clear();
+    }
+
+    _currencyId = currency;
+    if (_selectedAccount?.currency.code != currency) _selectedAccount = null;
+    if (_selectedTransferAccount case final account?) {
+      _setTransferAccount(account);
     }
   }
 
@@ -211,29 +229,23 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     final raw = pi.rawText.toLowerCase();
     final sender = (pi.sender ?? '').toLowerCase();
     final counterparty = (pi.counterpartyName ?? '').toLowerCase();
-    final isBdv =
-        sender.contains('bdv') || sender == '2661' || sender == '2662';
     final looksLikeBinanceTransfer =
         raw.contains('binance') ||
         sender.contains('binance') ||
         counterparty.contains('binance');
-    final looksLikeBdvUsdSavingMove =
-        isBdv &&
-        _currencyId.toUpperCase() == 'USD' &&
-        _type == TransactionType.expense;
 
-    if (_type != TransactionType.expense ||
-        (!looksLikeBinanceTransfer && !looksLikeBdvUsdSavingMove)) {
-      return;
-    }
+    if (_type != TransactionType.expense || !looksLikeBinanceTransfer) return;
 
-    final ahorroCategory = await _findOrCreateSavingsCategory();
+    final savings = (await CategoryService.instance.getCategories().first)
+        .where(
+          (c) =>
+              c.type.matchWithTransactionType(TransactionType.expense) &&
+              c.name.toLowerCase().contains('ahorro'),
+        )
+        .firstOrNull;
 
-    if (ahorroCategory != null && mounted) {
-      setState(() {
-        _selectedCategory = ahorroCategory;
-        _categoryIsAiSuggested = false;
-      });
+    if (savings != null && mounted) {
+      setState(() => _selectedCategory = savings);
     }
   }
 
@@ -362,26 +374,7 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
               ],
               selected: {_type},
               onSelectionChanged: isReviewable
-                  ? (selected) {
-                      final newType = selected.first;
-                      setState(() {
-                        // When switching to transfer: if the current account
-                        // looks like the destination (e.g. Binance income),
-                        // move it to destination and clear origin so the user
-                        // picks the real source account.
-                        if (newType == TransactionType.transfer &&
-                            _type != TransactionType.transfer &&
-                            _selectedAccount != null &&
-                            _selectedTransferAccount == null) {
-                          final wasIncome = _type == TransactionType.income;
-                          if (wasIncome) {
-                            _selectedTransferAccount = _selectedAccount;
-                            _selectedAccount = null;
-                          }
-                        }
-                        _type = newType;
-                      });
-                    }
+                  ? (selected) => setState(() => _setType(selected.first))
                   : null,
             ),
             const SizedBox(height: 16),
@@ -419,14 +412,24 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
                     // ignore: deprecated_member_use
                     value: _currencyId,
                     isExpanded: true,
-                    items: const [
-                      DropdownMenuItem(value: 'VES', child: Text('VES')),
-                      DropdownMenuItem(value: 'USD', child: Text('USD')),
-                      DropdownMenuItem(value: 'USDT', child: Text('USDT')),
+                    items: [
+                      for (final currency in {
+                        'VES',
+                        'USD',
+                        widget.pendingImport.currencyId,
+                        _currencyId,
+                      })
+                        if (currency != 'USDT')
+                          DropdownMenuItem(
+                            value: currency,
+                            child: Text(currency),
+                          ),
                     ],
                     onChanged: isReviewable
                         ? (v) {
-                            if (v != null) setState(() => _currencyId = v);
+                            if (v != null && v != _currencyId) {
+                              setState(() => _setCurrency(v));
+                            }
                           }
                         : null,
                     decoration: const InputDecoration(
@@ -502,18 +505,30 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Monto recibido (neto)',
                   helperText:
                       'Monto que llega a la cuenta destino (sin comision)',
-                  border: OutlineInputBorder(),
+                  suffixText: _selectedTransferAccount?.currency.code,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (_type != TransactionType.transfer) return null;
                   if (value == null || value.isEmpty) return 'Requerido';
                   final parsed = double.tryParse(value);
                   if (parsed == null || parsed <= 0) return 'Monto invalido';
-                  return null;
+
+                  final amount = double.tryParse(_amountController.text);
+                  final currency = _selectedTransferAccount?.currency.code;
+                  if (amount == null || currency == null) return null;
+                  if (currency == _currencyId) {
+                    return parsed > amount
+                        ? 'No puede ser mayor que el monto'
+                        : null;
+                  }
+                  return parsed == amount
+                      ? 'Escribe el monto en $currency'
+                      : null;
                 },
               ),
               const SizedBox(height: 16),
@@ -696,7 +711,7 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
       ),
     );
     if (result != null && result.isNotEmpty && mounted) {
-      setState(() => _selectedTransferAccount = result.first);
+      setState(() => _setTransferAccount(result.first));
     }
   }
 
@@ -746,195 +761,125 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     });
   }
 
+  void _showMessage(String message, {Color? color}) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: color));
+  }
+
   Future<void> _confirmAndSave() async {
+    // Another tap before the button is disabled
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedAccount == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Selecciona una cuenta')));
-      return;
+
+    final account = _selectedAccount;
+    final isTransfer = _type == TransactionType.transfer;
+    final transferAccount = isTransfer ? _selectedTransferAccount : null;
+
+    if (account == null) return _showMessage('Selecciona una cuenta');
+    if (account.currency.code != _currencyId) {
+      return _showMessage('La cuenta no es en $_currencyId');
     }
-
-    // Binance double-count check (applies to all types)
-    final sender = (widget.pendingImport.sender ?? '').toLowerCase();
-    if (sender.startsWith('binance:') && _selectedAccount != null) {
-      final countRow = await AppDB.instance
-          .customSelect(
-            '''
-        SELECT COUNT(1) AS txCount
-        FROM transactions
-        WHERE accountID = ? OR receivingAccountID = ?
-        ''',
-            variables: [
-              Variable.withString(_selectedAccount!.id),
-              Variable.withString(_selectedAccount!.id),
-            ],
-            readsFrom: {AppDB.instance.transactions},
-          )
-          .getSingle();
-
-      final txCount = (countRow.data['txCount'] as int?) ?? 0;
-      final isBinanceBalanceMode =
-          _selectedAccount!.name.toLowerCase().contains('binance') &&
-          _selectedAccount!.currency.code.toUpperCase() == 'USD' &&
-          txCount == 0;
-
-      if (isBinanceBalanceMode) {
-        await PendingImportService.instance.updatePendingImportStatus(
-          widget.pendingImport.id,
-          TransactionProposalStatus.rejected,
-        );
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Movimiento Binance omitido para evitar doble conteo (saldo ya sincronizado por API).',
-              ),
-            ),
-          );
-          Navigator.pop(context, true);
-        }
-        return;
-      }
+    if (isTransfer && transferAccount == null) {
+      return _showMessage('Selecciona una cuenta destino');
+    }
+    if (transferAccount?.id == account.id) {
+      return _showMessage('Las cuentas tienen que ser distintas');
     }
 
     setState(() => _isSaving = true);
 
     try {
-      final amount = double.parse(_amountController.text);
-
-      if (_type == TransactionType.transfer) {
-        // Transfer: no category, requires destination account
-        if (_selectedTransferAccount == null) {
-          if (mounted) {
-            setState(() => _isSaving = false);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Selecciona una cuenta destino')),
-            );
-          }
-          return;
-        }
-
-        final valueInDestiny = double.tryParse(_valueInDestinyController.text);
-
-        final newTxId = generateUUID();
-        final transaction = TransactionInDB(
-          id: newTxId,
-          date: _date,
-          accountID: _selectedAccount!.id,
-          value: amount,
-          title: _counterpartyController.text.isNotEmpty
-              ? _counterpartyController.text
-              : null,
-          notes: _notesController.text.isNotEmpty
-              ? _notesController.text
-              : null,
-          type: TransactionType.transfer,
-          receivingAccountID: _selectedTransferAccount!.id,
-          valueInDestiny: valueInDestiny,
-          isHidden: false,
-          createdAt: DateTime.now(),
-        );
-
-        await AppDB.instance.transaction(() async {
-          await TransactionService.instance.insertTransaction(transaction);
-          await PendingImportService.instance.updatePendingImportStatus(
-            widget.pendingImport.id,
-            TransactionProposalStatus.confirmed,
-            createdTransactionId: newTxId,
-          );
-        });
-
+      final category = isTransfer
+          ? null
+          : _selectedCategory ?? await _resolveFallbackCategoryForType(_type);
+      if (!isTransfer && category == null) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Transferencia registrada'),
-              backgroundColor: Colors.green,
-            ),
-          );
-          Navigator.pop(context, true);
+          setState(() => _isSaving = false);
+          _showMessage('Selecciona una categoria para guardar');
         }
-      } else {
-        // Income or expense: existing logic
-        final value = _type == TransactionType.expense ? -amount : amount;
-
-        Category? effectiveCategory = _selectedCategory;
-        if (effectiveCategory == null) {
-          effectiveCategory = await _resolveFallbackCategoryForType(_type);
-          if (effectiveCategory != null && mounted) {
-            setState(() => _selectedCategory = effectiveCategory);
-          }
-        }
-
-        if (effectiveCategory == null) {
-          if (mounted) {
-            setState(() => _isSaving = false);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Selecciona una categoria para guardar'),
-              ),
-            );
-          }
-          return;
-        }
-
-        final newTxId = generateUUID();
-        final transaction = TransactionInDB(
-          id: newTxId,
-          date: _date,
-          accountID: _selectedAccount!.id,
-          value: value,
-          title: _counterpartyController.text.isNotEmpty
-              ? _counterpartyController.text
-              : null,
-          notes: _notesController.text.isNotEmpty
-              ? _notesController.text
-              : null,
-          type: _type,
-          categoryID: effectiveCategory.id,
-          isHidden: false,
-          // Always set an explicit status. Leaving it NULL silently excludes
-          // the transaction from stats/budgets/goals (SQL `status IN (...)`
-          // never matches NULL). Mirrors the convention used by the manual
-          // transaction form: pending for future-dated rows, reconciled
-          // otherwise.
-          status: _date.isAfter(DateTime.now())
-              ? TransactionStatus.pending
-              : TransactionStatus.reconciled,
-          createdAt: DateTime.now(),
-        );
-
-        await AppDB.instance.transaction(() async {
-          await TransactionService.instance.insertTransaction(transaction);
-          await PendingImportService.instance.updatePendingImportStatus(
-            widget.pendingImport.id,
-            TransactionProposalStatus.confirmed,
-            createdTransactionId: newTxId,
-          );
-        });
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Transaccion registrada'),
-              backgroundColor: Colors.green,
-            ),
-          );
-          Navigator.pop(context, true);
-        }
+        return;
       }
+
+      final amount = double.parse(_amountController.text);
+      final now = DateTime.now();
+      final transaction = TransactionInDB(
+        id: generateUUID(),
+        date: _date,
+        accountID: account.id,
+        value: _type == TransactionType.expense ? -amount : amount,
+        title: _counterpartyController.text.isNotEmpty
+            ? _counterpartyController.text
+            : null,
+        notes: _notesController.text.isNotEmpty ? _notesController.text : null,
+        type: _type,
+        categoryID: category?.id,
+        receivingAccountID: transferAccount?.id,
+        valueInDestiny: isTransfer
+            ? double.parse(_valueInDestinyController.text)
+            : null,
+        isHidden: false,
+        // Always set an explicit status. Leaving it NULL silently excludes
+        // the transaction from stats/budgets/goals (SQL `status IN (...)`
+        // never matches NULL). Mirrors the convention used by the manual
+        // transaction form: pending for future-dated rows, reconciled
+        // otherwise.
+        status: _date.isAfter(now)
+            ? TransactionStatus.pending
+            : TransactionStatus.reconciled,
+        createdAt: now,
+      );
+
+      final isSaved = await _save(transaction);
+      if (!mounted) return;
+
+      if (isSaved) {
+        _showMessage(
+          isTransfer ? 'Transferencia registrada' : 'Transaccion registrada',
+          color: Colors.green,
+        );
+      } else {
+        _showMessage('Esta propuesta ya habia sido revisada');
+      }
+      Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error al guardar: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        _showMessage('Error al guardar: $e', color: Colors.red);
       }
     }
+  }
+
+  /// Returns `false` if the proposal had already been reviewed.
+  Future<bool> _save(TransactionInDB transaction) {
+    final pi = widget.pendingImport;
+    final service = PendingImportService.instance;
+
+    return AppDB.instance.transaction(() async {
+      if (!await service.review(pi.id, TransactionProposalStatus.confirmed)) {
+        return false;
+      }
+
+      Future<void> save() =>
+          TransactionService.instance.insertTransaction(transaction);
+
+      if (pi.channel == CaptureChannel.api.dbValue) {
+        await BinanceBalance(AppDB.instance).addMovement(
+          accountIds: {transaction.accountID, ?transaction.receivingAccountID},
+          date: pi.date,
+          save: save,
+        );
+      } else {
+        await save();
+      }
+
+      await service.updatePendingImportStatus(
+        pi.id,
+        TransactionProposalStatus.confirmed,
+        createdTransactionId: transaction.id,
+      );
+      return true;
+    });
   }
 
   Future<Category?> _resolveFallbackCategoryForType(
@@ -942,41 +887,6 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
   ) async {
     final categories = await CategoryService.instance.getCategories().first;
     return resolveFallbackCategory(type, categories);
-  }
-
-  Future<Category?> _findOrCreateSavingsCategory() async {
-    final categories = await CategoryService.instance.getCategories().first;
-
-    for (final category in categories) {
-      final name = category.name.toLowerCase();
-      final isExpenseLike =
-          category.type == CategoryType.E || category.type == CategoryType.B;
-      if (isExpenseLike &&
-          (name.contains('ahorro') || name.contains('ahorros'))) {
-        return category;
-      }
-    }
-
-    final maxOrder = categories.isEmpty
-        ? 1
-        : (categories
-                  .map((e) => e.displayOrder)
-                  .reduce((a, b) => a > b ? a : b) +
-              1);
-
-    final toInsert = CategoryInDB(
-      id: generateUUID(),
-      name: 'Ahorros',
-      iconId: 'savings',
-      color: '0277BD',
-      type: CategoryType.E,
-      displayOrder: maxOrder,
-    );
-
-    await CategoryService.instance.insertCategory(toInsert);
-
-    final refreshed = await CategoryService.instance.getCategories().first;
-    return refreshed.where((e) => e.id == toInsert.id).firstOrNull;
   }
 
   Future<void> _reject() async {
@@ -1003,15 +913,17 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
 
     if (confirmed != true || !mounted) return;
 
-    await PendingImportService.instance.updatePendingImportStatus(
+    final isRejected = await PendingImportService.instance.review(
       widget.pendingImport.id,
       TransactionProposalStatus.rejected,
     );
 
     if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Propuesta rechazada')));
+      _showMessage(
+        isRejected
+            ? 'Propuesta rechazada'
+            : 'Esta propuesta ya habia sido revisada',
+      );
       Navigator.pop(context, true);
     }
   }

@@ -114,7 +114,8 @@ void main() {
     });
 
     test('the SMS and the notification of a payment are not two', () async {
-      const payment = 'Recibiste un PagomovilBDV por Bs.11.000,00 del 0412-0000001';
+      const payment =
+          'Recibiste un PagomovilBDV por Bs.11.000,00 del 0412-0000001';
       const date = 'en fecha: 10-03-26 hora: 08:15.';
 
       await p.sms('$payment Ref: 100000000001 $date');
@@ -130,26 +131,29 @@ void main() {
   });
 
   group('movements without a reference', () {
-    test('equal payments are never dropped, but only one is proposed', () async {
-      final noon = DateTime(2026, 5, 10, 12);
-      await p.notify(_deposit, id: '1', postTime: 1, at: noon);
-      await p.notify(
-        _deposit,
-        id: '2',
-        postTime: 2,
-        at: noon.add(const Duration(hours: 1)),
-      );
-      expect(await p.amounts(), [200]);
-      expect(await p.amounts('duplicate'), [200]);
+    test(
+      'equal payments are never dropped, but only one is proposed',
+      () async {
+        final noon = DateTime(2026, 5, 10, 12);
+        await p.notify(_deposit, id: '1', postTime: 1, at: noon);
+        await p.notify(
+          _deposit,
+          id: '2',
+          postTime: 2,
+          at: noon.add(const Duration(hours: 1)),
+        );
+        expect(await p.amounts(), [200]);
+        expect(await p.amounts('duplicate'), [200]);
 
-      await p.notify(
-        _deposit,
-        id: '3',
-        postTime: 3,
-        at: noon.add(const Duration(days: 1)),
-      );
-      expect(await p.amounts(), [200, 200]);
-    });
+        await p.notify(
+          _deposit,
+          id: '3',
+          postTime: 3,
+          at: noon.add(const Duration(days: 1)),
+        );
+        expect(await p.amounts(), [200, 200]);
+      },
+    );
 
     test('the same notification posted again is dropped', () async {
       await p.notify(_deposit, id: '1', postTime: 1);
@@ -263,9 +267,7 @@ void main() {
         await addTransaction(
           account: from,
           value: value,
-          type: to != null
-              ? TransactionType.transfer
-              : TransactionType.expense,
+          type: to != null ? TransactionType.transfer : TransactionType.expense,
           to: to,
           valueInDestiny: received,
           date: noon,

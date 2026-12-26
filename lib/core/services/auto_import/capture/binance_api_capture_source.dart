@@ -82,7 +82,7 @@ class BinanceApiCaptureSource implements CaptureSource {
     this._credentialsStore,
     this.pollInterval,
   ) : _state = BinanceSyncState(db),
-      _balance = BinanceBalance(db, _client);
+      _balance = BinanceBalance(db);
 
   late final List<_Endpoint> _endpoints = [
     _Endpoint(
@@ -211,7 +211,7 @@ class BinanceApiCaptureSource implements CaptureSource {
     for (final endpoint in _endpoints) {
       await run(endpoint.sender, () => _readEndpoint(endpoint));
     }
-    await run('balance', _balance.sync);
+    await run('balance', () => _balance.sync(_client));
 
     return firstError;
   }
@@ -220,7 +220,7 @@ class BinanceApiCaptureSource implements CaptureSource {
   Future<bool> syncBalance({bool force = false}) async {
     try {
       await _client.syncServerTime();
-      return await _balance.sync(force: force);
+      return await _balance.sync(_client, force: force);
     } catch (e) {
       debugPrint('BinanceApiCaptureSource: error reading the balance: $e');
       return false;

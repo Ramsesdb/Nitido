@@ -1,4 +1,6 @@
 import 'package:drift/drift.dart';
+// The only library with the exception of the databases of other isolates
+// ignore: experimental_member_use
 import 'package:drift/remote.dart' show DriftRemoteException;
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
@@ -77,11 +79,11 @@ class PendingImportService {
     );
   }
 
-  /// Marks a proposal as confirmed, unless it is not waiting for the user
-  /// anymore (e.g. it was confirmed on another screen).
+  /// Saves what the user has decided about a proposal.
   ///
-  /// It has to run in the transaction that saves the movement.
-  Future<bool> claimForConfirmation(String id) async {
+  /// Returns `false`, without changes, if it was not waiting for the user
+  /// anymore (e.g. it was confirmed on another screen).
+  Future<bool> review(String id, TransactionProposalStatus decision) async {
     final updated =
         await (db.update(db.pendingImports)..where(
               (t) =>
@@ -91,11 +93,7 @@ class PendingImportService {
                     TransactionProposalStatus.duplicate.dbValue,
                   ]),
             ))
-            .write(
-              PendingImportsCompanion(
-                status: Value(TransactionProposalStatus.confirmed.dbValue),
-              ),
-            );
+            .write(PendingImportsCompanion(status: Value(decision.dbValue)));
     return updated == 1;
   }
 

@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:nitido/core/database/app_db.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
-import 'package:nitido/core/services/auto_import/binance/binance_api_client.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
 
 import '../support/app_database.dart';
@@ -44,25 +43,30 @@ void main() {
     expect(await balance(), 130);
   });
 
-  test('a movement accepted from Binance does not change the balance', () async {
-    await poll();
-    final sync = BinanceBalance(db, BinanceApiClient());
+  test(
+    'a movement accepted from Binance does not change the balance',
+    () async {
+      await poll();
+      final sync = BinanceBalance(db);
 
-    Future<void> add(String id, double value, DateTime date) => sync.addMovement(
-      accountId: 'Binance',
-      date: date,
-      save: () => addTransaction(id, value, account: 'Binance', date: date),
-    );
+      Future<void> add(String id, double value, DateTime date) =>
+          sync.addMovement(
+            accountIds: {'Binance'},
+            date: date,
+            save: () =>
+                addTransaction(id, value, account: 'Binance', date: date),
+          );
 
-    await add('old', -30, now.subtract(const Duration(days: 3)));
-    expect(await balance(), 100);
+      await add('old', -30, now.subtract(const Duration(days: 3)));
+      expect(await balance(), 100);
 
-    // Binance has not told a balance with this one yet
-    final later = now.add(const Duration(seconds: 30));
-    await add('new', -10, later);
-    final saved = await db.select(db.accounts).get();
-    expect(saved.firstWhere((a) => a.id == 'Binance').iniValue, 130);
-  });
+      // Binance has not told a balance with this one yet
+      final later = now.add(const Duration(seconds: 30));
+      await add('new', -10, later);
+      final saved = await db.select(db.accounts).get();
+      expect(saved.firstWhere((a) => a.id == 'Binance').iniValue, 130);
+    },
+  );
 
   test('an account of the user is only adjusted if they ask', () async {
     await addTransaction('t1', 80, account: 'Binance');

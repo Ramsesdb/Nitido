@@ -41,10 +41,7 @@ void main() {
     final store = BinanceCredentialsStore.forTesting(
       const FlutterSecureStorage(),
     );
-    final source = BinanceApiCaptureSource(
-      db: p.db,
-      credentialsStore: store,
-    );
+    final source = BinanceApiCaptureSource(db: p.db, credentialsStore: store);
     expect(await source.isAvailable(), isTrue);
     expect(await source.hasPermission(), isFalse);
     expect(await (await binance.createSource()).hasPermission(), isTrue);
@@ -87,15 +84,16 @@ void main() {
         .subtract(const Duration(days: 31))
         .millisecondsSinceEpoch;
     await sync(p);
-    expect(
-      (await state.getCursor('binance:c2c_p2p'))!.isBefore(now),
-      isFalse,
-    );
+    expect((await state.getCursor('binance:c2c_p2p'))!.isBefore(now), isFalse);
   });
 
   test('movements that could not be saved are asked for again', () async {
     for (var i = 1; i <= 3; i++) {
-      FakeBinance.addP2p(binance.p2p, 'O$i', now.subtract(Duration(days: 8 * i)));
+      FakeBinance.addP2p(
+        binance.p2p,
+        'O$i',
+        now.subtract(Duration(days: 8 * i)),
+      );
     }
     await p.db.customStatement(
       'CREATE TRIGGER fail BEFORE INSERT ON pendingImports '
@@ -109,39 +107,53 @@ void main() {
     expect(await refs(p), ['O1', 'O2', 'O3']);
   });
 
-  test('a restored database gets the movements that it does not have', () async {
-    for (var i = 1; i <= 3; i++) {
-      FakeBinance.addP2p(binance.p2p, 'O$i', now.subtract(Duration(days: 8 * i)));
-    }
-    await sync(p);
-    await sync(p);
-    expect(await refs(p), ['O1', 'O2', 'O3']);
+  test(
+    'a restored database gets the movements that it does not have',
+    () async {
+      for (var i = 1; i <= 3; i++) {
+        FakeBinance.addP2p(
+          binance.p2p,
+          'O$i',
+          now.subtract(Duration(days: 8 * i)),
+        );
+      }
+      await sync(p);
+      await sync(p);
+      expect(await refs(p), ['O1', 'O2', 'O3']);
 
-    final restored = await Pipeline.create();
-    await sync(restored);
-    expect(await refs(restored), ['O1', 'O2', 'O3']);
-  });
+      final restored = await Pipeline.create();
+      await sync(restored);
+      expect(await refs(restored), ['O1', 'O2', 'O3']);
+    },
+  );
 
-  test('a long time without opening the app is read in short periods', () async {
-    await BinanceSyncState(
-      p.db,
-    ).setCursor('binance:c2c_p2p', now.subtract(const Duration(days: 100)));
-    for (final days in [95, 60, 25, 1]) {
-      FakeBinance.addP2p(binance.p2p, 'D$days', now.subtract(Duration(days: days)));
-    }
-    await sync(p);
-    expect(await refs(p), ['D1', 'D25', 'D60', 'D95']);
+  test(
+    'a long time without opening the app is read in short periods',
+    () async {
+      await BinanceSyncState(
+        p.db,
+      ).setCursor('binance:c2c_p2p', now.subtract(const Duration(days: 100)));
+      for (final days in [95, 60, 25, 1]) {
+        FakeBinance.addP2p(
+          binance.p2p,
+          'D$days',
+          now.subtract(Duration(days: days)),
+        );
+      }
+      await sync(p);
+      expect(await refs(p), ['D1', 'D25', 'D60', 'D95']);
 
-    for (final request in binance.requestsTo('c2c')) {
-      final query = request.queryParameters;
-      final period = Duration(
-        milliseconds:
-            int.parse(query['endTimestamp']!) -
-            int.parse(query['startTimestamp']!),
-      );
-      expect(period, lessThanOrEqualTo(const Duration(days: 30)));
-    }
-  });
+      for (final request in binance.requestsTo('c2c')) {
+        final query = request.queryParameters;
+        final period = Duration(
+          milliseconds:
+              int.parse(query['endTimestamp']!) -
+              int.parse(query['startTimestamp']!),
+        );
+        expect(period, lessThanOrEqualTo(const Duration(days: 30)));
+      }
+    },
+  );
 
   test('every page is read', () async {
     for (var i = 0; i < 230; i++) {
@@ -207,7 +219,10 @@ void main() {
       final date = DateTime.utc(2025, 4, 5, 12);
       expect(event.receivedAt.isAtSameMomentAs(date), isTrue);
 
-      final proposal = await BinanceApiProfile().tryParse(event, accountId: 'a');
+      final proposal = await BinanceApiProfile().tryParse(
+        event,
+        accountId: 'a',
+      );
       expect(proposal!.date.isAtSameMomentAs(date), isTrue);
       expect(proposal.type, TransactionType.expense);
     });
