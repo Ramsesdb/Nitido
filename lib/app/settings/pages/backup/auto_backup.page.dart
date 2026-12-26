@@ -58,7 +58,12 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
       return false;
     }
 
-    if (mounted) setState(() => _folderName = _service.folderName());
+    if (mounted) {
+      // In a block, as `setState` can not receive the future
+      setState(() {
+        _folderName = _service.folderName();
+      });
+    }
     return true;
   }
 
