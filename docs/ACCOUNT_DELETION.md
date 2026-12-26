@@ -11,7 +11,7 @@ Nitido is an open-source personal finance Android app (AGPL-3.0) developed by Ra
 3. In the **Data** section (Datos), tap **Delete account** (Eliminar cuenta). It is only shown while you are signed in.
 4. Confirm the action, and choose your Google account again to prove that it is yours.
 
-The deletion is processed immediately and removes your data from Firebase services. If something fails, for example without a connection, the app tells you, and you can try it again.
+The deletion is processed immediately and removes your data from Firestore and your account from Firebase Authentication. If something fails, for example without a connection, the app tells you, and you can try it again.
 
 If you use Nitido in other devices with the same account, they keep their own local copy: delete it there too.
 
