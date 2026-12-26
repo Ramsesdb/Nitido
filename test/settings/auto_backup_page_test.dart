@@ -189,4 +189,35 @@ void main() {
     expect(copies(), isEmpty);
     await close(tester);
   });
+
+  testWidgets('copying now and changing the folder ask for the PIN too', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await enableHiddenMode();
+      await settings.setItem(SettingKey.autoBackupFolder, folder.path);
+      await settings.setItem(SettingKey.autoBackupEnabled, '1');
+    });
+    addTearDown(
+      () => tester.runAsync(
+        () => HiddenModeService.instance.disableHiddenMode('123456'),
+      ),
+    );
+    FilePicker.platform = _FolderPicker('${folder.path}/other');
+    await show(tester, const AutoBackupPage());
+
+    for (final button in [t.backup.auto.back_up_now, t.backup.auto.folder]) {
+      await tester.tap(find.text(button));
+      await settle(tester);
+
+      expect(find.byType(PinModal), findsOneWidget);
+      // Canceled
+      Navigator.of(tester.element(find.byType(PinModal))).pop(false);
+      await settle(tester);
+
+      expect(copies(), isEmpty);
+      expect(service.folder, folder.path);
+    }
+    await close(tester);
+  });
 }

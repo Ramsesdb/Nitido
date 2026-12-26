@@ -17,6 +17,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../support/app_database.dart';
 import '../../../support/fake_backup_saf.dart';
 import '../../../support/file_picker.dart';
+import '../../../support/held_backup_folder.dart';
 
 enum _Fault { none, noSpace, truncated }
 
@@ -238,6 +239,30 @@ void main() {
       expect(names(), [...old, newCopy(old)]..sort());
     });
 
+    test('that can not be restored is not saved, and deletes no old '
+        'one', () async {
+      await turnOn(keep: 3);
+      final old = await addOwnCopies(3);
+      // Without its version, the database of the copy can not be read
+      await db.customStatement(
+        "DELETE FROM appData WHERE appDataKey = 'dbVersion'",
+      );
+      addTearDown(
+        () => db.customStatement(
+          "INSERT INTO appData VALUES ('dbVersion', ?)",
+          ['${db.schemaVersion}'],
+        ),
+      );
+
+      await expectLater(
+        service.backupNow(),
+        throwsA(isA<InvalidBackupException>()),
+      );
+
+      expect(names(), old);
+      expect(service.lastError, AutoBackupError.failed);
+    });
+
     test('without the photo of a receipt is saved and says so, and the last '
         'one that had it is kept', () async {
       final documents = (await getApplicationDocumentsDirectory()).path;
@@ -450,6 +475,50 @@ void main() {
     expect(service.folder, other.path);
     // The data that came back is not the one of the last copy
     expect(service.lastBackupDate, isNull);
+  });
+
+  test('the data is not replaced while a copy is being saved', () async {
+    final backup = await export();
+    await addTransaction('t2', -1, account: 'account');
+
+    Future<List<String>> transactions() async =>
+        [for (final row in await db.select(db.transactions).get()) row.id]
+          ..sort();
+
+    /// Starts a copy that stops in the middle of the writing
+    Future<(HeldBackupFolder, Future<void>)> startCopy() async {
+      await turnOn();
+      final held = HeldBackupFolder(folder.path);
+      addTearDown(() {
+        if (!held.resume.isCompleted) held.resume.complete();
+      });
+      service.openFolder = (_) => held;
+      final saving = service.backupNow();
+      await held.writing.future;
+      return (held, saving);
+    }
+
+    var (held, saving) = await startCopy();
+    selectFile(backup.path);
+    final restoring = BackupDatabaseService().importDatabase();
+    // More than enough for a restore that does not wait
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect(await transactions(), ['t1', 't2']);
+
+    held.resume.complete();
+    await saving;
+    expect(await restoring, isTrue);
+    expect(await transactions(), ['t1']);
+
+    (held, saving) = await startCopy();
+    final undoing = BackupDatabaseService().undoLastRestore();
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect(await transactions(), ['t1']);
+
+    held.resume.complete();
+    await saving;
+    await undoing;
+    expect(await transactions(), ['t1', 't2']);
   });
 
   group('in Android, through the Storage Access Framework', () {

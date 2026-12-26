@@ -24,6 +24,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 import '../../../auto_import/support/fake_listener.dart';
 import '../../../support/app_database.dart';
 import '../../../support/fake_backup_saf.dart';
+import '../../../support/held_backup_folder.dart';
 import '../../../support/memory_cloud.dart';
 
 void main() {
@@ -212,6 +213,29 @@ void main() {
     await settings.setItem(SettingKey.autoBackupEnabled, '1');
     return folder;
   }
+
+  test('the data is not deleted while a copy is being saved', () async {
+    final autoBackup = AutoBackupService.instance;
+    final folder = await turnOnAutomaticCopies();
+    await addAccount('account');
+    final held = HeldBackupFolder(folder.path);
+    addTearDown(() {
+      if (!held.resume.isCompleted) held.resume.complete();
+    });
+    autoBackup.openFolder = (_) => held;
+    final saving = autoBackup.backupNow();
+    await held.writing.future;
+
+    final deleting = resetApp(sync: device.sync);
+    // More than enough for a reset that does not wait
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect((await countRows())['accounts'], 1);
+
+    held.resume.complete();
+    await saving;
+    await deleting;
+    expect((await countRows())['accounts'], 0);
+  });
 
   test(
     'the copies made before deleting the data are not rotated away',
