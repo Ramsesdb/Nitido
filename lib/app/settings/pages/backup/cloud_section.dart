@@ -27,6 +27,13 @@ class _CloudSectionState extends State<CloudSection> {
     required String message,
     required Future<SyncResult> Function() action,
   }) async {
+    // What to do with a restored backup is chosen first
+    if (await _sync.isWaitingForChoice()) {
+      if (mounted) await askAboutCloudAfterRestoring(context);
+      return;
+    }
+    if (!mounted) return;
+
     final confirmed = await showChoiceDialog(
       context,
       title: title,
@@ -42,14 +49,7 @@ class _CloudSectionState extends State<CloudSection> {
     if (confirmed != true || !mounted) return;
 
     final result = await showProgress(context, action);
-    if (!mounted) return;
-
-    switch (result.status) {
-      case SyncStatus.restoredBackup || SyncStatus.notOwner:
-        await askAboutCloudAfterRestoring(context);
-      default:
-        showSyncResult(Translations.of(context), result);
-    }
+    if (mounted) await _showResult(result);
   }
 
   Future<void> _turnOn() async {
@@ -57,7 +57,16 @@ class _CloudSectionState extends State<CloudSection> {
       await _sync.setSyncEnabled(true);
       return _sync.syncNow();
     });
-    if (mounted) showSyncResult(Translations.of(context), result);
+    if (mounted) await _showResult(result);
+  }
+
+  Future<void> _showResult(SyncResult result) async {
+    switch (result.status) {
+      case SyncStatus.restoredBackup || SyncStatus.notOwner:
+        await askAboutCloudAfterRestoring(context);
+      default:
+        showSyncResult(Translations.of(context), result);
+    }
   }
 
   String _describe(Translations translations, SyncState state) {

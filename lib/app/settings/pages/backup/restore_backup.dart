@@ -118,10 +118,12 @@ Future<bool> _replaceData(
 }
 
 /// After restoring a backup, asks the user to choose between it and the cloud.
-/// Until then, nothing is synchronized. It does nothing without a session.
+/// Until then, nothing is synchronized. It does nothing if the synchronization
+/// does not wait for it: without a session, turned off, or if the data is the
+/// one of the last synchronization.
 Future<void> askAboutCloudAfterRestoring(BuildContext context) async {
   final sync = SessionService.instance.sync;
-  if (sync.currentUserId == null) return;
+  if (!await sync.isWaitingForChoice()) return;
 
   final owner = await sync.ownerUid;
   final isOwner = owner == sync.currentUserId;

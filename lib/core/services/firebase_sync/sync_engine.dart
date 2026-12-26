@@ -29,7 +29,6 @@ class DatabaseReplacedException implements Exception {
 enum SyncPreference {
   /// The newest one, as far as we know.
   newest,
-  device,
   cloud,
 }
 
@@ -133,8 +132,6 @@ class SyncEngine {
       switch (preference) {
         case SyncPreference.cloud:
           return true;
-        case SyncPreference.device:
-          return false;
         case SyncPreference.newest:
           if (!isComplete) return true;
           if (cursors != null) {

@@ -506,7 +506,6 @@ void main() {
       final t = data.buildSync();
 
       await tap(tester, t.backup.sync.upload);
-      await tap(tester, t.ui_actions.continue_text);
       await waitFor(tester, find.text(t.backup.sync.restored_title));
       expect(
         find.text(t.backup.sync.restored_other_owner(email: '')),
@@ -550,10 +549,17 @@ void main() {
         ),
       );
 
-      // The same from the settings
+      // Neither of the two buttons chooses for the user
+      for (final button in [t.backup.sync.upload, t.backup.sync.download]) {
+        await tap(tester, button);
+        await waitFor(tester, find.text(t.backup.sync.restored_title));
+        await tap(tester, t.backup.sync.not_now);
+      }
+      expect(cloud.ids('transactions'), {'lunch'});
+
+      // The same question from the settings
       await tap(tester, t.backup.sync.download);
-      expect(find.textContaining('se borrará también aquí'), findsOneWidget);
-      await tap(tester, t.ui_actions.continue_text);
+      await tap(tester, t.backup.sync.use_cloud);
       await waitFor(tester, find.byType(SnackBar));
       expect(await tester.runAsync(device.transactions), {'lunch': -7.0});
       await closePage(tester);
@@ -591,7 +597,6 @@ void main() {
       expect((await tester.runAsync(device.accounts))!.keys, ['old']);
 
       await tap(tester, t.backup.sync.upload);
-      await tap(tester, t.ui_actions.continue_text);
       await tap(tester, t.backup.sync.use_cloud);
       await tap(tester, t.more.account.discard_confirm);
       await waitFor(tester, find.byType(SnackBar));

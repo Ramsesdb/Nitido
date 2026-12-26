@@ -657,8 +657,16 @@ void main() {
       await device.sync.syncNow();
     });
 
+    test('is not uploaded until the user chooses', () async {
+      await restore();
+      expect(
+        (await device.sync.uploadEverything()).status,
+        SyncStatus.restoredBackup,
+      );
+      expect(cloud.ids('transactions'), {'keep'});
+    });
+
     final operations = <String, Future<SyncResult> Function(Device)>{
-      'upload': (device) => device.sync.uploadEverything(),
       'replace': (device) => device.sync.replaceCloudWithLocal(),
       'download': (device) => device.sync.downloadEverything(),
     };

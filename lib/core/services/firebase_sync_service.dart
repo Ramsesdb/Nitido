@@ -232,16 +232,10 @@ class FirebaseSyncService with WidgetsBindingObserver {
   Future<SyncResult> syncNow() => _sync((engine) => engine.download());
 
   /// Same as [syncNow], but compares everything again. What is different in
-  /// this device since the last synchronization goes up.
-  Future<SyncResult> uploadEverything() => _sync(
-    (engine) async => engine.download(
-      everything: true,
-      preference: await _isRestoredBackup()
-          ? SyncPreference.device
-          : SyncPreference.newest,
-    ),
-    acceptsRestoredBackup: true,
-  );
+  /// this device since the last synchronization goes up. It does not choose for
+  /// the user what to do with a restored backup.
+  Future<SyncResult> uploadEverything() =>
+      _sync((engine) => engine.download(everything: true));
 
   /// Brings everything from the cloud again, over what this device has. Only
   /// the changes that were not uploaded yet are kept: after restoring a backup,
