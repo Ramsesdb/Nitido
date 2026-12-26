@@ -61,10 +61,8 @@ class GlassFab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
-    // The primary of the dark themes is a light color: white can not be read on
-    // it, and the glass has to be thick for its own text to be
-    final isDark = theme.brightness == Brightness.dark;
-    final foreground = isDark ? theme.colorScheme.onPrimary : Colors.white;
+    // The glass has to be thick for the text on it to be read
+    final foreground = theme.colorScheme.onPrimary;
 
     final content = AnimatedSize(
       duration: const Duration(milliseconds: 250),
@@ -115,10 +113,7 @@ class GlassFab extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                primary.withValues(alpha: isDark ? 1 : 0.65),
-                primary.withValues(alpha: isDark ? 0.85 : 0.4),
-              ],
+              colors: [primary, primary.withValues(alpha: 0.85)],
             ),
             border: Border.all(
               color: primary.withValues(alpha: 0.25),

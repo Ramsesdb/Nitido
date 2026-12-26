@@ -6,8 +6,9 @@ import 'package:nitido/core/presentation/animations/animated_floating_button.dar
 import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
-/// The floating button can be read in the dark themes, where the primary color
-/// is a light one.
+/// The floating button can be read on every theme: its glass is over a light
+/// background in the light ones, and its primary color is a light one in the
+/// dark ones.
 void main() {
   double contrast(Color fg, Color bg) {
     final a = fg.computeLuminance() + 0.05;
@@ -15,8 +16,10 @@ void main() {
     return a > b ? a / b : b / a;
   }
 
-  for (final amoled in [false, true]) {
-    testWidgets('readable floating button, amoled=$amoled', (tester) async {
+  for (final (dark, amoled) in [(false, false), (true, false), (true, true)]) {
+    testWidgets('readable floating button, dark=$dark, amoled=$amoled', (
+      tester,
+    ) async {
       appStateSettings[SettingKey.font] = '0';
       GoogleFonts.config.allowRuntimeFetching = false;
       late ThemeData theme;
@@ -27,7 +30,7 @@ void main() {
             builder: (context) {
               theme = getThemeData(
                 context,
-                isDark: true,
+                isDark: dark,
                 amoledMode: amoled,
                 lightDynamic: null,
                 darkDynamic: null,

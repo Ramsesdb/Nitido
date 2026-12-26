@@ -125,19 +125,29 @@ class FinanceHealthData {
   final int savingPercentageWeight = 50;
   final int monthsWithoutIncomeWeight = 50;
 
-  /// From red to green. Lighter in the dark themes, where a deep red can not be
-  /// read.
+  /// From red to green, readable on the cards: lighter in the dark themes, where
+  /// a deep red can not be read, and darker in the light ones when the yellows
+  /// and greens would be too pale.
   static Color getHealthyValueColor(
     double? healthyValue, {
     required bool isDark,
-  }) => healthyValue == null
-      ? Colors.grey
-      : HSLColor.fromAHSL(
-          1,
-          clampDouble(healthyValue, 0, 100),
-          1,
-          isDark ? 0.65 : 0.35,
-        ).toColor();
+  }) {
+    if (healthyValue == null) {
+      return isDark ? Colors.grey : Colors.grey.shade700;
+    }
+
+    var color = HSLColor.fromAHSL(
+      1,
+      clampDouble(healthyValue, 0, 100),
+      1,
+      isDark ? 0.65 : 0.35,
+    );
+    while (!isDark && color.toColor().computeLuminance() > 0.15) {
+      color = color.withLightness(color.lightness - 0.01);
+    }
+
+    return color.toColor();
+  }
 
   String getHealthyScoreReviewDescr(BuildContext context) {
     final t = Translations.of(context);
