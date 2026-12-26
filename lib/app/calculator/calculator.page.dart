@@ -154,11 +154,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
       });
     });
 
-    final api = DolarApiService.instance;
-    if (api.isStale ||
-        (api.eurOficialRate == null && api.eurParaleloRate == null)) {
-      unawaited(_fetchRates());
-    }
+    if (DolarApiService.instance.isStale) unawaited(_fetchRates());
+
     // Cold-load animation: el primer paint pasa `0.0` a los counters
     // (vía `_animateInitialPaint = true`); 1 frame + 50ms después
     // flipeamos el flag y los counters reciben el value real → rolling

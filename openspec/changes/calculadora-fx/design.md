@@ -101,7 +101,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
 Computed (no fields):
 - `double _activeAmount` = `evaluateExpression(_activeExpression) ?? 0`
 - `double _convertedAmount` = `_activeAmount * _effectiveRate(top→bottom direction)`
-- `CalculatorRates.between(from, to, source)` da la tasa entre dos monedas y su fecha: bolívares por unidad de `from` / bolívares por unidad de `to`. USD y EUR salen de `DolarApiService.instance` y, si aún no se ha descargado nada, de las tasas guardadas en la BD; USDT es siempre el paralelo del USD; el resto usa su tasa en USD de la BD. Promedio es `(bcv + paralelo)/2`. Sin tasa devuelve `null` y se muestra `—`, nunca 1:1.
+- `CalculatorRates.between(from, to, source)` da la tasa entre dos monedas y su fecha. Con VES en el par: bolívares por unidad, y USD y EUR salen de `DolarApiService.instance` o, si aún no se han descargado, de las tasas guardadas en la BD. Sin VES en el par: dólares por unidad, sin pasar por el bolívar; para EUR, la relación EUR/USD de una misma descarga (nunca un euro viejo contra un dólar nuevo) y para el resto su tasa en la BD. USDT es siempre el paralelo del USD. Promedio es `(bcv + paralelo)/2`. Sin tasa devuelve `null` y se muestra `—`, nunca 1:1.
 - Manual usa `_manualRate` (bolívares por unidad), así que solo convierte si una de las dos monedas es VES.
 
 `RateSource` enum vive en el page o en `lib/app/calculator/models/rate_source.dart` (4 values: bcv, paralelo, promedio, manual). NO es el mismo que `ExchangeRateSource` de la DB — este es UI-only.

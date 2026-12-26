@@ -146,6 +146,22 @@ class DolarApiService {
   DolarApiRate? get eurOficialRate => _eurOficialRate;
   DolarApiRate? get eurParaleloRate => _eurParaleloRate;
 
+  DateTime? _lastEurFetch;
+
+  /// When was the last successful fetch of the EUR rates? One of the two
+  /// requests can fail alone.
+  DateTime? get lastEurFetchTime => _lastEurFetch;
+
+  /// Dollars per euro in each market, from the last time that both were got
+  /// together. An old euro can not be compared with a new dollar.
+  double? _eurOficialInDollars;
+  double? _eurParaleloInDollars;
+  DateTime? _lastPairFetch;
+
+  double? get eurOficialInDollars => _eurOficialInDollars;
+  double? get eurParaleloInDollars => _eurParaleloInDollars;
+  DateTime? get lastPairFetchTime => _lastPairFetch;
+
   /// Fetch all EUR rates (official and parallel)
   Future<List<DolarApiRate>> fetchAllEurRates() async {
     try {
@@ -167,6 +183,7 @@ class DolarApiService {
             _eurParaleloRate = rate;
           }
         }
+        _lastEurFetch = DateTime.now();
 
         Logger.printDebug(
           'DolarApi: Fetched EUR rates - Oficial: ${_eurOficialRate?.promedio}, '
@@ -183,17 +200,40 @@ class DolarApiService {
 
   /// Fetch all rates (USD + EUR) in one call. Returns whether it got both.
   Future<bool> fetchAll() async {
-    final responses = await Future.wait([fetchAllRates(), fetchAllEurRates()]);
+    final [dollar, euro] = await Future.wait([
+      fetchAllRates(),
+      fetchAllEurRates(),
+    ]);
+    if (dollar.isEmpty || euro.isEmpty) return false;
 
-    return responses.every((rates) => rates.isNotEmpty);
+    double? euroInDollars(String fuente) {
+      double? find(List<DolarApiRate> rates) => rates
+          .where((rate) => rate.fuente == fuente && rate.promedio > 0)
+          .firstOrNull
+          ?.promedio;
+
+      final bolivarsPerEuro = find(euro);
+      final bolivarsPerDollar = find(dollar);
+
+      return bolivarsPerEuro == null || bolivarsPerDollar == null
+          ? null
+          : bolivarsPerEuro / bolivarsPerDollar;
+    }
+
+    _eurOficialInDollars = euroInDollars('oficial');
+    _eurParaleloInDollars = euroInDollars('paralelo');
+    _lastPairFetch = DateTime.now();
+
+    return true;
   }
 
-  /// When was the last successful fetch?
+  /// When was the last successful fetch of the USD rates?
   DateTime? get lastFetchTime => _lastFetch;
 
-  /// Check if rates are stale (older than 1 hour)
-  bool get isStale {
-    if (_lastFetch == null) return true;
-    return DateTime.now().difference(_lastFetch!) > const Duration(hours: 1);
-  }
+  /// Check if the USD or the EUR rates are stale (older than 1 hour)
+  bool get isStale => [_lastFetch, _lastEurFetch].any(
+    (date) =>
+        date == null ||
+        DateTime.now().difference(date) > const Duration(hours: 1),
+  );
 }
