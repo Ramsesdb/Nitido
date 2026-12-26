@@ -47,9 +47,7 @@ void main() {
     await show(tester);
     expect(title(), findsNothing);
 
-    await tester.runAsync(
-      () => addTransaction('t49', -1, account: 'a'),
-    );
+    await tester.runAsync(() => addTransaction('t49', -1, account: 'a'));
     await settle(tester);
     expect(title(), findsOneWidget);
     expect(find.text(t.backup.reminder.descr(x: 50)), findsOneWidget);
@@ -66,16 +64,17 @@ void main() {
     await tester.runAsync(() => prepare(50));
     await show(tester);
 
-    await tester.runAsync(
-      () => tester.tap(find.text(t.backup.reminder.later)),
-    );
+    await tester.runAsync(() => tester.tap(find.text(t.backup.reminder.later)));
     await settle(tester);
 
     expect(title(), findsNothing);
     final until = DateTime.parse(
       appStateData[AppDataKey.backupReminderSnoozedUntil]!,
     );
-    expect(until.difference(DateTime.now()).inHours, inInclusiveRange(167, 168));
+    expect(
+      until.difference(DateTime.now()).inHours,
+      inInclusiveRange(167, 168),
+    );
 
     await unmount(tester);
   });

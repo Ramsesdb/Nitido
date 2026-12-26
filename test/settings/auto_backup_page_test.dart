@@ -143,10 +143,7 @@ void main() {
     });
 
     await show(tester, const AutoBackupPage(), textScale: 1.3);
-    expect(
-      find.text(t.backup.auto.errors.folder_unavailable),
-      findsOneWidget,
-    );
+    expect(find.text(t.backup.auto.errors.folder_unavailable), findsOneWidget);
 
     await tester.drag(
       find.byType(SingleChildScrollView).first,
@@ -169,10 +166,7 @@ void main() {
 
     expect(appStateData[AppDataKey.lastBackupTransactionCount], '1');
     expect(copies().single, endsWith('.zip'));
-    expect(
-      find.text(t.backup.export.success(x: folder.path)),
-      findsOneWidget,
-    );
+    expect(find.text(t.backup.export.success(x: folder.path)), findsOneWidget);
     await close(tester);
   });
 
