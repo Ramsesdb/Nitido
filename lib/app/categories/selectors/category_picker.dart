@@ -294,7 +294,7 @@ class _CategoryPickerState extends State<CategoryPicker>
         children: snapshot.data!.map((category) {
           return CategoryButtonSelector(
             label: category.name,
-            maxTextSize: 76,
+            minWidth: 76,
             iconWidget: IconDisplayer.fromCategory(
               context,
               category: category,

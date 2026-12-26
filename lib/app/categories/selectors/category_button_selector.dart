@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
 
@@ -6,35 +8,45 @@ class CategoryButtonSelector extends StatelessWidget {
     super.key,
     required this.iconWidget,
     required this.label,
-    required this.maxTextSize,
+    required this.minWidth,
   });
 
   final IconDisplayer iconWidget;
   final String label;
 
-  final double maxTextSize;
+  final double minWidth;
 
   @override
   Widget build(BuildContext context) {
-    // A single word gets smaller instead of being broken in two lines
-    final isOneWord = !label.trim().contains(' ');
-    final text = Text(
-      label,
-      maxLines: isOneWord ? 1 : 2,
-      textAlign: TextAlign.center,
-      overflow: TextOverflow.ellipsis,
-      style: Theme.of(context).textTheme.labelSmall,
+    final style = Theme.of(context).textTheme.labelSmall;
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
     );
+
+    // Wider if a word needs it, so no word is split or shrunk with big text.
+    // A line can end after a space, a slash or a hyphen.
+    var width = minWidth;
+    for (final word in label.split(RegExp(r'\s+|(?<=[/-])'))) {
+      painter.text = TextSpan(text: word, style: style);
+      painter.layout();
+      width = max(width, painter.width.ceilToDouble());
+    }
+    painter.dispose();
 
     return Column(
       children: [
         iconWidget,
         const SizedBox(height: 4),
         SizedBox(
-          width: maxTextSize,
-          child: isOneWord
-              ? FittedBox(fit: BoxFit.scaleDown, child: text)
-              : text,
+          width: width,
+          child: Text(
+            label,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
         ),
       ],
     );
