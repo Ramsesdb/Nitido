@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/auth/auth_widgets.dart';
-import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/widgets/fit_words.dart';
 import 'package:nitido/core/services/auto_import/capture/device_quirks_service.dart';
@@ -95,7 +94,7 @@ class _RestrictedSettingsStepState extends State<RestrictedSettingsStep>
           Text(
             copy.subtitle,
             style: textTheme.bodyLarge?.copyWith(
-              color: AppColors.of(context).textHint,
+              color: colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 24),

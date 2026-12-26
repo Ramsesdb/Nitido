@@ -10,7 +10,6 @@ import 'package:nitido/app/layout/page_switcher.dart';
 import 'package:nitido/app/onboarding/widgets/v3_notif_access_mockup.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
-import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/widgets/fit_words.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
@@ -268,7 +267,8 @@ class _WelcomeBackStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
     final greeting = firstName != null
         ? 'Hola, $firstName.'
         : 'Tu Nitido sigue listo.';
@@ -293,7 +293,7 @@ class _WelcomeBackStep extends StatelessWidget {
             Text(
               greeting,
               style: textTheme.titleMedium?.copyWith(
-                color: AppColors.of(context).textHint,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -410,7 +410,8 @@ class _ActivateListenerStepState extends State<ActivateListenerStep>
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
 
     return AuthLayout(
       leading: IconButton(
@@ -434,7 +435,7 @@ class _ActivateListenerStepState extends State<ActivateListenerStep>
           Text(
             'Para registrar tus transacciones automáticamente.',
             style: textTheme.bodyLarge?.copyWith(
-              color: AppColors.of(context).textHint,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 24),
