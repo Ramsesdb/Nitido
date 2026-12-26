@@ -164,7 +164,10 @@
       "positive": "Debe ser positivo",
       "min_number": "Debe ser mayor que {{x}}",
       "max_number": "Debe ser menor que {{x}}"
-    }
+    },
+    "trend_up": "Subió",
+    "trend_down": "Bajó",
+    "trend_flat": "Sin cambios"
   },
   "shared": {
     "app_tagline": "100% libre, 100% gratis"

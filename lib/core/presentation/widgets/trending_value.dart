@@ -1,109 +1,145 @@
 import 'package:flutter/material.dart';
-import 'package:nitido/core/extensions/color.extensions.dart';
-import 'package:nitido/core/presentation/theme.dart';
+import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 import '../app_colors.dart';
 
+/// How something has changed: an arrow with the amount and/or the percentage,
+/// and what it is compared with.
+///
+/// A change that can not be known, like a percentage of nothing, is not shown.
 class TrendingValue extends StatelessWidget {
   const TrendingValue({
     super.key,
-    required this.percentage,
-    this.decimalDigits = 2,
-    this.fontSize = 14,
-    this.fontWeight = FontWeight.normal,
-    this.filled = false,
-    this.outlined = false,
-    this.markNanAsZero = true,
+    this.percentage,
+    this.value,
+    this.valueCurrency,
+    this.afterText,
+    this.inverse = false,
+    this.showPercentageDecimals = true,
+    this.fontSize = 13,
+    this.fontWeight = FontWeight.w700,
+    this.filled = true,
   });
 
-  final double percentage;
-  final int decimalDigits;
+  /// As a fraction: `0.12` is 12%. The sign is told by the arrow.
+  final double? percentage;
+
+  /// The money that has changed, in [valueCurrency]. It is hidden in the
+  /// private mode.
+  final double? value;
+  final CurrencyInDB? valueCurrency;
+
+  /// What it is compared with, like "vs prev.".
+  final String? afterText;
+
+  /// Whether going up is bad, like for the expenses.
+  final bool inverse;
+
+  final bool showPercentageDecimals;
   final double fontSize;
   final FontWeight fontWeight;
-  final bool filled, outlined, markNanAsZero;
 
-  Widget paintTrendValue(BuildContext context) {
-    final textColor = _getColorBasedOnPercentage(
-      context,
-    ).lighten(filled && !outlined ? 0.85 : 0);
+  /// Whether it is painted in a pill of its color.
+  final bool filled;
 
-    double toDisplay = percentage;
+  bool get _hasPercentage => percentage != null && percentage!.isFinite;
 
-    if (toDisplay.isNaN && markNanAsZero) {
-      toDisplay = 0;
-    }
+  /// 1 when it goes up, -1 when it goes down, and 0 when it does not change
+  /// enough to be seen.
+  int get _direction {
+    final value = this.value;
+    if (value != null && value.abs() >= 0.005) return value.sign.toInt();
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (toDisplay != 0)
-          Icon(
-            toDisplay > 0
-                ? Icons.trending_up_rounded
-                : Icons.trending_down_rounded,
-            size: fontSize * (9 / 7),
-            color: textColor,
-          ),
-        if (toDisplay == 0)
-          Text(
-            '=',
-            style: TextStyle(
-              height: 1,
-              fontWeight: FontWeight.bold,
-              fontSize: fontSize * (9 / 7),
-              color: textColor,
-            ),
-          ),
-        const SizedBox(width: 6),
-        UINumberFormatter.percentage(
-          amountToConvert: toDisplay,
-          integerStyle: TextStyle(
-            fontSize: fontSize,
-            fontWeight: fontWeight,
-            color: textColor,
-          ),
-        ).getTextWidget(context),
-      ],
-    );
-  }
+    if (!_hasPercentage) return 0;
 
-  Color _getColorBasedOnPercentage(BuildContext context) {
-    return (percentage == 0 || percentage.isNaN)
-        ? AppColors.of(context).brand
-              .lighten(
-                filled
-                    ? 0
-                    : isAppInDarkBrightness(context)
-                    ? 0.45
-                    : 0.25,
-              )
-              .withBlue(225)
-        : percentage > 0
-        ? AppColors.of(context).success
-        : AppColors.of(context).danger;
+    final smallestShown = showPercentageDecimals ? 0.00005 : 0.005;
+    return percentage!.abs() < smallestShown ? 0 : percentage!.sign.toInt();
   }
 
   @override
   Widget build(BuildContext context) {
-    final trendColor = _getColorBasedOnPercentage(context);
-    final textColor = _getColorBasedOnPercentage(
-      context,
-    ).lighten(filled && !outlined ? 0.85 : 0);
-    final backgroundColor = filled && outlined
-        ? trendColor.lighten(0.85).withValues(alpha: 0.95)
-        : filled
-        ? trendColor
-        : null;
+    final value = this.value;
+    if (value == null && !_hasPercentage) return const SizedBox.shrink();
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(9999),
-        border: outlined ? Border.all(color: textColor, width: 1) : null,
-      ),
-      child: paintTrendValue(context),
+    final t = Translations.of(context).general;
+    final direction = _direction;
+    final meaning = inverse ? -direction : direction;
+    final color = meaning == 0
+        ? Theme.of(context).colorScheme.onSurfaceVariant
+        : meaning > 0
+        ? AppColors.of(context).success
+        : AppColors.of(context).danger;
+    final style = TextStyle(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+    );
+
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          direction > 0
+              ? Icons.arrow_drop_up_rounded
+              : direction < 0
+              ? Icons.arrow_drop_down_rounded
+              : Icons.remove_rounded,
+          size: fontSize * 1.5,
+          color: color,
+          semanticLabel: direction > 0
+              ? t.trend_up
+              : direction < 0
+              ? t.trend_down
+              : t.trend_flat,
+        ),
+        if (value != null)
+          CurrencyDisplayer(
+            amountToConvert: value.abs(),
+            currency: valueCurrency,
+            // Cents only for small changes
+            showDecimals: value.abs() < 100,
+            integerStyle: style,
+            decimalsStyle: style,
+          ),
+        if (value != null && _hasPercentage) Text(' · ', style: style),
+        if (_hasPercentage)
+          UINumberFormatter.percentage(
+            amountToConvert: percentage!.abs(),
+            showDecimals: showPercentageDecimals,
+            integerStyle: style,
+            decimalsStyle: style,
+          ).getTextWidget(context),
+        if (afterText != null)
+          Text(
+            ' $afterText',
+            style: style.copyWith(
+              fontSize: fontSize * 0.9,
+              fontWeight: FontWeight.w600,
+              color: color.withValues(alpha: 0.8),
+            ),
+          ),
+      ],
+    );
+
+    // Smaller when there is no space, and never cut
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: filled
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 3, 10, 3),
+                child: content,
+              ),
+            )
+          : content,
     );
   }
 }

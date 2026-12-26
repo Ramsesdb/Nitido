@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
+import 'package:nitido/core/presentation/widgets/trending_value.dart';
 
 import '../support/app_database.dart';
 import '../support/widgets.dart';
@@ -46,5 +48,38 @@ void main() {
 
     expect(taps, 1);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a change is painted by what it means', (tester) async {
+    await tester.pumpWidget(
+      wrapWithApp(
+        const Column(
+          children: [
+            TrendingValue(percentage: 0.2, inverse: true),
+            TrendingValue(percentage: -0.2, inverse: true),
+            TrendingValue(percentage: 0.2),
+            // Under one per cent it can not be told without decimals
+            TrendingValue(percentage: 0.004, showPercentageDecimals: false),
+            TrendingValue(percentage: double.nan),
+            TrendingValue(),
+          ],
+        ),
+      ),
+    );
+    await settle(tester, 2);
+
+    final colors = AppColors.of(tester.element(find.byType(Column)));
+    final icons = tester.widgetList<Icon>(find.byType(Icon)).toList();
+
+    expect(icons.map((icon) => icon.semanticLabel), [
+      'Subió',
+      'Bajó',
+      'Subió',
+      'Sin cambios',
+    ]);
+    expect(icons[0].color, colors.danger);
+    expect(icons[1].color, colors.success);
+    expect(icons[2].color, colors.success);
+    expect(textOf(tester), isNot(contains('NaN')));
   });
 }

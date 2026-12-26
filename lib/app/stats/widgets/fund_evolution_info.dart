@@ -170,7 +170,7 @@ class FundEvolutionInfo extends StatelessWidget {
                                   }
 
                                   return TrendingValue(
-                                    percentage: snapshot.data!,
+                                    percentage: snapshot.data,
                                     filled: false,
                                     fontWeight: Theme.of(
                                       context,
@@ -178,7 +178,6 @@ class FundEvolutionInfo extends StatelessWidget {
                                     fontSize: Theme.of(
                                       context,
                                     ).textTheme.headlineSmall!.fontSize!,
-                                    outlined: false,
                                   );
                                 },
                               ),

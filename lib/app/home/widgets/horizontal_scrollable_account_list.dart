@@ -242,19 +242,12 @@ class _AccountCardState extends State<_AccountCard> {
                       const SizedBox(width: 8),
                       StreamBuilder(
                         stream: _variation,
-                        builder: (context, snapshot) {
-                          final variation = snapshot.data;
-
-                          // Not known yet, or no money before to compare with
-                          if (variation == null || variation.isNaN) {
-                            return const SizedBox.shrink();
-                          }
-
-                          return TrendingValue(
-                            percentage: variation,
-                            decimalDigits: 0,
-                          );
-                        },
+                        // Nothing until it is known, or with no money before
+                        builder: (context, snapshot) => TrendingValue(
+                          percentage: snapshot.data,
+                          showPercentageDecimals: false,
+                          filled: false,
+                        ),
                       ),
                     ],
                   ),

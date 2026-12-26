@@ -164,7 +164,10 @@
       "positive": "Should be positive",
       "min_number": "Should be greater than {{x}}",
       "max_number": "Should be less than {{x}}"
-    }
+    },
+    "trend_up": "Up",
+    "trend_down": "Down",
+    "trend_flat": "No change"
   },
   "shared": {
     "app_tagline": "100% open, 100% free"
