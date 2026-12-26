@@ -6,7 +6,6 @@ import 'package:nitido/app/transactions/recurrent_transactions_page.dart';
 import 'package:nitido/app/transactions/transactions.page.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
-import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/date-utils/periodicity.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
@@ -17,6 +16,7 @@ import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 import '../support/app_database.dart';
+import '../support/hidden_mode.dart';
 import '../support/app_pages_widgets.dart';
 
 void main() {
@@ -248,8 +248,8 @@ void main() {
       await real(tester, () async {
         await addAccount('savings', type: AccountType.saving);
         await addTransaction('secret', -1, account: 'savings');
+        await enableHiddenMode();
       });
-      HiddenModeService.instance.lock();
 
       await pumpApp(tester, const SizedBox());
       unawaited(
@@ -315,6 +315,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester, const RecurrentTransactionPage());
+      await settleUntil(tester, () => displayed(tester).isNotEmpty);
 
       expect(displayed(tester), ['gym', 'salary', 'transfer', 'rent']);
       expect(total(tester), 660);
@@ -345,6 +346,7 @@ void main() {
         ),
       );
       await pumpApp(tester, const RecurrentTransactionPage());
+      await settleUntil(tester, () => displayed(tester).isNotEmpty);
 
       final amount = tester.widget<CurrencyDisplayer>(
         find.descendant(
@@ -371,6 +373,7 @@ void main() {
 
     testWidgets('it converts the amount to the chosen period', (tester) async {
       await pumpApp(tester, const RecurrentTransactionPage());
+      await settleUntil(tester, () => displayed(tester).isNotEmpty);
       await tester.tap(find.byIcon(Icons.swap_vert_rounded).last);
       await settle(tester);
 

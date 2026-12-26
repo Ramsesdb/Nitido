@@ -19,6 +19,7 @@ import 'package:nitido/core/services/ai/tools/impl/get_stats_by_category_tool.da
 import 'package:nitido/core/services/ai/tools/impl/list_transactions_tool.dart';
 
 import '../../../../support/app_database.dart';
+import '../../../../support/hidden_mode.dart';
 
 Map<String, dynamic> dataOf(AiToolResult result) =>
     (jsonDecode(result.toModelJson()) as Map)['data'] as Map<String, dynamic>;
@@ -27,6 +28,7 @@ String day(DateTime date) => date.toIso8601String().substring(0, 10);
 
 void main() {
   useAppDatabase();
+  setUpAll(enableHiddenMode);
 
   setUp(HiddenModeService.instance.unlockWithBiometric);
 

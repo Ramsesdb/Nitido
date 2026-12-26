@@ -12,9 +12,11 @@ import 'package:nitido/core/services/ai/tools/impl/create_transaction_tool.dart'
 import 'package:nitido/core/services/ai/tools/impl/create_transfer_tool.dart';
 
 import '../../../../support/app_database.dart';
+import '../../../../support/hidden_mode.dart';
 
 void main() {
   useAppDatabase();
+  setUpAll(enableHiddenMode);
 
   final registry = AiToolRegistry([
     CreateTransactionTool(execMode: AiToolExecMode.commit),

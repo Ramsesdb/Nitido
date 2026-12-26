@@ -12,9 +12,11 @@ import 'package:nitido/core/services/ai/spending_insights_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/app_database.dart';
+import '../../../support/hidden_mode.dart';
 
 void main() {
   useAppDatabase();
+  setUpAll(enableHiddenMode);
 
   final now = DateTime.now();
   final thisMonth = DateTime(now.year, now.month);

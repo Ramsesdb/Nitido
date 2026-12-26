@@ -9,10 +9,12 @@ import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/services/ai/financial_context_builder.dart';
 
 import '../../../support/app_database.dart';
+import '../../../support/hidden_mode.dart';
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
   useAppDatabase();
+  setUpAll(enableHiddenMode);
 
   setUp(HiddenModeService.instance.unlockWithBiometric);
 

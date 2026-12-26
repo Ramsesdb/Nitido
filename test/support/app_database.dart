@@ -12,6 +12,8 @@ import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'hidden_mode.dart';
+
 final db = AppDB.instance;
 
 /// Runs the tests of the file with the real database of the app, in a temporary
@@ -34,6 +36,7 @@ void useAppDatabase() {
 
     await db.customSelect('SELECT 1').get();
     await UserSettingService.instance.initializeGlobalStateMap();
+    listenVisibleAccounts();
   });
 
   setUp(() async {
