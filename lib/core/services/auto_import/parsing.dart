@@ -1,6 +1,8 @@
 /// Helpers shared by the parsers of bank messages.
 library;
 
+import 'secret_codes.dart';
+
 /// One amount as written by a bank, in the Venezuelan (`1.234,56`) or in the
 /// American (`1,234.56`) format, with or without decimals.
 const amountPattern = r'\d+(?:[.,]\d+)*(?![.,]?\d)';
@@ -55,18 +57,16 @@ final _secretWords = RegExp(
   caseSensitive: false,
 );
 
-/// Accents written as a character of their own, and characters without width.
-final _invisible = RegExp('[\u0300-\u036f\u200b-\u200f\u2060\ufeff]');
-
 final _money = RegExp(
   r'(?:\bbs\.?s?|\$|€|\b(?:ves|usd|usdt|eur|bol[ií]vares|d[oó]lares)\b)',
   caseSensitive: false,
 );
 
 /// Whether [text] may carry a one-time code or a password. Those texts never
-/// leave the phone.
+/// leave the phone. In case of doubt it does, unlike [withoutCodes], that decides
+/// what is lost.
 bool mayHaveSecret(String text) =>
-    _secretWords.hasMatch(text.replaceAll(_invisible, ''));
+    _secretWords.hasMatch(withoutInvisible(text));
 
 /// Whether [text] can be sent to the AI to look for a movement: it talks about
 /// money and it has nothing that looks like a code.
