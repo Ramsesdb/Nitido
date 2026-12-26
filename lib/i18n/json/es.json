@@ -223,11 +223,24 @@
         "description": "Tasas USD ↔ VES del BCV y Paralelo.",
         "pivot-label": "Mostrar tasas en",
         "pivot-auto": "Automático",
-        "pivot-help": "1 unidad de cada divisa = N unidades de la divisa elegida."
+        "pivot-help": "1 unidad de cada divisa = N unidades de la divisa elegida.",
+        "configure": "Configurar divisas",
+        "shown": "Mostradas",
+        "none-shown": "No hay divisas seleccionadas.",
+        "add-currency": "Agregar divisa",
+        "all-used": "Todas las divisas disponibles ya están en uso."
       },
       "quick-use": {
         "name": "Atajos rápidos",
-        "description": "Atajos de un toque que tú eliges."
+        "description": "Atajos de un toque que tú eliges.",
+        "configure": "Configurar atajos",
+        "shown": "Mostrados",
+        "hidden": "Ocultos",
+        "none-shown": "Añade atajos desde la pestaña \"Ocultos\".",
+        "all-used": "Todos los atajos disponibles ya están en uso.",
+        "toggles": "Interruptores",
+        "navigation": "Atajos",
+        "quick-actions": "Acciones rápidas"
       },
       "pending-imports-alert": {
         "name": "Movimientos por revisar",
@@ -238,7 +251,8 @@
         },
         "tap-to-confirm": "Capturados automáticamente · toca para confirmar",
         "hidden-placeholder": "Aparecerá cuando tengas movimientos por revisar"
-      }
+      },
+      "empty-placeholder": "Este widget aparecerá cuando tenga datos"
     },
     "quick-actions": {
       "toggle-private-mode": "Modo privado",

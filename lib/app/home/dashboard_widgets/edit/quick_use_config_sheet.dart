@@ -4,6 +4,7 @@ import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_serv
 import 'package:nitido/app/home/dashboard_widgets/widgets/quick_use/quick_action_dispatcher.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/quick_use_widget.dart';
 import 'package:nitido/core/presentation/widgets/nitido_reorderable_list.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Bottom sheet con dos pestañas para configurar los avatares de un widget
 /// `quickUse`:
@@ -110,6 +111,9 @@ class _QuickUseConfigSheetState extends State<QuickUseConfigSheet>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final t = Translations.of(context);
+    final texts = t.home.dashboard_widgets.quick_use;
+
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -129,7 +133,7 @@ class _QuickUseConfigSheetState extends State<QuickUseConfigSheet>
             child: Row(
               children: [
                 Text(
-                  'Configurar atajos',
+                  texts.configure,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -137,16 +141,16 @@ class _QuickUseConfigSheetState extends State<QuickUseConfigSheet>
                 const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.of(context).maybePop(),
-                  child: const Text('Listo'),
+                  child: Text(t.ui_actions.done),
                 ),
               ],
             ),
           ),
           TabBar(
             controller: _tabController,
-            tabs: const [
-              Tab(text: 'Mostrados'),
-              Tab(text: 'Ocultos'),
+            tabs: [
+              Tab(text: texts.shown),
+              Tab(text: texts.hidden),
             ],
           ),
           SizedBox(
@@ -170,7 +174,9 @@ class _QuickUseConfigSheetState extends State<QuickUseConfigSheet>
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            'Añade atajos desde la pestaña "Ocultos".',
+            Translations.of(
+              context,
+            ).home.dashboard_widgets.quick_use.none_shown,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium,
           ),
@@ -212,13 +218,14 @@ class _QuickUseConfigSheetState extends State<QuickUseConfigSheet>
       hiddenByCategory[action.category]!.add(id);
     }
 
+    final texts = Translations.of(context).home.dashboard_widgets.quick_use;
     final empty = hiddenByCategory.values.every((l) => l.isEmpty);
     if (empty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            'Todos los atajos disponibles ya están en uso.',
+            texts.all_used,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
@@ -231,17 +238,17 @@ class _QuickUseConfigSheetState extends State<QuickUseConfigSheet>
       children: <Widget>[
         _buildHiddenSection(
           context,
-          'Toggles',
+          texts.toggles,
           hiddenByCategory[QuickActionCategory.toggle]!,
         ),
         _buildHiddenSection(
           context,
-          'Atajos',
+          texts.navigation,
           hiddenByCategory[QuickActionCategory.navigation]!,
         ),
         _buildHiddenSection(
           context,
-          'Acciones rápidas',
+          texts.quick_actions,
           hiddenByCategory[QuickActionCategory.quickTx]!,
         ),
       ],
@@ -332,7 +339,9 @@ class _ShownRow extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Quitar',
+              tooltip: Translations.of(
+                context,
+              ).home.dashboard_widgets.remove_tooltip,
               icon: const Icon(Icons.remove_circle_outline_rounded),
               color: cs.error,
               onPressed: onRemove,

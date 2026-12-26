@@ -263,6 +263,32 @@ void main() {
     expect(carousels, 1);
   });
 
+  testWidgets('nothing overflows on a narrow screen with big text', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await addAccount('Cuenta de nómina en bolívares', currency: 'VES');
+      await addAccount('Ahorros para las vacaciones', iniValue: 1234567.89);
+      await addRate(486.4);
+      await addRate(561.2, source: 'paralelo');
+      await addTransaction(
+        'spent',
+        -125000.55,
+        account: 'Cuenta de nómina en bolívares',
+      );
+    });
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 2400);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(wrapWithApp(const DashboardPage(), textScale: 1.3));
+    await settle(tester);
+    final error = tester.takeException();
+    await unmount(tester);
+
+    expect(error, isNull);
+  });
+
   testWidgets('Hidden Mode keeps the whole history and the savings out', (
     tester,
   ) async {

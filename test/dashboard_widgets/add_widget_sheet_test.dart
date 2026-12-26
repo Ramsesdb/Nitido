@@ -7,6 +7,7 @@ import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart'
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
 import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Task 3.9 — `AddWidgetSheet` shows the recommended badge for goals and
 /// adds a descriptor on tap.
@@ -30,8 +31,12 @@ DashboardWidgetSpec _stubSpec(
   );
 }
 
+/// The app with the texts in Spanish
+Widget _app(Widget home) => TranslationProvider(child: MaterialApp(home: home));
+
 void main() {
-  setUp(() {
+  setUp(() async {
+    await LocaleSettings.setLocale(AppLocale.es);
     DashboardWidgetRegistry.instance.reset();
     appStateSettings.remove(SettingKey.onboardingGoals);
   });
@@ -64,9 +69,7 @@ void main() {
       'save_usd',
     ]);
 
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: AddWidgetSheet())),
-    );
+    await tester.pumpWidget(_app(const Scaffold(body: AddWidgetSheet())));
 
     // Catalog header is present.
     expect(find.text('Agregar widget'), findsOneWidget);
@@ -103,9 +106,7 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: AddWidgetSheet())),
-    );
+    await tester.pumpWidget(_app(const Scaffold(body: AddWidgetSheet())));
 
     expect(find.text('Tasas'), findsOneWidget);
     expect(find.text('Recomendado'), findsNothing);
@@ -123,8 +124,8 @@ void main() {
     final baseline = DashboardLayoutService.instance.current.widgets.length;
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
+      _app(
+        Builder(
           builder: (context) => Scaffold(
             body: Builder(
               builder: (innerContext) => Center(

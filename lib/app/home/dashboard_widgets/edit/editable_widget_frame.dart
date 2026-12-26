@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Marco visual aplicado a cada widget durante edit mode. Spec
 /// `dashboard-edit-mode` § Edit frame.
@@ -118,7 +119,9 @@ class EditableWidgetFrame extends StatelessWidget {
                           colorScheme: cs,
                           message:
                               spec.hiddenPlaceholderMessage?.call(context) ??
-                              'Este widget aparecerá cuando tenga datos',
+                              Translations.of(
+                                context,
+                              ).home.dashboard_widgets.empty_placeholder,
                         )
                       else
                         Opacity(
@@ -140,7 +143,9 @@ class EditableWidgetFrame extends StatelessWidget {
                     // Sin onTap: el listener real está en el padre. Queda
                     // como pista visual.
                     onTap: null,
-                    tooltip: 'Mantén presionado para reordenar',
+                    tooltip: Translations.of(
+                      context,
+                    ).home.dashboard_widgets.drag_handle_tooltip,
                   ),
                 ),
 
@@ -157,7 +162,9 @@ class EditableWidgetFrame extends StatelessWidget {
                           background: cs.surface,
                           foreground: cs.onSurface.withValues(alpha: 0.7),
                           onTap: onConfigure,
-                          tooltip: 'Configurar',
+                          tooltip: Translations.of(
+                            context,
+                          ).home.dashboard_widgets.configure_tooltip,
                         ),
                         const SizedBox(width: 6),
                       ],
@@ -166,7 +173,9 @@ class EditableWidgetFrame extends StatelessWidget {
                         background: cs.errorContainer,
                         foreground: cs.onErrorContainer,
                         onTap: onDelete,
-                        tooltip: 'Quitar',
+                        tooltip: Translations.of(
+                          context,
+                        ).home.dashboard_widgets.remove_tooltip,
                       ),
                     ],
                   ),

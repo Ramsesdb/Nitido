@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/home/dashboard_widgets/edit/editable_widget_frame.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Task 3.7 — `EditableWidgetFrame` smoke + toggle semantics.
 ///
@@ -41,7 +42,12 @@ DashboardWidgetSpec _stubSpec({
   );
 }
 
+/// The app with the texts in Spanish
+Widget _app(Widget home) => TranslationProvider(child: MaterialApp(home: home));
+
 void main() {
+  setUp(() => LocaleSettings.setLocale(AppLocale.es));
+
   testWidgets('EditableWidgetFrame X (delete) button is tappable and fires '
       'onDelete', (tester) async {
     var deleteCalled = false;
@@ -51,8 +57,8 @@ void main() {
       size: WidgetSize.fullWidth,
     );
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
+      _app(
+        Scaffold(
           body: SizedBox(
             width: 400,
             child: EditableWidgetFrame(
@@ -87,8 +93,8 @@ void main() {
       size: WidgetSize.fullWidth,
     );
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
+      _app(
+        Scaffold(
           body: SizedBox(
             width: 400,
             child: EditableWidgetFrame(
@@ -119,8 +125,8 @@ void main() {
       size: WidgetSize.fullWidth,
     );
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
+      _app(
+        Scaffold(
           body: SizedBox(
             width: 400,
             child: EditableWidgetFrame(
@@ -147,8 +153,8 @@ void main() {
       size: WidgetSize.fullWidth,
     );
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
+      _app(
+        Scaffold(
           body: SizedBox(
             width: 400,
             child: EditableWidgetFrame(
@@ -189,8 +195,8 @@ void main() {
       size: WidgetSize.fullWidth,
     );
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
+      _app(
+        Scaffold(
           body: SizedBox(
             width: 400,
             child: EditableWidgetFrame(
@@ -216,8 +222,8 @@ void main() {
       size: WidgetSize.fullWidth,
     );
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
+      _app(
+        Scaffold(
           body: SizedBox(
             width: 400,
             child: EditableWidgetFrame(
@@ -259,8 +265,8 @@ void main() {
       size: WidgetSize.fullWidth,
     );
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
+      _app(
+        Scaffold(
           body: SizedBox(
             width: 400,
             child: EditableWidgetFrame(

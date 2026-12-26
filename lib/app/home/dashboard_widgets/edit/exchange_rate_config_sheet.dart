@@ -123,7 +123,9 @@ class _ExchangeRateConfigSheetState extends State<ExchangeRateConfigSheet> {
             child: Row(
               children: [
                 Text(
-                  'Configurar divisas',
+                  Translations.of(
+                    context,
+                  ).home.dashboard_widgets.exchange_rate_card.configure,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -131,7 +133,7 @@ class _ExchangeRateConfigSheetState extends State<ExchangeRateConfigSheet> {
                 const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.of(context).maybePop(),
-                  child: const Text('Listo'),
+                  child: Text(Translations.of(context).ui_actions.done),
                 ),
               ],
             ),
@@ -225,7 +227,9 @@ class _ExchangeRateConfigSheetState extends State<ExchangeRateConfigSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Mostradas',
+          Translations.of(
+            context,
+          ).home.dashboard_widgets.exchange_rate_card.shown,
           style: theme.textTheme.labelMedium?.copyWith(
             fontWeight: FontWeight.w600,
             color: cs.onSurface.withValues(alpha: 0.6),
@@ -234,7 +238,9 @@ class _ExchangeRateConfigSheetState extends State<ExchangeRateConfigSheet> {
         const SizedBox(height: 8),
         if (_shown.isEmpty)
           Text(
-            'No hay divisas seleccionadas.',
+            Translations.of(
+              context,
+            ).home.dashboard_widgets.exchange_rate_card.none_shown,
             style: theme.textTheme.bodySmall,
           )
         else
@@ -263,7 +269,9 @@ class _ExchangeRateConfigSheetState extends State<ExchangeRateConfigSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Agregar divisa',
+          Translations.of(
+            context,
+          ).home.dashboard_widgets.exchange_rate_card.add_currency,
           style: theme.textTheme.labelMedium?.copyWith(
             fontWeight: FontWeight.w600,
             color: cs.onSurface.withValues(alpha: 0.6),
@@ -295,7 +303,9 @@ class _ExchangeRateConfigSheetState extends State<ExchangeRateConfigSheet> {
 
             if (available.isEmpty) {
               return Text(
-                'Todas las divisas disponibles ya están en uso.',
+                Translations.of(
+                  context,
+                ).home.dashboard_widgets.exchange_rate_card.all_used,
                 style: theme.textTheme.bodySmall,
               );
             }

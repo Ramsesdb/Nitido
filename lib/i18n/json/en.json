@@ -223,11 +223,24 @@
         "description": "USD ↔ VES rates from BCV and Paralelo.",
         "pivot-label": "Show rates in",
         "pivot-auto": "Automatic",
-        "pivot-help": "1 unit of each currency = N units of the chosen currency."
+        "pivot-help": "1 unit of each currency = N units of the chosen currency.",
+        "configure": "Set up currencies",
+        "shown": "Shown",
+        "none-shown": "No currencies selected.",
+        "add-currency": "Add currency",
+        "all-used": "All the currencies are already shown."
       },
       "quick-use": {
         "name": "Quick actions",
-        "description": "One-tap shortcuts you choose."
+        "description": "One-tap shortcuts you choose.",
+        "configure": "Set up shortcuts",
+        "shown": "Shown",
+        "hidden": "Hidden",
+        "none-shown": "Add shortcuts from the \"Hidden\" tab.",
+        "all-used": "All the shortcuts are already in use.",
+        "toggles": "Switches",
+        "navigation": "Shortcuts",
+        "quick-actions": "Quick actions"
       },
       "pending-imports-alert": {
         "name": "Pending imports",
@@ -238,7 +251,8 @@
         },
         "tap-to-confirm": "Captured automatically · tap to confirm",
         "hidden-placeholder": "It will appear when you have transactions to review"
-      }
+      },
+      "empty-placeholder": "This widget will appear when it has data"
     },
     "quick-actions": {
       "toggle-private-mode": "Private mode",

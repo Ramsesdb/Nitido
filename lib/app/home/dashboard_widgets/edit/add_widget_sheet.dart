@@ -5,6 +5,7 @@ import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart'
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
 import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Bottom sheet con catálogo completo de widgets disponibles. Cada item
 /// del catálogo se puede tocar para añadir una nueva instancia al layout.
@@ -66,7 +67,7 @@ class AddWidgetSheet extends StatelessWidget {
             child: Row(
               children: [
                 Text(
-                  'Agregar widget',
+                  Translations.of(context).home.dashboard_widgets.add_widget,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -200,7 +201,7 @@ class _RecommendedBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
-        'Recomendado',
+        Translations.of(context).home.dashboard_widgets.recommended_badge,
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w600,
