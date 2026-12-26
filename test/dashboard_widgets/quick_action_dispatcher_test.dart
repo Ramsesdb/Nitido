@@ -5,7 +5,6 @@ import 'package:nitido/app/calculator/calculator.page.dart';
 import 'package:nitido/app/currencies/currency_manager.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/quick_use/quick_action_dispatcher.dart';
-import 'package:nitido/app/settings/settings_page.dart';
 import 'package:nitido/core/routes/destinations.dart';
 
 /// Tests del bug-fix "quick-use chips deben switch tab en lugar de push".
@@ -94,6 +93,13 @@ void main() {
     });
   });
 
+  testWidgets('goToSettings cambia el tab a settings sin push', (tester) async {
+    await tapAction(tester, QuickActionId.goToSettings);
+
+    expect(tabSwitches, [AppMenuDestinationsID.settings]);
+    expect(pushedPages, isEmpty);
+  });
+
   group('quick action dispatcher — push para destinos sin tab', () {
     testWidgets('goToBudgets hace push de BudgetsPage', (tester) async {
       await tapAction(tester, QuickActionId.goToBudgets);
@@ -101,14 +107,6 @@ void main() {
       expect(tabSwitches, isEmpty);
       expect(pushedPages, hasLength(1));
       expect(pushedPages.single, isA<BudgetsPage>());
-    });
-
-    testWidgets('goToSettings hace push de SettingsPage', (tester) async {
-      await tapAction(tester, QuickActionId.goToSettings);
-
-      expect(tabSwitches, isEmpty);
-      expect(pushedPages, hasLength(1));
-      expect(pushedPages.single, isA<SettingsPage>());
     });
 
     testWidgets('openExchangeRates hace push de CurrencyManagerPage', (

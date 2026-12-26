@@ -8,8 +8,8 @@ import 'package:nitido/app/currencies/currency_manager.dart';
 import 'package:nitido/app/currencies/widgets/currency_mode_picker.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/widgets/new_transaction_fl_button.dart';
+import 'package:nitido/app/settings/more_actions.page.dart';
 import 'package:nitido/app/settings/pages/hidden_mode_settings.page.dart';
-import 'package:nitido/app/settings/settings_page.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/app/stats/stats_page.dart';
 import 'package:nitido/app/transactions/transactions.page.dart';
@@ -159,16 +159,19 @@ kQuickActions = <QuickActionId, QuickAction>{
   // Reglas de mapping aplicadas abajo:
   //   - Hay tab directo  → `_NavigationStrategy.switchTab` (cambia el tab del
   //     shell con `tabsPageKey.currentState?.changePage(...)`).
-  //   - No hay tab       → push tradicional (BudgetsPage, SettingsPage,
+  //   - No hay tab       → push tradicional (BudgetsPage,
   //     CurrencyManagerPage, CalculatorPage).
   QuickActionId.goToSettings: QuickAction(
     icon: Icons.settings_outlined,
     label: (ctx) => Translations.of(ctx).home.quick_actions.go_to_settings,
     category: QuickActionCategory.navigation,
     action: (ctx) {
-      // No hay tab dedicado a "Settings" — el tab "Más" abre MoreActionsPage,
-      // pantalla distinta de SettingsPage. Mantenemos push.
-      _QuickNav.push(const SettingsPage());
+      // Los ajustes están en el tab "Más".
+      _QuickNav.switchTabOrPush(
+        AppMenuDestinationsID.settings,
+        const MoreActionsPage(),
+        ctx,
+      );
     },
   ),
   QuickActionId.goToBudgets: QuickAction(
@@ -362,7 +365,7 @@ class _QuickNav {
   }
 
   /// Push directo. Centralizado aquí para que los tests puedan observar
-  /// las navegaciones que NO mapean a tab (Settings, Budgets, ExchangeRates,
+  /// las navegaciones que NO mapean a tab (Budgets, ExchangeRates,
   /// Calculator) con el mismo seam.
   static void push(Widget page) {
     pusher(page);
