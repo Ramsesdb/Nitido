@@ -347,6 +347,9 @@ QueryExecutor openConnection(String dbName, {bool logStatements = false}) {
     return NativeDatabase.createBackgroundConnection(
       file,
       logStatements: logStatements,
+      // A statement that found the database locked would stay open in the cache,
+      // holding the data of before: nothing could be written while it is there
+      cachePreparedStatements: false,
       setup: (rawDb) => rawDb
         ..execute('PRAGMA busy_timeout = 5000;')
         // Without it, the rows that INSERT OR REPLACE deletes do not fire the
