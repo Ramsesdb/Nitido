@@ -1192,7 +1192,14 @@
           "date": "Fila {{row}}: \"{{x}}\" no es una fecha con el formato {{format}}",
           "currency": "Fila {{row}}: la moneda \"{{x}}\" no existe",
           "currency-mismatch": "Fila {{row}}: el monto está en {{x}}, pero la cuenta \"{{account}}\" está en {{y}}",
-          "nothing-saved": "No se importó nada"
+          "nothing-saved": "No se importó nada",
+          "columns": "La fila {{row}} tiene más columnas que la primera. Si los montos llevan comas (1,234.56), deben ir entre comillas o el archivo debe usar otro separador."
+        },
+        "possible-duplicates": {
+          "title": "Posibles movimientos repetidos",
+          "descr": "{{x}} movimientos del archivo tienen el mismo día, cuenta y monto que otros que ya tienes, y el archivo no trae una descripción para distinguirlos. ¿Qué quieres hacer con ellos?",
+          "skip": "Omitirlos",
+          "import-all": "Importarlos"
         }
       },
       "success": "Importación realizada con exito",
@@ -1202,7 +1209,8 @@
       "newer-version": "Esta copia se hizo con una versión más nueva de Nitido. Actualiza la app e inténtalo de nuevo. Tus datos no han cambiado.",
       "undo-restore": "Deshacer la última restauración",
       "undo-restore-descr": "Vuelve a los datos que tenías antes de restaurar una copia",
-      "undo-restore-warn": "Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer."
+      "undo-restore-warn": "Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer.",
+      "copy-failed": "No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo."
     },
     "ABOUT": {
       "title": "Información sobre tu base de datos",

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:intl/intl.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
@@ -31,10 +32,22 @@ class CsvColumns {
   factory CsvColumns.fromHeaders(List<String> headers) {
     final names = headers.map((name) => name.trim().toLowerCase()).toList();
 
-    int? find(List<String> options) {
-      final index = names.indexWhere(options.contains);
-      return index == -1 ? null : index;
-    }
+    int? find(List<String> options, {int? except}) => names.indexed
+        .firstWhereOrNull(
+          (item) => item.$1 != except && options.contains(item.$2),
+        )
+        ?.$1;
+
+    // The names that the banks use
+    const descriptions = [
+      'descripción',
+      'descripcion',
+      'description',
+      'concepto',
+      'detalle',
+      'detalles',
+    ];
+    final title = find(['título', 'titulo', 'title']) ?? find(descriptions);
 
     return CsvColumns(
       amount: find(['monto', 'importe', 'cantidad', 'amount']),
@@ -42,8 +55,10 @@ class CsvColumns {
       currency: find(['moneda', 'divisa', 'currency']),
       date: find(['fecha', 'date']),
       category: find(['categoría', 'categoria', 'category']),
-      notes: find(['donante / nota', 'nota', 'notas', 'note', 'notes']),
-      title: find(['título', 'titulo', 'title']),
+      notes:
+          find(['donante / nota', 'nota', 'notas', 'note', 'notes']) ??
+          find([...descriptions, 'referencia', 'reference'], except: title),
+      title: title,
       isNitidoFile: const ListEquality<String>().equals(
         headers.take(_requiredHeaders.length).toList(),
         _requiredHeaders,
@@ -73,6 +88,7 @@ class CsvImportResult {
     required this.imported,
     required this.duplicates,
     required this.skippedTransferRows,
+    this.possibleDuplicates = 0,
   });
 
   /// Number of transactions created
@@ -83,6 +99,10 @@ class CsvImportResult {
 
   /// Rows of transfers without the row of the other account
   final int skippedTransferRows;
+
+  /// Transactions that could be in the app or not, as the file only has their
+  /// day and amount. If there is any, nothing was saved: the user has to decide.
+  final int possibleDuplicates;
 }
 
 class CsvImportService {
@@ -114,12 +134,24 @@ class CsvImportService {
     );
   }
 
+  /// An ISO date with fractions of a second and/or a time zone
+  static final _isoDate = RegExp(
+    r'^(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d)([.,]\d+)?(Z|[+-]\d\d:?\d\d)?$',
+  );
+
   static DateTime? _parseDate(String text, String format) {
+    text = text.trim();
+    final iso = format.startsWith('yyyy-MM-dd') && format.endsWith('HH:mm:ss')
+        ? _isoDate.firstMatch(text)
+        : null;
+
     try {
-      final date = DateFormat(format, 'en_US').parseStrict(text.trim());
+      final date = DateFormat(format, 'en_US').parseStrict(iso?[1] ?? text);
 
       // `yyyy` also accepts years of two digits, as the first century
-      return date.year < 1900 ? null : date;
+      if (date.year < 1900) return null;
+
+      return iso?[3] == null ? date : DateTime.parse(text).toLocal();
     } on FormatException {
       return null;
     }
@@ -201,6 +233,9 @@ class CsvImportService {
   /// Creates the transactions of the [rows] (the first one has the headers),
   /// and the accounts and tags that they need. If there is an error in any of
   /// them, it throws a [FormatException] and nothing is saved.
+  ///
+  /// The user decides what to do with the [CsvImportResult.possibleDuplicates].
+  /// Without [skipPossibleDuplicates], nothing is saved if there is any.
   Future<CsvImportResult> importRows(
     List<List<String>> rows, {
     required CsvColumns columns,
@@ -208,6 +243,7 @@ class CsvImportService {
     required String dateFormat,
     required CategoryInDB defaultCategory,
     AccountInDB? defaultAccount,
+    bool? skipPossibleDuplicates,
   }) async {
     final preferredCurrency =
         (await CurrencyService.instance.ensureAndGetPreferredCurrency().first)
@@ -220,6 +256,7 @@ class CsvImportService {
         dateFormat: dateFormat,
         defaultCategory: defaultCategory,
         defaultAccount: defaultAccount,
+        skipPossibleDuplicates: skipPossibleDuplicates,
         preferredCurrency: preferredCurrency,
         currencies: {
           for (final item in await db.select(db.currencies).get()) item.code,
@@ -231,6 +268,7 @@ class CsvImportService {
       );
 
       final result = data.read(rows);
+      if (result.possibleDuplicates > 0) return (null, result);
 
       await db.batch((batch) {
         batch.insertAll(db.accounts, data.newAccounts);
@@ -250,7 +288,7 @@ class CsvImportService {
     });
 
     // Not before, as the transaction could still be reverted
-    unawaited(_push(data));
+    if (data != null) unawaited(_push(data));
 
     return result;
   }
@@ -306,6 +344,7 @@ class _CsvImport {
     required this.dateFormat,
     required this.defaultCategory,
     required this.defaultAccount,
+    required this.skipPossibleDuplicates,
     required this.preferredCurrency,
     required this.currencies,
     required List<AccountInDB> accounts,
@@ -326,6 +365,7 @@ class _CsvImport {
   final String dateFormat;
   final CategoryInDB defaultCategory;
   final AccountInDB? defaultAccount;
+  final bool? skipPossibleDuplicates;
   final String preferredCurrency;
   final Set<String> currencies;
 
@@ -348,6 +388,7 @@ class _CsvImport {
 
   CsvImportResult read(List<List<String>> rows) {
     var duplicates = 0;
+    var possibleDuplicates = 0;
     var skippedTransferRows = 0;
 
     final entries = <(_Row, _Row?)>[];
@@ -393,8 +434,14 @@ class _CsvImport {
       final transaction = _buildTransaction(row, destiny);
 
       if (_isDuplicate(_existingById[row.id] ?? transaction)) {
-        duplicates++;
-        continue;
+        if (_isIdentifiable(row) || skipPossibleDuplicates == true) {
+          duplicates++;
+          continue;
+        }
+        if (skipPossibleDuplicates == null) {
+          possibleDuplicates++;
+          continue;
+        }
       }
 
       newTransactions.add(transaction);
@@ -403,6 +450,15 @@ class _CsvImport {
           TransactionTag(transactionID: transaction.id, tagID: _getTag(tag).id),
         );
       }
+    }
+
+    if (possibleDuplicates > 0) {
+      return CsvImportResult(
+        imported: 0,
+        duplicates: duplicates,
+        skippedTransferRows: skippedTransferRows,
+        possibleDuplicates: possibleDuplicates,
+      );
     }
 
     _removeUnusedAccounts();
@@ -612,6 +668,14 @@ class _CsvImport {
 
     return isKnown || remaining > 0;
   }
+
+  /// If the row says more than its day, account and amount. Without that, two
+  /// different payments of the same day look the same.
+  bool _isIdentifiable(_Row row) =>
+      columns.isNitidoFile ||
+      row.title != null ||
+      row.notes != null ||
+      row.date != DateUtils.dateOnly(row.date);
 
   late final _dateFormatter = DateFormat(dateFormat, 'en_US');
 

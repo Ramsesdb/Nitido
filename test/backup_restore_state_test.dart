@@ -313,6 +313,75 @@ void main() {
     expect(appStateSettings[SettingKey.accentColor], 'current');
   });
 
+  test('nothing changes if the current data can not be copied', () async {
+    await settings.initializeGlobalStateMap();
+    await settings.setItem(SettingKey.accentColor, 'backup');
+    final backup = await BackupDatabaseService().exportDatabaseFile(
+      tempRoot.path,
+    );
+    await settings.setItem(SettingKey.accentColor, 'current');
+
+    // Nothing can be written there
+    final obstacle = Directory('${await db.preRestoreBackupPath}.tmp')
+      ..createSync();
+    addTearDown(obstacle.deleteSync);
+
+    selectFile(backup.path);
+    await expectLater(
+      BackupDatabaseService().importDatabase(),
+      throwsA(
+        isA<InvalidBackupException>().having(
+          (error) => error.message,
+          'message',
+          t.backup.import.copy_failed,
+        ),
+      ),
+    );
+
+    await settings.initializeGlobalStateMap();
+    expect(appStateSettings[SettingKey.accentColor], 'current');
+  });
+
+  test('a good backup replaces a damaged database', () async {
+    await settings.initializeGlobalStateMap();
+    await settings.setItem(SettingKey.accentColor, 'backup');
+    final backup = await BackupDatabaseService().exportDatabaseFile(
+      tempRoot.path,
+    );
+    await settings.setItem(SettingKey.accentColor, 'damaged');
+
+    // Break a page that the app does not need to start
+    final page = await db
+        .customSelect("SELECT rootpage FROM sqlite_master WHERE name = 'tags'")
+        .map((row) => row.read<int>('rootpage'))
+        .getSingle();
+    final size = await db
+        .customSelect('PRAGMA page_size')
+        .map((row) => row.read<int>('page_size'))
+        .getSingle();
+    await checkpoint();
+    File(await db.databasePath).openSync(mode: FileMode.append)
+      ..setPositionSync((page - 1) * size)
+      ..writeFromSync(List.filled(size, 0xAB))
+      ..closeSync();
+    // The app reads the pages again when others have changed the file
+    sqlite3.open(await db.databasePath)
+      ..execute('CREATE TABLE other (id INTEGER)')
+      ..execute('DROP TABLE other')
+      ..dispose();
+    await expectLater(
+      db.customStatement('VACUUM INTO ?', ['${tempRoot.path}/damaged.db']),
+      throwsA(anything),
+    );
+
+    selectFile(backup.path);
+    expect(await BackupDatabaseService().importDatabase(), isTrue);
+
+    expect(appStateSettings[SettingKey.accentColor], 'backup');
+    final integrity = await db.customSelect('PRAGMA integrity_check').get();
+    expect(integrity.single.data.values.single, 'ok');
+  });
+
   test('a restore can be undone, also after a failed one', () async {
     final service = BackupDatabaseService();
     await settings.initializeGlobalStateMap();

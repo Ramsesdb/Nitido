@@ -184,13 +184,8 @@ void main() {
     return tester.state(find.byType(ImportCSVPage));
   }
 
-  testWidgets('imports a CSV from the page', (tester) async {
-    final dynamic state = await openCsv(
-      tester,
-      'Fecha;Cuenta;Moneda;Monto;Nota;Nota\n'
-      '15/03/2026;Banesco;VES;-3.650,00;x;y\n',
-    );
-
+  /// Goes through all the steps with the columns that the page proposes.
+  Future<void> importCsv(WidgetTester tester, dynamic state) async {
     final category = await tester.runAsync(
       () => (db.select(
         db.categories,
@@ -210,6 +205,16 @@ void main() {
       find.widgetWithText(FilledButton, t.backup.import.title).hitTestable(),
     );
     await settle(tester);
+  }
+
+  testWidgets('imports a CSV from the page', (tester) async {
+    final dynamic state = await openCsv(
+      tester,
+      'Fecha;Cuenta;Moneda;Monto;Nota;Nota\n'
+      '15/03/2026;Banesco;VES;-3.650,00;x;y\n',
+    );
+
+    await importCsv(tester, state);
 
     expect(find.text('home'), findsOneWidget);
     expect(
@@ -224,6 +229,59 @@ void main() {
       expect(transaction.value, -3650);
       expect(transaction.date, DateTime(2026, 3, 15));
     });
+    await closeSnackbar(tester);
+  });
+
+  testWidgets('asks before skipping the movements that look repeated', (
+    tester,
+  ) async {
+    final texts = t.backup.import.manual_import;
+    Future<int> count() async =>
+        (await tester.runAsync(() => db.select(db.transactions).get()))!.length;
+
+    await tester.runAsync(() async {
+      await addAccount('Banco');
+      await addTransaction(
+        't',
+        -2,
+        account: 'Banco',
+        date: DateTime(2026, 1, 5),
+      );
+    });
+    final dynamic state = await openCsv(
+      tester,
+      'Fecha,Cuenta,Monto\n2026-01-05,Banco,-2\n',
+    );
+
+    await importCsv(tester, state);
+    expect(find.text(texts.possible_duplicates.descr(x: 1)), findsOneWidget);
+    await tap(tester, 'Cancel');
+    expect(await count(), 1);
+    expect(find.byType(ImportCSVPage), findsOneWidget);
+
+    await tester.tap(
+      find.widgetWithText(FilledButton, t.backup.import.title).hitTestable(),
+    );
+    await settle(tester);
+    await tap(tester, texts.possible_duplicates.import_all);
+    expect(await count(), 2);
+    expect(find.text(texts.success(x: 1)), findsOneWidget);
+    await closeSnackbar(tester);
+  });
+
+  testWidgets('a file with more columns than its header is explained', (
+    tester,
+  ) async {
+    final dynamic state = await openCsv(
+      tester,
+      'Fecha,Monto,Nota\n2026-01-05,-1,234.56,Alquiler\n',
+    );
+
+    expect(state.csvData, isNull);
+    expect(
+      find.text(t.backup.import.manual_import.errors.columns(row: 2)),
+      findsOneWidget,
+    );
     await closeSnackbar(tester);
   });
 

@@ -1190,7 +1190,14 @@
           "date": "Row {{row}}: \"{{x}}\" is not a date with the format {{format}}",
           "currency": "Row {{row}}: the currency \"{{x}}\" does not exist",
           "currency-mismatch": "Row {{row}}: the amount is in {{x}}, but the account \"{{account}}\" is in {{y}}",
-          "nothing-saved": "Nothing was imported"
+          "nothing-saved": "Nothing was imported",
+          "columns": "Row {{row}} has more columns than the first row. If the amounts have commas (1,234.56), they must be in quotes, or the file must use another separator."
+        },
+        "possible-duplicates": {
+          "title": "Possible repeated movements",
+          "descr": "{{x}} movements of the file have the same day, account and amount as others that you already have, and the file has no description to tell them apart. What do you want to do with them?",
+          "skip": "Skip them",
+          "import-all": "Import them"
         }
       },
       "success": "Import performed successfully",
@@ -1200,7 +1207,8 @@
       "newer-version": "This backup was made with a newer version of Nitido. Update the app and try again. Your data has not changed.",
       "undo-restore": "Undo the last restore",
       "undo-restore-descr": "Go back to the data you had before restoring a backup",
-      "undo-restore-warn": "The current data will be replaced by the data you had before the last restore. You can undo this too."
+      "undo-restore-warn": "The current data will be replaced by the data you had before the last restore. You can undo this too.",
+      "copy-failed": "We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again."
     },
     "ABOUT": {
       "title": "Information about your database",

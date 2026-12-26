@@ -11,6 +11,7 @@ import 'package:nitido/core/database/services/transaction/transaction_service.da
 import 'package:nitido/core/models/date-utils/periodicity.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 import '../../../support/app_database.dart';
 
@@ -28,6 +29,7 @@ void main() {
     String decimalSeparator = '.',
     String dateFormat = 'yyyy-MM-dd',
     AccountInDB? defaultAccount,
+    bool? skipPossibleDuplicates,
   }) async {
     final rows = await backup.processCsv(csv);
 
@@ -38,6 +40,7 @@ void main() {
       dateFormat: dateFormat,
       defaultCategory: await category('category'),
       defaultAccount: defaultAccount,
+      skipPossibleDuplicates: skipPossibleDuplicates,
     );
   }
 
@@ -94,6 +97,38 @@ void main() {
         ['1', ''],
         ['2', '3'],
       ]);
+    });
+
+    // The amount would be other
+    for (final row in [
+      '2026-01-05,-1,234.56,Alquiler',
+      '2026-01-05,-1,234.56,',
+      '2026-01-05,-3,50,Pan',
+    ]) {
+      test('more columns than the header: $row', () async {
+        await expectLater(
+          backup.processCsv('Fecha,Monto,Nota\n2026-01-04,-1,x\n$row'),
+          throwsA(
+            isFormatException.having(
+              (error) => error.message,
+              'message',
+              t.backup.import.manual_import.errors.columns(row: 3),
+            ),
+          ),
+        );
+      });
+    }
+
+    test('lines that end with a separator', () async {
+      expect(await backup.processCsv('A;B\n1;2,5;\n3;4;;\n'), [
+        ['A', 'B'],
+        ['1', '2,5'],
+        ['3', '4'],
+      ]);
+      await expectLater(
+        backup.processCsv('A;B\n1;2;x\n'),
+        throwsFormatException,
+      );
     });
 
     test('files that are not UTF-8', () async {
@@ -163,6 +198,41 @@ void main() {
     expect(detect(['01/02/2026', '02/15/2026']), 'MM/dd/yyyy');
     expect(detect(['01/02/26']), 'dd/MM/yy');
     expect(detect(['yesterday']), isNull);
+    expect(detect(['2026-01-05 10:00:00.000']), 'yyyy-MM-dd HH:mm:ss');
+    expect(detect(['2026-01-05T10:00:00Z']), "yyyy-MM-dd'T'HH:mm:ss");
+    expect(detect(['2026-13-05T10:00:00Z']), isNull);
+  });
+
+  test('dates with milliseconds or a time zone', () async {
+    await import(
+      'Fecha,Monto\n2026-01-05 10:00:00.250,1\n2026-01-05 10:00:00,2\n'
+      '2026-01-05 10:00:00Z,3\n2026-01-05 10:00:00.000-04:00,4',
+      dateFormat: 'yyyy-MM-dd HH:mm:ss',
+    );
+
+    expect(
+      {for (final item in await transactions()) item.value: item.date},
+      {
+        1: DateTime(2026, 1, 5, 10),
+        2: DateTime(2026, 1, 5, 10),
+        3: DateTime.utc(2026, 1, 5, 10).toLocal(),
+        4: DateTime.utc(2026, 1, 5, 14).toLocal(),
+      },
+    );
+  });
+
+  test('the names of the columns of the banks', () {
+    CsvColumns columns(String headers) =>
+        CsvColumns.fromHeaders(headers.split(','));
+
+    final bank = columns('Fecha,Referencia,Descripción,Monto');
+    expect((bank.title, bank.notes), (2, 1));
+
+    final other = columns('Título,Concepto,Nota');
+    expect((other.title, other.notes), (0, 2));
+
+    final single = columns('Fecha,Concepto');
+    expect((single.title, single.notes), (1, null));
   });
 
   group('round trip', () {
@@ -341,6 +411,34 @@ void main() {
 
     expect((result.imported, result.duplicates), (2, 1));
     expect(await transactions(), hasLength(3));
+  });
+
+  group('when nothing tells the movements apart', () {
+    const headers = 'Fecha,Cuenta,Monto,Comercio';
+    const file = '$headers\n2026-01-05,Banco,-2,Pan\n2026-01-06,Banco,-9,Gas';
+
+    setUp(() => import('$headers\n2026-01-05,Banco,-2,Café'));
+
+    test('nothing is saved until the user decides', () async {
+      final result = await import(file);
+
+      expect((result.imported, result.possibleDuplicates), (0, 1));
+      expect(await transactions(), hasLength(1));
+    });
+
+    test('they can be imported', () async {
+      final result = await import(file, skipPossibleDuplicates: false);
+
+      expect((result.imported, result.duplicates), (2, 0));
+      expect(await transactions(), hasLength(3));
+    });
+
+    test('they can be skipped', () async {
+      final result = await import(file, skipPossibleDuplicates: true);
+
+      expect((result.imported, result.duplicates), (1, 1));
+      expect(await transactions(), hasLength(2));
+    });
   });
 
   test('small amounts are not taken as repeated', () async {

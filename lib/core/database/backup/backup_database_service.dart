@@ -312,8 +312,18 @@ class BackupDatabaseService {
     // Keep a copy of the current database, in case we have to go back to it. It
     // does not replace the one of the last restore until this one succeeds.
     final previous = File('$previousPath.tmp');
-    if (await previous.exists()) await previous.delete();
-    await db.customStatement('VACUUM INTO ?', [previous.path]);
+    try {
+      if (await previous.exists()) await previous.delete();
+      await previous.create();
+      // Page by page and not with a `VACUUM INTO`, that fails if the current
+      // database is damaged: that is when a backup is needed the most.
+      await _replaceDatabase(previous.path, dbPath);
+    } catch (e, stack) {
+      Logger.recordError(e, stack, reason: 'Copying the current data failed');
+      if (await previous.exists()) await previous.delete();
+
+      throw InvalidBackupException(t.backup.import.copy_failed);
+    }
 
     try {
       await _replaceDatabase(dbPath, selectedPath);
@@ -463,28 +473,49 @@ class BackupDatabaseService {
   }
 
   /// Reads the rows of a CSV with any of the usual separators and line breaks.
-  /// All of them have the same number of columns, and none is empty.
+  /// All of them have the columns of the first one, and none is empty.
   /// The cells are always text, to not lose the leading zeros of a reference.
+  ///
+  /// Throws a [FormatException] if a row has more columns than the first one, as
+  /// the amount `-1,234.56` without quotes would be read as -1.
   Future<List<List<String>>> processCsv(String csvData) async {
     final text = (csvData.startsWith('\uFEFF') ? csvData.substring(1) : csvData)
         .replaceAll('\r\n', '\n')
         .replaceAll('\r', '\n');
 
+    final delimiter = _detectDelimiter(text);
+
     // `allowInvalid` would hide the rows after a quote that is not closed
     final rows =
         CsvToListConverter(
-            fieldDelimiter: _detectDelimiter(text),
+            fieldDelimiter: delimiter,
             eol: '\n',
             shouldParseNumbers: false,
             allowInvalid: false,
           ).convert<String>(text)
           ..removeWhere((row) => row.every((cell) => cell.trim().isEmpty));
 
-    final columns = rows.map((row) => row.length).fold(0, max);
+    final columns = rows.firstOrNull?.length ?? 0;
+
+    for (final (index, row) in rows.indexed) {
+      final extra = row.skip(columns);
+
+      // Some banks end the lines with a separator. That is not safe to ignore
+      // when it is a comma: `-1,234.56,` also has a last column without text.
+      if (extra.any((cell) => cell.trim().isNotEmpty) ||
+          extra.isNotEmpty && delimiter == ',') {
+        throw FormatException(
+          t.backup.import.manual_import.errors.columns(row: index + 1),
+        );
+      }
+    }
 
     return [
       for (final row in rows)
-        [...row, ...List.filled(columns - row.length, '')],
+        [
+          ...row.take(columns),
+          ...List.filled(max(0, columns - row.length), ''),
+        ],
     ];
   }
 

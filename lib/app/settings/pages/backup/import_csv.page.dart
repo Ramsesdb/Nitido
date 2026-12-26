@@ -194,7 +194,35 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
     );
   }
 
-  Future<void> addTransactions() async {
+  /// Asks if the movements that look repeated have to be skipped. Returns null if
+  /// the user cancels.
+  Future<bool?> _askForPossibleDuplicates(int count) {
+    final texts = t.backup.import.manual_import;
+
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog.adaptive(
+        title: Text(texts.possible_duplicates.title),
+        content: Text(texts.possible_duplicates.descr(x: count)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(t.ui_actions.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(texts.possible_duplicates.import_all),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(texts.possible_duplicates.skip),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> addTransactions({bool? skipPossibleDuplicates}) async {
     final texts = t.backup.import.manual_import;
 
     if (amountColumn == null || decimalSeparator == null) {
@@ -224,6 +252,7 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
         dateFormat: _dateFormatController.text,
         defaultCategory: defaultCategory!,
         defaultAccount: defaultAccount,
+        skipPossibleDuplicates: skipPossibleDuplicates,
       );
     } catch (e) {
       Logger.printDebug(e);
@@ -240,6 +269,15 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
     }
 
     loadingOverlay.hide();
+
+    if (result.possibleDuplicates > 0) {
+      if (!mounted) return;
+      final skip = await _askForPossibleDuplicates(result.possibleDuplicates);
+      if (skip == null || !mounted) return;
+
+      return addTransactions(skipPossibleDuplicates: skip);
+    }
+
     RouteUtils.popAllRoutesExceptFirst();
     tabsPageKey.currentState?.changePage(AppMenuDestinationsID.dashboard);
 
