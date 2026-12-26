@@ -31,7 +31,7 @@ class TransactionDateSelector extends StatelessWidget {
       children: [
         ListTile(
           leading: Icon(TransactionFormField.date.icon),
-          minTileHeight: 64,
+          minTileHeight: 56,
           title: Text(dateFormat.format(date)),
           onTap: () async {
             unfocusCurrentFocusedItem(context);

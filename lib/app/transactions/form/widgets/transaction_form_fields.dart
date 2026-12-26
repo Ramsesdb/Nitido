@@ -41,7 +41,7 @@ class TransactionDescriptionField extends StatelessWidget {
     final t = Translations.of(context);
     return ListTile(
       leading: Icon(TransactionFormField.note.icon),
-      minTileHeight: 64,
+      minTileHeight: 56,
       titleAlignment: ListTileTitleAlignment.titleHeight,
       title: TextFormField(
         controller: controller,
@@ -76,7 +76,7 @@ class TransactionValueInDestinyField extends StatelessWidget {
     final t = Translations.of(context);
     return ListTile(
       leading: const Icon(Icons.trending_flat_rounded),
-      minTileHeight: 64,
+      minTileHeight: 56,
       title: TextFormField(
         controller: controller,
         decoration: InputDecoration(

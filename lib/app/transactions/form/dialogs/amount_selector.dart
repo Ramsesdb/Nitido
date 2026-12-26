@@ -616,7 +616,7 @@ class CalculatorButton extends StatelessWidget {
         backgroundColor: Theme.of(context).brightness == Brightness.light
             ? effectiveBgColor.withValues(alpha: 0.975)
             : effectiveBgColor.withValues(alpha: 0.85),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         iconColor: effectiveTextColor,
         shadowColor: effectiveBgColor.withValues(alpha: 0.85),
         surfaceTintColor: effectiveBgColor.withValues(alpha: 0.85),

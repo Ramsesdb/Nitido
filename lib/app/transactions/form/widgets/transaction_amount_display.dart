@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
-import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/animations/animated_expanded.dart';
-import 'package:nitido/core/presentation/responsive/breakpoints.dart';
+import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/tappable.dart';
 
@@ -16,76 +15,76 @@ class TransactionAmountDisplay extends StatelessWidget {
     required this.transactionValue,
     required this.fromAccount,
     required this.onTap,
-    this.mainContainerRadius = 12.0,
   });
 
   final TransactionType transactionType;
   final double transactionValue;
   final Account? fromAccount;
   final VoidCallback onTap;
-  final double mainContainerRadius;
 
   @override
   Widget build(BuildContext context) {
-    final fgColor = transactionType.color(context).getContrastColor();
+    final color = transactionType.color(context);
+    final colors = Theme.of(context).colorScheme;
+    // Transfers are not money that comes in nor that goes out
+    final amountColor = transactionType.isTransfer ? colors.onSurface : color;
 
-    return Tappable(
-      bgColor: transactionType.color(context).withValues(alpha: 0.85),
-      onTap: onTap,
-      borderRadius: BreakPoint.of(context).isLargerOrEqualTo(BreakpointID.md)
-          ? BorderRadius.only(
-              topLeft: Radius.circular(mainContainerRadius),
-              topRight: Radius.circular(mainContainerRadius),
-            )
-          : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-        child: DefaultTextStyle(
-          style: TextStyle(color: fgColor),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Tappable(
+        bgColor: color.withValues(alpha: 0.1),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(getCardBorderRadius()),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                spacing: 12,
                 children: [
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 200),
                     child: IconDisplayer(
                       key: ValueKey(transactionType.mathIcon.toString()),
-                      mainColor: transactionType.color(context),
-                      secondaryColor: fgColor,
-                      padding: 2,
-                      borderRadius: 4,
+                      mainColor: color,
+                      secondaryColor: color.withValues(alpha: 0.16),
+                      padding: 6,
+                      borderRadius: 999,
                       icon: transactionType.mathIcon,
                     ),
                   ),
-                  const SizedBox(width: 12),
                   Flexible(
-                    child: AnimatedDefaultTextStyle(
-                      style: Theme.of(context).textTheme.headlineLarge!
-                          .copyWith(
-                            fontSize: transactionValue >= 1000
-                                ? transactionValue >= 1000000
-                                      ? 28
-                                      : 34
-                                : 38,
-                          ),
-                      duration: const Duration(milliseconds: 200),
-                      child: Builder(
-                        builder: (context) {
-                          final bigTextStyle = TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: fgColor,
-                          );
+                    // Smaller when there is no space, and never cut
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: AnimatedDefaultTextStyle(
+                        style: Theme.of(context).textTheme.headlineLarge!
+                            .copyWith(
+                              fontSize: transactionValue >= 1000
+                                  ? transactionValue >= 1000000
+                                        ? 28
+                                        : 34
+                                  : 38,
+                            ),
+                        duration: const Duration(milliseconds: 200),
+                        child: Builder(
+                          builder: (context) {
+                            final bigTextStyle = TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: amountColor,
+                            );
 
-                          return CurrencyDisplayer(
-                            amountToConvert: transactionValue,
-                            currency: fromAccount?.currency,
-                            currencyStyle: bigTextStyle,
-                            integerStyle: bigTextStyle,
-                            followPrivateMode: false,
-                          );
-                        },
+                            return CurrencyDisplayer(
+                              amountToConvert: transactionValue,
+                              currency: fromAccount?.currency,
+                              currencyStyle: bigTextStyle,
+                              integerStyle: bigTextStyle,
+                              followPrivateMode: false,
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -109,18 +108,19 @@ class TransactionAmountDisplay extends StatelessWidget {
                         const SizedBox(height: 4),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.end,
+                          spacing: 4,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.swap_horizontal_circle_rounded,
                               size: 14,
+                              color: colors.onSurfaceVariant,
                             ),
-                            const SizedBox(width: 4),
                             CurrencyDisplayer(
                               amountToConvert: exchangeRateSnapshot.data ?? 0,
-                              integerStyle: TextStyle(
-                                fontWeight: FontWeight.w300,
-                                color: fgColor,
-                              ),
+                              integerStyle: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium!
+                                  .copyWith(color: colors.onSurfaceVariant),
                               followPrivateMode: false,
                             ),
                           ],

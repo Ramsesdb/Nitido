@@ -24,7 +24,6 @@ import 'package:nitido/core/database/services/transaction/transaction_service.da
 import 'package:nitido/core/database/services/user-setting/default_transaction_values.service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
-import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/extensions/numbers.extensions.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
@@ -36,9 +35,11 @@ import 'package:nitido/core/models/transaction/transaction_form_field.enum.dart'
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/presentation/animations/shake_widget.dart';
+import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/responsive/breakpoint_container.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
 import 'package:nitido/core/presentation/widgets/persistent_footer_button.dart';
 import 'package:nitido/core/routes/route_utils.dart';
@@ -930,8 +931,59 @@ class _TransactionFormPageState extends State<TransactionFormPage>
     }
   }
 
-  Color get foregroundColor {
-    return transactionType.color(context).getContrastColor();
+  TabBar _buildTypeTabs(BuildContext context) {
+    final colors = AppColors.of(context);
+    final pill = BorderRadius.circular(999);
+
+    return TabBar(
+      controller: _tabController,
+      indicatorSize: TabBarIndicatorSize.tab,
+      indicatorPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      indicator: BoxDecoration(
+        color: transactionType.color(context).withValues(alpha: 0.16),
+        borderRadius: pill,
+      ),
+      indicatorWeight: 0,
+      splashBorderRadius: pill,
+      dividerColor: Colors.transparent,
+      labelColor: switch (transactionType) {
+        TransactionType.expense => colors.dangerText,
+        TransactionType.income => colors.successText,
+        TransactionType.transfer => Theme.of(context).colorScheme.onSurface,
+      },
+      unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      labelStyle: const TextStyle(fontWeight: FontWeight.w700),
+      unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 10),
+      tabs: TransactionType.values
+          .map(
+            (tType) => Tab(
+              // Smaller when there is no space, and never cut
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(tType.displayName(context)),
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Widget _buildFieldsCard(List<Widget> fields) {
+    final decoration = cardSurfaceDecoration(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: DecoratedBox(
+        decoration: decoration,
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: decoration.borderRadius,
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: fields),
+        ),
+      ),
+    );
   }
 
   Widget _buildHeader(BuildContext context) {
@@ -977,41 +1029,51 @@ class _TransactionFormPageState extends State<TransactionFormPage>
   Widget build(BuildContext context) {
     final t = Translations.of(context);
 
-    final formFieldWithDividers = [
-      TransactionTitleField(controller: titleController),
-      const Divider(),
-      TransactionDateSelector(
-        date: date,
-        fromAccount: fromAccount,
-        onDateChanged: _setDate,
-      ),
-      const Divider(),
-      TransactionRecurrencySelector(
-        recurrentRule: recurrentRule,
-        onRecurrencyChanged: (newRule) =>
-            setState(() => recurrentRule = newRule),
-      ),
-      const Divider(),
-      TransactionStatusSelector(
-        date: date,
-        status: status,
-        onStatusChanged: (newStatus) => setState(() => status = newStatus),
-      ),
-      const Divider(),
-      TransactionTagsSelector(
-        tags: tags,
-        onTagsChanged: (newTags) => setState(() => tags = newTags),
-      ),
-      const Divider(),
-      if (_hasValueInDestiny) ...[
-        TransactionValueInDestinyField(
-          controller: valueInDestinyController,
-          transferAccount: transferAccount,
-          onChanged: () => setState(() => _isValueInDestinyTyped = true),
+    final divider = Divider(
+      height: 1,
+      indent: 16,
+      endIndent: 16,
+      color: Theme.of(
+        context,
+      ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+    );
+
+    final formFields = [
+      _buildFieldsCard([
+        TransactionTitleField(controller: titleController),
+        divider,
+        TransactionDateSelector(
+          date: date,
+          fromAccount: fromAccount,
+          onDateChanged: _setDate,
         ),
-        const Divider(),
-      ],
-      if ((_rates, _rateCurrencies) case (_?, final currencies?)) ...[
+        divider,
+        TransactionRecurrencySelector(
+          recurrentRule: recurrentRule,
+          onRecurrencyChanged: (newRule) =>
+              setState(() => recurrentRule = newRule),
+        ),
+        divider,
+        TransactionStatusSelector(
+          date: date,
+          status: status,
+          onStatusChanged: (newStatus) => setState(() => status = newStatus),
+        ),
+        divider,
+        TransactionTagsSelector(
+          tags: tags,
+          onTagsChanged: (newTags) => setState(() => tags = newTags),
+        ),
+        if (_hasValueInDestiny) ...[
+          divider,
+          TransactionValueInDestinyField(
+            controller: valueInDestinyController,
+            transferAccount: transferAccount,
+            onChanged: () => setState(() => _isValueInDestinyTyped = true),
+          ),
+        ],
+      ]),
+      if ((_rates, _rateCurrencies) case (_?, final currencies?))
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: ExchangeRateSelector(
@@ -1033,10 +1095,9 @@ class _TransactionFormPageState extends State<TransactionFormPage>
             }),
           ),
         ),
-        const Divider(),
-      ],
-      TransactionDescriptionField(controller: notesController),
-      const Divider(),
+      _buildFieldsCard([
+        TransactionDescriptionField(controller: notesController),
+      ]),
     ];
 
     return SafeArea(
@@ -1052,24 +1113,10 @@ class _TransactionFormPageState extends State<TransactionFormPage>
             : transactionType == TransactionType.expense
             ? t.transaction.new_expense
             : t.transaction.new_income,
-        appBarBackgroundColor: transactionType
-            .color(context)
-            .withValues(alpha: 0.85),
-        appBarForegroundColor: foregroundColor,
-        tabBar: TabBar(
-          indicatorColor: foregroundColor,
-          labelColor: foregroundColor,
-          labelStyle: const TextStyle(fontWeight: FontWeight.bold),
-          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.normal),
-          unselectedLabelColor: foregroundColor.withValues(alpha: 0.8),
-          tabAlignment: TabAlignment.fill,
-          dividerColor: transactionType.color(context).darken(0.3),
-          controller: _tabController,
-          tabs: TransactionType.values
-              .map((tType) => Tab(text: tType.displayName(context)))
-              .toList(),
-          isScrollable: false,
-        ),
+        appBarBackgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        // The amount and the account below it do not scroll either
+        appBarScrolledUnderElevation: 0,
+        tabBar: _buildTypeTabs(context),
         persistentFooterButtons: [
           PersistentFooterButton(
             child: FilledButton.icon(
@@ -1111,7 +1158,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
               children: [
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Column(children: [_buildHeader(context)]),
                   ),
                 ),
@@ -1122,7 +1169,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
                       horizontal: 0,
                       vertical: 16,
                     ),
-                    child: Column(children: formFieldWithDividers),
+                    child: Column(children: formFields),
                   ),
                 ),
               ],
@@ -1137,7 +1184,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.only(top: 4, bottom: 12),
-                    child: Column(children: formFieldWithDividers),
+                    child: Column(children: formFields),
                   ),
                 ),
               ],

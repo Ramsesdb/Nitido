@@ -3,7 +3,7 @@ import 'package:nitido/app/tags/tags_selector.modal.dart';
 import 'package:nitido/app/transactions/form/dialogs/transaction_status_selector.dart';
 import 'package:nitido/app/transactions/form/widgets/custom_interval_selector.dart';
 import 'package:nitido/app/transactions/form/widgets/tr_form_interval_selector.dart';
-import 'package:nitido/core/extensions/color.extensions.dart';
+import 'package:nitido/app/transactions/transaction_details.page.dart';
 import 'package:nitido/core/models/tags/tag.dart';
 import 'package:nitido/core/models/transaction/recurrency_data.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
@@ -44,7 +44,7 @@ class TransactionStatusSelector extends StatelessWidget {
           ),
         ),
       ),
-      minTileHeight: 64,
+      minTileHeight: 56,
       title: Text(selectedStatus.displayName(context)),
       enabled: !isSelectorDisabled,
       onTap: () {
@@ -78,7 +78,7 @@ class TransactionRecurrencySelector extends StatelessWidget {
       leading: Icon(
         recurrentRule.isRecurrent ? Icons.repeat_rounded : Icons.repeat_one,
       ),
-      minTileHeight: 64,
+      minTileHeight: 56,
       title: Text(recurrentRule.formText(context)),
       onTap: () {
         showDynamicSelectorBottomSheet(
@@ -124,9 +124,10 @@ class TransactionTagsSelector extends StatelessWidget {
       runSpacing: 0,
       children: List.generate(tags.length, (index) {
         final tag = tags[index];
+        final colors = tagChipColors(context, tag);
 
         return FilterChip(
-          label: Text(tag.name, style: TextStyle(color: tag.colorData)),
+          label: Text(tag.name, style: TextStyle(color: colors.foreground)),
           selected: true,
           onSelected: (value) {
             final newTags = List<Tag>.from(tags);
@@ -134,15 +135,17 @@ class TransactionTagsSelector extends StatelessWidget {
             onTagsChanged(newTags);
           },
           showCheckmark: false,
-          selectedColor: tag.colorData.lighten(0.8),
-          avatar: tag.displayIcon(),
+          selectedColor: colors.background,
+          side: BorderSide.none,
+          shape: const StadiumBorder(),
+          avatar: tag.displayIcon(color: colors.foreground),
         );
       }),
     );
 
     return ListTile(
       leading: Icon(Tag.icon),
-      minTileHeight: 64,
+      minTileHeight: 56,
       onTap: () {
         showTagListModal(
           context,
