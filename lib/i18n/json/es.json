@@ -1347,7 +1347,7 @@
       "upload_confirm": "Se subirá lo que hay en este teléfono y no está en la nube. Si algo cambió en los dos, queda el cambio más reciente.",
       "download": "Descargar de la nube",
       "download_descr": "Trae aquí lo que hay en la nube",
-      "download_confirm": "Lo que hay en la nube reemplazará lo que sea distinto en este teléfono, y lo que se borró allí se borrará también aquí. Los cambios que aún no has subido se conservan, salvo los de una copia que acabes de restaurar.",
+      "download_confirm": "Lo que hay en la nube reemplazará lo que sea distinto en este teléfono, y lo que se borró allí se borrará también aquí. Los cambios que aún no has subido se conservan, salvo si acabas de restaurar una copia.",
       "last": "Última sincronización: {{date}}",
       "never": "Todavía no se ha sincronizado",
       "pending": "{{n}} cambios por subir",

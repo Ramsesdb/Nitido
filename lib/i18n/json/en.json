@@ -1345,7 +1345,7 @@
       "upload_confirm": "What this device has and the cloud does not will be uploaded. If something changed in both, the most recent change stays.",
       "download": "Download from the cloud",
       "download_descr": "Brings here what the cloud has",
-      "download_confirm": "What the cloud has will replace what is different in this device, and what was deleted there will be deleted here too. The changes that you have not uploaded yet are kept, except the ones of a backup that you have just restored.",
+      "download_confirm": "What the cloud has will replace what is different in this device, and what was deleted there will be deleted here too. The changes that you have not uploaded yet are kept, unless you have just restored a backup.",
       "last": "Last synchronization: {{date}}",
       "never": "Not synchronized yet",
       "pending": "{{n}} changes to upload",

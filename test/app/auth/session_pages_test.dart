@@ -526,6 +526,7 @@ void main() {
       await tester.runAsync(() async {
         await addAccount('mine');
         await addTransaction('mistake', -1, account: 'mine');
+        await addTransaction('lunch', -5, account: 'mine');
         await device.sync.syncNow();
         final backup = '${File(await db.databasePath).parent.path}/before.db';
         await db.customStatement('VACUUM INTO ?', [backup]);
@@ -542,13 +543,23 @@ void main() {
       expect(find.textContaining('volverá a borrarse'), findsOneWidget);
       await tap(tester, t.backup.sync.not_now);
       expect(await tester.runAsync(device.transactions), contains('mistake'));
+      // Changed after restoring, so it is not in the backup nor uploaded
+      await tester.runAsync(
+        () => db.customStatement(
+          "UPDATE transactions SET value = -7 WHERE id = 'lunch'",
+        ),
+      );
 
       // The same from the settings
       await tap(tester, t.backup.sync.download);
       expect(find.textContaining('se borrará también aquí'), findsOneWidget);
+      expect(
+        find.textContaining('salvo si acabas de restaurar una copia'),
+        findsOneWidget,
+      );
       await tap(tester, t.ui_actions.continue_text);
       await waitFor(tester, find.byType(SnackBar));
-      expect(await tester.runAsync(device.transactions), isEmpty);
+      expect(await tester.runAsync(device.transactions), {'lunch': -5.0});
       await closePage(tester);
     });
 
