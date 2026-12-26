@@ -168,7 +168,8 @@
     },
     "trend_up": "Up",
     "trend_down": "Down",
-    "trend_flat": "No change"
+    "trend_flat": "No change",
+    "saving": "Saving..."
   },
   "shared": {
     "app_tagline": "100% open, 100% free"
@@ -1139,10 +1140,19 @@
       "collected_amount": "Collected amount",
       "remaining": "Remaining",
       "no_deadline": "No deadline",
-      "in_days": "In {{x}} days",
+      "in_days": {
+        "one": "In {{n}} day",
+        "other": "In {{n}} days"
+      },
       "due_today": "Due today",
-      "days_ago": "{{x}} days ago",
-      "overdue_by": "Overdue by {{x}} days",
+      "days_ago": {
+        "one": "{{n}} day ago",
+        "other": "{{n}} days ago"
+      },
+      "overdue_by": {
+        "one": "Overdue by {{n}} day",
+        "other": "Overdue by {{n}} days"
+      },
       "per_day": "/ day",
       "no_transactions": "No transactions found for this debt"
     },
@@ -1274,6 +1284,10 @@
           "descr": "{{x}} movements of the file have the same day, account and amount as others that you already have, and the file has no description to tell them apart. What do you want to do with them?",
           "skip": "Skip them",
           "import-all": "Import them"
+        },
+        "more-rows": {
+          "one": "+{{n}} row",
+          "other": "+{{n}} rows"
         }
       },
       "success": "Import performed successfully",

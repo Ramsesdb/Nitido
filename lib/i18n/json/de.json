@@ -780,10 +780,7 @@
       "collected_amount": "Collected amount",
       "remaining": "Remaining",
       "no_deadline": "No deadline",
-      "in_days": "In {{x}} days",
       "due_today": "Due today",
-      "days_ago": "{{x}} days ago",
-      "overdue_by": "Overdue by {{x}} days",
       "per_day": "/ day",
       "no_transactions": "No transactions found"
     },

@@ -307,12 +307,12 @@ class DebtDetailsPage extends StatelessWidget {
                                         Text(
                                           daysLeft > 0
                                               ? t.debts.details.in_days(
-                                                  x: daysLeft,
+                                                  n: daysLeft,
                                                 )
                                               : daysLeft == 0
                                               ? t.debts.details.due_today
                                               : t.debts.details.days_ago(
-                                                  x: daysLeft.abs(),
+                                                  n: daysLeft.abs(),
                                                 ),
                                           style: Theme.of(context)
                                               .textTheme

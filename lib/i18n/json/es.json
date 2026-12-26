@@ -168,7 +168,8 @@
     },
     "trend_up": "Subió",
     "trend_down": "Bajó",
-    "trend_flat": "Sin cambios"
+    "trend_flat": "Sin cambios",
+    "saving": "Guardando..."
   },
   "shared": {
     "app_tagline": "100% libre, 100% gratis"
@@ -1141,10 +1142,19 @@
       "collected_amount": "Monto cobrado",
       "remaining": "Restante",
       "no_deadline": "Sin fecha límite",
-      "in_days": "En {{x}} días",
+      "in_days": {
+        "one": "En {{n}} día",
+        "other": "En {{n}} días"
+      },
       "due_today": "Vencimiento hoy",
-      "days_ago": "Hace {{x}} días",
-      "overdue_by": "Vencido por {{x}} días",
+      "days_ago": {
+        "one": "Hace {{n}} día",
+        "other": "Hace {{n}} días"
+      },
+      "overdue_by": {
+        "one": "Vencido por {{n}} día",
+        "other": "Vencido por {{n}} días"
+      },
       "per_day": "/ día",
       "no_transactions": "No se encontraron transacciones para esta deuda"
     },
@@ -1276,6 +1286,10 @@
           "descr": "{{x}} movimientos del archivo tienen el mismo día, cuenta y monto que otros que ya tienes, y el archivo no trae una descripción para distinguirlos. ¿Qué quieres hacer con ellos?",
           "skip": "Omitirlos",
           "import-all": "Importarlos"
+        },
+        "more-rows": {
+          "one": "+{{n}} fila",
+          "other": "+{{n}} filas"
         }
       },
       "success": "Importación realizada con exito",
@@ -1470,7 +1484,7 @@
         "choose_description": "Elije qué acción se activará cuando deslices una transacción del listado de transacciones usando esta dirección de deslizamiento",
         "swipe_left": "Desliza hacia la izquierda",
         "swipe_right": "Desliza hacia la derecha",
-        "none": "No action",
+        "none": "Sin acción",
         "toggle_reconciled": "Alternar conciliado",
         "toggle_pending": "Alternar pendiente",
         "toggle_voided": "Alternar anulado",

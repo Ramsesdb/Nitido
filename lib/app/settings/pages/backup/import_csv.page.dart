@@ -399,7 +399,9 @@ class _ImportCSVPageState extends State<ImportCSVPage> {
                 csvPreviewTable(context),
                 if (csvData!.length - _rowsToPreview >= 1)
                   Text(
-                    '+${csvData!.length - _rowsToPreview} rows',
+                    t.backup.import.manual_import.more_rows(
+                      n: csvData!.length - _rowsToPreview,
+                    ),
                     textAlign: TextAlign.left,
                     style: Theme.of(context).textTheme.labelSmall,
                   ),

@@ -48,7 +48,7 @@ class DebtList extends StatelessWidget {
               color: AppColors.of(context).dangerText,
               text: daysOverdue == 0
                   ? t.debts.details.due_today
-                  : t.debts.details.overdue_by(x: daysOverdue),
+                  : t.debts.details.overdue_by(n: daysOverdue),
             );
           } else {
             dateInfo = _DateInfo(

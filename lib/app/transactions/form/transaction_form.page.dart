@@ -1143,7 +1143,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
                   : const Icon(Icons.save),
               label: Text(
                 _isSaving
-                    ? 'Guardando...'
+                    ? t.general.saving
                     : (isEditMode ? t.transaction.edit : t.transaction.create),
               ),
             ),
