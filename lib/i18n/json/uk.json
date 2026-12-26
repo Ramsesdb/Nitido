@@ -761,7 +761,7 @@
       "edit": { "title": "Edit debt", "success": "Debt edited successfully" },
       "delete": { "warning_header": "Delete this debt?", "warning_text": "This action cannot be undone." },
       "add_register": { "title": "Add movement", "success": "Movement added", "fab_label": "Add register", "modal_title": "Add register to this debt", "modal_subtitle": "Choose an option" },
-      "link_transaction": { "title": "Link existing transaction", "description": "Choose a record to link", "success": "Transaction linked", "creating": "Creating a transaction linked to <b>{{ name }}</b>" },
+      "link_transaction": { "title": "Link existing transaction", "description": "Choose a record to link", "success": "Transaction linked", "creating": "Creating a transaction linked to {{ name }}" },
       "unlink_transaction": { "title": "Unlink from debt", "warning_text": "This transaction will no longer be associated.", "success": "Transaction unlinked" },
       "new_transaction": { "title": "Add new transaction", "description": "Create a new transaction linked to this debt" },
       "create": { "title": "Create debt", "success": "Debt created successfully" }

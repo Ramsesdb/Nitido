@@ -1185,7 +1185,7 @@
         "title": "Vincular transacción existente",
         "description": "Elija un registro existente para vincularlo a esta deuda",
         "success": "Transacción vinculada a deuda",
-        "creating": "Estás creando una transacción vinculada a la deuda <b>{{ name }}</b>"
+        "creating": "Estás creando una transacción vinculada a la deuda {{ name }}"
       },
       "unlink_transaction": {
         "title": "Desvincular de la deuda",

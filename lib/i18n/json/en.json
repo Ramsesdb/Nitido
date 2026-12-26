@@ -1183,7 +1183,7 @@
         "title": "Link existing transaction",
         "description": "Choose an existing record to link it to this debt",
         "success": "Transaction linked to debt",
-        "creating": "You are creating a transaction linked to the debt <b>{{ name }}</b>"
+        "creating": "You are creating a transaction linked to the debt {{ name }}"
       },
       "unlink_transaction": {
         "title": "Unlink from debt",
