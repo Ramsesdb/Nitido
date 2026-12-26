@@ -3,11 +3,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/widgets/app_navigation_drawer.dart';
 import 'package:nitido/app/layout/window_bar.dart';
-import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/responsive/breakpoint_container.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
+import 'package:nitido/core/presentation/widgets/user_profile_builder.dart';
 import 'package:nitido/app/common/widgets/user_avatar_display.dart';
 import 'package:nitido/core/routes/destinations.dart';
 import 'package:nitido/core/routes/route_utils.dart';
@@ -100,14 +100,16 @@ class AppNavigationSidebarState extends State<AppNavigationSidebar> {
               trailing: Container(
                 margin: const EdgeInsets.symmetric(vertical: 16),
                 alignment: Alignment.bottomCenter,
-                child: UserAvatarDisplay(
-                  avatar: appStateSettings[SettingKey.avatar],
-                  backgroundColor: AppColors.of(
-                    context,
-                  ).onConsistentPrimary.darken(0.25),
-                  border: Border.all(
-                    width: 2,
-                    color: AppColors.of(context).onConsistentPrimary,
+                child: UserProfileBuilder(
+                  builder: (context, _, avatar) => UserAvatarDisplay(
+                    avatar: avatar,
+                    backgroundColor: AppColors.of(
+                      context,
+                    ).onConsistentPrimary.darken(0.25),
+                    border: Border.all(
+                      width: 2,
+                      color: AppColors.of(context).onConsistentPrimary,
+                    ),
                   ),
                 ),
               ),

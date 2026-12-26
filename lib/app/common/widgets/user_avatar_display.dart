@@ -5,7 +5,7 @@ import 'package:nitido/core/services/attachments/attachment_model.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/core/presentation/widgets/user_avatar.dart';
 
-class UserAvatarDisplay extends StatelessWidget {
+class UserAvatarDisplay extends StatefulWidget {
   const UserAvatarDisplay({
     super.key,
     this.avatar,
@@ -20,48 +20,45 @@ class UserAvatarDisplay extends StatelessWidget {
   final Color? backgroundColor;
 
   @override
-  Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: AttachmentsService.instance.firstByOwner(
+  State<UserAvatarDisplay> createState() => _UserAvatarDisplayState();
+}
+
+class _UserAvatarDisplayState extends State<UserAvatarDisplay> {
+  /// The photo uploaded by the user, if any. It has priority over the avatar.
+  final _photo = AttachmentsService.instance
+      .watchFirstByOwner(
         ownerType: AttachmentOwnerType.userProfile,
         ownerId: 'current',
         role: 'avatar',
-      ),
-      builder: (context, snapshot) {
-        final attachment = snapshot.data;
-        if (attachment == null) {
-          return UserAvatar(
-            avatar: avatar,
-            size: size,
-            border: border,
-            backgroundColor: backgroundColor,
-          );
-        }
+      )
+      .asyncMap((attachment) async {
+        if (attachment == null) return null;
 
-        return FutureBuilder(
-          future: AttachmentsService.instance.resolveFile(attachment),
-          builder: (context, fileSnapshot) {
-            final file = fileSnapshot.data;
-            if (file == null || !file.existsSync()) {
-              return UserAvatar(
-                avatar: avatar,
-                size: size,
-                border: border,
-                backgroundColor: backgroundColor,
-              );
-            }
+        final file = await AttachmentsService.instance.resolveFile(attachment);
+        return file.existsSync() ? file : null;
+      });
 
-            return _ImageAvatar(
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+    stream: _photo,
+    builder: (context, snapshot) {
+      final file = snapshot.data;
+
+      return file == null
+          ? UserAvatar(
+              avatar: widget.avatar,
+              size: widget.size,
+              border: widget.border,
+              backgroundColor: widget.backgroundColor,
+            )
+          : _ImageAvatar(
               file: file,
-              size: size,
-              border: border,
-              backgroundColor: backgroundColor,
+              size: widget.size,
+              border: widget.border,
+              backgroundColor: widget.backgroundColor,
             );
-          },
-        );
-      },
-    );
-  }
+    },
+  );
 }
 
 class _ImageAvatar extends StatelessWidget {

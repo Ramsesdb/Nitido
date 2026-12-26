@@ -4,20 +4,21 @@ import 'package:nitido/app/settings/widgets/edit_profile_modal.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/widgets/tappable.dart';
+import 'package:nitido/core/presentation/widgets/user_profile_builder.dart';
 import 'package:nitido/core/services/firebase_sync_service.dart';
 
 class ProfileHeroCard extends StatelessWidget {
   const ProfileHeroCard({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => UserProfileBuilder(builder: _buildCard);
+
+  Widget _buildCard(BuildContext context, String? userName, String? avatar) {
     final cs = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     final appColors = AppColors.of(context);
     final brightness = theme.brightness;
 
-    final userName = appStateSettings[SettingKey.userName];
-    final avatar = appStateSettings[SettingKey.avatar];
     final syncEnabled = appStateSettings[SettingKey.firebaseSyncEnabled] == '1';
     final email = FirebaseSyncService.instance.currentUserEmail;
 

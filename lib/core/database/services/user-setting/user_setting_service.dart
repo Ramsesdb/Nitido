@@ -1,6 +1,7 @@
 ﻿import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/shared/key_value_pair.dart';
 import 'package:nitido/core/database/services/shared/key_value_service.dart';
+import 'package:rxdart/rxdart.dart';
 
 /// The keys of the avalaible settings of the app
 enum SettingKey {
@@ -222,6 +223,14 @@ class UserSettingService
         .map((e) => e.settingValue)
         .watchSingleOrNull();
   }
+
+  /// Name and avatar of the user, with their changes.
+  Stream<({String? userName, String? avatar})> getUserProfile() =>
+      Rx.combineLatest2(
+        getSettingFromDB(SettingKey.userName),
+        getSettingFromDB(SettingKey.avatar),
+        (userName, avatar) => (userName: userName, avatar: avatar),
+      );
 
   /// Resolve the on/off toggle for the bank profile identified by [profileId].
   ///

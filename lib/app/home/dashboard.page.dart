@@ -40,6 +40,7 @@ import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/presentation/widgets/dates/date_period_modal.dart';
 import 'package:nitido/core/presentation/widgets/tappable.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
+import 'package:nitido/core/presentation/widgets/user_profile_builder.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/utils/app_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -697,55 +698,59 @@ class _DashboardPageState extends State<DashboardPage>
       borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            // Long-press on the avatar opens the unlock PIN modal when
-            // Hidden Mode is enabled and currently locked. Short taps
-            // propagate to the surrounding Tappable (edit-profile sheet).
-            GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onLongPress: _handleSecretTap,
-              child: UserAvatarDisplay(
-                avatar: appStateSettings[SettingKey.avatar],
-                backgroundColor: AppColors.of(
-                  context,
-                ).onHeader.withValues(alpha: 0.15),
-                border: Border.all(
-                  width: 2,
-                  color: AppColors.of(context).onHeader.withValues(alpha: 0.5),
+        child: UserProfileBuilder(
+          builder: (context, userName, avatar) => Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [
+              // Long-press on the avatar opens the unlock PIN modal when
+              // Hidden Mode is enabled and currently locked. Short taps
+              // propagate to the surrounding Tappable (edit-profile sheet).
+              GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onLongPress: _handleSecretTap,
+                child: UserAvatarDisplay(
+                  avatar: avatar,
+                  backgroundColor: AppColors.of(
+                    context,
+                  ).onHeader.withValues(alpha: 0.15),
+                  border: Border.all(
+                    width: 2,
+                    color: AppColors.of(
+                      context,
+                    ).onHeader.withValues(alpha: 0.5),
+                  ),
                 ),
               ),
-            ),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _greeting(context),
-                    softWrap: false,
-                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      overflow: TextOverflow.fade,
-                      color: AppColors.of(context).onHeaderMuted,
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _greeting(context),
+                      softWrap: false,
+                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                        overflow: TextOverflow.fade,
+                        color: AppColors.of(context).onHeaderMuted,
+                      ),
                     ),
-                  ),
-                  Text(
-                    appStateSettings[SettingKey.userName] ?? 'User',
-                    softWrap: false,
-                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      fontSize: 18,
-                      overflow: TextOverflow.fade,
-                      color: AppColors.of(context).onHeader,
+                    Text(
+                      userName ?? 'User',
+                      softWrap: false,
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontSize: 18,
+                        overflow: TextOverflow.fade,
+                        color: AppColors.of(context).onHeader,
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(width: 8),
-                ],
+                    const SizedBox(width: 8),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

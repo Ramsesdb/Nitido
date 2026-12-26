@@ -100,6 +100,31 @@ class AttachmentsService {
     required String ownerId,
     String? role,
   }) async {
+    final row = await _firstByOwnerQuery(
+      ownerType,
+      ownerId,
+      role,
+    ).getSingleOrNull();
+    if (row == null) return null;
+    return _toModel(row);
+  }
+
+  /// Same as [firstByOwner], with its changes.
+  Stream<Attachment?> watchFirstByOwner({
+    required AttachmentOwnerType ownerType,
+    required String ownerId,
+    String? role,
+  }) => _firstByOwnerQuery(
+    ownerType,
+    ownerId,
+    role,
+  ).watchSingleOrNull().map((row) => row == null ? null : _toModel(row));
+
+  SimpleSelectStatement<Attachments, AttachmentInDB> _firstByOwnerQuery(
+    AttachmentOwnerType ownerType,
+    String ownerId,
+    String? role,
+  ) {
     final query = db.select(db.attachments)
       ..where(
         (tbl) =>
@@ -113,9 +138,7 @@ class AttachmentsService {
       query.where((tbl) => tbl.role.equals(role));
     }
 
-    final row = await query.getSingleOrNull();
-    if (row == null) return null;
-    return _toModel(row);
+    return query;
   }
 
   Future<void> deleteById(String id) async {
