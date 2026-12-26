@@ -388,6 +388,21 @@ void main() {
     expect(saved.single.amount, 12);
   });
 
+  testWidgets('the last button is above the navigation bar', (tester) async {
+    await connect(tester);
+    await openPages(tester, [const ClaudeMailboxPage()]);
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    await waitFor(tester, 'Connected');
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+    await settle(tester);
+    final bottom = tester.getBottomLeft(find.text('Disconnect')).dy;
+    await closeApp(tester);
+
+    expect(bottom, lessThan(640 - 48));
+  });
+
   testWidgets('disconnecting with no network asks before forgetting the keys', (
     tester,
   ) async {
