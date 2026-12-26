@@ -7,10 +7,9 @@ import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
 import 'package:nitido/core/presentation/responsive/responsive_row_column.dart';
-import 'package:nitido/core/presentation/styles/borders.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
-import 'package:nitido/core/presentation/widgets/tappable.dart';
 import 'package:nitido/core/presentation/widgets/trending_value.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -51,15 +50,16 @@ class _HorizontalScrollableAccountListState
   @override
   Widget build(BuildContext context) {
     final t = Translations.of(context);
-    final borderRadius = BorderRadius.circular(getCardBorderRadius());
+    final primary = Theme.of(context).colorScheme.primary;
 
     return Align(
       alignment: Alignment.centerLeft,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        // The dashboard has the margins
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        // The dashboard has the margins, and the cards scroll over them up to
+        // the edge of the screen
+        clipBehavior: Clip.none,
         child: StreamBuilder(
           stream: _accounts,
           builder: (context, snapshot) {
@@ -74,59 +74,68 @@ class _HorizontalScrollableAccountListState
                       .where((a) => visibleIds.contains(a.id))
                       .toList(growable: false);
 
-            return Row(
-              children: [
-                for (final account in accounts)
-                  AccountBalanceBuilder(
-                    key: ValueKey(account.id),
-                    account: account,
-                    startDate: widget.dateRangeService.startDate,
-                    endDate: widget.dateRangeService.endDate,
-                    refreshTick: widget.refreshTick,
-                    builder: (context, balance, variation) => _AccountCard(
+            // All as tall as the tallest one
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  for (final account in accounts)
+                    AccountBalanceBuilder(
+                      key: ValueKey(account.id),
                       account: account,
-                      balance: balance,
-                      variation: variation,
-                    ),
-                  ),
-                // Add account card
-                Opacity(
-                  opacity: 0.6,
-                  child: SizedBox(
-                    width: 200,
-                    // Height of a normal account card minus the border width of this card
-                    height: (_useSmallLayout(context) ? 127.3 : 76) - 2,
-                    child: Tappable(
-                      onTap: () {
-                        RouteUtils.pushRoute(const AccountFormPage());
-                      },
-                      shape: RoundedRectangleBorder(
-                        borderRadius: borderRadius,
-                        side: BorderSide(
-                          width: 2,
-                          color: Theme.of(context).dividerColor,
-                        ),
-                      ),
-                      child: Card(
-                        elevation: 0,
-                        color: Colors.transparent,
-                        margin: const EdgeInsets.all(0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          spacing: 4,
-                          children: [
-                            Text(t.account.form.create),
-                            const Icon(Icons.add),
-                          ],
-                        ),
+                      startDate: widget.dateRangeService.startDate,
+                      endDate: widget.dateRangeService.endDate,
+                      refreshTick: widget.refreshTick,
+                      builder: (context, balance, variation) => _AccountCard(
+                        account: account,
+                        balance: balance,
+                        variation: variation,
                       ),
                     ),
+                  _CarouselCard(
+                    onTap: () => RouteUtils.pushRoute(const AccountFormPage()),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 4,
+                      children: [
+                        Icon(Icons.add_rounded, color: primary),
+                        Text(
+                          t.account.form.create,
+                          style: Theme.of(
+                            context,
+                          ).textTheme.labelLarge!.copyWith(color: primary),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// A card of the carousel.
+class _CarouselCard extends StatelessWidget {
+  const _CarouselCard({required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: cardSurfaceDecoration(context),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(getCardBorderRadius()),
+          child: Padding(padding: const EdgeInsets.all(16), child: child),
         ),
       ),
     );
@@ -146,108 +155,72 @@ class _AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(getCardBorderRadius());
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = Theme.of(context).colorScheme.primary;
-
-    final cardContent = Tappable(
+    return _CarouselCard(
       onTap: () => RouteUtils.pushRoute(
         AccountDetailsPage(
           account: account,
           accountIconHeroTag: 'dashboard-page__account-icon-${account.id}',
         ),
       ),
-      bgColor: isDark ? Colors.transparent : Theme.of(context).cardColor,
-      borderRadius: borderRadius,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: ResponsiveRowColumn(
-          direction: _useSmallLayout(context) ? Axis.vertical : Axis.horizontal,
-          columnCrossAxisAlignment: CrossAxisAlignment.start,
-          columnSpacing: 8,
-          rowSpacing: 16,
-          children: [
-            ResponsiveRowColumnItem(
-              child: Hero(
-                tag: 'dashboard-page__account-icon-${account.id}',
-                child: account.displayIcon(context, size: 28),
-              ),
+      child: ResponsiveRowColumn(
+        direction: _useSmallLayout(context) ? Axis.vertical : Axis.horizontal,
+        columnCrossAxisAlignment: CrossAxisAlignment.start,
+        columnSpacing: 8,
+        rowSpacing: 16,
+        children: [
+          ResponsiveRowColumnItem(
+            child: Hero(
+              tag: 'dashboard-page__account-icon-${account.id}',
+              child: account.displayIcon(context, size: 28),
             ),
-            ResponsiveRowColumnItem(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    account.name,
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  Row(
-                    children: [
-                      StreamBuilder(
-                        stream: balance,
-                        builder: (context, snapshot) {
-                          final amount = snapshot.data;
+          ),
+          ResponsiveRowColumnItem(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  account.name,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                Row(
+                  children: [
+                    StreamBuilder(
+                      stream: balance,
+                      builder: (context, snapshot) {
+                        final amount = snapshot.data;
 
-                          if (amount == null) {
-                            return const Skeletonizer(
-                              child: Bone(width: 80, height: 20),
-                            );
-                          }
-
-                          return CurrencyDisplayer(
-                            amountToConvert: amount,
-                            currency: account.currency,
-                            compactView: amount >= 10000000,
-                            integerStyle: Theme.of(context)
-                                .textTheme
-                                .titleMedium!
-                                .copyWith(fontWeight: FontWeight.w600),
+                        if (amount == null) {
+                          return const Skeletonizer(
+                            child: Bone(width: 80, height: 20),
                           );
-                        },
+                        }
+
+                        return CurrencyDisplayer(
+                          amountToConvert: amount,
+                          currency: account.currency,
+                          compactView: amount >= 10000000,
+                          integerStyle: Theme.of(context).textTheme.titleMedium!
+                              .copyWith(fontWeight: FontWeight.w600),
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    StreamBuilder(
+                      stream: variation,
+                      // Nothing until it is known, or with no money before
+                      builder: (context, snapshot) => TrendingValue(
+                        percentage: snapshot.data,
+                        showPercentageDecimals: false,
+                        filled: false,
                       ),
-                      const SizedBox(width: 8),
-                      StreamBuilder(
-                        stream: variation,
-                        // Nothing until it is known, or with no money before
-                        builder: (context, snapshot) => TrendingValue(
-                          percentage: snapshot.data,
-                          showPercentageDecimals: false,
-                          filled: false,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
-
-    if (isDark) {
-      return Container(
-        margin: const EdgeInsets.only(right: 12),
-        decoration: BoxDecoration(
-          color: primary.withValues(alpha: 0.08),
-          borderRadius: borderRadius,
-          border: Border.all(color: primary.withValues(alpha: 0.1), width: 0.5),
-        ),
-        child: cardContent,
-      );
-    } else {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: borderRadius,
-          boxShadow: boxShadowGeneral(context),
-        ),
-        child: Card(
-          margin: const EdgeInsets.only(right: 12),
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: borderRadius),
-          child: cardContent,
-        ),
-      );
-    }
   }
 }

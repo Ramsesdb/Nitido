@@ -126,7 +126,11 @@ class EditableWidgetFrame extends StatelessWidget {
                       else
                         Opacity(
                           opacity: 0.85,
-                          child: IgnorePointer(ignoring: true, child: child),
+                          // The carousel paints past its own width
+                          child: IgnorePointer(
+                            ignoring: true,
+                            child: ClipRect(child: child),
+                          ),
                         ),
                     ],
                   ),
