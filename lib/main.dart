@@ -207,26 +207,6 @@ Future<void> _initializeApp() async {
     ),
   );
 
-  // Set plural resolver for Turkish
-  unawaited(
-    LocaleSettings.setPluralResolver(
-      language: 'tr',
-      cardinalResolver:
-          (
-            n, {
-            String? few,
-            String? many,
-            String? one,
-            String? other,
-            String? two,
-            String? zero,
-          }) {
-            if (n == 1) return 'one';
-            return 'other';
-          },
-    ),
-  );
-
   // --- Preload locale asynchronously BEFORE runApp ---
   // slang uses deferred imports for locale libs, so the *Sync variants fail
   // at runtime with "Deferred library l_xx was not loaded". Awaiting the
