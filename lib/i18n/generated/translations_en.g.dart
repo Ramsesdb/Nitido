@@ -1101,6 +1101,8 @@ class TranslationsCurrenciesEn {
 
 	/// en: 'Avg.'
 	String get average_short => 'Avg.';
+
+	late final TranslationsCurrenciesModeEn mode = TranslationsCurrenciesModeEn.internal(_root);
 }
 
 // Path: tags
@@ -2937,6 +2939,75 @@ class TranslationsCurrenciesCurrencyFormEn {
 
 	/// en: 'It is also one of the currencies in which the app displays your totals.'
 	String get in_use_display => 'It is also one of the currencies in which the app displays your totals.';
+}
+
+// Path: currencies.mode
+class TranslationsCurrenciesModeEn {
+	TranslationsCurrenciesModeEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Currency mode'
+	String get title => 'Currency mode';
+
+	/// en: 'Changes how the totals are shown on the dashboard. Your accounts and transactions are not modified.'
+	String get descr => 'Changes how the totals are shown on the dashboard. Your accounts and transactions are not modified.';
+
+	/// en: 'USD only'
+	String get single_usd => 'USD only';
+
+	/// en: 'Totals in USD.'
+	String get single_usd_descr => 'Totals in USD.';
+
+	/// en: 'Bs only'
+	String get single_bs => 'Bs only';
+
+	/// en: 'Totals in Bs.'
+	String get single_bs_descr => 'Totals in Bs.';
+
+	/// en: '{{currency}} only'
+	String single_currency({required Object currency}) => '${currency} only';
+
+	/// en: 'Another currency only'
+	String get single_other => 'Another currency only';
+
+	/// en: 'Current currency: {{currency}}. Tap to change.'
+	String single_other_current({required Object currency}) => 'Current currency: ${currency}. Tap to change.';
+
+	/// en: 'Choose any currency of the catalog.'
+	String get single_other_descr => 'Choose any currency of the catalog.';
+
+	/// en: 'Dual'
+	String get dual => 'Dual';
+
+	/// en: 'Two currencies at once. USD/Bs by default.'
+	String get dual_descr => 'Two currencies at once. USD/Bs by default.';
+
+	/// en: 'Dual ({{primary}} / {{secondary}})'
+	String dual_pair({required Object primary, required Object secondary}) => 'Dual (${primary} / ${secondary})';
+
+	/// en: 'Currencies of the pair'
+	String get pair => 'Currencies of the pair';
+
+	/// en: 'Main'
+	String get primary => 'Main';
+
+	/// en: 'Secondary'
+	String get secondary => 'Secondary';
+
+	/// en: 'Mode updated: USD only.'
+	String get updated_usd => 'Mode updated: USD only.';
+
+	/// en: 'Mode updated: Bs only.'
+	String get updated_bs => 'Mode updated: Bs only.';
+
+	/// en: 'Mode updated: a single currency.'
+	String get updated_other => 'Mode updated: a single currency.';
+
+	/// en: 'Mode updated: Dual.'
+	String get updated_dual => 'Mode updated: Dual.';
 }
 
 // Path: tags.form
@@ -6912,6 +6983,26 @@ extension on Translations {
 			'currencies.missing_rates_hint' => ({required Object currencies}) => 'No exchange rate for ${currencies}: that money is not in the total. Tap to add it',
 			'currencies.missing_rate' => ({required Object currencies}) => 'There is no exchange rate for: ${currencies}',
 			'currencies.average_short' => 'Avg.',
+			'currencies.mode.title' => 'Currency mode',
+			'currencies.mode.descr' => 'Changes how the totals are shown on the dashboard. Your accounts and transactions are not modified.',
+			'currencies.mode.single_usd' => 'USD only',
+			'currencies.mode.single_usd_descr' => 'Totals in USD.',
+			'currencies.mode.single_bs' => 'Bs only',
+			'currencies.mode.single_bs_descr' => 'Totals in Bs.',
+			'currencies.mode.single_currency' => ({required Object currency}) => '${currency} only',
+			'currencies.mode.single_other' => 'Another currency only',
+			'currencies.mode.single_other_current' => ({required Object currency}) => 'Current currency: ${currency}. Tap to change.',
+			'currencies.mode.single_other_descr' => 'Choose any currency of the catalog.',
+			'currencies.mode.dual' => 'Dual',
+			'currencies.mode.dual_descr' => 'Two currencies at once. USD/Bs by default.',
+			'currencies.mode.dual_pair' => ({required Object primary, required Object secondary}) => 'Dual (${primary} / ${secondary})',
+			'currencies.mode.pair' => 'Currencies of the pair',
+			'currencies.mode.primary' => 'Main',
+			'currencies.mode.secondary' => 'Secondary',
+			'currencies.mode.updated_usd' => 'Mode updated: USD only.',
+			'currencies.mode.updated_bs' => 'Mode updated: Bs only.',
+			'currencies.mode.updated_other' => 'Mode updated: a single currency.',
+			'currencies.mode.updated_dual' => 'Mode updated: Dual.',
 			'tags.display' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Label', other: 'Tags', ), 
 			'tags.form.name' => 'Tag name',
 			'tags.form.description' => 'Description',
@@ -7231,6 +7322,8 @@ extension on Translations {
 			'backup.reminder.action' => 'Back up',
 			'backup.reminder.later' => 'Later',
 			'backup.reminder.failing_title' => 'Check your automatic backups',
+			_ => null,
+		} ?? switch (path) {
 			'backup.reminder.review' => 'Check',
 			'profile.your_avatar' => 'Your avatar',
 			'profile.upload_photo' => 'Upload photo',
@@ -7251,8 +7344,6 @@ extension on Translations {
 			'settings.general.language.descr' => 'Language in which the texts will be displayed in the app',
 			'settings.general.language.help' => 'If you want to collaborate with the translations of this app, you can consult <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>our guide</a>',
 			'settings.general.locale.title' => 'Region',
-			_ => null,
-		} ?? switch (path) {
 			'settings.general.locale.auto' => 'System',
 			'settings.general.locale.descr' => 'Set the format to use for dates, numbers...',
 			'settings.general.locale.warn' => 'When changing region the app will update',

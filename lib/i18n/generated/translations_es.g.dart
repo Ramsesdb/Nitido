@@ -138,7 +138,7 @@ class _TranslationsGeneralEs extends TranslationsGeneralEn {
 	@override String get empty_warn => 'Ops! Esto esta muy vacio';
 	@override String get search_no_results => 'No hay elementos que coincidan con tus criterios de búsqueda';
 	@override String get insufficient_data => 'Datos insuficientes';
-	@override String get show_more_fields => 'Show more fields';
+	@override String get show_more_fields => 'Mostrar más campos';
 	@override String get show_less_fields => 'Show less fields';
 	@override String get tap_to_search => 'Toca para buscar';
 	@override String get delete_success => 'Elemento eliminado con éxito';
@@ -234,9 +234,9 @@ class _TranslationsStatsEs extends TranslationsStatsEn {
 	@override String get balance => 'Saldo';
 	@override String get final_balance => 'Saldo final';
 	@override String get balance_by_account => 'Saldo por cuentas';
-	@override String get balance_by_account_subtitle => '¿Donde tengo la mayor parte de mi dinero?';
+	@override String get balance_by_account_subtitle => '¿Dónde tengo la mayor parte de mi dinero?';
 	@override String get balance_by_currency => 'Saldo por divisas';
-	@override String get balance_by_currency_subtitle => '¿Cuanto dinero tengo en moneda extranjera?';
+	@override String get balance_by_currency_subtitle => '¿Cuánto dinero tengo en moneda extranjera?';
 	@override String get balance_evolution => 'Tendencia de saldo';
 	@override String get balance_evolution_subtitle => '¿Tengo más dinero que antes?';
 	@override String get compared_to_previous_period => 'Frente al periodo anterior';
@@ -529,6 +529,7 @@ class _TranslationsCurrenciesEs extends TranslationsCurrenciesEn {
 	@override String missing_rates_hint({required Object currencies}) => 'Sin tasa de cambio para ${currencies}: ese dinero no está en el total. Toca para añadirla';
 	@override String missing_rate({required Object currencies}) => 'No hay tasa de cambio para: ${currencies}';
 	@override String get average_short => 'Prom.';
+	@override late final _TranslationsCurrenciesModeEs mode = _TranslationsCurrenciesModeEs._(_root);
 }
 
 // Path: tags
@@ -1210,7 +1211,7 @@ class _TranslationsTransactionNextPaymentsEs extends TranslationsTransactionNext
 	@override String get accept_dialog_title => 'Aceptar transacción';
 	@override String get accept_dialog_msg_single => 'El estado de la transacción pasará a ser nulo. Puedes volver a editar el estado de esta transacción cuando lo desees';
 	@override String accept_dialog_msg({required Object date}) => 'Esta acción creará una transacción nueva con fecha ${date}. Podrás consultar los detalles de esta transacción en la página de transacciones';
-	@override String get recurrent_rule_finished => 'La regla recurrente se ha completado, ya no hay mas pagos a realizar!';
+	@override String get recurrent_rule_finished => 'La regla recurrente se ha completado, ya no hay más pagos a realizar!';
 }
 
 // Path: transaction.list
@@ -1272,7 +1273,7 @@ class _TranslationsTransactionFormEs extends TranslationsTransactionFormEn {
 	@override String get tap_to_see_more => 'Toca para ver más detalles';
 	@override String get no_tags => '-- Sin etiquetas --';
 	@override String get description => 'Descripción';
-	@override String get description_info => 'Toca aquí para escribir una descripción mas detallada sobre esta transacción';
+	@override String get description_info => 'Toca aquí para escribir una descripción más detallada sobre esta transacción';
 	@override String exchange_to_preferred_title({required Object currency}) => 'Cambio a ${currency}';
 	@override String get exchange_to_preferred_in_date => 'El día de la transacción';
 	@override String get rate_applied => 'Tasa aplicada';
@@ -1382,7 +1383,7 @@ class _TranslationsRecurrentTransactionsDetailsEs extends TranslationsRecurrentT
 	final TranslationsEs _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Transaccion recurrente';
+	@override String get title => 'Transacción recurrente';
 	@override String get descr => 'A continuación se muestran próximos movimientos de esta transacción. Podrás aceptar el primero de ellos o saltar este movimiento';
 	@override String get last_payment_info => 'Este movimiento es el último de la regla recurrente, por lo que se eliminará esta regla de forma automática al confirmar esta acción';
 	@override String get delete_header => 'Eliminar transacción recurrente';
@@ -1410,7 +1411,7 @@ class _TranslationsAccountTypesEs extends TranslationsAccountTypesEn {
 	@override String get title => 'Tipo de cuenta';
 	@override String get warning => 'Una vez elegido el tipo de cuenta este no podrá cambiarse en un futuro';
 	@override String get normal => 'Cuenta corriente';
-	@override String get normal_descr => 'Útil para registrar tus finanzas del día a día. Es la cuenta mas común, permite añadir gastos, ingresos...';
+	@override String get normal_descr => 'Útil para registrar tus finanzas del día a día. Es la cuenta más común, permite añadir gastos, ingresos...';
 	@override String get saving => 'Cuenta de ahorros';
 	@override String get saving_descr => 'Solo podrás añadir y retirar dinero de ella desde otras cuentas. Perfecta para empezar a ahorrar';
 	@override String get to_saving => '¿Cambiarla a cuenta de ahorros?';
@@ -1556,7 +1557,7 @@ class _TranslationsCurrenciesTypesEs extends TranslationsCurrenciesTypesEn {
 
 	// Translations
 	@override String get display => 'Tipo de moneda';
-	@override String get fiat => 'FÍAT';
+	@override String get fiat => 'FIAT';
 	@override String get crypto => 'Criptomoneda';
 	@override String get other => 'Otro';
 }
@@ -1585,6 +1586,35 @@ class _TranslationsCurrenciesCurrencyFormEs extends TranslationsCurrenciesCurren
 	@override String in_use_accounts({required Object names}) => 'Cuentas: ${names}';
 	@override String in_use_debts({required Object names}) => 'Deudas: ${names}';
 	@override String get in_use_display => 'Además, es una de las monedas en las que la app muestra tus totales.';
+}
+
+// Path: currencies.mode
+class _TranslationsCurrenciesModeEs extends TranslationsCurrenciesModeEn {
+	_TranslationsCurrenciesModeEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Modo de moneda';
+	@override String get descr => 'Cambia cómo se muestran los totales en el dashboard. Tus cuentas y transacciones no se modifican.';
+	@override String get single_usd => 'Solo USD';
+	@override String get single_usd_descr => 'Totales en USD.';
+	@override String get single_bs => 'Solo Bs';
+	@override String get single_bs_descr => 'Totales en Bs.';
+	@override String single_currency({required Object currency}) => 'Solo ${currency}';
+	@override String get single_other => 'Solo otra moneda';
+	@override String single_other_current({required Object currency}) => 'Moneda actual: ${currency}. Toca para cambiar.';
+	@override String get single_other_descr => 'Elige cualquier moneda del catálogo.';
+	@override String get dual => 'Dual';
+	@override String get dual_descr => 'Dos monedas a la vez. Por defecto USD/Bs.';
+	@override String dual_pair({required Object primary, required Object secondary}) => 'Dual (${primary} / ${secondary})';
+	@override String get pair => 'Monedas del par';
+	@override String get primary => 'Principal';
+	@override String get secondary => 'Secundaria';
+	@override String get updated_usd => 'Modo actualizado: Solo USD.';
+	@override String get updated_bs => 'Modo actualizado: Solo Bs.';
+	@override String get updated_other => 'Modo actualizado: una sola moneda.';
+	@override String get updated_dual => 'Modo actualizado: Dual.';
 }
 
 // Path: tags.form
@@ -3440,7 +3470,7 @@ extension on TranslationsEs {
 			'general.empty_warn' => 'Ops! Esto esta muy vacio',
 			'general.search_no_results' => 'No hay elementos que coincidan con tus criterios de búsqueda',
 			'general.insufficient_data' => 'Datos insuficientes',
-			'general.show_more_fields' => 'Show more fields',
+			'general.show_more_fields' => 'Mostrar más campos',
 			'general.show_less_fields' => 'Show less fields',
 			'general.tap_to_search' => 'Toca para buscar',
 			'general.delete_success' => 'Elemento eliminado con éxito',
@@ -3662,9 +3692,9 @@ extension on TranslationsEs {
 			'stats.balance' => 'Saldo',
 			'stats.final_balance' => 'Saldo final',
 			'stats.balance_by_account' => 'Saldo por cuentas',
-			'stats.balance_by_account_subtitle' => '¿Donde tengo la mayor parte de mi dinero?',
+			'stats.balance_by_account_subtitle' => '¿Dónde tengo la mayor parte de mi dinero?',
 			'stats.balance_by_currency' => 'Saldo por divisas',
-			'stats.balance_by_currency_subtitle' => '¿Cuanto dinero tengo en moneda extranjera?',
+			'stats.balance_by_currency_subtitle' => '¿Cuánto dinero tengo en moneda extranjera?',
 			'stats.balance_evolution' => 'Tendencia de saldo',
 			'stats.balance_evolution_subtitle' => '¿Tengo más dinero que antes?',
 			'stats.compared_to_previous_period' => 'Frente al periodo anterior',
@@ -3730,7 +3760,7 @@ extension on TranslationsEs {
 			'transaction.next_payments.accept_dialog_title' => 'Aceptar transacción',
 			'transaction.next_payments.accept_dialog_msg_single' => 'El estado de la transacción pasará a ser nulo. Puedes volver a editar el estado de esta transacción cuando lo desees',
 			'transaction.next_payments.accept_dialog_msg' => ({required Object date}) => 'Esta acción creará una transacción nueva con fecha ${date}. Podrás consultar los detalles de esta transacción en la página de transacciones',
-			'transaction.next_payments.recurrent_rule_finished' => 'La regla recurrente se ha completado, ya no hay mas pagos a realizar!',
+			'transaction.next_payments.recurrent_rule_finished' => 'La regla recurrente se ha completado, ya no hay más pagos a realizar!',
 			'transaction.list.all' => 'Todas las transacciones',
 			'transaction.list.empty' => 'No se han encontrado transacciones que mostrar aquí. Añade unas cuantas transacciones en la app y quizas tengas más suerte la proxima vez',
 			'transaction.list.searcher_placeholder' => 'Busca por categoría, descripción...',
@@ -3775,7 +3805,7 @@ extension on TranslationsEs {
 			'transaction.form.tap_to_see_more' => 'Toca para ver más detalles',
 			'transaction.form.no_tags' => '-- Sin etiquetas --',
 			'transaction.form.description' => 'Descripción',
-			'transaction.form.description_info' => 'Toca aquí para escribir una descripción mas detallada sobre esta transacción',
+			'transaction.form.description_info' => 'Toca aquí para escribir una descripción más detallada sobre esta transacción',
 			'transaction.form.exchange_to_preferred_title' => ({required Object currency}) => 'Cambio a ${currency}',
 			'transaction.form.exchange_to_preferred_in_date' => 'El día de la transacción',
 			'transaction.form.rate_applied' => 'Tasa aplicada',
@@ -3943,7 +3973,7 @@ extension on TranslationsEs {
 			'recurrent_transactions.empty' => 'Parece que no posees ninguna transacción recurrente. Crea una transacción que se repita mensual, anual o semanalmente y aparecerá aquí',
 			'recurrent_transactions.total_expense_title' => 'Gasto total por periodo',
 			'recurrent_transactions.total_expense_descr' => '* Sin las transferencias entre cuentas, y sin tener en cuenta la fecha de inicio y fin de cada recurrencia',
-			'recurrent_transactions.details.title' => 'Transaccion recurrente',
+			'recurrent_transactions.details.title' => 'Transacción recurrente',
 			'recurrent_transactions.details.descr' => 'A continuación se muestran próximos movimientos de esta transacción. Podrás aceptar el primero de ellos o saltar este movimiento',
 			'recurrent_transactions.details.last_payment_info' => 'Este movimiento es el último de la regla recurrente, por lo que se eliminará esta regla de forma automática al confirmar esta acción',
 			'recurrent_transactions.details.delete_header' => 'Eliminar transacción recurrente',
@@ -3967,7 +3997,7 @@ extension on TranslationsEs {
 			'account.types.title' => 'Tipo de cuenta',
 			'account.types.warning' => 'Una vez elegido el tipo de cuenta este no podrá cambiarse en un futuro',
 			'account.types.normal' => 'Cuenta corriente',
-			'account.types.normal_descr' => 'Útil para registrar tus finanzas del día a día. Es la cuenta mas común, permite añadir gastos, ingresos...',
+			'account.types.normal_descr' => 'Útil para registrar tus finanzas del día a día. Es la cuenta más común, permite añadir gastos, ingresos...',
 			'account.types.saving' => 'Cuenta de ahorros',
 			'account.types.saving_descr' => 'Solo podrás añadir y retirar dinero de ella desde otras cuentas. Perfecta para empezar a ahorrar',
 			'account.types.to_saving' => '¿Cambiarla a cuenta de ahorros?',
@@ -4041,7 +4071,7 @@ extension on TranslationsEs {
 			'currencies.exchange_rate_refresh.error' => 'No se pudieron actualizar las tasas. Revisa tu conexión',
 			'currencies.exchange_rate_refresh.unavailable' => ({required Object currencies}) => 'No hay tasa automática para ${currencies}. Añádela a mano',
 			'currencies.types.display' => 'Tipo de moneda',
-			'currencies.types.fiat' => 'FÍAT',
+			'currencies.types.fiat' => 'FIAT',
 			'currencies.types.crypto' => 'Criptomoneda',
 			'currencies.types.other' => 'Otro',
 			'currencies.currency_form.name' => 'Nombre a mostrar',
@@ -4075,6 +4105,26 @@ extension on TranslationsEs {
 			'currencies.missing_rates_hint' => ({required Object currencies}) => 'Sin tasa de cambio para ${currencies}: ese dinero no está en el total. Toca para añadirla',
 			'currencies.missing_rate' => ({required Object currencies}) => 'No hay tasa de cambio para: ${currencies}',
 			'currencies.average_short' => 'Prom.',
+			'currencies.mode.title' => 'Modo de moneda',
+			'currencies.mode.descr' => 'Cambia cómo se muestran los totales en el dashboard. Tus cuentas y transacciones no se modifican.',
+			'currencies.mode.single_usd' => 'Solo USD',
+			'currencies.mode.single_usd_descr' => 'Totales en USD.',
+			'currencies.mode.single_bs' => 'Solo Bs',
+			'currencies.mode.single_bs_descr' => 'Totales en Bs.',
+			'currencies.mode.single_currency' => ({required Object currency}) => 'Solo ${currency}',
+			'currencies.mode.single_other' => 'Solo otra moneda',
+			'currencies.mode.single_other_current' => ({required Object currency}) => 'Moneda actual: ${currency}. Toca para cambiar.',
+			'currencies.mode.single_other_descr' => 'Elige cualquier moneda del catálogo.',
+			'currencies.mode.dual' => 'Dual',
+			'currencies.mode.dual_descr' => 'Dos monedas a la vez. Por defecto USD/Bs.',
+			'currencies.mode.dual_pair' => ({required Object primary, required Object secondary}) => 'Dual (${primary} / ${secondary})',
+			'currencies.mode.pair' => 'Monedas del par',
+			'currencies.mode.primary' => 'Principal',
+			'currencies.mode.secondary' => 'Secundaria',
+			'currencies.mode.updated_usd' => 'Modo actualizado: Solo USD.',
+			'currencies.mode.updated_bs' => 'Modo actualizado: Solo Bs.',
+			'currencies.mode.updated_other' => 'Modo actualizado: una sola moneda.',
+			'currencies.mode.updated_dual' => 'Modo actualizado: Dual.',
 			'tags.display' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Etiqueta', other: 'Etiquetas', ), 
 			'tags.form.name' => 'Nombre de la etiqueta',
 			'tags.form.description' => 'Descripción',
@@ -4394,6 +4444,8 @@ extension on TranslationsEs {
 			'backup.reminder.action' => 'Hacer copia',
 			'backup.reminder.later' => 'Más tarde',
 			'backup.reminder.failing_title' => 'Revisa las copias automáticas',
+			_ => null,
+		} ?? switch (path) {
 			'backup.reminder.review' => 'Revisar',
 			'profile.your_avatar' => 'Tu avatar',
 			'profile.upload_photo' => 'Subir foto',
@@ -4414,8 +4466,6 @@ extension on TranslationsEs {
 			'settings.general.language.descr' => 'Idioma en el que se mostrarán los textos en la aplicación',
 			'settings.general.language.help' => 'Si quieres colaborar con las traducciones de esta app puedes consultar <a href=\'__NITIDO_GITHUB_URL__/tree/main/lib/i18n\'>nuestra guía</a> ',
 			'settings.general.locale.title' => 'Región',
-			_ => null,
-		} ?? switch (path) {
 			'settings.general.locale.auto' => 'Sistema',
 			'settings.general.locale.descr' => 'Establecer el formato a utilizar para fechas, números...',
 			'settings.general.locale.warn' => 'Al cambiar la región, la aplicación se actualizará',
