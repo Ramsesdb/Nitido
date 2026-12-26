@@ -18,6 +18,9 @@ class Budget extends BudgetInDB
     implements FinancialTarget {
   final TransactionFilterSetInDB _dbTrFilters;
 
+  /// Accounts whose transactions do not count while the Hidden Mode is locked
+  final Set<String> _hiddenAccountsIDs;
+
   @override
   bool get isTargetLimit => true;
 
@@ -36,8 +39,22 @@ class Budget extends BudgetInDB
     super.intervalPeriod,
     super.startDate,
     super.endDate,
+    Set<String> hiddenAccountsIDs = const {},
   }) : _dbTrFilters = trFilters,
+       _hiddenAccountsIDs = hiddenAccountsIDs,
        super(filterID: trFilters.id);
+
+  @override
+  Budget withoutAccounts(Set<String> accountsIDs) => Budget(
+    id: id,
+    name: name,
+    limitAmount: limitAmount,
+    intervalPeriod: intervalPeriod,
+    startDate: startDate,
+    endDate: endDate,
+    trFilters: _dbTrFilters,
+    hiddenAccountsIDs: accountsIDs,
+  );
 
   DateTimeRange get currentDateRange {
     final toReturn = periodState.getDates();
@@ -52,16 +69,11 @@ class Budget extends BudgetInDB
   get periodState => DatePeriodState(
     datePeriod: intervalPeriod != null
         ? DatePeriod.withPeriods(intervalPeriod!)
-        : DatePeriod.customRange(startDate, endDate),
+        : DatePeriod.customRange(
+            startDate,
+            endDate == null ? null : endOfDay(endDate!),
+          ),
   );
-
-  int get daysToTheEnd {
-    return currentDateRange.end.difference(DateTime.now()).inDays;
-  }
-
-  int get daysToTheStart {
-    return currentDateRange.start.difference(DateTime.now()).inDays;
-  }
 
   @override
   double get todayPercent =>
@@ -90,7 +102,9 @@ class Budget extends BudgetInDB
         status: TransactionStatus.getStatusThatCountsForStats(
           _dbTrFilters.status,
         ),
+        isRecurrent: false,
         transactionTypes: [TransactionType.expense],
+        excludeAccountsIDs: _hiddenAccountsIDs,
         minDate: currentDateRange.start,
         maxDate: currentDateRange.end,
       );

@@ -8,57 +8,74 @@ import 'package:nitido/app/stats/utils/common_axis_titles.dart';
 import 'package:nitido/app/stats/widgets/fund_evolution_info.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/models/budget/budget.dart';
+import 'package:nitido/core/models/date-utils/date_range_buckets.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
+import 'package:nitido/core/presentation/widgets/private_mode_builder.dart';
 import 'package:nitido/core/utils/constants.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
-class BudgetEvolutionChart extends StatelessWidget {
+class BudgetEvolutionChart extends StatefulWidget {
   const BudgetEvolutionChart({super.key, required this.budget});
 
   final Budget budget;
 
-  Future<LineChartDataItem?> getEvolutionData(BuildContext context) async {
-    List<Future<double>> balance = [];
-    List<String> labels = [];
+  @override
+  State<BudgetEvolutionChart> createState() => _BudgetEvolutionChartState();
+}
 
-    final startDate = budget.currentDateRange.start;
-    final endDate = budget.currentDateRange.end;
+class _BudgetEvolutionChartState extends State<BudgetEvolutionChart> {
+  late Stream<LineChartDataItem> _dataStream;
 
-    DateTime currentDay = DateTime(
-      startDate.year,
-      startDate.month,
-      startDate.day,
-    );
+  final _currencyStream = CurrencyService.instance
+      .ensureAndGetPreferredCurrency();
 
-    final dayRange = (endDate.difference(startDate).inDays / 100).ceil();
+  @override
+  void initState() {
+    super.initState();
+    _dataStream = getEvolutionData();
+  }
 
-    while (currentDay.compareTo(endDate) < 0) {
-      labels.add(
-        currentDay.year == currentYear
-            ? DateFormat.MMMMd().format(currentDay)
-            : DateFormat.yMMMd().format(currentDay),
-      );
+  @override
+  void didUpdateWidget(covariant BudgetEvolutionChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
 
-      balance.add(budget.getValueOnDate(currentDay).first);
-
-      currentDay = currentDay.add(Duration(days: dayRange));
+    // The filters also have the dates
+    if (oldWidget.budget.trFilters != widget.budget.trFilters) {
+      _dataStream = getEvolutionData();
     }
+  }
 
-    return LineChartDataItem(
-      balance: await Future.wait(balance),
-      labels: labels,
-    );
+  Stream<LineChartDataItem> getEvolutionData() {
+    final range = widget.budget.currentDateRange;
+    final dates = evolutionDates(range.start, range.end);
+
+    final labels = dates.map((date) {
+      // The end of the range is not part of it
+      final day = date == range.end
+          ? date.subtract(const Duration(milliseconds: 1))
+          : date;
+
+      return day.year == currentYear
+          ? DateFormat.MMMMd().format(day)
+          : DateFormat.yMMMd().format(day);
+    }).toList();
+
+    return widget.budget
+        .getValuesOnDates(dates)
+        .map((balance) => LineChartDataItem(balance: balance, labels: labels));
   }
 
   @override
   Widget build(BuildContext context) {
     final lineColor = Theme.of(context).colorScheme.primary;
     final t = Translations.of(context);
+    final budget = widget.budget;
 
     return SizedBox(
       height: 300,
-      child: FutureBuilder(
-        future: getEvolutionData(context),
+      child: StreamBuilder(
+        stream: _dataStream,
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return const Column(
@@ -73,129 +90,132 @@ class BudgetEvolutionChart extends StatelessWidget {
             );
           }
 
-          return StreamBuilder(
-            stream: CurrencyService.instance.ensureAndGetPreferredCurrency(),
-
-            builder: (context, userCurrencySnapshot) {
-              return LineChart(
-                LineChartData(
-                  gridData: const FlGridData(
-                    show: true,
-                    drawVerticalLine: false,
-                  ),
-                  extraLinesData: ExtraLinesData(
-                    horizontalLines: [
-                      HorizontalLine(
-                        y: budget.limitAmount,
-                        color: Theme.of(context).colorScheme.tertiary,
-                        dashArray: [12, 2],
-                        label: HorizontalLineLabel(
-                          show: true,
-                          padding: const EdgeInsets.only(left: 2),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.tertiary,
+          return PrivateModeBuilder(
+            builder: (context, isInPrivateMode) => StreamBuilder(
+              stream: _currencyStream,
+              builder: (context, userCurrencySnapshot) {
+                return LineChart(
+                  LineChartData(
+                    gridData: const FlGridData(
+                      show: true,
+                      drawVerticalLine: false,
+                    ),
+                    extraLinesData: ExtraLinesData(
+                      horizontalLines: [
+                        HorizontalLine(
+                          y: budget.limitAmount,
+                          color: Theme.of(context).colorScheme.tertiary,
+                          dashArray: [12, 2],
+                          label: HorizontalLineLabel(
+                            show: true,
+                            padding: const EdgeInsets.only(left: 2),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.tertiary,
+                            ),
+                            labelResolver: (p0) =>
+                                t.budgets.details.budget_value,
                           ),
-                          labelResolver: (p0) => t.budgets.details.budget_value,
+                        ),
+                      ],
+                    ),
+                    lineTouchData: LineTouchData(
+                      touchTooltipData: LineTouchTooltipData(
+                        getTooltipColor: (spot) =>
+                            Theme.of(context).colorScheme.surface,
+                        tooltipHorizontalAlignment: FLHorizontalAlignment.right,
+                        tooltipMargin: -10,
+                        getTooltipItems: (touchedSpots) {
+                          return touchedSpots.map((barSpot) {
+                            final flSpot = barSpot;
+                            if (isInPrivateMode) return null;
+
+                            return LineTooltipItem(
+                              '${snapshot.data!.labels[flSpot.x.toInt()]} \n',
+                              const TextStyle(fontSize: 12),
+                              textAlign: TextAlign.start,
+                              children: UINumberFormatter.currency(
+                                currency: userCurrencySnapshot.data,
+                                amountToConvert:
+                                    snapshot.data!.balance[flSpot.x.toInt()],
+                                integerStyle: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                              ).getTextSpanList(context),
+                            );
+                          }).toList();
+                        },
+                      ),
+                    ),
+                    titlesData: FlTitlesData(
+                      show: true,
+                      leftTitles: noAxisTitles,
+                      topTitles: noAxisTitles,
+                      bottomTitles: noAxisTitles,
+                      rightTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 46,
+                          getTitlesWidget: (value, meta) {
+                            if (value == meta.max || value == meta.min) {
+                              return Container();
+                            }
+
+                            return SideTitleWidget(
+                              meta: meta,
+                              child: BlurBasedOnPrivateMode(
+                                child: Text(
+                                  meta.formattedValue,
+                                  style: smallAxisTitleStyle(context),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    borderData: FlBorderData(show: false),
+                    minY: 0,
+                    maxY: max(
+                      snapshot.data!.balance.max +
+                          snapshot.data!.balance.max * 0.1,
+                      budget.limitAmount * 1.1,
+                    ),
+                    lineBarsData: [
+                      LineChartBarData(
+                        spots: List.generate(
+                          snapshot.data!.balance.length,
+                          (index) => FlSpot(
+                            index.toDouble(),
+                            snapshot.data!.balance[index],
+                          ),
+                        ),
+                        isCurved: true,
+                        preventCurveOverShooting: true,
+                        curveSmoothness: 0.025,
+                        color: lineColor,
+                        barWidth: 3,
+                        isStrokeCapRound: true,
+                        dotData: const FlDotData(show: false),
+                        belowBarData: BarAreaData(
+                          show: true,
+                          applyCutOffY: true,
+                          cutOffY: 0,
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              lineColor.withAlpha(100),
+                              lineColor.withAlpha(1),
+                            ],
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  lineTouchData: LineTouchData(
-                    touchTooltipData: LineTouchTooltipData(
-                      getTooltipColor: (spot) =>
-                          Theme.of(context).colorScheme.surface,
-                      tooltipHorizontalAlignment: FLHorizontalAlignment.right,
-                      tooltipMargin: -10,
-                      getTooltipItems: (touchedSpots) {
-                        return touchedSpots.map((barSpot) {
-                          final flSpot = barSpot;
-                          if (flSpot.x == 0 || flSpot.x == 6) {
-                            return null;
-                          }
-
-                          return LineTooltipItem(
-                            '${snapshot.data!.labels[flSpot.x.toInt()]} \n',
-                            const TextStyle(fontSize: 12),
-                            textAlign: TextAlign.start,
-                            children: UINumberFormatter.currency(
-                              currency: userCurrencySnapshot.data,
-                              amountToConvert:
-                                  snapshot.data!.balance[flSpot.x.toInt()],
-                              integerStyle: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
-                            ).getTextSpanList(context),
-                          );
-                        }).toList();
-                      },
-                    ),
-                  ),
-                  titlesData: FlTitlesData(
-                    show: true,
-                    leftTitles: noAxisTitles,
-                    topTitles: noAxisTitles,
-                    bottomTitles: noAxisTitles,
-                    rightTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 46,
-                        getTitlesWidget: (value, meta) {
-                          if (value == meta.max || value == meta.min) {
-                            return Container();
-                          }
-
-                          return SideTitleWidget(
-                            meta: meta,
-                            child: Text(
-                              meta.formattedValue,
-                              style: smallAxisTitleStyle(context),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  borderData: FlBorderData(show: false),
-                  minY: 0,
-                  maxY: max(
-                    snapshot.data!.balance.max +
-                        snapshot.data!.balance.max * 0.1,
-                    budget.limitAmount * 1.1,
-                  ),
-                  lineBarsData: [
-                    LineChartBarData(
-                      spots: List.generate(
-                        snapshot.data!.balance.length,
-                        (index) => FlSpot(
-                          index.toDouble(),
-                          snapshot.data!.balance[index],
-                        ),
-                      ),
-                      isCurved: true,
-                      curveSmoothness: 0.025,
-                      color: lineColor,
-                      barWidth: 3,
-                      isStrokeCapRound: true,
-                      dotData: const FlDotData(show: false),
-                      belowBarData: BarAreaData(
-                        show: true,
-                        applyCutOffY: true,
-                        cutOffY: 0,
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            lineColor.withAlpha(100),
-                            lineColor.withAlpha(1),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+                );
+              },
+            ),
           );
         },
       ),

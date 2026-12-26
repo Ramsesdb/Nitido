@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/core/models/budget/budget.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/services/ai/budget_prediction_service.dart';
 
 class BudgetPredictionWidget extends StatefulWidget {
@@ -60,10 +61,12 @@ class _BudgetPredictionWidgetState extends State<BudgetPredictionWidget> {
 
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: Text(
-        _result!.text,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+      child: BlurBasedOnPrivateMode(
+        child: Text(
+          _result!.text,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ),
     );

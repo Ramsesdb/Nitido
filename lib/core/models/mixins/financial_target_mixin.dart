@@ -1,10 +1,15 @@
+import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
+import 'package:nitido/core/database/services/transaction/balance_changes.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/budget/target_progress_status.enum.dart';
 import 'package:nitido/core/models/budget/target_timeline_status.enum.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/models/mixins/financial_target_direction.enum.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/utils/date_utils.dart';
+import 'package:rxdart/rxdart.dart';
 
 /// Interface for financial targets that can be displayed in the UI
 abstract interface class FinancialTarget {
@@ -34,7 +39,19 @@ abstract interface class FinancialTarget {
   bool get isActive;
   bool get isPast;
   bool get isFuture;
+
+  /// This target without the transactions of some accounts. Used by the Hidden
+  /// Mode.
+  FinancialTarget withoutAccounts(Set<String> accountsIDs);
 }
+
+/// Last moment of the day of [date]. The end date of a target is a day chosen
+/// by the user, and what happens during it also counts.
+DateTime endOfDay(DateTime date) => DateTime(
+  date.year,
+  date.month,
+  date.day + 1,
+).subtract(const Duration(milliseconds: 1));
 
 /// Mixin for financial targets like Budgets and Goals
 ///
@@ -47,25 +64,60 @@ mixin FinancialTargetMixin implements FinancialTarget {
   @override
   double get initialValue => 0;
 
-  /// Get the amount of money relative to this target for a given date
+  /// Get the amount of money relative to this target for a given date, or for
+  /// the current moment if it is null. What is out of the range of the target
+  /// never counts.
   Stream<double> getValueOnDate(DateTime? date) {
-    date ??= DateTime.now();
+    var filters = trFilters;
+    final end = filters.maxDate;
+
+    if (date == null) {
+      filters = filters.copyWith(untilNow: true);
+    } else if (end == null || date.isBefore(end)) {
+      filters = filters.copyWith(maxDate: date);
+    }
 
     return TransactionService.instance
-        .getTransactionsValueBalance(filters: trFilters.copyWith(maxDate: date))
-        .map((res) {
-          if (targetDirection.isInverted) {
-            res = res * -1;
-          }
+        .getTransactionsValueBalance(filters: filters)
+        .map(_valueFromBalance);
+  }
 
-          res += initialValue;
+  /// Same as [getValueOnDate] for several [dates], that must be sorted, with a
+  /// single query.
+  Stream<List<double>> getValuesOnDates(List<DateTime> dates) =>
+      Rx.combineLatest2(
+        watchBalanceChanges(trFilters),
+        ExchangeRateService.instance.watchRates(),
+        (changes, rates) {
+          final balance = <String, double>{};
+          var next = 0;
 
-          if (res <= 0) {
-            return 0.0;
-          }
+          return dates.map((date) {
+            while (next < changes.length && changes[next].date.isBefore(date)) {
+              final change = changes[next++];
+              balance.addAmount(change.currency, change.amount);
+            }
 
-          return res;
-        });
+            return _valueFromBalance(
+              rates
+                  .convertAll(
+                    balance,
+                    to:
+                        appStateSettings[SettingKey.preferredCurrency] ??
+                        ExchangeRateTable.baseCurrency,
+                    source: appStateSettings[SettingKey.preferredRateSource],
+                  )
+                  .total,
+            );
+          }).toList();
+        },
+      );
+
+  double _valueFromBalance(double balance) {
+    final value =
+        (targetDirection.isInverted ? -balance : balance) + initialValue;
+
+    return value <= 0 ? 0 : value;
   }
 
   /// Get the amount of money relative to this target for the current date-time

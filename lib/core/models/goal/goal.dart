@@ -17,6 +17,9 @@ class Goal extends GoalInDB
 
   final TransactionFilterSetInDB _dbTrFilters;
 
+  /// Accounts whose transactions do not count while the Hidden Mode is locked
+  final Set<String> _hiddenAccountsIDs;
+
   Goal({
     required super.id,
     required super.name,
@@ -26,8 +29,23 @@ class Goal extends GoalInDB
     super.endDate,
     required super.type,
     required TransactionFilterSetInDB trFilters,
+    Set<String> hiddenAccountsIDs = const {},
   }) : _dbTrFilters = trFilters,
+       _hiddenAccountsIDs = hiddenAccountsIDs,
        super(filterID: trFilters.id);
+
+  @override
+  Goal withoutAccounts(Set<String> accountsIDs) => Goal(
+    id: id,
+    name: name,
+    amount: amount,
+    initialAmount: initialAmount,
+    startDate: startDate,
+    endDate: endDate,
+    type: type,
+    trFilters: _dbTrFilters,
+    hiddenAccountsIDs: accountsIDs,
+  );
 
   @override
   double get targetAmount => amount;
@@ -43,28 +61,33 @@ class Goal extends GoalInDB
       ? FinancialTargetDirection.toExpense
       : FinancialTargetDirection.toIncome;
 
+  /// A savings goal about some accounts follows their balance, so the money
+  /// that goes in or out with a transfer or an expense counts too.
+  ///
+  /// Without accounts a transfer does not save anything, and with categories
+  /// the goal is about some incomes and not about the balance.
+  List<TransactionType> get _transactionTypes => type == GoalType.expense
+      ? [TransactionType.expense]
+      : _dbTrFilters.accountsIDs != null && _dbTrFilters.categoriesIds == null
+      ? TransactionType.values
+      : [TransactionType.income];
+
+  DateTime? get _rangeEnd => endDate == null ? null : endOfDay(endDate!);
+
   @override
   TransactionFilterSet get trFilters =>
       TransactionFilterSet.fromDB(_dbTrFilters).copyWith(
         status: TransactionStatus.getStatusThatCountsForStats(
           _dbTrFilters.status,
         ),
-        transactionTypes: type == GoalType.expense
-            ? [TransactionType.expense]
-            : [TransactionType.income],
+        isRecurrent: false,
+        transactionTypes: _transactionTypes,
+        excludeAccountsIDs: _hiddenAccountsIDs,
         minDate: startDate,
-        maxDate: endDate,
+        maxDate: _rangeEnd,
       );
 
   @override
   get periodState =>
-      DatePeriodState(datePeriod: DatePeriod.customRange(startDate, endDate));
-
-  int? get daysToTheEnd {
-    return endDate?.difference(DateTime.now()).inDays;
-  }
-
-  int get daysToTheStart {
-    return startDate.difference(DateTime.now()).inDays;
-  }
+      DatePeriodState(datePeriod: DatePeriod.customRange(startDate, _rangeEnd));
 }

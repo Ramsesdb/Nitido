@@ -374,7 +374,11 @@
     "by-tags": "Por etiquetas",
     "distribution": "Distribución",
     "finance-health-resume": "Resumen",
-    "finance-health-breakdown": "Desglose"
+    "finance-health-breakdown": "Desglose",
+    "income": "Ingresos",
+    "income-total": "Total de ingresos del periodo",
+    "income-evolution": "Evolución por periodo",
+    "income-breakdown": "Desglose detallado"
   },
   "ICON-SELECTOR": {
     "name": "Nombre:",
@@ -935,8 +939,8 @@
         "fail": "Presupuesto excedido"
       },
       "DESCRIPTION": {
-        "active-on-track": "Puedes gastar {{ dailyAmount }} al día durante los {{ remainingDays }} días restantes para cumplir con el presupuesto",
-        "active-overspending": "Para volver al camino correcto, deberías limitar tu gasto a {{ dailyAmount }} al día durante los {{ remainingDays }} días restantes de este presuesto",
+        "active-on-track": "Puedes gastar {{ dailyAmount }} al día para cumplir con el presupuesto. Días restantes: {{ remainingDays }}",
+        "active-overspending": "Para volver al camino correcto, deberías limitar tu gasto a {{ dailyAmount }} al día. Días restantes: {{ remainingDays }}",
         "active-indeterminate": "Te queda {{ amount }} para gastar.",
         "active-exceeded": "Ya has excedido el límite de tu presupuesto por {{ amount }}. Si no encuentras ningún ingreso para este presupuesto, deberías dejar de gastar durante el resto de su periodo",
         "success": "¡Buen trabajo! Este presupuesto ha finalizado con éxito. Sigue creando presupuestos para gestionar tus gastos",
@@ -951,7 +955,7 @@
       "display": "Tipo de objetivo",
       "income": {
         "title": "Objetivo de ahorro",
-        "descr": "Ideal para ahorrar dinero. Tienes éxito cuando el saldo supera tu objetivo."
+        "descr": "Ideal para ahorrar dinero. Tienes éxito cuando el saldo supera tu objetivo. Si eliges cuentas, también cuentan sus transferencias y gastos; si filtras por categoría, solo los ingresos."
       },
       "expense": {
         "title": "Objetivo de gasto",
@@ -994,8 +998,8 @@
         "fail": "Objetivo fallido"
       },
       "DESCRIPTION": {
-        "active-on-track": "¡Vas por buen camino! Tienes que ahorrar {{ dailyAmount }} al día durante los {{ remainingDays }} días restantes",
-        "active-behind-schedule": "Vas con retraso. Tienes que ahorrar {{ dailyAmount }} al día para alcanzar tu objetivo en {{ remainingDays }} días",
+        "active-on-track": "¡Vas por buen camino! Tienes que ahorrar {{ dailyAmount }} al día. Días restantes: {{ remainingDays }}",
+        "active-behind-schedule": "Vas con retraso. Tienes que ahorrar {{ dailyAmount }} al día para alcanzar tu objetivo. Días restantes: {{ remainingDays }}",
         "active-indeterminate": "Necesitas {{ amount }} más para alcanzar tu objetivo.",
         "success": "¡Felicidades! Has alcanzado tu objetivo.",
         "fail": "No has alcanzado tu objetivo por {{ amount }}."

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:nitido/app/budgets/budget_form_page.dart';
 import 'package:nitido/app/budgets/budgets_page.dart';
@@ -18,6 +16,7 @@ import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/widgets/nitido_popup_menu_button.dart';
 import 'package:nitido/core/presentation/widgets/targets/financial_target_card.dart';
 import 'package:nitido/core/presentation/widgets/targets/target_status_card.dart';
+import 'package:nitido/core/presentation/widgets/targets/visible_targets.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/utils/list_tile_action_item.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -35,37 +34,24 @@ class BudgetDetailsPage extends StatefulWidget {
 
 class _BudgetDetailsPageState extends State<BudgetDetailsPage>
     with SingleTickerProviderStateMixin {
-  double? budgetCurrentValue;
-  double? budgetCurrentPercentage;
-
-  List<StreamSubscription<double>> subscrList = [];
   late TabController _tabController;
+
+  late final _budget = watchVisibleTargets(
+    BudgetServive.instance
+        .getBudgetById(widget.budget.id)
+        .map((budget) => [?budget]),
+  ).map((budgets) => budgets.firstOrNull);
 
   @override
   void initState() {
     super.initState();
 
     _tabController = TabController(length: 2, vsync: this);
-
-    subscrList.addAll([
-      widget.budget.currentValue.asBroadcastStream().listen((event) {
-        setState(() {
-          budgetCurrentValue = event;
-        });
-      }),
-      widget.budget.percentageAlreadyUsed.asBroadcastStream().listen((event) {
-        setState(() {
-          budgetCurrentPercentage = event;
-        });
-      }),
-    ]);
   }
 
   @override
   void dispose() {
-    for (final element in subscrList) {
-      element.cancel();
-    }
+    _tabController.dispose();
     super.dispose();
   }
 
@@ -74,10 +60,26 @@ class _BudgetDetailsPageState extends State<BudgetDetailsPage>
     final t = Translations.of(context);
 
     return StreamBuilder(
-      stream: BudgetServive.instance.getBudgetById(widget.budget.id),
-      initialData: widget.budget,
+      stream: _budget,
       builder: (context, snapshot) {
-        if (!snapshot.hasData) return Container();
+        // It is not known yet if it has to be hidden
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return PageFramework(
+            title: t.budgets.details.title,
+            body: const LinearProgressIndicator(),
+          );
+        }
+
+        // It was deleted, or the Hidden Mode was locked with it open
+        if (!snapshot.hasData) {
+          return PageFramework(
+            title: t.budgets.details.title,
+            body: NoResults(
+              title: t.general.empty_warn,
+              description: t.budgets.no_budgets,
+            ),
+          );
+        }
 
         final budget = snapshot.data!;
 
@@ -175,9 +177,13 @@ class _BudgetDetailsPageState extends State<BudgetDetailsPage>
                                 if (!budget.isActive)
                                   FinancialTargetTimelineCard(target: budget),
 
-                                FinancialTargetStatusCard(
-                                  target: budget,
-                                  currentValue: budgetCurrentValue,
+                                StreamBuilder(
+                                  stream: budget.currentValue,
+                                  builder: (context, snapshot) =>
+                                      FinancialTargetStatusCard(
+                                        target: budget,
+                                        currentValue: snapshot.data,
+                                      ),
                                 ),
                                 CardWithHeader(
                                   title: t.budgets.details.expend_evolution,

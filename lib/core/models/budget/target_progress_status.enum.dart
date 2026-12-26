@@ -55,19 +55,10 @@ enum TargetProgressStatus {
               : TargetProgressStatus.warning;
         }
       case TargetTimelineStatus.past:
-        if (percentage <= 1) {
-          // Limit (Budget) (<100%) -> Success
-          // Target (Goal) (<100%) -> Fail
-          return isTargetLimit
-              ? TargetProgressStatus.success
-              : TargetProgressStatus.fail;
-        } else {
-          // Limit (Budget) (>100%) -> Fail
-          // Target (Goal) (>100%) -> Success
-          return isTargetLimit
-              ? TargetProgressStatus.fail
-              : TargetProgressStatus.success;
-        }
+        // Spending exactly the limit is fine, and so is reaching exactly the goal
+        return (isTargetLimit ? percentage <= 1 : percentage >= 1)
+            ? TargetProgressStatus.success
+            : TargetProgressStatus.fail;
       case TargetTimelineStatus.future:
         return null;
     }

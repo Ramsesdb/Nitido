@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
@@ -10,6 +12,7 @@ import 'package:nitido/core/models/mixins/financial_target_mixin.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/widgets/animated_progress_bar.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -92,7 +95,15 @@ class FinancialTargetStatusCard extends StatelessWidget {
     final startDate = dates.$1!; // Start date should usually be present
     final endDate = dates.$2;
 
-    final int? daysToTheEnd = endDate?.difference(DateTime.now()).inDays;
+    // The current day is also a remaining one, until it ends
+    final int? daysToTheEnd = endDate == null
+        ? null
+        : max(
+            (endDate.difference(DateTime.now()).inMinutes /
+                    Duration.minutesPerDay)
+                .ceil(),
+            1,
+          );
 
     final enableTodayLabel =
         !target.isFuture && target.periodState.toDateTimeRange != null;
@@ -185,28 +196,31 @@ class FinancialTargetStatusCard extends StatelessWidget {
                                   ),
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
-                            Text(
-                              !snapshot.hasData ||
-                                      snapshot.data?.progressStatus == null
-                                  ? 'Quis deserunt cupidatat ullamco elit velit quis in exercitation nulla. Consequat fugiat consectetur magna deserunt labore duis. Qui et in labore amet velit quis in ad excepteur.'
-                                  : (snapshot.data!.progressStatus!)
-                                        .description(
-                                          context: context,
-                                          isTargetLimit: target.isTargetLimit,
-                                          dailyAmountLeft:
-                                              ((target.targetAmount -
-                                                  (currentValue ?? 0)) /
-                                              (daysToTheEnd ?? 1)),
-                                          amountLeft:
-                                              target.targetAmount -
-                                              (currentValue ?? 0),
-                                          currency: snapshot.data?.userCurrency,
-                                          daysLeft: daysToTheEnd ?? 9999,
-                                          failedByAmount:
-                                              (target.targetAmount -
-                                                      (currentValue ?? 0))
-                                                  .abs(),
-                                        ),
+                            BlurBasedOnPrivateMode(
+                              child: Text(
+                                !snapshot.hasData ||
+                                        snapshot.data?.progressStatus == null
+                                    ? 'Quis deserunt cupidatat ullamco elit velit quis in exercitation nulla. Consequat fugiat consectetur magna deserunt labore duis. Qui et in labore amet velit quis in ad excepteur.'
+                                    : (snapshot.data!.progressStatus!)
+                                          .description(
+                                            context: context,
+                                            isTargetLimit: target.isTargetLimit,
+                                            dailyAmountLeft:
+                                                ((target.targetAmount -
+                                                    (currentValue ?? 0)) /
+                                                (daysToTheEnd ?? 1)),
+                                            amountLeft:
+                                                target.targetAmount -
+                                                (currentValue ?? 0),
+                                            currency:
+                                                snapshot.data?.userCurrency,
+                                            daysLeft: daysToTheEnd ?? 9999,
+                                            failedByAmount:
+                                                (target.targetAmount -
+                                                        (currentValue ?? 0))
+                                                    .abs(),
+                                          ),
+                              ),
                             ),
                           ],
                         ),

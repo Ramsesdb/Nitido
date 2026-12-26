@@ -6,6 +6,7 @@ import 'package:nitido/core/database/services/budget/budget_service.dart';
 import 'package:nitido/core/presentation/animations/animated_floating_button.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
 import 'package:nitido/core/presentation/widgets/targets/target_list_with_empty_indicator.dart';
+import 'package:nitido/core/presentation/widgets/targets/visible_targets.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -19,6 +20,18 @@ class BudgetsPage extends StatefulWidget {
 class _BudgetsPageState extends State<BudgetsPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+
+  final _recurringBudgets = watchVisibleTargets(
+    BudgetServive.instance.getBudgets(
+      predicate: (p0, trF) => p0.intervalPeriod.isNotNull(),
+    ),
+  );
+
+  final _oneTimeBudgets = watchVisibleTargets(
+    BudgetServive.instance.getBudgets(
+      predicate: (p0, trF) => p0.intervalPeriod.isNull(),
+    ),
+  );
 
   @override
   void initState() {
@@ -58,9 +71,7 @@ class _BudgetsPageState extends State<BudgetsPage>
         controller: _tabController,
         children: [
           StreamBuilder(
-            stream: BudgetServive.instance.getBudgets(
-              predicate: (p0, trF) => p0.intervalPeriod.isNotNull(),
-            ),
+            stream: _recurringBudgets,
             builder: (context, snapshot) {
               if (!snapshot.hasData) {
                 return const Column(children: [LinearProgressIndicator()]);
@@ -75,9 +86,7 @@ class _BudgetsPageState extends State<BudgetsPage>
             },
           ),
           StreamBuilder(
-            stream: BudgetServive.instance.getBudgets(
-              predicate: (p0, trF) => p0.intervalPeriod.isNull(),
-            ),
+            stream: _oneTimeBudgets,
             builder: (context, snapshot) {
               if (!snapshot.hasData) {
                 return const Column(children: [LinearProgressIndicator()]);

@@ -8,8 +8,7 @@ import 'package:flutter/material.dart';
 double getPercentBetweenDates(DateTimeRange timeRange, DateTime timeToCheck) {
   int millisecondDifference =
       timeRange.end.millisecondsSinceEpoch -
-      timeRange.start.millisecondsSinceEpoch +
-      const Duration(days: 1).inMilliseconds;
+      timeRange.start.millisecondsSinceEpoch;
 
   double percent =
       (timeToCheck.millisecondsSinceEpoch -
