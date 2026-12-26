@@ -15,9 +15,9 @@ import 'package:nitido/core/database/services/user-setting/hidden_mode_service.d
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/sql/initial/seed.dart';
-import 'package:nitido/core/models/auto_import/capture_channel.dart';
-import 'package:nitido/core/services/auto_import/background/nitido_background_service.dart';
+import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/capture/capture_event_log.dart';
+import 'package:nitido/core/services/auto_import/capture/native_capture.dart';
 import 'package:nitido/core/services/auto_import/dedupe/fingerprint_registry.dart';
 import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrator.dart';
 import 'package:nitido/core/services/firebase_sync/sync_tables.dart';
@@ -147,6 +147,11 @@ Future<bool> _deleteOutsideDatabase() async {
       if (key != _unfinishedKey) await preferences.remove(key);
     }
   });
+  // The notifications of the banks that Android keeps until they are read
+  await delete(
+    'the texts of the banks',
+    () => NativeCapture.instance.configure(packages: {}, smsSenders: {}),
+  );
   await delete('the files', _deleteFiles);
   await delete('the cache of Firestore', _deleteFirestoreCache);
 
@@ -189,33 +194,17 @@ Future<void> _reloadSettings() async {
   await AppDataService.instance.initializeGlobalStateMap();
 }
 
-/// The auto-import writes from another process, so it has to be stopped before
-/// deleting anything.
+/// Stops reading the banks, and waits for what is being read so it is not saved
+/// after deleting everything.
 Future<void> _stopCapture() async {
   // Only in memory, so nobody starts it again in the meantime
   appStateSettings[SettingKey.autoImportEnabled] = '0';
-  await CaptureOrchestrator.instance.clearSources();
-
-  final service = NitidoBackgroundService.instance;
-  await service.initialize();
-
-  for (var i = 0; await service.isRunning(); i++) {
-    if (i == 40) throw StateError('The auto-import does not stop');
-
-    // It does not listen until some seconds after starting
-    await service.stopService();
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-  }
+  final orchestrator = CaptureOrchestrator.instance;
+  await orchestrator.clearSources();
+  await orchestrator.waitForReading().timeout(const Duration(minutes: 1));
 }
 
-Future<void> _resumeCapture() async {
-  if (appStateSettings[SettingKey.autoImportEnabled] != '1') return;
-
-  await CaptureOrchestrator.instance.applySettings(
-    channels: {CaptureChannel.notification},
-  );
-  await NitidoBackgroundService.instance.startService();
-}
+Future<void> _resumeCapture() => AutoImportController.instance.refresh();
 
 Future<void> _deleteFiles() async {
   final documents = await getApplicationDocumentsDirectory();

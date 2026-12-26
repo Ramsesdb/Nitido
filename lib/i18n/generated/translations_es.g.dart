@@ -759,6 +759,7 @@ class _TranslationsOnboardingEs extends TranslationsOnboardingEn {
 	// Translations
 	@override late final _TranslationsOnboardingRestrictedSettingsEs restricted_settings = _TranslationsOnboardingRestrictedSettingsEs._(_root);
 	@override late final _TranslationsOnboardingSeedingErrorEs seeding_error = _TranslationsOnboardingSeedingErrorEs._(_root);
+	@override late final _TranslationsOnboardingAutoImportEs auto_import = _TranslationsOnboardingAutoImportEs._(_root);
 }
 
 // Path: startup_error
@@ -1942,6 +1943,11 @@ class _TranslationsSettingsAutoImportEs extends TranslationsSettingsAutoImportEn
 
 	// Translations
 	@override String get menu_title => 'Auto-import bancario';
+	@override late final _TranslationsSettingsAutoImportListenerEs listener = _TranslationsSettingsAutoImportListenerEs._(_root);
+	@override String get sms => 'SMS del banco';
+	@override String get sms_descr => 'Se leen del aviso de tu app de mensajes, sin permiso de SMS';
+	@override String get binance_descr => 'Se consulta al abrir la app y cada 15 minutos mientras la usas';
+	@override late final _TranslationsSettingsAutoImportAiEs ai = _TranslationsSettingsAutoImportAiEs._(_root);
 }
 
 // Path: settings.appearance
@@ -2305,6 +2311,27 @@ class _TranslationsOnboardingSeedingErrorEs extends TranslationsOnboardingSeedin
 	@override String get title => 'No pudimos preparar tus cuentas';
 	@override String get message => 'No se guardó nada. Puedes intentarlo de nuevo, o continuar y crear tus cuentas después.';
 	@override String get retry => 'Reintentar';
+}
+
+// Path: onboarding.auto_import
+class _TranslationsOnboardingAutoImportEs extends TranslationsOnboardingAutoImportEn {
+	_TranslationsOnboardingAutoImportEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get sell_title => 'Anota tus movimientos casi solo.';
+	@override String get sell_descr => 'Nitido lee los avisos de tu banco y prepara cada movimiento. Tú solo lo confirmas.';
+	@override String get sell_bank_title => 'Pago móvil enviado';
+	@override String get sell_bank_body => 'Enviaste un Pago Móvil por Bs. 1.250,00';
+	@override String get sell_nitido_title => '1 movimiento por revisar';
+	@override String get sell_nitido_body => 'Tócalo para confirmarlo';
+	@override String get listener_descr => 'Con el acceso a notificaciones, Nitido lee solo los avisos de los bancos que elijas, y los SMS de tu banco desde tu app de mensajes. Ignora todo lo demás.';
+	@override String get open_extra_steps => 'Abrir estos ajustes';
+	@override String get ai_banks_note => 'Los bancos marcados con «Requiere IA» funcionan cuando actives la IA en Ajustes. El texto de sus avisos se envía a tu proveedor de IA.';
+	@override String get binance_badge => 'Con tu clave API';
+	@override String get ready_on => 'Tus movimientos del banco, listos para confirmar';
+	@override String get ready_off => 'La lectura de avisos del banco está apagada. Puedes activarla en Ajustes.';
 }
 
 // Path: general.time.ranges
@@ -3002,6 +3029,38 @@ class _TranslationsSettingsTransactionsDefaultTypeEs extends TranslationsSetting
 	// Translations
 	@override String get title => 'Tipo por defecto';
 	@override String get modal_title => 'Seleccionar tipo por defecto';
+}
+
+// Path: settings.auto_import.listener
+class _TranslationsSettingsAutoImportListenerEs extends TranslationsSettingsAutoImportListenerEn {
+	_TranslationsSettingsAutoImportListenerEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get connected => 'Nitido recibe los avisos de tu banco';
+	@override String last_event({required Object date}) => 'Último aviso: ${date}';
+	@override String get no_events => 'Todavía no ha llegado ninguno';
+	@override String get disconnected => 'Android no ha conectado Nitido con tus avisos';
+	@override String get disconnected_descr => 'Toca para reintentar. Si sigue igual, revisa los permisos.';
+	@override String get no_permission => 'Nitido no puede leer los avisos de tu banco';
+	@override String get no_permission_descr => 'Toca para dar el acceso a notificaciones. Si ya lo tenías, esta versión necesita que lo des otra vez.';
+	@override String get enable => 'Activar';
+}
+
+// Path: settings.auto_import.ai
+class _TranslationsSettingsAutoImportAiEs extends TranslationsSettingsAutoImportAiEn {
+	_TranslationsSettingsAutoImportAiEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Leer otros bancos con IA';
+	@override String get descr => 'El texto del aviso se envía a tu proveedor de IA. Los que parecen tener claves no se envían.';
+	@override String get needs_ai => 'Falta activar la IA';
+	@override String get needs_ai_descr => 'Sin ella, estos bancos no se leen';
+	@override String get badge => 'Requiere IA';
+	@override String get no_banks => 'No hay otros bancos instalados';
 }
 
 // Path: settings.appearance.theme
@@ -4138,6 +4197,23 @@ extension on TranslationsEs {
 			'settings.transactions.default_type.title' => 'Tipo por defecto',
 			'settings.transactions.default_type.modal_title' => 'Seleccionar tipo por defecto',
 			'settings.auto_import.menu_title' => 'Auto-import bancario',
+			'settings.auto_import.listener.connected' => 'Nitido recibe los avisos de tu banco',
+			'settings.auto_import.listener.last_event' => ({required Object date}) => 'Último aviso: ${date}',
+			'settings.auto_import.listener.no_events' => 'Todavía no ha llegado ninguno',
+			'settings.auto_import.listener.disconnected' => 'Android no ha conectado Nitido con tus avisos',
+			'settings.auto_import.listener.disconnected_descr' => 'Toca para reintentar. Si sigue igual, revisa los permisos.',
+			'settings.auto_import.listener.no_permission' => 'Nitido no puede leer los avisos de tu banco',
+			'settings.auto_import.listener.no_permission_descr' => 'Toca para dar el acceso a notificaciones. Si ya lo tenías, esta versión necesita que lo des otra vez.',
+			'settings.auto_import.listener.enable' => 'Activar',
+			'settings.auto_import.sms' => 'SMS del banco',
+			'settings.auto_import.sms_descr' => 'Se leen del aviso de tu app de mensajes, sin permiso de SMS',
+			'settings.auto_import.binance_descr' => 'Se consulta al abrir la app y cada 15 minutos mientras la usas',
+			'settings.auto_import.ai.title' => 'Leer otros bancos con IA',
+			'settings.auto_import.ai.descr' => 'El texto del aviso se envía a tu proveedor de IA. Los que parecen tener claves no se envían.',
+			'settings.auto_import.ai.needs_ai' => 'Falta activar la IA',
+			'settings.auto_import.ai.needs_ai_descr' => 'Sin ella, estos bancos no se leen',
+			'settings.auto_import.ai.badge' => 'Requiere IA',
+			'settings.auto_import.ai.no_banks' => 'No hay otros bancos instalados',
 			'settings.appearance.menu_title' => 'Tema y estilo',
 			'settings.appearance.menu_descr' => 'Selección de tema, colores y otras cosas relacionadas con la apariencia de la aplicación',
 			'settings.appearance.theme_and_colors' => 'Tema y colores',
@@ -4347,6 +4423,18 @@ extension on TranslationsEs {
 			'onboarding.seeding_error.title' => 'No pudimos preparar tus cuentas',
 			'onboarding.seeding_error.message' => 'No se guardó nada. Puedes intentarlo de nuevo, o continuar y crear tus cuentas después.',
 			'onboarding.seeding_error.retry' => 'Reintentar',
+			'onboarding.auto_import.sell_title' => 'Anota tus movimientos casi solo.',
+			'onboarding.auto_import.sell_descr' => 'Nitido lee los avisos de tu banco y prepara cada movimiento. Tú solo lo confirmas.',
+			'onboarding.auto_import.sell_bank_title' => 'Pago móvil enviado',
+			'onboarding.auto_import.sell_bank_body' => 'Enviaste un Pago Móvil por Bs. 1.250,00',
+			'onboarding.auto_import.sell_nitido_title' => '1 movimiento por revisar',
+			'onboarding.auto_import.sell_nitido_body' => 'Tócalo para confirmarlo',
+			'onboarding.auto_import.listener_descr' => 'Con el acceso a notificaciones, Nitido lee solo los avisos de los bancos que elijas, y los SMS de tu banco desde tu app de mensajes. Ignora todo lo demás.',
+			'onboarding.auto_import.open_extra_steps' => 'Abrir estos ajustes',
+			'onboarding.auto_import.ai_banks_note' => 'Los bancos marcados con «Requiere IA» funcionan cuando actives la IA en Ajustes. El texto de sus avisos se envía a tu proveedor de IA.',
+			'onboarding.auto_import.binance_badge' => 'Con tu clave API',
+			'onboarding.auto_import.ready_on' => 'Tus movimientos del banco, listos para confirmar',
+			'onboarding.auto_import.ready_off' => 'La lectura de avisos del banco está apagada. Puedes activarla en Ajustes.',
 			'startup_error.title' => 'Nitido no pudo abrir tus datos',
 			'startup_error.description' => 'Tus datos siguen en este dispositivo. No desinstales la aplicación: antes exporta una copia de la base de datos y guárdala en un lugar seguro.',
 			'startup_error.export' => 'Exportar base de datos',

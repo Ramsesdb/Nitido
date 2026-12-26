@@ -104,6 +104,10 @@ class CaptureOrchestrator {
     }
   }
 
+  /// Completes when what is being read is saved or given up.
+  Future<void> waitForReading() =>
+      _lastEvent.then((_) {}, onError: (Object _) {});
+
   /// The app is not visible: the notifications go on, but Binance waits.
   void pause() =>
       _sources.whereType<BinanceApiCaptureSource>().forEach((s) => s.pause());

@@ -1482,6 +1482,7 @@ class TranslationsOnboardingEn {
 	// Translations
 	late final TranslationsOnboardingRestrictedSettingsEn restricted_settings = TranslationsOnboardingRestrictedSettingsEn.internal(_root);
 	late final TranslationsOnboardingSeedingErrorEn seeding_error = TranslationsOnboardingSeedingErrorEn.internal(_root);
+	late final TranslationsOnboardingAutoImportEn auto_import = TranslationsOnboardingAutoImportEn.internal(_root);
 }
 
 // Path: startup_error
@@ -3540,6 +3541,19 @@ class TranslationsSettingsAutoImportEn {
 
 	/// en: 'Bank auto-import'
 	String get menu_title => 'Bank auto-import';
+
+	late final TranslationsSettingsAutoImportListenerEn listener = TranslationsSettingsAutoImportListenerEn.internal(_root);
+
+	/// en: 'Bank SMS'
+	String get sms => 'Bank SMS';
+
+	/// en: 'Read from the notification of your messages app, without the SMS permission'
+	String get sms_descr => 'Read from the notification of your messages app, without the SMS permission';
+
+	/// en: 'Checked when you open the app, and every 15 minutes while you use it'
+	String get binance_descr => 'Checked when you open the app, and every 15 minutes while you use it';
+
+	late final TranslationsSettingsAutoImportAiEn ai = TranslationsSettingsAutoImportAiEn.internal(_root);
 }
 
 // Path: settings.appearance
@@ -4277,6 +4291,51 @@ class TranslationsOnboardingSeedingErrorEn {
 
 	/// en: 'Try again'
 	String get retry => 'Try again';
+}
+
+// Path: onboarding.auto_import
+class TranslationsOnboardingAutoImportEn {
+	TranslationsOnboardingAutoImportEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Your movements, almost by themselves.'
+	String get sell_title => 'Your movements, almost by themselves.';
+
+	/// en: 'Nitido reads the notifications of your bank and prepares each movement. You only confirm it.'
+	String get sell_descr => 'Nitido reads the notifications of your bank and prepares each movement. You only confirm it.';
+
+	/// en: 'Payment sent'
+	String get sell_bank_title => 'Payment sent';
+
+	/// en: 'You sent a Pago Móvil of Bs. 1.250,00'
+	String get sell_bank_body => 'You sent a Pago Móvil of Bs. 1.250,00';
+
+	/// en: '1 movement to review'
+	String get sell_nitido_title => '1 movement to review';
+
+	/// en: 'Tap it to confirm it'
+	String get sell_nitido_body => 'Tap it to confirm it';
+
+	/// en: 'With the notification access, Nitido only reads the notifications of the banks that you choose, and the SMS of your bank from your messages app. It ignores the rest.'
+	String get listener_descr => 'With the notification access, Nitido only reads the notifications of the banks that you choose, and the SMS of your bank from your messages app. It ignores the rest.';
+
+	/// en: 'Open these settings'
+	String get open_extra_steps => 'Open these settings';
+
+	/// en: 'The banks with "Needs AI" work once you turn on the AI in Settings. The text of their notifications is sent to your AI provider.'
+	String get ai_banks_note => 'The banks with "Needs AI" work once you turn on the AI in Settings. The text of their notifications is sent to your AI provider.';
+
+	/// en: 'With your API key'
+	String get binance_badge => 'With your API key';
+
+	/// en: 'The movements of your bank, ready to confirm'
+	String get ready_on => 'The movements of your bank, ready to confirm';
+
+	/// en: 'The reading of bank notifications is off. You can turn it on in Settings.'
+	String get ready_off => 'The reading of bank notifications is off. You can turn it on in Settings.';
 }
 
 // Path: general.time.ranges
@@ -5457,6 +5516,66 @@ class TranslationsSettingsTransactionsDefaultTypeEn {
 
 	/// en: 'Select Default Type'
 	String get modal_title => 'Select Default Type';
+}
+
+// Path: settings.auto_import.listener
+class TranslationsSettingsAutoImportListenerEn {
+	TranslationsSettingsAutoImportListenerEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Nitido receives the notifications of your bank'
+	String get connected => 'Nitido receives the notifications of your bank';
+
+	/// en: 'Last one: {{date}}'
+	String last_event({required Object date}) => 'Last one: ${date}';
+
+	/// en: 'None has arrived yet'
+	String get no_events => 'None has arrived yet';
+
+	/// en: 'Android has not connected Nitido to your notifications'
+	String get disconnected => 'Android has not connected Nitido to your notifications';
+
+	/// en: 'Tap to try again. If it stays the same, check the permissions.'
+	String get disconnected_descr => 'Tap to try again. If it stays the same, check the permissions.';
+
+	/// en: 'Nitido cannot read the notifications of your bank'
+	String get no_permission => 'Nitido cannot read the notifications of your bank';
+
+	/// en: 'Tap to give the notification access. If you had given it, this version needs it again.'
+	String get no_permission_descr => 'Tap to give the notification access. If you had given it, this version needs it again.';
+
+	/// en: 'Turn on'
+	String get enable => 'Turn on';
+}
+
+// Path: settings.auto_import.ai
+class TranslationsSettingsAutoImportAiEn {
+	TranslationsSettingsAutoImportAiEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Read other banks with AI'
+	String get title => 'Read other banks with AI';
+
+	/// en: 'The text of the notification is sent to your AI provider. The ones that seem to have codes are not sent.'
+	String get descr => 'The text of the notification is sent to your AI provider. The ones that seem to have codes are not sent.';
+
+	/// en: 'The AI is off'
+	String get needs_ai => 'The AI is off';
+
+	/// en: 'Without it, these banks are not read'
+	String get needs_ai_descr => 'Without it, these banks are not read';
+
+	/// en: 'Needs AI'
+	String get badge => 'Needs AI';
+
+	/// en: 'There are no other banks installed'
+	String get no_banks => 'There are no other banks installed';
 }
 
 // Path: settings.appearance.theme
@@ -6655,6 +6774,23 @@ extension on Translations {
 			'settings.transactions.default_type.title' => 'Default Type',
 			'settings.transactions.default_type.modal_title' => 'Select Default Type',
 			'settings.auto_import.menu_title' => 'Bank auto-import',
+			'settings.auto_import.listener.connected' => 'Nitido receives the notifications of your bank',
+			'settings.auto_import.listener.last_event' => ({required Object date}) => 'Last one: ${date}',
+			'settings.auto_import.listener.no_events' => 'None has arrived yet',
+			'settings.auto_import.listener.disconnected' => 'Android has not connected Nitido to your notifications',
+			'settings.auto_import.listener.disconnected_descr' => 'Tap to try again. If it stays the same, check the permissions.',
+			'settings.auto_import.listener.no_permission' => 'Nitido cannot read the notifications of your bank',
+			'settings.auto_import.listener.no_permission_descr' => 'Tap to give the notification access. If you had given it, this version needs it again.',
+			'settings.auto_import.listener.enable' => 'Turn on',
+			'settings.auto_import.sms' => 'Bank SMS',
+			'settings.auto_import.sms_descr' => 'Read from the notification of your messages app, without the SMS permission',
+			'settings.auto_import.binance_descr' => 'Checked when you open the app, and every 15 minutes while you use it',
+			'settings.auto_import.ai.title' => 'Read other banks with AI',
+			'settings.auto_import.ai.descr' => 'The text of the notification is sent to your AI provider. The ones that seem to have codes are not sent.',
+			'settings.auto_import.ai.needs_ai' => 'The AI is off',
+			'settings.auto_import.ai.needs_ai_descr' => 'Without it, these banks are not read',
+			'settings.auto_import.ai.badge' => 'Needs AI',
+			'settings.auto_import.ai.no_banks' => 'There are no other banks installed',
 			'settings.appearance.menu_title' => 'Theme & Style',
 			'settings.appearance.menu_descr' => 'Theme selection, colors and other things related to the app appearance',
 			'settings.appearance.theme_and_colors' => 'Theme and colors',
@@ -6864,6 +7000,18 @@ extension on Translations {
 			'onboarding.seeding_error.title' => 'We could not prepare your accounts',
 			'onboarding.seeding_error.message' => 'Nothing was saved. You can try again, or continue and create your accounts later.',
 			'onboarding.seeding_error.retry' => 'Try again',
+			'onboarding.auto_import.sell_title' => 'Your movements, almost by themselves.',
+			'onboarding.auto_import.sell_descr' => 'Nitido reads the notifications of your bank and prepares each movement. You only confirm it.',
+			'onboarding.auto_import.sell_bank_title' => 'Payment sent',
+			'onboarding.auto_import.sell_bank_body' => 'You sent a Pago Móvil of Bs. 1.250,00',
+			'onboarding.auto_import.sell_nitido_title' => '1 movement to review',
+			'onboarding.auto_import.sell_nitido_body' => 'Tap it to confirm it',
+			'onboarding.auto_import.listener_descr' => 'With the notification access, Nitido only reads the notifications of the banks that you choose, and the SMS of your bank from your messages app. It ignores the rest.',
+			'onboarding.auto_import.open_extra_steps' => 'Open these settings',
+			'onboarding.auto_import.ai_banks_note' => 'The banks with "Needs AI" work once you turn on the AI in Settings. The text of their notifications is sent to your AI provider.',
+			'onboarding.auto_import.binance_badge' => 'With your API key',
+			'onboarding.auto_import.ready_on' => 'The movements of your bank, ready to confirm',
+			'onboarding.auto_import.ready_off' => 'The reading of bank notifications is off. You can turn it on in Settings.',
 			'startup_error.title' => 'Nitido could not open your data',
 			'startup_error.description' => 'Your data is still on this device. Do not uninstall the app: first export a copy of the database and keep it in a safe place.',
 			'startup_error.export' => 'Export database',

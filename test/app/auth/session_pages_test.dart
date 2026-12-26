@@ -21,6 +21,7 @@ import 'package:nitido/core/database/utils/app_reset.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
+import '../../auto_import/support/fake_listener.dart';
 import '../../support/app_database.dart';
 import '../../support/app_widget.dart';
 import '../../support/fake_account.dart';
@@ -40,6 +41,7 @@ void main() {
   });
 
   setUp(() async {
+    FakeListener();
     FlutterSecureStorage.setMockInitialValues({});
     await db.delete(db.pendingImports).go();
     await UserSettingService.instance.initializeGlobalStateMap();

@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
+import '../../../auto_import/support/fake_listener.dart';
 import '../../../support/app_database.dart';
 import '../../../support/memory_cloud.dart';
 
@@ -25,8 +26,10 @@ void main() {
 
   late MemoryCloud cloud;
   late Device device;
+  late FakeListener listener;
 
   setUp(() async {
+    listener = FakeListener();
     FlutterSecureStorage.setMockInitialValues({});
     await AppDataService.instance.initializeGlobalStateMap();
     cloud = MemoryCloud();
@@ -87,10 +90,10 @@ void main() {
     await preferences.setInt('binance_lastsync_pay', 1);
     final savedPreferences = SharedPreferencesStorePlatform.instance;
     await savedPreferences.setValue('Int', 'flutter.from_other_process', 1);
+    listener.add('text of the bank waiting to be read');
     CaptureEventLog.instance.log(
       CaptureEvent(
         id: 'event',
-        content: 'message of the bank',
         timestamp: DateTime.now(),
         source: CaptureEventSource.sms,
         status: CaptureEventStatus.received,
@@ -127,6 +130,8 @@ void main() {
     // ignore: deprecated_member_use
     expect(await savedPreferences.getAll(), isEmpty);
     expect(CaptureEventLog.instance.events, isEmpty);
+    expect(listener.queue, isEmpty);
+    expect(listener.packages, isEmpty);
 
     // It starts like a new installation
     expect(HiddenModeService.instance.isLocked, isFalse);

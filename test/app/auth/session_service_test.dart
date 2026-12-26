@@ -12,6 +12,7 @@ import 'package:nitido/core/services/auto_import/binance/binance_credentials_sto
 import 'package:nitido/core/services/firebase_sync/sync_store.dart';
 import 'package:nitido/core/services/firebase_sync_service.dart';
 
+import '../../auto_import/support/fake_listener.dart';
 import '../../support/app_database.dart';
 import '../../support/fake_account.dart';
 import '../../support/memory_cloud.dart';
@@ -28,6 +29,7 @@ void main() {
 
   /// The device was never used with an account.
   setUp(() async {
+    FakeListener();
     FlutterSecureStorage.setMockInitialValues({});
     await db.delete(db.pendingImports).go();
     await db.delete(db.tags).go();

@@ -262,7 +262,6 @@ class InitializeApp extends StatefulWidget {
 
 class _InitializeAppState extends State<InitializeApp>
     with WidgetsBindingObserver {
-
   @override
   void initState() {
     super.initState();
