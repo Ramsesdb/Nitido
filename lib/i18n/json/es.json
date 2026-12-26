@@ -190,9 +190,9 @@
       "remove-widget-message": "¿Quitar \"{name}\" del dashboard?",
       "add-widget": "Agregar widget",
       "recommended-badge": "Recomendado",
-      "reset-to-goals-action": "Restablecer según mis objetivos",
+      "reset-to-goals-action": "Restablecer diseño",
       "reset-to-goals-confirm-title": "¿Restablecer dashboard?",
-      "reset-to-goals-confirm-message": "Reemplaza el dashboard actual por el sugerido a partir de tus objetivos del onboarding.",
+      "reset-to-goals-confirm-message": "Se reemplazará el diseño actual de Inicio por el predeterminado.",
       "drag-handle-tooltip": "Mantén presionado para reordenar",
       "configure-tooltip": "Configurar",
       "remove-tooltip": "Quitar",
@@ -225,7 +225,13 @@
       },
       "pending-imports-alert": {
         "name": "Movimientos por revisar",
-        "description": "Movimientos pendientes de revisión."
+        "description": "Movimientos pendientes de revisión.",
+        "to-review": {
+          "one": "{{n}} movimiento por revisar",
+          "other": "{{n}} movimientos por revisar"
+        },
+        "tap-to-confirm": "Capturados automáticamente · toca para confirmar",
+        "hidden-placeholder": "Aparecerá cuando tengas movimientos por revisar"
       }
     },
     "quick-actions": {
@@ -241,7 +247,8 @@
       "open-transactions": "Transacciones",
       "open-exchange-rates": "Tasas de cambio",
       "go-to-calculator": "Calculadora"
-    }
+    },
+    "thanks-for-trusting": "Gracias por confiar en nosotros ❤️"
   },
   "CALCULATOR": {
     "title": "Calculadora",
@@ -834,7 +841,8 @@
     "max-exchange-rate": "Tipo de cambio máximo",
     "empty": "Añade tipos de cambio aqui para que en caso de tener cuentas en otras divisas distintas a tu divisa base nuestros gráficos sean mas exactos",
     "select-a-currency": "Selecciona una divisa",
-    "search": "Busca por nombre o por código de la divisa"
+    "search": "Busca por nombre o por código de la divisa",
+    "missing-rates-hint": "Sin tasa de cambio para {{currencies}}: ese dinero no está en el total. Toca para añadirla"
   },
   "TAGS": {
     "display": {

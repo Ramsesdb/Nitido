@@ -190,9 +190,9 @@
       "remove-widget-message": "Remove \"{name}\" from your dashboard?",
       "add-widget": "Add widget",
       "recommended-badge": "Recommended",
-      "reset-to-goals-action": "Reset to my goals",
+      "reset-to-goals-action": "Reset layout",
       "reset-to-goals-confirm-title": "Reset dashboard?",
-      "reset-to-goals-confirm-message": "Replace your current dashboard with the layout suggested by your onboarding goals.",
+      "reset-to-goals-confirm-message": "This will replace the current dashboard with the default one.",
       "drag-handle-tooltip": "Long-press to reorder",
       "configure-tooltip": "Configure",
       "remove-tooltip": "Remove",
@@ -225,7 +225,13 @@
       },
       "pending-imports-alert": {
         "name": "Pending imports",
-        "description": "Movements waiting for your review."
+        "description": "Movements waiting for your review.",
+        "to-review": {
+          "one": "{{n}} transaction to review",
+          "other": "{{n}} transactions to review"
+        },
+        "tap-to-confirm": "Captured automatically · tap to confirm",
+        "hidden-placeholder": "It will appear when you have transactions to review"
       }
     },
     "quick-actions": {
@@ -241,7 +247,8 @@
       "open-transactions": "Transactions",
       "open-exchange-rates": "Exchange rates",
       "go-to-calculator": "Calculator"
-    }
+    },
+    "thanks-for-trusting": "Thanks for trusting us ❤️"
   },
   "CALCULATOR": {
     "title": "Calculator",
@@ -832,7 +839,8 @@
     "max-exchange-rate": "Maximum exchange rate",
     "empty": "Add exchange rates here so that if you have accounts in currencies other than your base currency our charts are more accurate",
     "select-a-currency": "Select a currency",
-    "search": "Search by name or by currency code"
+    "search": "Search by name or by currency code",
+    "missing-rates-hint": "No exchange rate for {{currencies}}: that money is not in the total. Tap to add it"
   },
   "TAGS": {
     "display": {
