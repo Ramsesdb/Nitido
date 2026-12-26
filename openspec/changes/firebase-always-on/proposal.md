@@ -10,7 +10,7 @@ On fresh install, Firebase isn't initialized so Google Sign-In is impossible. Us
 - Always initialize Firebase (remove opt-in flag guard)
 - WelcomeScreen: "Iniciar con Google" as primary CTA
 - Post-sign-in flow: pull Firebase data → if empty + email matches → seed with balances → push to Firebase
-- Email-conditional seed for `ramsesdavidba@gmail.com` with real account balances
+- Email-conditional seed for the owner account with its initial balances
 - Remove sync toggle from settings (always on when signed in)
 
 ### Out of Scope
@@ -52,7 +52,7 @@ Revert 5 files to restore conditional Firebase init and flag-based sync toggle. 
 ## Success Criteria
 
 - [ ] Fresh install → "Iniciar con Google" works on first screen
-- [ ] Sign-in with `ramsesdavidba@gmail.com` → accounts seeded with real balances → pushed to Firebase
+- [ ] Sign-in with the owner account → accounts seeded with initial balances → pushed to Firebase
 - [ ] Reinstall → sign in → data restored from Firebase (non-zero balances)
 - [ ] Other email sign-in → accounts seeded with 0 balances
 - [ ] Offline startup → app works normally, no crash

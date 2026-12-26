@@ -11,7 +11,7 @@
 ```
 [ ] 1. Generar release.jks, llenar android/keys/key.properties
 [ ] 2. Descomentar línea 57 de android/app/build.gradle, comentar 58
-[ ] 3. Eliminar _ramseBalances + condicional email en welcome_screen
+[x] 3. Quitar el seed con datos personales del login (hecho)
 [ ] 4. Borrar android/app/google-services.json.bak
 [ ] 5. Decidir buildNumber sensato en pubspec.yaml (no auto-bump)
 [ ] 6. (Opcional) parchear null-bang en evaluate_expression.dart:136
@@ -28,12 +28,8 @@
 - **Impacto:** cualquier APK que se genere ahora está firmado con el keystore de Android Studio. Si luego se firma con el real, los amigos NO podrán actualizar (firmas distintas → reinstalar a mano).
 - **Acción:** generar `release.jks`, llenar `android/keys/key.properties` (hoy solo tiene `.gitkeep`), descomentar línea 57 y comentar la 58.
 
-### 2. Datos personales se inyectan automáticamente al login
-- **Archivos:**
-  - `lib/app/auth/welcome_screen.dart:175` — detecta el email `ramsesdavidba@gmail.com` y dispara seed.
-  - `lib/core/database/utils/personal_ve_seeders.dart:59-70` — `_ramseBalances` con saldos reales: `'Banco de Venezuela': 359484.35`, `'Banco de Venezuela USD': 46.21`, `'Binance': 571.29`, etc. (9 cuentas).
-- **Impacto:** los amigos no van a disparar el branch (otro email), pero los saldos están **dentro del APK** y son extraíbles.
-- **Acción:** quitar `_ramseBalances` y el condicional, o moverlo a un archivo `.gitignore`d cargado en runtime.
+### 2. Datos personales en el login (resuelto)
+El login ya no siembra datos ni depende del correo del usuario.
 
 ### 3. `google-services.json.bak` versionado
 - **Archivo:** `android/app/google-services.json.bak`
@@ -119,7 +115,7 @@ NO están en `pubspec.yaml > flutter > assets`, no se empaquetan en el APK. Pero
 `assets/fonts/` ~3.9 MB. Auditar si Cairo, Exo, Jost realmente se usan en la UI; Nunito sí es la principal. Si no se usan, removerlas.
 
 ### Email de contacto público
-- `lib/app/settings/about.page.dart:121` → `mailto:ramsesdavidba@gmail.com` (intencional, contacto oficial).
+- `lib/app/settings/about.page.dart:121` → enlace `mailto:` de contacto (intencional, contacto oficial).
 - URLs de GitHub apuntan a `Ramsesdb/Nitido` (about.page.dart:105, 114, 130, 139). OK si la marca personal es esa.
 
 ### Tag personal
@@ -162,10 +158,9 @@ NO están en `pubspec.yaml > flutter > assets`, no se empaquetan en el APK. Pero
 
 **Bloqueantes reales para distribuir el APK:**
 1. Firma de release con debug keystore.
-2. Datos financieros personales hardcodeados (saldos reales).
-3. `google-services.json.bak` filtrado.
+2. `google-services.json.bak` filtrado.
 
-**Acciones obligatorias:** 1, 2, 3, 5 (buildNumber).
+**Acciones obligatorias:** 1, 3, 5 (buildNumber).
 **Acciones recomendadas:** 4 (documentar Nexus), 6 (null-bang), limpieza de archivos personales del repo.
 
-Una vez resueltos los 3 bloqueantes, el APK es seguro de compartir con los amigos para beta testing.
+Una vez resueltos los 2 bloqueantes, el APK es seguro de compartir con los amigos para beta testing.

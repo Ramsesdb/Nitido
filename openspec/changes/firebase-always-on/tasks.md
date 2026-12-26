@@ -8,14 +8,14 @@
 
 ## Phase 2: Email-Conditional Seed
 
-- [x] 2.1 `lib/core/database/utils/personal_ve_seeders.dart`: Add `static const _ramseBalances` map with real balances.
-- [x] 2.2 `personal_ve_seeders.dart`: Add `static Future<void> seedAllWithBalances()` — calls `seedAll()` then updates iniValue for each entry in `_ramseBalances`.
+- [x] 2.1 `lib/core/database/utils/personal_ve_seeders.dart`: Add a map with the initial balances of the owner.
+- [x] 2.2 `personal_ve_seeders.dart`: Add `static Future<void> seedAllWithBalances()` — calls `seedAll()` then updates iniValue for each entry in that map.
 
 ## Phase 3: WelcomeScreen Flow
 
 - [x] 3.1 `lib/app/auth/welcome_screen.dart`: Swap button hierarchy — "Iniciar con Google" becomes `FilledButton` (primary), "Continuar sin cuenta" becomes `OutlinedButton` (secondary).
 - [x] 3.2 `welcome_screen.dart`: In `_signInWithGoogle()`, after sign-in success: call `FirebaseSyncService.instance.pullAllData()`.
-- [x] 3.3 `welcome_screen.dart`: After pull, check if accounts exist locally. If 0 accounts: check email. If `ramsesdavidba@gmail.com` → `seedAllWithBalances()`. Else → `seedAll()`.
+- [x] 3.3 `welcome_screen.dart`: After pull, check if accounts exist locally. If 0 accounts: check email. If it is the owner account → `seedAllWithBalances()`. Else → `seedAll()`.
 - [x] 3.4 `welcome_screen.dart`: After seed, call `FirebaseSyncService.instance.pushAllData()` to persist to Firebase.
 
 ## Phase 4: Settings Cleanup
@@ -25,7 +25,7 @@
 
 ## Phase 5: Verify on Device
 
-- [ ] 5.1 Build + deploy via `flutter run`. Fresh install → tap "Iniciar con Google" → sign in with `ramsesdavidba@gmail.com` → verify accounts appear with real balances.
+- [ ] 5.1 Build + deploy via `flutter run`. Fresh install → tap "Iniciar con Google" → sign in with the owner account → verify accounts appear with the initial balances.
 - [ ] 5.2 Force-stop app → relaunch → verify balances persist (local DB).
 - [ ] 5.3 Reinstall app (`flutter run` again) → sign in → verify data restored from Firebase (non-zero balances).
 - [ ] 5.4 Test offline: airplane mode → launch app → verify no crash, app works with local data.

@@ -25,7 +25,7 @@ Firebase is **opt-in**: `main.dart` checks `SettingKey.firebaseSyncEnabled == '1
    - Firebase.initializeApp() always runs in main.dart (no flag check)
    - WelcomeScreen: "Iniciar con Google" = primary FilledButton; "Continuar sin cuenta" = secondary OutlinedButton
    - After Google sign-in: check Firebase for data → pull if exists → seed if empty
-   - If email == ramsesdavidba@gmail.com AND Firebase empty → seed with real balances
+   - If it is the owner account AND Firebase empty → seed with the initial balances
    - After seed → pushAllData() to Firebase
    - Pros: Simple, minimal code change, solves all user problems
    - Cons: Firebase always initializes even offline (handled by try/catch)
@@ -43,7 +43,7 @@ Firebase is **opt-in**: `main.dart` checks `SettingKey.firebaseSyncEnabled == '1
 
 1. `main.dart`: Remove `if (syncEnabled)` guard → always call `Firebase.initializeApp()` + `FirebaseSyncService.instance.initialize()`
 2. `welcome_screen.dart`: Swap button hierarchy. After Google sign-in success, add: pull → check if empty → conditional seed → push
-3. `personal_ve_seeders.dart`: Add static map of Ramses's balances + `seedAllWithBalances()` method
+3. `personal_ve_seeders.dart`: Add a static map of the owner's balances + `seedAllWithBalances()` method
 4. `firebase_sync_service.dart`: Remove flag check in `initialize()`, always init if Firebase core is ready
 5. `settings_page.dart`: Remove sync toggle, always show as "Conectado con Google" when signed in
 
