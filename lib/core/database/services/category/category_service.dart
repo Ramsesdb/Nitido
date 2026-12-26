@@ -87,6 +87,9 @@ class CategoryService {
   /// The categories of `assets/sql/initial_categories.json`, in the language of
   /// the device and with every parent before its children. Each one comes with
   /// its names in all the languages.
+  ///
+  /// The ones with a `pve_` id were created by the onboarding of the previous
+  /// versions. They keep it to be the same in all the devices of a user.
   Future<List<({CategoryInDB category, Set<String> names})>>
   _getDefaultCategories() async {
     final List<dynamic> json = jsonDecode(
@@ -157,11 +160,21 @@ class CategoryService {
       final names = {for (final item in existing) item.name.toLowerCase()};
       final byId = {for (final item in existing) item.id: item};
 
+      // Only the others can be the same category with the id of another version.
+      // Two default ones can share a name: "Courses" is C15_1 in English, but
+      // C10_1 in French.
+      final defaultIds = {for (final item in defaults) item.category.id};
+      final otherNames = {
+        for (final item in existing)
+          if (!defaultIds.contains(item.id)) item.name.toLowerCase(),
+      };
+
       for (final (:category, names: translations) in defaults) {
-        // The names are unique. If there is one in other language, it is the
-        // same category with the id of another version.
         if (byId.containsKey(category.id) ||
-            translations.any((name) => names.contains(name.toLowerCase()))) {
+            names.contains(category.name.toLowerCase()) ||
+            translations.any(
+              (name) => otherNames.contains(name.toLowerCase()),
+            )) {
           continue;
         }
 

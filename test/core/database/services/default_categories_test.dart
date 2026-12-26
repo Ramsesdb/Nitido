@@ -9,12 +9,14 @@ import '../../../support/app_database.dart';
 void main() {
   useAppDatabase();
 
-  setUp(() async {
+  Future<void> seed(String language) async {
     TestWidgetsFlutterBinding.instance.platformDispatcher.localeTestValue =
-        const Locale('es');
+        Locale(language);
     await db.customStatement('DELETE FROM categories');
     await CategoryService.instance.initializeCategories();
-  });
+  }
+
+  setUp(() => seed('es'));
 
   Future<Map<String, String>> categories() async => {
     for (final category in await db.select(db.categories).get())
@@ -49,6 +51,58 @@ void main() {
     expect(await service.restoreMissingDefaultCategories(), 0);
   });
 
+  for (final language in [
+    'de',
+    'en',
+    'es',
+    'fr',
+    'hu',
+    'it',
+    'tr',
+    'uk',
+    'zh',
+  ]) {
+    test('creates again any of the categories in "$language"', () async {
+      await seed(language);
+      final before = await categories();
+
+      for (final id in before.keys) {
+        final isParent = before.containsKey('${id}_1');
+        await delete(id);
+        expect(
+          await service.restoreMissingDefaultCategories(),
+          isParent ? greaterThan(1) : 1,
+          reason: '$id: ${before[id]}',
+        );
+        expect(await categories(), before);
+      }
+    });
+  }
+
+  // The names are unique, so with other ids they could not be saved
+  for (final language in ['en', 'es']) {
+    test('a new device in "$language" takes the ones of the cloud', () async {
+      await seed(language);
+
+      const names = {
+        'pve_i03': 'Venta de USD',
+        'pve_e10': 'Comisiones bancarias',
+        'pve_e11': 'Ahorros',
+      };
+      for (final MapEntry(key: id, value: name) in names.entries) {
+        final category = (await (db.select(
+          db.categories,
+        )..where((row) => row.id.equals('C16'))).getSingle());
+        await db
+            .into(db.categories)
+            .insertOnConflictUpdate(category.copyWith(id: id, name: name));
+      }
+
+      expect(await categories(), hasLength(36));
+      expect(await categories(), containsPair('pve_e10', names['pve_e10']));
+    });
+  }
+
   test('does not modify nor repeat the categories of the user', () async {
     await db.customStatement(
       "UPDATE categories SET name = 'Mi sueldo' WHERE id = 'C01'",
@@ -56,8 +110,8 @@ void main() {
     await delete('C11');
     await add('mine', 'transporte');
     // Created by the previous versions, with the device in other language
-    await delete('C20');
-    await add('pve_e10', 'Bank Fees');
+    await delete('C18');
+    await add('pve_e09', 'Family/Gifts');
     final before = await categories();
 
     expect(await service.restoreMissingDefaultCategories(), 0);

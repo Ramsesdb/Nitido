@@ -48,7 +48,7 @@
       "zh_CN": "出售美元",
       "zh_TW": "出售美元"
     },
-    "id": "C04",
+    "id": "pve_i03",
     "icon": "universal_currency_alt",
     "color": "FB8C00",
     "type": "I"
@@ -560,7 +560,7 @@
       "zh_CN": "银行手续费",
       "zh_TW": "銀行手續費"
     },
-    "id": "C20",
+    "id": "pve_e10",
     "icon": "account_balance",
     "color": "546E7A",
     "type": "E"
@@ -578,7 +578,7 @@
       "zh_CN": "储蓄",
       "zh_TW": "儲蓄"
     },
-    "id": "C21",
+    "id": "pve_e11",
     "icon": "savings",
     "color": "0277BD",
     "type": "E"
