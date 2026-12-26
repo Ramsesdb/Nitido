@@ -1300,7 +1300,7 @@
       "channel": "Backups",
       "notification_title": "The automatic backup failed",
       "notification_body": "Open Nitido to check the folder",
-      "deletion_notice": "Automatic backups will be turned off. The copies already in your folder are not deleted.",
+      "deletion_notice": "Deleting the data of the phone turns the automatic backups off. The copies already in your folder are not deleted.",
       "off_after_restore": "Automatic backups were turned off. You can turn them on again in Data > Automatic backups.",
       "ERRORS": {
         "folder_unavailable": "The folder no longer exists or Nitido can not use it anymore. Choose it again.",

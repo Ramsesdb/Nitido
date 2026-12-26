@@ -1302,7 +1302,7 @@
       "channel": "Copias de seguridad",
       "notification_title": "No se hizo la copia automática",
       "notification_body": "Abre Nitido para revisar la carpeta",
-      "deletion_notice": "Las copias automáticas se apagarán. Las que ya están en tu carpeta no se borran.",
+      "deletion_notice": "Al borrar los datos del teléfono se apagan las copias automáticas. Las que ya están en tu carpeta no se borran.",
       "off_after_restore": "Las copias automáticas quedaron apagadas. Puedes activarlas de nuevo en Datos > Copias automáticas.",
       "ERRORS": {
         "folder_unavailable": "La carpeta ya no existe o Nitido ya no puede usarla. Elígela de nuevo.",

@@ -28,6 +28,7 @@ import 'package:nitido/app/settings/widgets/settings_search_bar.dart';
 import 'package:nitido/app/settings/widgets/nitido_ai_hero_card.dart';
 import 'package:nitido/app/tags/tag_list.page.dart';
 import 'package:nitido/app/transactions/recurrent_transactions_page.dart';
+import 'package:nitido/core/database/backup/auto_backup_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/personal_ve_seeders.dart';
 import 'package:nitido/core/models/goal/goal.dart';
@@ -238,6 +239,7 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
         t.sign_out_delete_message,
         if (pendingImports > 0) t.sign_out_pending_imports(n: pendingImports),
         if (!isUploaded) t.sign_out_unsynced,
+        ?AutoBackupService.instance.deletionNotice,
       ].join('\n\n'),
     );
     if (confirmed) await _deleteData();
@@ -377,6 +379,7 @@ class _MoreActionsPageState extends State<MoreActionsPage> {
         t.delete_all_message1,
         if (session.isSignedIn)
           t.delete_all_where(email: session.sync.currentUserEmail ?? ''),
+        ?AutoBackupService.instance.deletionNotice,
       ].join('\n\n'),
       choices: [
         (

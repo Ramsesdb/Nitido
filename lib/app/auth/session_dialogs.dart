@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:nitido/app/auth/session_service.dart';
+import 'package:nitido/core/database/backup/auto_backup_service.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -86,6 +87,7 @@ Future<T> showProgress<T>(
 /// clear.
 Future<SignInResult> signInWithDialogs(BuildContext context) {
   final t = Translations.of(context).more.account;
+  final notice = AutoBackupService.instance.deletionNotice;
 
   return SessionService.instance.signIn(
     confirmReplacing: () async =>
@@ -93,7 +95,7 @@ Future<SignInResult> signInWithDialogs(BuildContext context) {
         await showDangerDialog(
           context,
           title: t.other_owner_title,
-          message: t.other_owner_message,
+          message: [t.other_owner_message, ?notice].join('\n\n'),
           confirmText: t.other_owner_confirm,
         ),
     chooseData: ({required isCloudEmpty}) async => !context.mounted
@@ -101,11 +103,15 @@ Future<SignInResult> signInWithDialogs(BuildContext context) {
         : await showChoiceDialog(
             context,
             title: isCloudEmpty ? t.unowned_title : t.both_title,
-            message: isCloudEmpty
-                ? t.unowned_message(
-                    email: SessionService.instance.sync.currentUserEmail ?? '',
-                  )
-                : t.both_message,
+            message: [
+              isCloudEmpty
+                  ? t.unowned_message(
+                      email:
+                          SessionService.instance.sync.currentUserEmail ?? '',
+                    )
+                  : t.both_message,
+              ?notice,
+            ].join('\n\n'),
             choices: [
               (
                 label: isCloudEmpty ? t.unowned_discard : t.both_cloud,

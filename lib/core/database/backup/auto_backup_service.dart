@@ -9,6 +9,7 @@ import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/services/auto_import/background/local_notification_service.dart';
 import 'package:nitido/core/utils/logger.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Why an automatic copy could not be saved
 enum AutoBackupError {
@@ -70,6 +71,10 @@ class AutoBackupService {
   /// Why the last copy failed, or null if it did not
   AutoBackupError? get lastError => AutoBackupError.values
       .asNameMap()[appStateData[AppDataKey.autoBackupLastError]];
+
+  /// What to say before deleting the data, if the copies are on
+  String? get deletionNotice =>
+      isEnabled ? t.backup.auto.deletion_notice : null;
 
   /// Checks from now on, and right now, whether a copy is needed
   void start() {
