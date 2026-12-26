@@ -10,8 +10,10 @@ import 'package:nitido/app/currencies/widgets/rate_source_badge.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
+import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/currency/currency.dart';
 import 'package:nitido/core/models/exchange-rate/exchange_rate.dart';
 import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
@@ -177,11 +179,20 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
   }
 
   Future<void> deleteCurrency() async {
+    final usage = await CurrencyService.instance.getCurrencyUsage(
+      _currency.code,
+    );
+
+    if (!mounted) return;
+    if (usage.isInUse) return _showCurrencyInUse(usage);
+
     final confirmed = await confirmDialog(
       context,
       icon: Icons.delete_forever_rounded,
       dialogTitle: t.currencies.currency_form.delete,
-      contentParagraphs: [],
+      contentParagraphs: [Text(t.currencies.currency_form.delete_warning)],
+      confirmationText: t.ui_actions.delete,
+      showCancelButton: true,
     );
 
     if (confirmed == true) {
@@ -200,6 +211,36 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
             }),
       );
     }
+  }
+
+  Future<void> _showCurrencyInUse(CurrencyUsage usage) async {
+    // Do not reveal the accounts that the Hidden Mode hides
+    final accounts = [
+      for (final account in usage.accounts)
+        if (account.type != AccountType.saving ||
+            !HiddenModeService.instance.isLocked)
+          account.name,
+    ];
+
+    final texts = t.currencies.currency_form;
+
+    await confirmDialog(
+      context,
+      icon: Icons.info_outline_rounded,
+      dialogTitle: texts.in_use,
+      contentParagraphs: [
+        Text(texts.in_use_descr),
+        if (accounts.isNotEmpty)
+          Text(texts.in_use_accounts(names: accounts.join(', '))),
+        if (usage.debts.isNotEmpty)
+          Text(
+            texts.in_use_debts(
+              names: usage.debts.map((debt) => debt.name).join(', '),
+            ),
+          ),
+        if (usage.isDisplayCurrency) Text(texts.in_use_display),
+      ],
+    );
   }
 
   Future<void> saveChanges() async {

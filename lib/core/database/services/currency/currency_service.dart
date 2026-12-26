@@ -9,6 +9,24 @@ import 'package:nitido/core/models/currency/currency.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
+/// What the user would lose if a currency was deleted.
+class CurrencyUsage {
+  const CurrencyUsage({
+    required this.accounts,
+    required this.debts,
+    required this.isDisplayCurrency,
+  });
+
+  final List<AccountInDB> accounts;
+  final List<DebtInDB> debts;
+
+  /// Whether the app displays the totals in this currency
+  final bool isDisplayCurrency;
+
+  bool get isInUse =>
+      isDisplayCurrency || accounts.isNotEmpty || debts.isNotEmpty;
+}
+
 class CurrencyService {
   final AppDB db;
 
@@ -19,11 +37,31 @@ class CurrencyService {
     return db.into(db.currencies).insert(currency);
   }
 
-  Future<int> deleteCurrency(String currencyCode) {
+  Future<CurrencyUsage> getCurrencyUsage(String currencyCode) async =>
+      CurrencyUsage(
+        accounts: await (db.select(
+          db.accounts,
+        )..where((account) => account.currencyId.equals(currencyCode))).get(),
+        debts: await (db.select(
+          db.debts,
+        )..where((debt) => debt.currencyId.equals(currencyCode))).get(),
+        isDisplayCurrency: [
+          SettingKey.preferredCurrency,
+          SettingKey.secondaryCurrency,
+        ].any((key) => appStateSettings[key] == currencyCode),
+      );
+
+  /// Deletes a currency that nothing uses. Throws a [StateError] otherwise: the
+  /// database would also delete its accounts and debts.
+  Future<int> deleteCurrency(String currencyCode) => db.transaction(() async {
+    if ((await getCurrencyUsage(currencyCode)).isInUse) {
+      throw StateError('The currency $currencyCode is in use');
+    }
+
     return (db.delete(
       db.currencies,
     )..where((tbl) => tbl.code.equals(currencyCode))).go();
-  }
+  });
 
   Future<int> updateCurrency(String currencyCode, CurrencyInDB currency) {
     return (db.update(
