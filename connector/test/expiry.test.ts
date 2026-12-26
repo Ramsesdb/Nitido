@@ -1,0 +1,64 @@
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+import { appJson, connect, expense, mailbox, tool, travel, uploadCatalog } from "./helpers";
+
+const stored = () =>
+  runInDurableObject(mailbox(), async (_, state) => ({
+    proposals: state.storage.sql.exec("SELECT status, data FROM proposals").toArray(),
+    catalogs: state.storage.sql.exec("SELECT * FROM catalog").toArray().length,
+    alarm: await state.storage.getAlarm(),
+  }));
+
+async function proposeOne() {
+  const client = await connect();
+  await tool(client, "proponer_movimientos", { movimientos: [expense()] });
+  return client;
+}
+
+describe("expiry", () => {
+  it("keeps a proposal for 30 days and then loses its data", async () => {
+    const client = await proposeOne();
+    travel(29);
+    expect((await appJson("/app/propuestas")).propuestas).toHaveLength(1);
+    travel(2);
+    expect((await appJson("/app/propuestas")).propuestas).toHaveLength(0);
+    expect((await stored()).proposals).toEqual([{ status: "caducada", data: null }]);
+    const { data } = await tool(client, "ver_propuestas");
+    expect(data).toMatchObject({ esperando_a_la_app: 0, caducadas: 1 });
+  });
+
+  it("forgets the catalog after 30 days", async () => {
+    await uploadCatalog();
+    const client = await connect();
+    travel(31);
+    const { data } = await tool(client, "ver_catalogo");
+    expect(data.catalogo).toBeNull();
+    expect((await stored()).catalogs).toBe(0);
+  });
+
+  it("deletes by itself, with no request at all", async () => {
+    await uploadCatalog();
+    await proposeOne();
+    const { alarm } = await stored();
+    expect(alarm! - Date.now()).toBeLessThanOrEqual(30 * 86_400_000);
+
+    travel(31);
+    expect(await runDurableObjectAlarm(mailbox())).toBe(true);
+    const expired = await stored();
+    expect(expired.proposals).toEqual([{ status: "caducada", data: null }]);
+    expect(expired.catalogs).toBe(0);
+
+    // The mark goes too, and no alarm is left
+    travel(8);
+    expect(await runDurableObjectAlarm(mailbox())).toBe(true);
+    expect(await stored()).toEqual({ proposals: [], catalogs: 0, alarm: null });
+  });
+
+  it("takes an equal row of another day for a new movement", async () => {
+    const client = await proposeOne();
+    const row = expense();
+    travel(1.1);
+    const { data } = await tool(client, "proponer_movimientos", { movimientos: [row] });
+    expect(data.recibidos).toBe(1);
+  });
+});
