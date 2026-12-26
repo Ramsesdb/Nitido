@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/budgets/budget_form_page.dart';
 import 'package:nitido/app/budgets/budgets_page.dart';
 import 'package:nitido/app/layout/widgets/app_bottom_bar.dart';
+import 'package:nitido/app/transactions/auto_import/widgets/pending_import_tile.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/goal/goal_service.dart';
@@ -80,6 +81,38 @@ void main() {
       find.text('Transacciones'),
     );
     expect(name.didExceedMaxLines, isFalse);
+    await unmount(tester);
+  });
+
+  testWidgets('a possible duplicate keeps room for its amount', (tester) async {
+    await show(
+      tester,
+      PendingImportTile(
+        pendingImport: PendingImportInDB(
+          id: 'p',
+          amount: 1234.56,
+          currencyId: 'VES',
+          date: DateTime(2024),
+          type: 'E',
+          counterpartyName: 'Comercio de Prueba',
+          rawText: 'text',
+          channel: 'sms',
+          confidence: 1,
+          status: 'duplicate',
+          createdAt: DateTime(2024),
+        ),
+      ),
+      width: 320,
+    );
+
+    expect(tester.getSize(find.textContaining('Bs.')).width, greaterThan(180));
+    final status = tester.renderObject<RenderParagraph>(
+      find.text('Posible duplicado'),
+    );
+    expect(
+      status.size.width,
+      greaterThan(status.getMaxIntrinsicWidth(double.infinity) - 1),
+    );
     await unmount(tester);
   });
 

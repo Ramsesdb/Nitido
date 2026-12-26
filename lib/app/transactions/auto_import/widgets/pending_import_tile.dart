@@ -53,11 +53,23 @@ class PendingImportTile extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
           ),
         ),
-        subtitle: Text(
-          _buildSubtitle(context, channel),
-          style: Theme.of(context).textTheme.bodySmall,
+        // The status goes below: beside them it left no room for the amount
+        // with a large text
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Text(
+              _buildSubtitle(context, channel),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            // Smaller rather than cut, with the biggest text
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ProposalStatusChip(status: status),
+            ),
+          ],
         ),
-        trailing: ProposalStatusChip(status: status),
         selected: isSelected ?? false,
         onTap: onTap,
         onLongPress: onLongPress,
