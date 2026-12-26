@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
-import 'package:nitido/core/services/ai/nexus_ai_service.dart';
 import 'package:nitido/core/services/statement_import/models/extracted_row.dart';
 import 'package:nitido/core/services/statement_import/statement_extractor_service.dart';
 
@@ -276,29 +275,24 @@ void main() {
 
     setUp(() => requests = 0);
 
-    setUpAll(() {
-      // Its HTTP client is created the first time that it is used
-      http.runWithClient(
-        () => NexusAiService.instance,
-        () => MockClient((_) async {
-          requests++;
-          return http.Response(
-            jsonEncode({
-              'choices': [
-                {
-                  'message': {'content': '{"transactions":[],"more":false}'},
-                },
-              ],
-            }),
-            200,
-          );
-        }),
-      );
-    });
-
-    Future<void> send() => StatementExtractorService().extractFromImage(
-      imageBase64: '',
-      pivotDate: DateTime(2026, 12, 26),
+    Future<void> send() => http.runWithClient(
+      () => StatementExtractorService().extractFromImage(
+        imageBase64: '',
+        pivotDate: DateTime(2026, 12, 26),
+      ),
+      () => MockClient((_) async {
+        requests++;
+        return http.Response(
+          jsonEncode({
+            'choices': [
+              {
+                'message': {'content': '{"transactions":[],"more":false}'},
+              },
+            ],
+          }),
+          200,
+        );
+      }),
     );
 
     test('nothing is sent with the AI off', () async {

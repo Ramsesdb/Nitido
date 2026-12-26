@@ -12,7 +12,6 @@ import 'package:nitido/app/accounts/statement_import/statement_import_flow.dart'
 import 'package:nitido/core/constants/feature_flags.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/account/account.dart';
-import 'package:nitido/core/services/ai/nexus_ai_service.dart';
 import 'package:nitido/core/services/statement_import/image_pivot.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:pdfx/pdfx.dart' show PlatformNotSupportedException;
@@ -89,28 +88,33 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({
       'ai_credentials_nexus': jsonEncode({'apiKey': 'k'}),
     });
-    // Its HTTP client is created the first time that it is used
-    http.runWithClient(
-      () => NexusAiService.instance,
-      () => MockClient(
-        (_) async => http.Response(
-          jsonEncode({
-            'choices': [
-              {
-                'message': {
-                  'content': jsonEncode({
-                    'transactions': answers.removeAt(0),
-                    'more': false,
-                  }),
-                },
-              },
-            ],
-          }),
-          200,
-        ),
-      ),
-    );
   });
+
+  /// A test where the AI gives the [answers].
+  void testWithAi(String name, Future<void> Function(WidgetTester) body) =>
+      testWidgets(
+        name,
+        (tester) => http.runWithClient(
+          () => body(tester),
+          () => MockClient(
+            (_) async => http.Response(
+              jsonEncode({
+                'choices': [
+                  {
+                    'message': {
+                      'content': jsonEncode({
+                        'transactions': answers.removeAt(0),
+                        'more': false,
+                      }),
+                    },
+                  },
+                ],
+              }),
+              200,
+            ),
+          ),
+        ),
+      );
 
   Future<StatementImportFlowState> open(WidgetTester tester) async {
     late Account account;
@@ -234,7 +238,7 @@ void main() {
       return flow;
     }
 
-    testWidgets('keeps the equal movements of a statement', (tester) async {
+    testWithAi('keeps the equal movements of a statement', (tester) async {
       appStateSettings[SettingKey.nexusAiEnabled] = '1';
       final fee = movement(0.5, 'fee', 'COMISION');
       final flow = await process(tester, [
@@ -253,7 +257,7 @@ void main() {
       expect(rows, ['fee', 'fee', 'fee', 'expense', 'income']);
     });
 
-    testWidgets('does not repeat the ones of two captures', (tester) async {
+    testWithAi('does not repeat the ones of two captures', (tester) async {
       appStateSettings[SettingKey.nexusAiEnabled] = '1';
       final fee = movement(0.5, 'fee', 'COMISION');
       final flow = await process(tester, [
@@ -267,7 +271,7 @@ void main() {
       expect(result, (3, 2));
     });
 
-    testWidgets('explains that the AI is off', (tester) async {
+    testWithAi('explains that the AI is off', (tester) async {
       appStateSettings[SettingKey.nexusAiEnabled] = '0';
       await process(tester, [[]]);
       final message = find.text(t.statement_import.ai_settings_cta);
