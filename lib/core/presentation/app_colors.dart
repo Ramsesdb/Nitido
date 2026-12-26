@@ -15,6 +15,10 @@ class AppColors extends ThemeExtension<AppColors> {
   Color get link => colors['link']!;
   Color get danger => colors['danger']!;
   Color get success => colors['success']!;
+
+  /// [danger] and [success] for small texts, which need more contrast.
+  Color get dangerText => colors['dangerText']!;
+  Color get successText => colors['successText']!;
   Color get brand => colors['brand']!;
   Color get shadowColor => colors['shadowColor']!;
   Color get shadowColorLight => colors['shadowColorLight']!;
@@ -37,6 +41,8 @@ class AppColors extends ThemeExtension<AppColors> {
         'success': isDark
             ? Colors.lightGreen
             : const Color.fromARGB(255, 55, 161, 59),
+        'dangerText': isDark ? const Color(0xFFFF6E6E) : Colors.red.shade900,
+        'successText': isDark ? Colors.lightGreen : Colors.green.shade900,
         'brand': isDark ? const Color.fromARGB(255, 128, 134, 177) : brandBlue,
         'shadowColor': isDark
             ? const Color.fromARGB(105, 189, 189, 189)

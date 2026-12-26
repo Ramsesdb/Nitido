@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/layout/page_framework.dart';
@@ -8,6 +10,13 @@ import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/presentation/widgets/trending_value.dart';
 
 import '../support/widgets.dart';
+
+double _contrast(Color a, Color b) {
+  final lighter = max(a.computeLuminance(), b.computeLuminance());
+  final darker = min(a.computeLuminance(), b.computeLuminance());
+
+  return (lighter + 0.05) / (darker + 0.05);
+}
 
 void main() {
   useAppDatabaseInWidgets();
@@ -79,10 +88,48 @@ void main() {
       'Subió',
       'Sin cambios',
     ]);
-    expect(icons[0].color, colors.danger);
-    expect(icons[1].color, colors.success);
-    expect(icons[2].color, colors.success);
+    expect(icons[0].color, colors.dangerText);
+    expect(icons[1].color, colors.successText);
+    expect(icons[2].color, colors.successText);
     expect(textOf(tester), isNot(contains('NaN')));
+  });
+
+  testWidgets('the texts of the pill of a change can be read', (tester) async {
+    await tester.pumpWidget(
+      wrapWithApp(
+        const Column(
+          children: [
+            TrendingValue(percentage: 0.2, afterText: 'vs ant.'),
+            TrendingValue(percentage: -0.2, afterText: 'vs ant.'),
+          ],
+        ),
+      ),
+    );
+    await settle(tester, 2);
+    final column = tester.element(find.byType(Column));
+    final background = Theme.of(column).scaffoldBackgroundColor;
+    final texts = tester.widgetList<Text>(find.text(' vs ant.')).toList();
+    final pills = tester
+        .widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byType(TrendingValue),
+            matching: find.byType(DecoratedBox),
+          ),
+        )
+        .toList();
+
+    expect(pills, hasLength(2));
+    for (final (index, pill) in pills.indexed) {
+      final tint = (pill.decoration as BoxDecoration).color!;
+      // What is advised for small texts
+      expect(
+        _contrast(
+          texts[index].style!.color!,
+          Color.alphaBlend(tint, background),
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+    }
   });
 
   testWidgets('the options fit in a narrow screen with big texts', (

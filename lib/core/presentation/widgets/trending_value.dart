@@ -67,11 +67,14 @@ class TrendingValue extends StatelessWidget {
     final t = Translations.of(context).general;
     final direction = _direction;
     final meaning = inverse ? -direction : direction;
-    final color = meaning == 0
-        ? Theme.of(context).colorScheme.onSurfaceVariant
+    final colors = AppColors.of(context);
+    final neutral = Theme.of(context).colorScheme.onSurfaceVariant;
+    // Of the texts, and of the pill behind them
+    final (color, tint) = meaning == 0
+        ? (neutral, neutral)
         : meaning > 0
-        ? AppColors.of(context).success
-        : AppColors.of(context).danger;
+        ? (colors.successText, colors.success)
+        : (colors.dangerText, colors.danger);
     final style = TextStyle(
       fontSize: fontSize,
       fontWeight: fontWeight,
@@ -118,7 +121,6 @@ class TrendingValue extends StatelessWidget {
             style: style.copyWith(
               fontSize: fontSize * 0.9,
               fontWeight: FontWeight.w600,
-              color: color.withValues(alpha: 0.8),
             ),
           ),
       ],
@@ -131,7 +133,7 @@ class TrendingValue extends StatelessWidget {
       child: filled
           ? DecoratedBox(
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
+                color: tint.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Padding(
