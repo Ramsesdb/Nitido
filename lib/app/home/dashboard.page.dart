@@ -132,6 +132,10 @@ class _DashboardPageState extends State<DashboardPage>
     // the loaded layout (or the fallback when the gate triggers).
     unawaited(DashboardLayoutService.instance.loadOrFallback());
 
+    // When the app started there could be no accounts yet: this is also where
+    // the onboarding and the sign-in end
+    unawaited(RateRefreshService.instance.refreshIfNeeded());
+
     unawaited(repairPreferredCurrencyMode());
   }
 
