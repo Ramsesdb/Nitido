@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nitido/core/database/backup/auto_backup_service.dart';
+import 'package:nitido/core/database/backup/backup_folder.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
@@ -19,6 +21,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 
 import '../../../auto_import/support/fake_listener.dart';
 import '../../../support/app_database.dart';
+import '../../../support/fake_backup_saf.dart';
 import '../../../support/memory_cloud.dart';
 
 void main() {
@@ -170,6 +173,28 @@ void main() {
     expect((await device.sync.syncNow()).status, SyncStatus.done);
     expect(cloud.ids('transactions'), {'t'});
     expect(await device.transactions(), {'t': -1});
+  });
+
+  test('the automatic copies are turned off, but not deleted', () async {
+    final autoBackup = AutoBackupService.instance;
+    addTearDown(autoBackup.resetForTesting);
+    final saf = FakeBackupSaf()..install();
+    autoBackup.openFolder = SafBackupFolder.new;
+    saf.files['nitido_autobackup_20260101_090000.zip'] = [1];
+    final settings = UserSettingService.instance;
+    await settings.setItem(
+      SettingKey.autoBackupFolder,
+      FakeBackupSaf.folderUri,
+    );
+    await settings.setItem(SettingKey.autoBackupEnabled, '1');
+
+    await resetApp(sync: device.sync);
+
+    expect(autoBackup.isEnabled, isFalse);
+    expect(autoBackup.folder, isNull);
+    // Android releases it with the URI of the tree that the user granted
+    expect(saf.released, [FakeBackupSaf.treeUri]);
+    expect(saf.files.keys, ['nitido_autobackup_20260101_090000.zip']);
   });
 
   test('if the database fails nothing is deleted', () async {
