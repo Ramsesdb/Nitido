@@ -1298,6 +1298,18 @@ class TranslationsBudgetsEn {
 	late final TranslationsBudgetsDetailsEn details = TranslationsBudgetsDetailsEn.internal(_root);
 	late final TranslationsBudgetsTargetTimelineStatusesEn target_timeline_statuses = TranslationsBudgetsTargetTimelineStatusesEn.internal(_root);
 	late final TranslationsBudgetsProgressEn progress = TranslationsBudgetsProgressEn.internal(_root);
+
+	/// en: '(one) {{{n}} day to start} (other) {{{n}} days to start}'
+	String starts_in_days({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} day to start',
+		other: '${n} days to start',
+	);
+
+	/// en: '(one) {{{n}} day since expiration} (other) {{{n}} days since expiration}'
+	String expired_days_ago({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} day since expiration',
+		other: '${n} days since expiration',
+	);
 }
 
 // Path: goals
@@ -3855,8 +3867,8 @@ class TranslationsBackupSyncEn {
 	/// en: 'Brings here what the cloud has'
 	String get download_descr => 'Brings here what the cloud has';
 
-	/// en: 'What the cloud has will replace what is different in this device. The changes that you have not uploaded yet are kept.'
-	String get download_confirm => 'What the cloud has will replace what is different in this device. The changes that you have not uploaded yet are kept.';
+	/// en: 'What the cloud has will replace what is different in this device, and what was deleted there will be deleted here too. The changes that you have not uploaded yet are kept, unless you have just restored a backup.'
+	String get download_confirm => 'What the cloud has will replace what is different in this device, and what was deleted there will be deleted here too. The changes that you have not uploaded yet are kept, unless you have just restored a backup.';
 
 	/// en: 'Last synchronization: {{date}}'
 	String last({required Object date}) => 'Last synchronization: ${date}';
@@ -3885,8 +3897,8 @@ class TranslationsBackupSyncEn {
 	/// en: 'What do we do with the cloud?'
 	String get restored_title => 'What do we do with the cloud?';
 
-	/// en: 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices.'
-	String get restored_message => 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices.';
+	/// en: 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices. If you use the cloud, what was deleted there will be deleted from this device again, and what is different there will replace what the backup has.'
+	String get restored_message => 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices. If you use the cloud, what was deleted there will be deleted from this device again, and what is different there will replace what the backup has.';
 
 	/// en: 'The backup was not from this account. If you keep it, the cloud of {{email}} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.'
 	String restored_other_owner({required Object email}) => 'The backup was not from this account. If you keep it, the cloud of ${email} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.';
@@ -4726,6 +4738,15 @@ class TranslationsMoreAccountEn {
 		one: 'Attention: you have ${n} movement to review that is only here. If you continue, you will lose it.',
 		other: 'Attention: you have ${n} movements to review that are only here. If you continue, you will lose them.',
 	);
+
+	/// en: 'Delete what is on this phone?'
+	String get discard_confirm_title => 'Delete what is on this phone?';
+
+	/// en: 'The accounts, the transactions and everything else on this phone will be deleted. Without a backup you will not be able to get them back.'
+	String get discard_confirm_message => 'The accounts, the transactions and everything else on this phone will be deleted. Without a backup you will not be able to get them back.';
+
+	/// en: 'Delete everything'
+	String get discard_confirm => 'Delete everything';
 }
 
 // Path: more.theme
@@ -7629,6 +7650,8 @@ extension on Translations {
 			'budgets.progress.description.active_exceeded' => ({required Object amount}) => 'You have already exceeded your budget limit by ${amount}. If you don\'t find any incomes for this budget, you should stop spending for the rest of its period',
 			'budgets.progress.description.success' => 'Great job! This budget has already finish successfully. Keep creating budgets to manage your expenses',
 			'budgets.progress.description.fail' => ({required Object amount}) => 'You exceeded the budget by ${amount}. Try to be more careful next time!',
+			'budgets.starts_in_days' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} day to start', other: '${n} days to start', ), 
+			'budgets.expired_days_ago' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} day since expiration', other: '${n} days since expiration', ), 
 			'goals.title' => 'Goals',
 			'goals.status' => 'Goal status',
 			'goals.type.display' => 'Goal Type',
@@ -7818,7 +7841,7 @@ extension on Translations {
 			'backup.sync.upload_confirm' => 'What this device has and the cloud does not will be uploaded. If something changed in both, the most recent change stays.',
 			'backup.sync.download' => 'Download from the cloud',
 			'backup.sync.download_descr' => 'Brings here what the cloud has',
-			'backup.sync.download_confirm' => 'What the cloud has will replace what is different in this device. The changes that you have not uploaded yet are kept.',
+			'backup.sync.download_confirm' => 'What the cloud has will replace what is different in this device, and what was deleted there will be deleted here too. The changes that you have not uploaded yet are kept, unless you have just restored a backup.',
 			'backup.sync.last' => ({required Object date}) => 'Last synchronization: ${date}',
 			'backup.sync.never' => 'Not synchronized yet',
 			'backup.sync.pending' => ({required Object n}) => '${n} changes to upload',
@@ -7828,7 +7851,7 @@ extension on Translations {
 			'backup.sync.turn_on' => 'Turn on the synchronization',
 			'backup.sync.turn_on_descr' => 'It is off: your changes are not being uploaded',
 			'backup.sync.restored_title' => 'What do we do with the cloud?',
-			'backup.sync.restored_message' => 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices.',
+			'backup.sync.restored_message' => 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices. If you use the cloud, what was deleted there will be deleted from this device again, and what is different there will replace what the backup has.',
 			'backup.sync.restored_other_owner' => ({required Object email}) => 'The backup was not from this account. If you keep it, the cloud of ${email} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.',
 			'backup.sync.keep_backup' => 'Keep the backup',
 			'backup.sync.use_cloud' => 'Use the cloud',
@@ -7858,10 +7881,10 @@ extension on Translations {
 			'backup.auto.errors.folder_unavailable' => 'The folder no longer exists or Nitido can not use it anymore. Choose it again.',
 			'backup.auto.errors.incomplete' => 'The copy was not saved completely. Check the free space of your phone.',
 			'backup.auto.errors.failed' => 'The copy could not be saved. Try with another folder.',
-			'backup.auto.errors.missing_files' => 'Some receipt photos are missing on this phone, so the last copy does not have them. The last copy that had them all is kept.',
-			'backup.reminder.title' => 'Back up your data',
 			_ => null,
 		} ?? switch (path) {
+			'backup.auto.errors.missing_files' => 'Some receipt photos are missing on this phone, so the last copy does not have them. The last copy that had them all is kept.',
+			'backup.reminder.title' => 'Back up your data',
 			'backup.reminder.descr' => ({required Object x}) => 'You have ${x} or more changes without a backup.',
 			'backup.reminder.action' => 'Back up',
 			'backup.reminder.later' => 'Later',
@@ -8141,6 +8164,9 @@ extension on Translations {
 			'more.account.unowned_keep' => 'It is mine, upload it',
 			'more.account.unowned_discard' => 'Start clean',
 			'more.account.sign_out_pending_imports' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Attention: you have ${n} movement to review that is only here. If you continue, you will lose it.', other: 'Attention: you have ${n} movements to review that are only here. If you continue, you will lose them.', ), 
+			'more.account.discard_confirm_title' => 'Delete what is on this phone?',
+			'more.account.discard_confirm_message' => 'The accounts, the transactions and everything else on this phone will be deleted. Without a backup you will not be able to get them back.',
+			'more.account.discard_confirm' => 'Delete everything',
 			'more.theme.title' => 'Theme',
 			'more.theme.system' => 'System',
 			'more.theme.light' => 'Light',
@@ -8369,13 +8395,13 @@ extension on Translations {
 			'ai_mailbox.claude.help' => 'In claude.ai/customize/connectors, tap “Add custom connector”, name it Nitido and use this:',
 			'ai_mailbox.claude.api_key_help' => 'Send it as Authorization: Bearer.',
 			'ai_mailbox.claude.no_sign_in' => 'If “API key” is not there: choose “No sign-in” and add the request header authorization with this value.',
+			_ => null,
+		} ?? switch (path) {
 			'ai_mailbox.claude.notes' => 'The phone, the web and Claude Code use the same connector and key: one cannot be disconnected alone. The key cannot be edited: to change it, remove the connector and add it again. In Research mode turn the connector off: there Claude uses the tools without asking.',
 			'ai_mailbox.keys_title' => 'Keys of the mailbox',
 			'ai_mailbox.show' => 'Show',
 			'ai_mailbox.hide' => 'Hide',
 			'ai_mailbox.copied' => 'Copied',
-			_ => null,
-		} ?? switch (path) {
 			'ai_mailbox.disconnect' => 'Disconnect',
 			'ai_mailbox.disconnect_message' => 'What the mailbox has and the keys of this phone are deleted; new keys are made when you connect again. Also remove the connector in claude.ai. To remove the mailbox for good, delete the Worker in Cloudflare.',
 			'ai_mailbox.disconnect_offline' => 'The mailbox could not be emptied. If you disconnect anyway, what it has expires in 30 days; you can also delete the Worker in Cloudflare.',

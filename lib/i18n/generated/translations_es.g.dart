@@ -620,6 +620,14 @@ class _TranslationsBudgetsEs extends TranslationsBudgetsEn {
 	@override late final _TranslationsBudgetsDetailsEs details = _TranslationsBudgetsDetailsEs._(_root);
 	@override late final _TranslationsBudgetsTargetTimelineStatusesEs target_timeline_statuses = _TranslationsBudgetsTargetTimelineStatusesEs._(_root);
 	@override late final _TranslationsBudgetsProgressEs progress = _TranslationsBudgetsProgressEs._(_root);
+	@override String starts_in_days({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} día para empezar',
+		other: '${n} días para empezar',
+	);
+	@override String expired_days_ago({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} día desde su expiración',
+		other: '${n} días desde su expiración',
+	);
 }
 
 // Path: goals
@@ -2089,7 +2097,7 @@ class _TranslationsBackupSyncEs extends TranslationsBackupSyncEn {
 	@override String get upload_confirm => 'Se subirá lo que hay en este teléfono y no está en la nube. Si algo cambió en los dos, queda el cambio más reciente.';
 	@override String get download => 'Descargar de la nube';
 	@override String get download_descr => 'Trae aquí lo que hay en la nube';
-	@override String get download_confirm => 'Lo que hay en la nube reemplazará lo que sea distinto en este teléfono. Los cambios que aún no has subido se conservan.';
+	@override String get download_confirm => 'Lo que hay en la nube reemplazará lo que sea distinto en este teléfono, y lo que se borró allí se borrará también aquí. Los cambios que aún no has subido se conservan, salvo si acabas de restaurar una copia.';
 	@override String last({required Object date}) => 'Última sincronización: ${date}';
 	@override String get never => 'Todavía no se ha sincronizado';
 	@override String pending({required Object n}) => '${n} cambios por subir';
@@ -2099,7 +2107,7 @@ class _TranslationsBackupSyncEs extends TranslationsBackupSyncEn {
 	@override String get turn_on => 'Activar la sincronización';
 	@override String get turn_on_descr => 'Está desactivada: tus cambios no se están subiendo';
 	@override String get restored_title => '¿Qué hacemos con la nube?';
-	@override String get restored_message => 'Has restaurado una copia, y en la nube hay otros datos. Si te quedas con la copia, lo que no esté en ella se borrará también de la nube y de tus otros dispositivos.';
+	@override String get restored_message => 'Has restaurado una copia, y en la nube hay otros datos. Si te quedas con la copia, lo que no esté en ella se borrará también de la nube y de tus otros dispositivos. Si usas la nube, lo que se borró allí volverá a borrarse de este teléfono, y lo que allí sea distinto reemplazará a lo de la copia.';
 	@override String restored_other_owner({required Object email}) => 'La copia no era de esta cuenta. Si te quedas con ella, la nube de ${email} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.';
 	@override String get keep_backup => 'Quedarme con la copia';
 	@override String get use_cloud => 'Usar la nube';
@@ -2511,6 +2519,9 @@ class _TranslationsMoreAccountEs extends TranslationsMoreAccountEn {
 		one: 'Atención: tienes ${n} movimiento por revisar que solo está aquí. Si continúas, lo perderás.',
 		other: 'Atención: tienes ${n} movimientos por revisar que solo están aquí. Si continúas, los perderás.',
 	);
+	@override String get discard_confirm_title => '¿Borrar lo de este teléfono?';
+	@override String get discard_confirm_message => 'Se borrarán las cuentas, los movimientos y todo lo demás que hay en este teléfono. Sin una copia de seguridad no podrás recuperarlo.';
+	@override String get discard_confirm => 'Borrar todo';
 }
 
 // Path: more.theme
@@ -4490,6 +4501,8 @@ extension on TranslationsEs {
 			'budgets.progress.description.active_exceeded' => ({required Object amount}) => 'Ya has excedido el límite de tu presupuesto por ${amount}. Si no encuentras ningún ingreso para este presupuesto, deberías dejar de gastar durante el resto de su periodo',
 			'budgets.progress.description.success' => '¡Buen trabajo! Este presupuesto ha finalizado con éxito. Sigue creando presupuestos para gestionar tus gastos',
 			'budgets.progress.description.fail' => ({required Object amount}) => 'Has excedido el presupuesto por ${amount}. ¡Intenta tener más cuidado la próxima vez!',
+			'budgets.starts_in_days' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} día para empezar', other: '${n} días para empezar', ), 
+			'budgets.expired_days_ago' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} día desde su expiración', other: '${n} días desde su expiración', ), 
 			'goals.title' => 'Objetivos',
 			'goals.status' => 'Estado del objetivo',
 			'goals.type.display' => 'Tipo de objetivo',
@@ -4679,7 +4692,7 @@ extension on TranslationsEs {
 			'backup.sync.upload_confirm' => 'Se subirá lo que hay en este teléfono y no está en la nube. Si algo cambió en los dos, queda el cambio más reciente.',
 			'backup.sync.download' => 'Descargar de la nube',
 			'backup.sync.download_descr' => 'Trae aquí lo que hay en la nube',
-			'backup.sync.download_confirm' => 'Lo que hay en la nube reemplazará lo que sea distinto en este teléfono. Los cambios que aún no has subido se conservan.',
+			'backup.sync.download_confirm' => 'Lo que hay en la nube reemplazará lo que sea distinto en este teléfono, y lo que se borró allí se borrará también aquí. Los cambios que aún no has subido se conservan, salvo si acabas de restaurar una copia.',
 			'backup.sync.last' => ({required Object date}) => 'Última sincronización: ${date}',
 			'backup.sync.never' => 'Todavía no se ha sincronizado',
 			'backup.sync.pending' => ({required Object n}) => '${n} cambios por subir',
@@ -4689,7 +4702,7 @@ extension on TranslationsEs {
 			'backup.sync.turn_on' => 'Activar la sincronización',
 			'backup.sync.turn_on_descr' => 'Está desactivada: tus cambios no se están subiendo',
 			'backup.sync.restored_title' => '¿Qué hacemos con la nube?',
-			'backup.sync.restored_message' => 'Has restaurado una copia, y en la nube hay otros datos. Si te quedas con la copia, lo que no esté en ella se borrará también de la nube y de tus otros dispositivos.',
+			'backup.sync.restored_message' => 'Has restaurado una copia, y en la nube hay otros datos. Si te quedas con la copia, lo que no esté en ella se borrará también de la nube y de tus otros dispositivos. Si usas la nube, lo que se borró allí volverá a borrarse de este teléfono, y lo que allí sea distinto reemplazará a lo de la copia.',
 			'backup.sync.restored_other_owner' => ({required Object email}) => 'La copia no era de esta cuenta. Si te quedas con ella, la nube de ${email} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.',
 			'backup.sync.keep_backup' => 'Quedarme con la copia',
 			'backup.sync.use_cloud' => 'Usar la nube',
@@ -4719,10 +4732,10 @@ extension on TranslationsEs {
 			'backup.auto.errors.folder_unavailable' => 'La carpeta ya no existe o Nitido ya no puede usarla. Elígela de nuevo.',
 			'backup.auto.errors.incomplete' => 'La copia no se guardó completa. Revisa el espacio libre del teléfono.',
 			'backup.auto.errors.failed' => 'No se pudo guardar la copia. Prueba con otra carpeta.',
-			'backup.auto.errors.missing_files' => 'Faltan fotos de recibos en el teléfono, así que la última copia no las tiene. Se conserva la última copia que las tenía todas.',
-			'backup.reminder.title' => 'Haz una copia de seguridad',
 			_ => null,
 		} ?? switch (path) {
+			'backup.auto.errors.missing_files' => 'Faltan fotos de recibos en el teléfono, así que la última copia no las tiene. Se conserva la última copia que las tenía todas.',
+			'backup.reminder.title' => 'Haz una copia de seguridad',
 			'backup.reminder.descr' => ({required Object x}) => 'Tienes ${x} cambios o más sin copia de seguridad.',
 			'backup.reminder.action' => 'Hacer copia',
 			'backup.reminder.later' => 'Más tarde',
@@ -5002,6 +5015,9 @@ extension on TranslationsEs {
 			'more.account.unowned_keep' => 'Son míos, subirlos',
 			'more.account.unowned_discard' => 'Empezar limpio',
 			'more.account.sign_out_pending_imports' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Atención: tienes ${n} movimiento por revisar que solo está aquí. Si continúas, lo perderás.', other: 'Atención: tienes ${n} movimientos por revisar que solo están aquí. Si continúas, los perderás.', ), 
+			'more.account.discard_confirm_title' => '¿Borrar lo de este teléfono?',
+			'more.account.discard_confirm_message' => 'Se borrarán las cuentas, los movimientos y todo lo demás que hay en este teléfono. Sin una copia de seguridad no podrás recuperarlo.',
+			'more.account.discard_confirm' => 'Borrar todo',
 			'more.theme.title' => 'Tema',
 			'more.theme.system' => 'Sistema',
 			'more.theme.light' => 'Claro',
@@ -5230,13 +5246,13 @@ extension on TranslationsEs {
 			'ai_mailbox.claude.help' => 'En claude.ai/customize/connectors, toca «Add custom connector», ponle de nombre Nitido y usa esto:',
 			'ai_mailbox.claude.api_key_help' => 'Envíala como Authorization: Bearer.',
 			'ai_mailbox.claude.no_sign_in' => 'Si no aparece «API key»: elige «No sign-in» y añade el request header authorization con este valor.',
+			_ => null,
+		} ?? switch (path) {
 			'ai_mailbox.claude.notes' => 'El teléfono, la web y Claude Code usan el mismo conector y la misma clave: no se puede desconectar solo uno. La clave no se puede editar: para cambiarla hay que quitar el conector y añadirlo otra vez. En el modo Research desactiva el conector: ahí Claude usa las herramientas sin preguntar.',
 			'ai_mailbox.keys_title' => 'Claves del buzón',
 			'ai_mailbox.show' => 'Mostrar',
 			'ai_mailbox.hide' => 'Ocultar',
 			'ai_mailbox.copied' => 'Copiado',
-			_ => null,
-		} ?? switch (path) {
 			'ai_mailbox.disconnect' => 'Desconectar',
 			'ai_mailbox.disconnect_message' => 'Se borra lo que haya en el buzón y las claves de este teléfono; al volver a conectar se crean claves nuevas. En claude.ai, quita también el conector. Para quitar el buzón del todo, borra el Worker en Cloudflare.',
 			'ai_mailbox.disconnect_offline' => 'No se pudo vaciar el buzón. Si desconectas igual, lo que haya en él caduca en 30 días; también puedes borrar el Worker en Cloudflare.',
