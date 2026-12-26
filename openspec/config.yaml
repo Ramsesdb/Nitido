@@ -2,10 +2,10 @@
 schema: spec-driven
 
 context: |
-  Tech stack: Flutter 3.35.6 / Dart >=3.8.0 <4.0.0 (app name: nitido)
+  Tech stack: Flutter 3.41.7 / Dart >=3.8.0 <4.0.0 (app name: nitido)
   Database: Drift (SQLite) with json1 & fts5 modules, date stored as text
   State/Reactive: RxDart
-  Backend: Firebase (Auth, Firestore), Google Sign-In
+  Backend: Firebase (Auth, Firestore, Crashlytics), Google Sign-In
   Code generation: build_runner, freezed, json_serializable, copy_with_extension, slang (i18n)
   Architecture: Feature-first (lib/app/{feature}/) + shared core (lib/core/)
     - core/database/ — Drift DB, connections, backup, SQL migrations
@@ -17,11 +17,11 @@ context: |
     - core/utils/ — utilities
     - app/{feature}/ — feature modules (accounts, auth, budgets, categories, currencies, debts, goals, home, layout, onboarding, reports, settings, stats, tags, transactions)
     - i18n/ — translations via slang (base: en, JSON source, generated Dart)
-  Testing: flutter_test + integration_test (existing tests: auto_import, exchange_rate_service, i18n, evaluate_expression)
+  Testing: flutter_test with the real database (test/support/) + integration_test
   Style: flutter_lints with strict rules (prefer_single_quotes, unawaited_futures, avoid_void_async, cancel_subscriptions)
   Charts: fl_chart
   Platforms: Android, Windows (icons generated via flutter_launcher_icons)
-  Notable packages: in_app_purchase, flutter_local_notifications, notification_listener_service, flutter_background_service, flutter_secure_storage, local_auth, biometric
+  Notable packages: flutter_local_notifications, flutter_secure_storage, local_auth, google_mlkit_text_recognition, speech_to_text
 
 rules:
   proposal:
