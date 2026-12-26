@@ -10,6 +10,25 @@ import '../support/widgets.dart';
 void main() {
   useAppDatabaseInWidgets();
 
+  testWidgets('what is built with the private mode on is never readable', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => PrivateModeService.instance.setPrivateMode(true),
+    );
+    addTearDown(() => PrivateModeService.instance.setPrivateMode(false));
+
+    // Turned on by hand, not at launch: already in the first frame
+    await tester.pumpWidget(
+      wrapWithApp(const BlurBasedOnPrivateMode(child: Text('4.827,53'))),
+    );
+
+    final blur = tester.widget<ImageFiltered>(find.byType(ImageFiltered));
+    expect(blur.enabled, isTrue);
+
+    await unmount(tester);
+  });
+
   testWidgets('the blur of the private mode grows with the text', (
     tester,
   ) async {

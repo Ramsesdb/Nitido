@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
-import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import 'ui_number_formatter.dart';
@@ -152,7 +151,7 @@ class BlurBasedOnPrivateMode extends StatelessWidget {
 
     return StreamBuilder(
       stream: PrivateModeService.instance.privateModeStream,
-      initialData: appStateSettings[SettingKey.privateModeAtLaunch] == '1',
+      initialData: PrivateModeService.instance.isPrivate,
       builder: (context, snapshot) {
         return ImageFiltered(
           enabled: snapshot.data ?? false,

@@ -14,6 +14,12 @@ class PrivateModeService {
   final _privateModeController = BehaviorSubject<bool>();
   Stream<bool> get privateModeStream => _privateModeController.stream;
 
+  /// What is on now, so what is being built is already hidden in its first
+  /// frame, before the stream answers.
+  bool get isPrivate =>
+      _privateModeController.valueOrNull ??
+      appStateSettings[SettingKey.privateModeAtLaunch] == '1';
+
   void dispose() {
     _privateModeController.close();
   }
