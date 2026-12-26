@@ -458,6 +458,32 @@ void main() {
     expect((await union.accountsFor(candidate)).bank, 'BDV Nomina');
   });
 
+  test('unites a second sale of the same amount as well', () async {
+    const hour = Duration(hours: 1);
+    final capture = catchUpCapture();
+    await captureP2pOrder(capture, 'O1', at: orderTime.subtract(hour));
+    await captureBankIncome(
+      capture,
+      '100000000001',
+      at: bankTime.subtract(hour),
+    );
+    await unite((await union.candidatesFor((await bankRows()).single)).single);
+
+    await captureP2pOrder(capture, 'O2', at: orderTime);
+    await captureBankIncome(capture, '100000000002', at: bankTime);
+    // Another reference: not the one that is already in the first transfer
+    final message = (await bankRows()).singleWhere(
+      (p) => p.bankRef == '100000000002',
+    );
+    expect(message.status, 'pending');
+    final second = (await proposals()).singleWhere((p) => p.bankRef == 'O2');
+    await unite((await union.candidatesFor(second)).single);
+
+    expect(await savedTransactions(), hasLength(2));
+    expect(await balanceOf(coins), 80);
+    expect(await balanceOf(bank), 10000);
+  });
+
   test('does not offer another amount, time or direction', () async {
     final capture = catchUpCapture();
     await captureP2pOrder(capture, 'O1', at: orderTime);

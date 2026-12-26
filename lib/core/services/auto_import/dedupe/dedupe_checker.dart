@@ -250,10 +250,11 @@ class DedupeChecker {
   ///
   /// When the proposal has one, the amount alone is only enough for Binance, that
   /// reports movements of several days ago, and for the transfers that were
-  /// saved from the other account.
+  /// saved from the other account or united with another message.
   Future<bool> _isLikeTransaction(TransactionProposal proposal) async {
     final isBinance = proposal.channel == CaptureChannel.api;
     final hasRef = (proposal.bankRef ?? '').isNotEmpty;
+    final ref = proposal.bankRef?.split('@').first;
 
     final transactions = await _transactionsAround(
       proposal,
@@ -263,8 +264,8 @@ class DedupeChecker {
     return transactions.any((t) {
       if (!isBinance &&
           hasRef &&
-          !t.isIncomingTransfer &&
-          !t.isBinanceTransfer) {
+          (!t.isIncomingTransfer && !t.isBinanceTransfer ||
+              _namesAnother(t.notes, proposal.channel, ref))) {
         return false;
       }
 
@@ -366,19 +367,9 @@ class DedupeChecker {
 
       final notes = t.notes ?? '';
       // Only the ones of the auto-import tell their movement apart
-      final otherChannel = _autoChannel.firstMatch(notes)?.group(1);
-      if (otherChannel == null) return true;
+      if (!notes.startsWith('[auto:')) return true;
 
-      final refs = [
-        for (final m in _anyRef.allMatches(notes))
-          if (m.group(1) != '-') m.group(1),
-      ];
-      if (otherChannel == channel.dbValue &&
-          ref != null &&
-          refs.isNotEmpty &&
-          !refs.contains(ref)) {
-        return false;
-      }
+      if (_namesAnother(notes, channel, ref)) return false;
       return t.date.difference(date).abs() <= window;
     }).toList();
   }
@@ -430,8 +421,22 @@ class DedupeChecker {
     };
   }
 
-  static final _autoChannel = RegExp(r'^\[auto:([a-z_]+):');
-  static final _anyRef = RegExp(r'ref=([^\s|]+)');
+  /// The channel and the reference of `importNotes`.
+  static final _autoRef = RegExp(r'\[auto:([a-z_]+):[^\]]*\] ref=([^\s|]+)');
+
+  /// Whether the [notes] name messages of [channel] and none is the one of
+  /// [ref]: it is another movement. A transfer that unites two names both.
+  static bool _namesAnother(
+    String? notes,
+    CaptureChannel channel,
+    String? ref,
+  ) {
+    final refs = [
+      for (final m in _autoRef.allMatches(notes ?? ''))
+        if (m[1] == channel.dbValue && m[2] != '-') m[2],
+    ];
+    return ref != null && refs.isNotEmpty && !refs.contains(ref);
+  }
 
   /// The transactions of the account of the [proposal] that move the money in
   /// the same direction, with the amount in the currency of that account.
