@@ -34,6 +34,7 @@ import 'package:nitido/core/presentation/widgets/transaction_filter/visible_filt
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:rxdart/rxdart.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class AccountDetailsPage extends StatefulWidget {
   const AccountDetailsPage({
@@ -344,9 +345,13 @@ class _AccountDetailHeader extends SliverPersistentHeaderDelegate {
           ),
         ),
         StreamBuilder(
-          initialData: 0.0,
           stream: AccountService.instance.getAccountMoney(account: account),
           builder: (context, snapshot) {
+            // Nothing is known until the movements are read, not even a zero
+            if (!snapshot.hasData) {
+              return const Skeletonizer(child: Bone(width: 160, height: 40));
+            }
+
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

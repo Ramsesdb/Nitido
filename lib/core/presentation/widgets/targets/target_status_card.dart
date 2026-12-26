@@ -157,7 +157,7 @@ class FinancialTargetStatusCard extends StatelessWidget {
                   animationDuration: 1500,
                   value: percentValue != null && percentValue >= 1
                       ? 1
-                      : percentValue ?? 0,
+                      : percentValue,
                   color: percentValue != null && percentValue >= 1
                       ? (target.isTargetLimit
                             ? AppColors.of(context).danger
@@ -183,8 +183,11 @@ class FinancialTargetStatusCard extends StatelessWidget {
                     });
                   }),
               builder: (context, snapshot) {
+                // Without the current value, the amounts left would be wrong
+                final loading = !snapshot.hasData || currentValue == null;
+
                 return Skeletonizer(
-                  enabled: !snapshot.hasData,
+                  enabled: loading,
                   child: Row(
                     spacing: 2,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,8 +210,7 @@ class FinancialTargetStatusCard extends StatelessWidget {
                             ),
                             BlurBasedOnPrivateMode(
                               child: Text(
-                                !snapshot.hasData ||
-                                        snapshot.data?.progressStatus == null
+                                loading || snapshot.data?.progressStatus == null
                                     ? 'Quis deserunt cupidatat ullamco elit velit quis in exercitation nulla. Consequat fugiat consectetur magna deserunt labore duis. Qui et in labore amet velit quis in ad excepteur.'
                                     : (snapshot.data!.progressStatus!)
                                           .description(

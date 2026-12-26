@@ -42,8 +42,10 @@ class CategoryFormFunctions {
                         c.parentCategoryID.isValue(categoryId),
               )
               .map((event) => event.length),
-          initialData: 0,
           builder: (context, snapshot) {
+            // Not "0 transactions" while they are being counted
+            if (!snapshot.hasData) return const LinearProgressIndicator();
+
             return HTMLText(
               htmlString: t.categories.delete_warning_message(
                 x: snapshot.data!,
@@ -96,8 +98,9 @@ class CategoryFormFunctions {
                   filters: TransactionFilterSet(categoriesIds: [category.id]),
                 )
                 .map((event) => event.length),
-            initialData: 0,
             builder: (context, snapshot) {
+              if (!snapshot.hasData) return const LinearProgressIndicator();
+
               return HTMLText(
                 htmlString: t.categories.merge_warning1(
                   destiny: selCategory.name,
@@ -195,8 +198,9 @@ class CategoryFormFunctions {
                   ),
                 )
                 .map((event) => event.length),
-            initialData: 0,
             builder: (context, snapshot) {
+              if (!snapshot.hasData) return const LinearProgressIndicator();
+
               return HTMLText(
                 htmlString: t.categories.make_child_warning2(
                   destiny: selCategory.name,

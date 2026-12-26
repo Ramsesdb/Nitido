@@ -257,11 +257,11 @@ class _AutoImportSettingsPageState extends State<AutoImportSettingsPage> {
                 StreamBuilder<int>(
                   stream: PendingImportService.instance.watchPendingCount(),
                   builder: (context, snapshot) {
-                    final count = snapshot.data ?? 0;
+                    final count = snapshot.data;
                     return ListTile(
                       leading: const Icon(Icons.inbox),
                       title: const Text('Ver bandeja de movimientos'),
-                      subtitle: Text('$count pendiente(s)'),
+                      subtitle: Text('${count ?? '…'} pendiente(s)'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () =>
                           RouteUtils.pushRoute(const PendingImportsPage()),

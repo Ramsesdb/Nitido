@@ -16,8 +16,9 @@ class AnimatedProgressBar extends StatefulWidget {
     this.showPercentageText = false,
   }) /* :  assert(value <= 1 && value >= 0) */;
 
-  /// Percentage of the bar to occupy. Must be a value between 0 and 1
-  final double value;
+  /// Percentage of the bar to occupy. Must be a value between 0 and 1. While it
+  /// is null, as not known yet, the bar is empty and without percentage.
+  final double? value;
 
   final double radius;
 
@@ -56,7 +57,7 @@ class _AnimatedProgressBarState extends State<AnimatedProgressBar> {
     return TweenAnimationBuilder<double>(
       duration: Duration(milliseconds: widget.animationDuration),
       curve: Curves.easeInOutCubic,
-      tween: Tween<double>(begin: 0, end: widget.value),
+      tween: Tween<double>(begin: 0, end: widget.value ?? 0),
       builder: (context, value, child) {
         if (value.isNaN) value = 0;
 
@@ -82,7 +83,7 @@ class _AnimatedProgressBarState extends State<AnimatedProgressBar> {
           ),
         );
 
-        if (!widget.showPercentageText) {
+        if (!widget.showPercentageText || widget.value == null) {
           return bar;
         }
 
@@ -113,7 +114,7 @@ class _AnimatedProgressBarState extends State<AnimatedProgressBar> {
         child: RotatedBox(
           quarterTurns: isVertical ? 1 : 0,
           child: UINumberFormatter.percentage(
-            amountToConvert: widget.value,
+            amountToConvert: widget.value!,
             showDecimals: false,
             integerStyle: Theme.of(context).textTheme.labelMedium!.copyWith(
               color: color,

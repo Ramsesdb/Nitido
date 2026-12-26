@@ -74,7 +74,7 @@ class FinancialTargetCard extends StatelessWidget {
                           radius: 99,
                           showPercentageText: true,
                           animationDuration: 1500,
-                          value: safePercent,
+                          value: percent == null ? null : safePercent,
                           color: safePercent >= 1
                               ? (target.isTargetLimit
                                     ? AppColors.of(context).danger

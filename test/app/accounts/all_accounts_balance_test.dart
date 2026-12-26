@@ -43,7 +43,7 @@ void main() {
               matching: find.byType(AnimatedProgressBar),
             ),
           )
-          .map((bar) => bar.value)
+          .map((bar) => bar.value!)
           .toList(),
     );
     await unmount(tester);

@@ -5,6 +5,7 @@ import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_d
 import 'package:nitido/core/presentation/widgets/title_and_amount.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class TransactionListDateSeparator extends StatelessWidget {
   const TransactionListDateSeparator({
@@ -76,7 +77,9 @@ class TransactionListDateSeparator extends StatelessWidget {
           amount: isFutureDate
               ? const SizedBox.shrink()
               : StreamBuilder(
-                  initialData: 0.0,
+                  // The row is reused when the list changes: never show the
+                  // total of another day
+                  key: ValueKey((DateUtils.dateOnly(date), filters)),
                   stream: TransactionService.instance
                       .getTransactionsValueBalance(
                         filters: filters.copyWith(
@@ -89,7 +92,12 @@ class TransactionListDateSeparator extends StatelessWidget {
                         ),
                       ),
                   builder: (context, snapshot) {
-                    final partialBalance = snapshot.data!;
+                    final partialBalance = snapshot.data;
+                    if (partialBalance == null) {
+                      return const Skeletonizer(
+                        child: Bone(width: 60, height: 16),
+                      );
+                    }
 
                     return CurrencyDisplayer(
                       amountToConvert: partialBalance,

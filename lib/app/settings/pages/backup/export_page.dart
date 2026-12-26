@@ -317,12 +317,14 @@ class _ExportDataPageState extends State<ExportDataPage> {
                               .countTransactions(filters: visibleFilters),
                         ),
                     builder: (context, asyncSnapshot) {
+                      final count = asyncSnapshot.data;
+
                       return Text(
                         !filters.hasFilter
                             ? t.transaction.list.all
-                            : t.backup.export.transactions_to_export(
-                                n: asyncSnapshot.data ?? 0,
-                              ),
+                            : count == null
+                            ? '…'
+                            : t.backup.export.transactions_to_export(n: count),
                       );
                     },
                   ),
