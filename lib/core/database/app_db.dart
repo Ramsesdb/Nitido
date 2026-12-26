@@ -69,6 +69,10 @@ class AppDB extends _$AppDB {
   Future<String> get preMigrationBackupPath async =>
       join((await getApplicationDocumentsDirectory()).path, 'pre_migration.db');
 
+  /// Get the path to the copy of the DB made before the last restored backup
+  Future<String> get preRestoreBackupPath async =>
+      join((await getApplicationDocumentsDirectory()).path, 'pre_restore.db');
+
   /// Version numbers that are permanently skipped in the migration sequence.
   ///
   /// v10 — Introduced by upstream branch `feat/debts` (table `debts` +
@@ -225,6 +229,41 @@ class AppDB extends _$AppDB {
     }
   });
 
+  Future<bool> _hasUserData() async => (await customSelect(
+    'SELECT EXISTS (SELECT 1 FROM accounts) '
+    'OR EXISTS (SELECT 1 FROM transactions) AS hasData',
+  ).getSingle()).read<bool>('hasData');
+
+  Future<void> _insertInitialData() async {
+    Logger.printDebug('Executing seeders... Populating the database...');
+
+    try {
+      await transaction(() async {
+        // Versions without this transaction could leave some rows behind if the
+        // app was closed meanwhile, and then it was not able to start again
+        for (final table in <TableInfo>[
+          userSettings,
+          appData,
+          categories,
+          currencies,
+        ]) {
+          await delete(table).go();
+        }
+
+        await customStatement(await settingsInitialSeedSQL());
+        await customStatement(appDataInitialSeedSQL(schemaVersion));
+
+        await CategoryService.instance.initializeCategories();
+        await CurrencyService.instance.initializeCurrencies();
+      });
+
+      Logger.printDebug('Initial data correctly inserted!');
+    } catch (e) {
+      Logger.printDebug('ERROR: $e');
+      throw Exception(e);
+    }
+  }
+
   @override
   int get schemaVersion => 30;
 
@@ -240,27 +279,9 @@ class AppDB extends _$AppDB {
           'DB found! Version ${details.versionNow} (previous was ${details.versionBefore}). Path to DB -> ${await databasePath}',
         );
 
-        if (details.wasCreated) {
-          Logger.printDebug('Executing seeders... Populating the database...');
-
-          try {
-            final initialDbSeedersStatements = [
-              await settingsInitialSeedSQL(),
-              appDataInitialSeedSQL(schemaVersion),
-            ];
-
-            for (final sqlStatement in initialDbSeedersStatements) {
-              await customStatement(sqlStatement);
-            }
-
-            await CategoryService.instance.initializeCategories();
-            await CurrencyService.instance.initializeCurrencies();
-
-            Logger.printDebug('Initial data correctly inserted!');
-          } catch (e) {
-            Logger.printDebug('ERROR: $e');
-            throw Exception(e);
-          }
+        // Drift says that the database is new until this callback ends once
+        if (details.wasCreated && !await _hasUserData()) {
+          await _insertInitialData();
         }
 
         await customStatement('PRAGMA foreign_keys = ON');
