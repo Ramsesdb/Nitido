@@ -9,6 +9,7 @@ import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/services/auto_import/dedupe/dedupe_checker.dart';
 import 'package:nitido/core/services/auto_import/review/captured_currency.dart';
 import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
 import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
@@ -22,25 +23,32 @@ class P2pCandidate {
     required this.details,
     this.bankProposal,
     this.saved,
+    this.isOrderSaved = false,
   }) : assert(bankProposal != null || saved != null);
 
   /// The order as it was captured, waiting for the user or already confirmed.
   final PendingImportInDB order;
   final P2pOrder details;
 
-  /// The bank movement still to review, if it is not in the app yet.
+  /// The message of the bank movement still to review, if there is one.
   final PendingImportInDB? bankProposal;
 
-  /// The transaction already saved from one of the two sides.
+  /// The transaction already saved: from the order, or with the money of the
+  /// bank, and then [bankProposal] tells about that same money.
   final TransactionInDB? saved;
 
-  /// Whether [saved] comes from the order, so the bank movement is new.
-  bool get isOrderSaved => saved != null && bankProposal != null;
+  /// Whether [saved] comes from the order.
+  final bool isOrderSaved;
+
+  TransactionInDB? get _savedMoney => isOrderSaved ? null : saved;
 
   /// When the bank money moved.
-  DateTime get date => bankProposal?.date ?? saved!.date;
+  DateTime get date => _savedMoney?.date ?? bankProposal!.date;
 
-  double get fiatAmount => bankProposal?.amount ?? _leg(saved!, isFiat: true);
+  double get fiatAmount => switch (_savedMoney) {
+    final money? => _leg(money, isFiat: true),
+    null => bankProposal!.amount,
+  };
 
   double get cryptoAmount {
     final saved = this.saved;
@@ -178,10 +186,8 @@ class P2pUnion {
             .get();
 
     final accounts = await _openAccounts();
-    bool isFiat(String? id) => accounts[id]?.currencyId == details.fiat;
-    bool isCrypto(String? id) => accounts[id]?.currencyId == 'USD';
-
     final ofOrders = await _linked(toOrders: true);
+    final learned = await LearnedChoices.instance.load();
     // A wider window: [_isNear] tells the exact one
     final transactions =
         await (_db.select(_db.transactions)..where(
@@ -191,42 +197,117 @@ class P2pUnion {
               ),
             ))
             .get();
+    final saved = [
+      for (final t in transactions)
+        if (!ofOrders.contains(t.id) &&
+            _isOtherSide(t, proposal, details, accounts))
+          t,
+    ];
 
-    bool isOtherSide(TransactionInDB t) {
-      if (ofOrders.contains(t.id) ||
-          t.intervalPeriod != null ||
-          t.debtId != null ||
-          t.status == TransactionStatus.voided ||
-          !_isNear(t.date, proposal.date)) {
-        return false;
+    final candidates = <P2pCandidate>[];
+    // The saved ones that are offered with their message
+    final told = <String>{};
+
+    for (final p in proposals) {
+      if (p.sender == kP2pSender ||
+          capturedCurrency(p.currencyId) != details.fiat ||
+          !_isSameAmount(p.amount, details.total) ||
+          !_isNear(p.date, proposal.date)) {
+        continue;
       }
-      final candidate = P2pCandidate(
-        order: proposal,
-        details: details,
-        saved: t,
-      );
-      final isBankMoney = t.type == type && isFiat(t.accountID);
-      // Or both sides written by hand
-      final isWholeTransfer =
-          t.type == TransactionType.transfer &&
-          (details.isSale
-              ? isCrypto(t.accountID) && isFiat(t.receivingAccountID)
-              : isFiat(t.accountID) && isCrypto(t.receivingAccountID));
-      return (isBankMoney || isWholeTransfer) &&
-          _isSameAmount(candidate.fiatAmount, details.total);
+
+      final registered = await _registered(p, accounts, learned);
+      if (registered.isEmpty) {
+        candidates.add(
+          P2pCandidate(order: proposal, details: details, bankProposal: p),
+        );
+        continue;
+      }
+      // Its money is saved already: it is not added again
+      for (final t in saved) {
+        if (registered.contains(t.id) && told.add(t.id)) {
+          candidates.add(
+            P2pCandidate(
+              order: proposal,
+              details: details,
+              bankProposal: p,
+              saved: t,
+            ),
+          );
+        }
+      }
     }
 
     return [
-      for (final p in proposals)
-        if (p.sender != kP2pSender &&
-            capturedCurrency(p.currencyId) == details.fiat &&
-            _isSameAmount(p.amount, details.total) &&
-            _isNear(p.date, proposal.date))
-          P2pCandidate(order: proposal, details: details, bankProposal: p),
-      for (final t in transactions)
-        if (isOtherSide(t))
+      ...candidates,
+      for (final t in saved)
+        if (!told.contains(t.id))
           P2pCandidate(order: proposal, details: details, saved: t),
     ];
+  }
+
+  /// Whether the saved [t] has the money of the bank of the [order], or the
+  /// whole exchange written by hand.
+  bool _isOtherSide(
+    TransactionInDB t,
+    PendingImportInDB order,
+    P2pOrder details,
+    Map<String, AccountInDB> accounts,
+  ) {
+    if (t.intervalPeriod != null ||
+        t.debtId != null ||
+        t.status == TransactionStatus.voided ||
+        !_isNear(t.date, order.date)) {
+      return false;
+    }
+
+    bool isFiat(String? id) => accounts[id]?.currencyId == details.fiat;
+    bool isCrypto(String? id) => accounts[id]?.currencyId == 'USD';
+
+    final isBankMoney =
+        t.type ==
+            (details.isSale
+                ? TransactionType.income
+                : TransactionType.expense) &&
+        isFiat(t.accountID);
+    // Or both sides written by hand
+    final isWholeTransfer =
+        t.type == TransactionType.transfer &&
+        (details.isSale
+            ? isCrypto(t.accountID) && isFiat(t.receivingAccountID)
+            : isFiat(t.accountID) && isCrypto(t.receivingAccountID));
+    return (isBankMoney || isWholeTransfer) &&
+        _isSameAmount(
+          P2pCandidate(order: order, details: details, saved: t).fiatAmount,
+          details.total,
+        );
+  }
+
+  /// The saved transactions that may already have the money of the message [p].
+  Future<Set<String>> _registered(
+    PendingImportInDB p,
+    Map<String, AccountInDB> accounts,
+    LearnedIndex learned,
+  ) async {
+    var accountIds = {?p.accountId, ?learned.forPending(p)?.accountId};
+    // Without an account, it can be in any of its currency
+    if (accountIds.isEmpty) {
+      accountIds = {
+        for (final a in accounts.values)
+          if (a.currencyId == capturedCurrency(p.currencyId)) a.id,
+      };
+    }
+
+    final found = await DedupeChecker.instance.registeredAs(
+      p,
+      type: TransactionType.values.firstWhere((t) => t.databaseValue == p.type),
+      accountIds: accountIds,
+      amount: p.amount,
+    );
+    return {
+      for (final t in found)
+        if (t.status != TransactionStatus.voided) t.id,
+    };
   }
 
   /// The orders that can be the other side of the bank movement [proposal].
@@ -250,6 +331,12 @@ class P2pUnion {
 
     final accounts = await _openAccounts();
     final ofBank = await _linked(toOrders: false);
+    final ofOrders = await _linked(toOrders: true);
+    final registered = await _registered(
+      proposal,
+      accounts,
+      await LearnedChoices.instance.load(),
+    );
     final candidates = <P2pCandidate>[];
 
     for (final order in orders) {
@@ -266,15 +353,29 @@ class P2pUnion {
         continue;
       }
 
+      P2pCandidate candidate({
+        TransactionInDB? saved,
+        bool isOrderSaved = false,
+      }) => P2pCandidate(
+        order: order,
+        details: details,
+        bankProposal: proposal,
+        saved: saved,
+        isOrderSaved: isOrderSaved,
+      );
+
       if (_isToReview(order.status)) {
-        if (details.isDollar) {
-          candidates.add(
-            P2pCandidate(
-              order: order,
-              details: details,
-              bankProposal: proposal,
-            ),
-          );
+        if (!details.isDollar) continue;
+        if (registered.isEmpty) {
+          candidates.add(candidate());
+          continue;
+        }
+        // Its money is saved already: it is not added again
+        for (final id in registered.difference(ofOrders)) {
+          final t = await _transaction(id);
+          if (t != null && _isOtherSide(t, order, details, accounts)) {
+            candidates.add(candidate(saved: t));
+          }
         }
         continue;
       }
@@ -296,17 +397,12 @@ class P2pUnion {
             ofBank.contains(saved.id)) {
           continue;
         }
-      } else if (accounts[saved.accountID]?.currencyId != 'USD') {
+      } else if (accounts[saved.accountID]?.currencyId != 'USD' ||
+          // Turning it into a transfer would add the money a second time
+          registered.any((id) => id != saved.id)) {
         continue;
       }
-      candidates.add(
-        P2pCandidate(
-          order: order,
-          details: details,
-          bankProposal: proposal,
-          saved: saved,
-        ),
-      );
+      candidates.add(candidate(saved: saved, isOrderSaved: true));
     }
     return candidates;
   }

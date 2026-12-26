@@ -1815,7 +1815,8 @@
       "undo_failed": "It could not be undone: the transfer changed.",
       "separate_title": "Save separately?",
       "separate_body": "It may be the same money as the movement above. Saved on its own, it would count twice.",
-      "separate": "Save separately"
+      "separate": "Save separately",
+      "duplicate": "possible duplicate"
     },
     "transfer_tile": "Transfer {{sent}} → {{received}}",
     "transfer_tile_unknown": "Transfer {{sent}}",

@@ -58,7 +58,7 @@ class P2pUnionCard extends StatelessWidget {
                   DateFormat(
                     'dd/MM HH:mm',
                   ).format(isOrder ? candidate.date : candidate.order.date),
-                  _isSaved(candidate, isOrder: isOrder) ? t.saved : t.to_review,
+                  _state(t, candidate, isOrder: isOrder),
                 ].join(' · '),
               ),
               trailing: FilledButton.tonal(
@@ -82,9 +82,18 @@ class P2pUnionCard extends StatelessWidget {
     return saved?.type == TransactionType.transfer ? t.written : t.bank;
   }
 
-  bool _isSaved(P2pCandidate candidate, {required bool isOrder}) => isOrder
-      ? candidate.saved != null
-      : candidate.order.status == TransactionProposalStatus.confirmed.dbValue;
+  String _state(
+    TranslationsPendingImportsUnionEn t,
+    P2pCandidate candidate, {
+    required bool isOrder,
+  }) {
+    if (candidate.saved != null) return t.saved;
+    final isDuplicate =
+        isOrder &&
+        candidate.bankProposal!.status ==
+            TransactionProposalStatus.duplicate.dbValue;
+    return isDuplicate ? t.duplicate : t.to_review;
+  }
 }
 
 /// Asks to unite a candidate, and for the accounts that are not known. Pops the

@@ -1817,7 +1817,8 @@
       "undo_failed": "No se pudo deshacer: la transferencia cambió.",
       "separate_title": "¿Guardar por separado?",
       "separate_body": "Puede ser el mismo dinero que el movimiento de arriba. Si lo guardas aparte, se contará dos veces.",
-      "separate": "Guardar aparte"
+      "separate": "Guardar aparte",
+      "duplicate": "posible duplicado"
     },
     "transfer_tile": "Transferencia {{sent}} → {{received}}",
     "transfer_tile_unknown": "Transferencia {{sent}}",

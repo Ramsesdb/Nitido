@@ -489,6 +489,92 @@ void main() {
     expect((await savedTransactions()).single.title, 'Mine');
   });
 
+  group('money that is already saved is never added again', () {
+    Future<PendingImportInDB> sms() async =>
+        (await bankRows()).singleWhere((p) => p.channel == 'sms');
+
+    test('from the other message of the payment', () async {
+      await addAccount('BDV Nomina', currency: 'VES');
+      final capture = catchUpCapture();
+      await captureBankNotice(capture, '200000000001', at: bankTime);
+      await confirmAs((await bankRows()).single, account: 'BDV Nomina');
+      final income = (await savedTransactions()).single;
+      await captureBankIncome(capture, '100000000001', at: bankTime);
+      await captureP2pOrder(capture, 'O1', at: orderTime);
+
+      final fromSms = await union.candidatesFor(await sms());
+      final fromOrder = await union.candidatesFor(await orderRow());
+      for (final candidates in [fromSms, fromOrder]) {
+        expect(candidates.single.saved, income);
+        expect(candidates.single.bankProposal?.bankRef, '100000000001');
+      }
+
+      final join = await unite(fromSms.single);
+
+      final transfer = (await savedTransactions()).single;
+      expect(transfer.id, income.id);
+      expect(transfer.receivingAccountID, 'BDV Nomina');
+      expect(await balanceOf('BDV Nomina'), 5000);
+      expect(await balanceOf(bank), 0);
+      expect(await balanceOf(coins), 90);
+      expect((await sms()).createdTransactionId, income.id);
+
+      expect(await union.undo(join), isTrue);
+      expect((await savedTransactions()).single, income);
+      expect((await sms()).status, 'duplicate');
+    });
+
+    test('written by hand', () async {
+      await addTransaction('hand', 5000, account: bank, date: bankTime);
+      final capture = catchUpCapture();
+      await captureBankIncome(capture, '100000000001', at: bankTime);
+      await captureP2pOrder(capture, 'O1', at: orderTime);
+
+      final candidate = (await union.candidatesFor(await sms())).single;
+      expect(candidate.saved?.id, 'hand');
+      await unite(candidate);
+
+      expect((await savedTransactions()).single.id, 'hand');
+      expect(await balanceOf(bank), 5000);
+    });
+
+    test('nor offered when what has it can not become the transfer', () async {
+      // Too early to be of this order, but it may be what the message tells
+      await addTransaction(
+        'hand',
+        5000,
+        account: bank,
+        date: orderTime.subtract(const Duration(hours: 2)),
+      );
+      final capture = catchUpCapture();
+      await captureBankIncome(capture, '100000000001', at: bankTime);
+      await captureP2pOrder(capture, 'O1', at: orderTime);
+
+      expect(await union.candidatesFor(await sms()), isEmpty);
+      expect(await union.candidatesFor(await orderRow()), isEmpty);
+    });
+
+    test('nor turning the expense of an older version', () async {
+      final order = await addCaptured(
+        amount: 10,
+        account: coins,
+        currency: 'USD',
+        sender: 'binance:c2c_p2p',
+        channel: CaptureChannel.api,
+        ref: 'O1',
+        raw:
+            '{"tradeType":"SELL","asset":"USDT","fiat":"VES","amount":"10",'
+            '"totalPrice":"5000"}',
+        date: orderTime,
+      );
+      await confirmAs(order, account: coins);
+      await addTransaction('hand', 5000, account: bank, date: bankTime);
+      await captureBankIncome(catchUpCapture(), '100000000001', at: bankTime);
+
+      expect(await union.candidatesFor(await sms()), isEmpty);
+    });
+  });
+
   test('the batch leaves what can be united for the user', () async {
     final capture = catchUpCapture();
     await captureP2pOrder(capture, 'O1', at: orderTime);
