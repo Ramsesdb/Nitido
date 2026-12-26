@@ -1313,7 +1313,9 @@
       "title": "Back up your data",
       "descr": "You have {{x}} or more changes without a backup.",
       "action": "Back up",
-      "later": "Later"
+      "later": "Later",
+      "failing_title": "Check your automatic backups",
+      "review": "Check"
     }
   },
   "PROFILE": {

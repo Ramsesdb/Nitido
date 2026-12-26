@@ -1315,7 +1315,9 @@
       "title": "Haz una copia de seguridad",
       "descr": "Tienes {{x}} cambios o más sin copia de seguridad.",
       "action": "Hacer copia",
-      "later": "Más tarde"
+      "later": "Más tarde",
+      "failing_title": "Revisa las copias automáticas",
+      "review": "Revisar"
     }
   },
   "PROFILE": {
