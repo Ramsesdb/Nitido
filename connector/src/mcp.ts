@@ -3,6 +3,7 @@
 import {
   createMcpHandler,
   McpServer,
+  originValidationResponse,
   type CallToolResult,
   type StandardSchemaWithJSON,
 } from "@modelcontextprotocol/server";
@@ -198,7 +199,11 @@ function summary(rows: RowResult[], hasCatalog: boolean): CallToolResult {
 /** The SDK logs to the console by default, which could keep data in the logs */
 const SILENT = { debug() {}, info() {}, warn() {}, error() {} };
 
-export function handleMcp(request: Request, env: Env): Promise<Response> {
+export async function handleMcp(request: Request, env: Env): Promise<Response> {
+  // The protocol asks to refuse the pages of other webs. Servers send no Origin
+  const own = new URL(request.url).hostname;
+  const refused = originValidationResponse(request, [own, "claude.ai", "claude.com"]);
+  if (refused) return refused;
   // Stateless: a server for each request
   const handler = createMcpHandler(() => createServer(env), {
     responseMode: "json",

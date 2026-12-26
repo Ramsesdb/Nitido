@@ -247,7 +247,9 @@ buzón.
 
 Streamable HTTP sin sesiones, con `Authorization: Bearer <CLAVE_IA>`. Admite las
 versiones del protocolo de 2024-11-05 a 2025-11-25 y la 2026-07-28. `GET` y
-`DELETE` responden 405. El cuerpo puede ocupar 256 KB como mucho.
+`DELETE` responden 405. El cuerpo puede ocupar 256 KB como mucho. Con una
+cabecera `Origin` que no sea la del buzón, `claude.ai` o `claude.com` (una página
+de otra web), responde 403.
 
 Cada herramienta responde con un texto JSON:
 

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import worker from "../src/index";
-import { appJson, call, connect, expense, request, tool } from "./helpers";
+import { appJson, call, connect, expense, ORIGIN, request, tool } from "./helpers";
 import { AI_KEY, APP_KEY } from "./keys";
 
 /** The Worker with other secrets */
@@ -63,6 +63,26 @@ describe("keys", () => {
       expect(await response.json()).toMatchObject({ error: "claves_iguales" });
     }
     expect((await callWith(same, "/mcp", AI_KEY)).status).toBe(401);
+  });
+
+  it("refuses /mcp to a page of another web, even with the key", async () => {
+    const ping = (origin?: string) =>
+      call("/mcp", {
+        method: "POST",
+        key: AI_KEY,
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          ...(origin && { Origin: origin }),
+        },
+        body: { jsonrpc: "2.0", id: 1, method: "ping" },
+      });
+    for (const origin of ["https://evil.example", "https://claude.ai.evil.example", "null"]) {
+      expect((await ping(origin)).status, origin).toBe(403);
+    }
+    for (const origin of [undefined, ORIGIN, "https://claude.ai", "https://claude.com"]) {
+      expect((await ping(origin)).status, origin).toBe(200);
+    }
   });
 
   it("forgives the line break of a key pasted on a phone", async () => {
