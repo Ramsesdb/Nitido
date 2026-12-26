@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -284,38 +286,56 @@ class _CategoryPickerState extends State<CategoryPicker>
       return const LinearProgressIndicator();
     }
 
-    return Align(
-      alignment: Alignment.center,
-      heightFactor: 1,
-      child: Wrap(
-        runAlignment: WrapAlignment.center,
-        runSpacing: 20, // Vertical space
-        spacing: 10, // Horizontal space
-        children: snapshot.data!.map((category) {
-          return CategoryButtonSelector(
-            label: category.name,
-            minWidth: 76,
-            iconWidget: IconDisplayer.fromCategory(
-              context,
-              category: category,
-              borderRadius: 99999,
-              size: 38,
-              isOutline:
-                  selectedCategory?.id == category.id ||
-                  selectedCategory?.parentCategoryID == category.id,
-              onTap: () {
-                selectedCategory = category;
-                HapticFeedback.lightImpact();
+    // All the slots have the same width, so the columns stay aligned. There
+    // are fewer of them if a word of a name needs it, so none is split or
+    // shrunk with big text
+    final needed = snapshot.data!.fold<double>(
+      76,
+      (needed, category) =>
+          max(needed, CategoryButtonSelector.widthFor(context, category.name)),
+    );
 
-                if (searchContoller.text.isNotNullNorEmpty) {
-                  searchContoller.text = '';
-                }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = max(1, constraints.maxWidth ~/ needed);
+          final width = constraints.maxWidth / columns;
 
-                rebuild();
-              },
+          return Align(
+            alignment: Alignment.center,
+            heightFactor: 1,
+            child: Wrap(
+              runAlignment: WrapAlignment.center,
+              runSpacing: 20, // Vertical space
+              children: snapshot.data!.map((category) {
+                return CategoryButtonSelector(
+                  label: category.name,
+                  width: width,
+                  iconWidget: IconDisplayer.fromCategory(
+                    context,
+                    category: category,
+                    borderRadius: 99999,
+                    size: 38,
+                    isOutline:
+                        selectedCategory?.id == category.id ||
+                        selectedCategory?.parentCategoryID == category.id,
+                    onTap: () {
+                      selectedCategory = category;
+                      HapticFeedback.lightImpact();
+
+                      if (searchContoller.text.isNotNullNorEmpty) {
+                        searchContoller.text = '';
+                      }
+
+                      rebuild();
+                    },
+                  ),
+                );
+              }).toList(),
             ),
           );
-        }).toList(),
+        },
       ),
     );
   }

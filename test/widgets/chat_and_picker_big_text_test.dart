@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nitido/app/categories/selectors/category_button_selector.dart';
+import 'package:nitido/app/categories/selectors/category_picker.dart';
 import 'package:nitido/app/chat/models/chat_card_payload.dart';
 import 'package:nitido/app/chat/widgets/cards/account_pick_card.dart';
 import 'package:nitido/app/chat/widgets/cards/balance_card.dart';
@@ -10,7 +10,6 @@ import 'package:nitido/app/chat/widgets/chat_empty_state.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
 import 'package:nitido/core/models/category/category.dart';
-import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 
 import '../support/app_database.dart';
@@ -224,32 +223,69 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('a long category name is neither shrunk nor split', (
+  testWidgets('the picker keeps its columns aligned and the names whole', (
     tester,
   ) async {
-    await showNarrow(
-      tester,
-      const Wrap(
-        children: [
-          CategoryButtonSelector(
-            iconWidget: IconDisplayer(icon: Icons.home, mainColor: Colors.blue),
-            label: 'Electrodomésticos',
-            minWidth: 76,
+    const names = ['Ropa', 'Salud', 'Hogar', 'Familia/Regalos', 'Transporte'];
+    await tester.runAsync(() async {
+      await db.delete(db.categories).go();
+      for (final (i, name) in names.indexed) {
+        await db
+            .into(db.categories)
+            .insert(
+              CategoryInDB(
+                id: name,
+                name: name,
+                iconId: 'wallet',
+                color: '4385be',
+                type: CategoryType.E,
+                displayOrder: i,
+              ),
+            );
+      }
+    });
+
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    // Three columns, and two with big text
+    for (final (textScale, columns) in [(1.0, 3), (1.3, 2)]) {
+      await tester.pumpWidget(
+        wrapWithApp(
+          CategoryPicker(
+            selectedCategory: null,
+            categoryType: const [CategoryType.E],
           ),
-        ],
-      ),
-      textScale: 1.3,
-    );
+          textScale: textScale,
+        ),
+      );
+      await settle(tester, 12);
 
-    final name = find.text('Electrodomésticos');
-    final paragraph = tester.renderObject<RenderParagraph>(name);
+      final centers = <double>{};
+      for (final name in names) {
+        final text = find.text(name);
+        final paragraph = tester.renderObject<RenderParagraph>(text);
 
-    // In one line, and at the size of the user
-    expect(
-      paragraph.size.width,
-      greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity)),
-    );
-    expect(tester.getRect(name).width, moreOrLessEquals(paragraph.size.width));
+        // Not cut, and at the size of the user
+        expect(paragraph.didExceedMaxLines, isFalse, reason: name);
+        expect(
+          tester.getRect(text).width,
+          moreOrLessEquals(paragraph.size.width),
+        );
+        // A single word is in one line
+        if (!name.contains('/')) {
+          expect(
+            paragraph.size.width,
+            greaterThanOrEqualTo(
+              paragraph.getMaxIntrinsicWidth(double.infinity),
+            ),
+          );
+        }
+        centers.add(tester.getCenter(text).dx.roundToDouble());
+      }
+      expect(centers, hasLength(columns));
+    }
 
     await unmount(tester);
   });

@@ -8,25 +8,31 @@ class CategoryButtonSelector extends StatelessWidget {
     super.key,
     required this.iconWidget,
     required this.label,
-    required this.minWidth,
+    required this.width,
   });
 
   final IconDisplayer iconWidget;
   final String label;
 
-  final double minWidth;
+  final double width;
 
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelSmall;
+  static TextStyle? _labelStyle(BuildContext context) =>
+      Theme.of(context).textTheme.labelSmall;
+
+  /// The width that [label] needs so that none of its words is split. A line
+  /// can end after a space, a slash or a hyphen.
+  static double widthFor(BuildContext context, String label) {
+    var style = DefaultTextStyle.of(context).style.merge(_labelStyle(context));
+    if (MediaQuery.boldTextOf(context)) {
+      style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+
     final painter = TextPainter(
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
     );
 
-    // Wider if a word needs it, so no word is split or shrunk with big text.
-    // A line can end after a space, a slash or a hyphen.
-    var width = minWidth;
+    var width = 0.0;
     for (final word in label.split(RegExp(r'\s+|(?<=[/-])'))) {
       painter.text = TextSpan(text: word, style: style);
       painter.layout();
@@ -34,6 +40,11 @@ class CategoryButtonSelector extends StatelessWidget {
     }
     painter.dispose();
 
+    return width;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
       children: [
         iconWidget,
@@ -45,7 +56,7 @@ class CategoryButtonSelector extends StatelessWidget {
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
-            style: style,
+            style: _labelStyle(context),
           ),
         ),
       ],
