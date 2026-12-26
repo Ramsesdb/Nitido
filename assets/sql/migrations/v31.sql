@@ -378,63 +378,63 @@ END;
 
 -- This device never downloaded anything, so what it has was written by the user
 -- here, and nothing of the cloud can replace it.
-INSERT INTO syncPending (collection, docId)
+INSERT OR IGNORE INTO syncPending (collection, docId)
 SELECT 'accounts', accounts.id FROM accounts
  WHERE NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);
 
-INSERT INTO syncPending (collection, docId)
+INSERT OR IGNORE INTO syncPending (collection, docId)
 SELECT 'categories', categories.id FROM categories
  WHERE NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);
 
-INSERT INTO syncPending (collection, docId)
+INSERT OR IGNORE INTO syncPending (collection, docId)
 SELECT 'tags', tags.id FROM tags
  WHERE NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);
 
-INSERT INTO syncPending (collection, docId)
+INSERT OR IGNORE INTO syncPending (collection, docId)
 SELECT 'debts', debts.id FROM debts
  WHERE NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);
 
-INSERT INTO syncPending (collection, docId)
+INSERT OR IGNORE INTO syncPending (collection, docId)
 SELECT 'transactions', transactions.id FROM transactions
  WHERE NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);
 
-INSERT INTO syncPending (collection, docId)
+INSERT OR IGNORE INTO syncPending (collection, docId)
 SELECT 'transactionTags', transactionTags.transactionID || '_' || transactionTags.tagID FROM transactionTags
  WHERE NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);
 
-INSERT INTO syncPending (collection, docId)
+INSERT OR IGNORE INTO syncPending (collection, docId)
 SELECT 'budgets', budgets.id FROM budgets
  WHERE NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);
 
-INSERT INTO syncPending (collection, docId)
+INSERT OR IGNORE INTO syncPending (collection, docId)
 SELECT 'goals', goals.id FROM goals
  WHERE NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);
 
-INSERT INTO syncPending (collection, docId)
+INSERT OR IGNORE INTO syncPending (collection, docId)
 SELECT 'savedFilters', savedFilters.id FROM savedFilters
  WHERE NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);
 
-INSERT INTO syncPending (collection, docId)
+INSERT OR IGNORE INTO syncPending (collection, docId)
 SELECT 'exchangeRates', exchangeRates.id FROM exchangeRates
  WHERE NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);
 
-INSERT INTO syncPending (collection, docId)
+INSERT OR IGNORE INTO syncPending (collection, docId)
 SELECT 'currencies', currencies.code FROM currencies
  WHERE currencies.isDefault = 0
    AND NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);
 
-INSERT INTO syncPending (collection, docId)
+INSERT OR IGNORE INTO syncPending (collection, docId)
 SELECT 'userSettings', userSettings.settingKey FROM userSettings
  WHERE NOT EXISTS (SELECT 1 FROM appData
                     WHERE appDataKey = 'lastPullAt' AND appDataValue IS NOT NULL);

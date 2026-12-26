@@ -195,6 +195,8 @@ void main() {
     }
     await settle(tester);
     await tester.pumpWidget(const SizedBox());
+    // The synchronization waits a bit before uploading the changes
+    await tester.pump(const Duration(seconds: 3));
     FlutterError.onError = previousOnError;
     await tester.runAsync(() async {
       await subscription.cancel();
