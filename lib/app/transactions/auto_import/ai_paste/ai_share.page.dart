@@ -54,9 +54,14 @@ class _AiSharePageState extends State<AiSharePage> {
     super.initState();
     _load();
     // What was loaded may be of accounts that have to be hidden now
-    _lockChanges = HiddenModeService.instance.isLockedStream
-        .skip(1)
-        .listen((_) => _load());
+    _lockChanges = HiddenModeService.instance.isLockedStream.skip(1).listen((
+      _,
+    ) {
+      // Meanwhile, nothing of before can be copied
+      _previewRequest++;
+      setState(() => _isUpdating = true);
+      _load();
+    });
   }
 
   @override
