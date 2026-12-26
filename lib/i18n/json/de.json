@@ -550,7 +550,7 @@
     "preferred-currency": "Bevorzugte/Basis Währung",
     "tap-to-change-preferred-currency": "Zum Ändern tippen",
     "change-preferred-currency-title": "Änder die bevorzugte Währung",
-    "change-preferred-currency-msg": "Alle Statistiken und Budgets werden ab sofort in dieser Währung angezeigt. Konten und Transaktionen behalten die Währung, die sie hatten. Alle gespeicherten Wechselkurse werden gelöscht, wenn Du diese Aktion ausführst. Möchtest Du fortfahren?",
+    "change-preferred-currency-msg": "Alle Statistiken und Budgets werden ab sofort in dieser Währung angezeigt. Konten und Transaktionen behalten die Währung, die sie hatten. Möchtest Du fortfahren?",
     "EXCHANGE-RATE-FORM": {
       "equal-to-preferred-warn": "Die Währung darf nicht mit der Benutzerwährung übereinstimmen",
       "override-existing-warn": "Für diese Währung existiert für dieses Datum bereits ein Wechselkurs. Wenn Sie fortfahren, wird die vorherige überschrieben",

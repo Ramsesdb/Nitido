@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
@@ -6,6 +8,7 @@ import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/models/currency/currency.dart';
 import 'package:nitido/core/models/exchange-rate/exchange_rate.dart';
 import 'package:nitido/core/presentation/animations/animated_expanded.dart';
+import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/widgets/bottom_sheet_footer.dart';
 import 'package:nitido/core/presentation/widgets/currency_selector_modal.dart';
 import 'package:nitido/core/presentation/widgets/form_fields/date_field.dart';
@@ -13,11 +16,52 @@ import 'package:nitido/core/presentation/widgets/form_fields/date_form_field.dar
 import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
 import 'package:nitido/core/presentation/widgets/modal_container.dart';
 import 'package:nitido/core/routes/route_utils.dart';
+import 'package:nitido/core/services/rate_providers/rate_source.dart';
 import 'package:nitido/core/utils/constants.dart';
 import 'package:nitido/core/utils/text_field_utils.dart';
 import 'package:nitido/core/utils/uuid.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
+/// Asks the user for an exchange rate and saves it. Returns whether it was
+/// saved.
+///
+/// [initialRate] is how much one [currency] unit is worth in the preferred one.
+Future<bool> addExchangeRate(
+  BuildContext context, {
+  Currency? currency,
+  double? initialRate,
+}) async {
+  final t = Translations.of(context);
+
+  final rate = await showExchangeRateFormDialog(
+    context,
+    ExchangeRateFormDialog(currency: currency, initialRate: initialRate),
+  );
+
+  if (rate == null) return false;
+
+  try {
+    await ExchangeRateService.instance.saveManualRate(rate);
+  } on MissingBaseRateException catch (e) {
+    NitidoSnackbar.error(
+      SnackbarParams(
+        t.currencies.exchange_rate_form.missing_base_rate(
+          currency: e.currencyCode,
+        ),
+      ),
+    );
+
+    return false;
+  }
+
+  NitidoSnackbar.success(
+    SnackbarParams(t.currencies.exchange_rate_form.add_success),
+  );
+
+  return true;
+}
+
+/// Returns the rate that the user types, without saving it.
 Future<ExchangeRate?> showExchangeRateFormDialog(
   BuildContext context,
   ExchangeRateFormDialog dialog,
@@ -44,10 +88,8 @@ class ExchangeRateFormDialog extends StatefulWidget {
   final Currency? currency;
   final ExchangeRate? exchangeRateToEdit;
 
-  /// Pre-fill opcional para el campo de tasa cuando se abre el diálogo en
-  /// modo "create" (no aplica en edit mode). Usado por la Calculadora FX para
-  /// permitir al usuario persistir un manual rate efímero (per spec REQ-CALC-5
-  /// scenario "Persist via existing dialog").
+  /// Rate to suggest: how much one [currency] unit is worth in the preferred
+  /// one.
   final double? initialRate;
 
   @override
@@ -57,59 +99,155 @@ class ExchangeRateFormDialog extends StatefulWidget {
 class _ExchangeRateFormDialogState extends State<ExchangeRateFormDialog> {
   final _formKey = GlobalKey<FormState>();
 
-  TextEditingController rateController = TextEditingController();
+  final rateController = TextEditingController();
 
-  DateTime date = DateTime.now();
+  /// What [rateController] had before the user touched it.
+  String _suggestedText = '';
+
+  late DateTime date = widget.exchangeRateToEdit?.date ?? DateTime.now();
 
   Currency? _currency;
 
   Currency? userPreferredCurrency;
 
+  /// The current rate of the currency: how much it is worth in the preferred
+  /// one.
+  double? _lastRate;
+
+  /// Whether the user types how many units of the currency the preferred one is
+  /// worth. For bolivars it is a lot easier to type 1 USD = 500 VES than
+  /// 1 VES = 0.002 USD.
+  bool _isInverted = false;
+
   bool get isEditMode => widget.exchangeRateToEdit != null;
+
+  bool get _canChangeCurrency => !isEditMode && widget.currency == null;
 
   @override
   void initState() {
     super.initState();
 
-    if (isEditMode) {
-      final rate = widget.exchangeRateToEdit!;
-      rateController.text = rate.exchangeRate.toString();
-      _currency = Currency.fromDB(currencyInDB: rate.currency);
-      date = rate.date;
-    } else {
-      rateController.text = widget.initialRate != null
-          ? widget.initialRate!.toString()
-          : '';
-      _currency = widget.currency;
-    }
+    _currency = isEditMode
+        ? Currency.fromDB(currencyInDB: widget.exchangeRateToEdit!.currency)
+        : widget.currency;
 
     CurrencyService.instance.ensureAndGetPreferredCurrency().first.then((
       value,
     ) {
-      setState(() {
-        userPreferredCurrency = value;
-      });
+      userPreferredCurrency = value;
+      return _onCurrencyChanged();
     });
   }
+
+  @override
+  void dispose() {
+    rateController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onCurrencyChanged() async {
+    final currency = _currency;
+
+    final lastRate = currency == null
+        ? null
+        : await ExchangeRateService.instance
+              .calculateExchangeRateToPreferredCurrency(
+                fromCurrency: currency.code,
+              )
+              .first;
+
+    if (!mounted || currency != _currency) return;
+
+    final suggestedRate =
+        widget.exchangeRateToEdit?.exchangeRate ?? widget.initialRate;
+
+    setState(() {
+      _lastRate = lastRate;
+      _isInverted = isEasierInverted(
+        suggestedRate ?? lastRate,
+        from: currency?.code ?? '',
+      );
+
+      if (suggestedRate != null) _suggest(suggestedRate);
+    });
+  }
+
+  void _suggest(double rate) {
+    _suggestedText = formatDecimalsForField(
+      _isInverted ? 1 / rate : rate,
+      _maxDecimals,
+    );
+    rateController.text = _suggestedText;
+  }
+
+  static const _maxDecimals = 6;
+
+  /// How much one unit of the currency is worth in the preferred one, from what
+  /// the user has typed.
+  double? get _typedRate {
+    final value = double.tryParse(rateController.text);
+    if (value == null || value <= 0) return null;
+
+    return _isInverted ? 1 / value : value;
+  }
+
+  /// A rate that is many times the last one is most likely upside down, or has
+  /// a digit more.
+  bool get _isUnusualRate {
+    final typedRate = _typedRate;
+    final lastRate = _lastRate;
+    if (typedRate == null || lastRate == null) return false;
+
+    return typedRate > lastRate * 3 || typedRate < lastRate / 3;
+  }
+
+  void _swapCurrencies() => setState(() {
+    final suggestedRate = rateController.text == _suggestedText
+        ? _typedRate
+        : null;
+
+    _isInverted = !_isInverted;
+
+    // What the user has typed stays: they notice that it is upside down when
+    // they have already done it
+    if (suggestedRate != null) _suggest(suggestedRate);
+  });
 
   void onSubmitted() {
     if (!_formKey.currentState!.validate()) return;
 
     _formKey.currentState!.save();
 
-    final newRate = ExchangeRate(
-      id: widget.exchangeRateToEdit?.id ?? generateUUID(),
-      currency: _currency!,
-      date: date,
-      exchangeRate: double.parse(rateController.text),
-    );
+    // When it was not touched, do not lose the decimals that are not displayed
+    final untouchedRate = isEditMode && rateController.text == _suggestedText
+        ? widget.exchangeRateToEdit!.exchangeRate
+        : null;
 
-    RouteUtils.popRoute(newRate);
+    RouteUtils.popRoute(
+      ExchangeRate(
+        id: widget.exchangeRateToEdit?.id ?? generateUUID(),
+        currency: _currency!,
+        date: date,
+        exchangeRate: untouchedRate ?? _typedRate!,
+        source: RateSource.manual.dbValue,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final t = Translations.of(context);
+
+    final currencyCode = _currency?.code;
+    final preferredCode = userPreferredCurrency?.code;
+    final areDifferent =
+        currencyCode != null &&
+        preferredCode != null &&
+        currencyCode != preferredCode;
+
+    final lastRateText = areDifferent && _lastRate != null
+        ? formatRate(_lastRate!, from: currencyCode, to: preferredCode)
+        : null;
 
     return ModalContainer(
       title: isEditMode
@@ -123,19 +261,16 @@ class _ExchangeRateFormDialogState extends State<ExchangeRateFormDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextFormField(
-              controller: TextEditingController(
-                text: _currency != null
-                    ? _currency?.name
-                    : t.general.unspecified,
-              ),
+              key: ValueKey(currencyCode),
+              initialValue: _currency?.name ?? t.general.unspecified,
               readOnly: true,
-              mouseCursor: isEditMode
+              mouseCursor: _canChangeCurrency
                   ? SystemMouseCursors.click
                   : SystemMouseCursors.basic,
               validator: (value) {
                 if (_currency == null) {
                   return t.currencies.exchange_rate_form.specify_a_currency;
-                } else if (_currency!.code == userPreferredCurrency?.code) {
+                } else if (currencyCode == preferredCode) {
                   return t
                       .currencies
                       .exchange_rate_form
@@ -149,23 +284,23 @@ class _ExchangeRateFormDialogState extends State<ExchangeRateFormDialog> {
                   context,
                   CurrencySelectorModal(
                     preselectedCurrency: _currency,
-                    onCurrencySelected: (newCurrency) => {
+                    onCurrencySelected: (newCurrency) {
                       setState(() {
                         _currency = newCurrency;
-                      }),
+                        _lastRate = null;
+                      });
+                      unawaited(_onCurrencyChanged());
                     },
                   ),
                 );
               },
               decoration: InputDecoration(
                 labelText: t.currencies.currency,
-                enabled: !(isEditMode || widget.currency != null),
+                enabled: _canChangeCurrency,
                 suffixIcon: const Icon(Icons.arrow_drop_down),
                 prefixIcon: _currency != null
                     ? Opacity(
-                        opacity: isEditMode || widget.currency != null
-                            ? 0.5
-                            : 1.0,
+                        opacity: _canChangeCurrency ? 1.0 : 0.5,
                         child: Container(
                           margin: const EdgeInsets.all(10),
                           child: ClipRRect(
@@ -181,70 +316,90 @@ class _ExchangeRateFormDialogState extends State<ExchangeRateFormDialog> {
                           size: 25,
                           color: Theme.of(
                             context,
-                          ).inputDecorationTheme.fillColor!.darken(0.2),
+                          ).inputDecorationTheme.fillColor?.darken(0.2),
                         ),
                       ),
               ),
             ),
             const SizedBox(height: 22),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: DateTimeFormField(
-                    enabled: !isEditMode,
-                    decoration: InputDecoration(
-                      labelText: '${t.general.time.date} *',
-                    ),
-                    mode: DateTimeFieldPickerMode.date,
-                    initialDate: date,
-                    dateFormat: date.year == currentYear
-                        ? DateFormat.MMMMd()
-                        : DateFormat.yMMMd(),
-                    validator: (e) =>
-                        e == null ? t.general.validations.required : null,
-                    onDateSelected: (DateTime value) {
-                      setState(() {
-                        date = value;
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextFormField(
-                    controller: rateController,
-                    validator: (value) => fieldValidator(
-                      value,
-                      validator: ValidatorType.double,
-                      isRequired: true,
-                    ),
-                    onChanged: (value) {
-                      setState(() {});
-                    },
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: decimalDigitFormatter(6),
-                    decoration: InputDecoration(
-                      labelText: '${t.currencies.exchange_rate} *',
-                      hintText: 'Ex.: 2.14',
-                      helperText:
-                          (userPreferredCurrency != null &&
-                              _currency != null &&
-                              double.tryParse(rateController.text) != null)
-                          ? '1 ${_currency?.code} = ${double.parse(rateController.text)} ${userPreferredCurrency?.code ?? ''}'
-                          : null,
-                    ),
-                  ),
-                ),
-              ],
+            DateTimeFormField(
+              enabled: !isEditMode,
+              decoration: InputDecoration(
+                labelText: '${t.general.time.date} *',
+              ),
+              mode: DateTimeFieldPickerMode.date,
+              initialDate: date,
+              dateFormat: date.year == currentYear
+                  ? DateFormat.MMMMd()
+                  : DateFormat.yMMMd(),
+              validator: (e) =>
+                  e == null ? t.general.validations.required : null,
+              onDateSelected: (DateTime value) {
+                setState(() {
+                  date = value;
+                });
+              },
             ),
-
+            const SizedBox(height: 22),
+            TextFormField(
+              controller: rateController,
+              validator: (value) =>
+                  fieldValidator(
+                    value,
+                    validator: ValidatorType.double,
+                    isRequired: true,
+                  ) ??
+                  (_typedRate == null ? t.general.validations.positive : null),
+              onChanged: (value) {
+                setState(() {});
+              },
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: decimalDigitFormatter(_maxDecimals),
+              decoration: InputDecoration(
+                labelText: '${t.currencies.exchange_rate} *',
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                prefixText: areDifferent
+                    ? '1 ${_isInverted ? preferredCode : currencyCode} = '
+                    : null,
+                suffixText: areDifferent
+                    ? (_isInverted ? currencyCode : preferredCode)
+                    : null,
+                suffixIcon: areDifferent
+                    ? IconButton(
+                        icon: const Icon(Icons.swap_horiz_rounded),
+                        tooltip:
+                            t.currencies.exchange_rate_form.swap_currencies,
+                        onPressed: _swapCurrencies,
+                      )
+                    : null,
+                helperText: lastRateText != null
+                    ? t.currencies.exchange_rate_form.last_known(
+                        rate: lastRateText,
+                      )
+                    : null,
+              ),
+            ),
+            AnimatedExpanded(
+              expand: lastRateText != null && _isUnusualRate,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: InlineInfoCard(
+                  text: t.currencies.exchange_rate_form.unusual_rate_warn(
+                    rate: lastRateText ?? '',
+                  ),
+                  mode: InlineInfoCardMode.warn,
+                ),
+              ),
+            ),
             if (_currency != null)
               StreamBuilder(
-                stream: ExchangeRateService.instance
-                    .getExchangeRateItem(_currency!.code, date)
-                    .map((rate) => rate != null),
+                stream: ExchangeRateService.instance.hasManualRate(
+                  _currency!.code,
+                  date,
+                ),
                 initialData: false,
                 builder: (context, snapshot) {
                   final hasAlreadyAnRate = snapshot.hasData && snapshot.data!;

@@ -383,7 +383,6 @@ class _ArchiveWarnDialogState extends State<ArchiveWarnDialog> {
           accountsIDs: [widget.account.id],
           minDate: date,
         ),
-        convertToPreferredCurrency: false,
       ),
       builder: (context, snapshot) {
         final hasNoTransactions = !snapshot.hasData || snapshot.data! == 0;

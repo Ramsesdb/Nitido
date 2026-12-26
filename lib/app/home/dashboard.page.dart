@@ -177,14 +177,8 @@ class _DashboardPageState extends State<DashboardPage>
         state == AppLifecycleState.inactive) {
       unawaited(DashboardLayoutService.instance.flush());
     }
-    // Phase 4.6 of `currency-modes-rework` — 24h scheduler tick on app
-    // resume. The service self-gates against the 24h window, so this is
-    // a no-op when the last successful run is recent. We deliberately
-    // tie this to the dashboard lifecycle (vs main.dart) so the tick is
-    // suspended while the user is in another module (calculator, edit
-    // form, …) — those flows don't need fresh rates.
     if (state == AppLifecycleState.resumed) {
-      unawaited(RateRefreshService.instance.maybeRunDailyTick());
+      unawaited(RateRefreshService.instance.refreshIfNeeded());
     }
   }
 

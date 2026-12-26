@@ -112,6 +112,12 @@ void main() {
     'ALTER TABLE transactions ADD COLUMN modifiedAt TEXT',
   ];
 
+  // The sample databases are of Monekin, that did not have it
+  const bolivar =
+      'INSERT INTO currencies '
+      '(code, symbol, name, decimalPlaces, isDefault, type) '
+      "VALUES ('VES', 'Bs', 'Bolivar', 2, 1, 0)";
+
   String pendingImport(String id, String status, {String? ref}) =>
       'INSERT INTO pendingImports (id, accountId, amount, currencyId, date, '
       'type, rawText, channel, status, bankRef, createdTransactionId) SELECT '
@@ -247,6 +253,381 @@ void main() {
           pendingImport.id: pendingImport.bankRef,
       },
       {'confirmed': '1', 'rejected': null, 'oldest': '2', 'without ref': null},
+    );
+  });
+
+  group('guesses the currency mode', () {
+    Future<Map<Object?, Object?>> migrate(Map<String, String> settings) async {
+      await restore(
+        await sample(
+          from: 8,
+          to: 27,
+          changes: {
+            16: auditData,
+            27: [
+              "DELETE FROM userSettings WHERE settingKey IN ('preferredCurrency', "
+                  "'preferredRateSource', 'currencyMode', 'secondaryCurrency')",
+              for (final MapEntry(:key, :value) in settings.entries)
+                "INSERT INTO userSettings VALUES ('$key', '$value')",
+            ],
+          },
+        ),
+      );
+
+      return {
+        for (final row in await select(
+          'SELECT settingKey, settingValue FROM userSettings '
+          "WHERE settingKey IN ('currencyMode', 'secondaryCurrency')",
+        ))
+          row['settingKey']: row['settingValue'],
+      };
+    }
+
+    for (final (settings, mode, secondaryCurrency) in [
+      (<String, String>{}, 'dual', 'VES'),
+      (
+        {'preferredCurrency': 'USD', 'preferredRateSource': 'bcv'},
+        'dual',
+        'VES',
+      ),
+      ({'preferredCurrency': 'USD'}, 'single_usd', null),
+      ({'preferredCurrency': 'VES'}, 'single_bs', null),
+      ({'preferredCurrency': 'EUR'}, 'single_other', null),
+      // The user has already chosen it
+      (
+        {'preferredCurrency': 'USD', 'currencyMode': 'single_bs'},
+        'single_bs',
+        null,
+      ),
+    ]) {
+      test('of $settings', () async {
+        expect(await migrate(settings), {
+          'currencyMode': mode,
+          'secondaryCurrency': secondaryCurrency,
+        });
+      });
+    }
+  });
+
+  test('unifies the names of the sources of the rates', () async {
+    await restore(
+      await sample(
+        from: 8,
+        to: 27,
+        changes: {
+          16: auditData,
+          27: [
+            'DELETE FROM exchangeRates',
+            for (final (i, source) in ['BCV', 'paralelo', 'auto'].indexed) ...[
+              'INSERT INTO exchangeRates '
+                  '(id, date, currencyCode, exchangeRate, source) '
+                  "VALUES ('$i', '2026-06-01', 'EUR', 1.2, '$source')",
+              'UPDATE transactions '
+                  "SET exchangeRateSource = '${source.toLowerCase()}' "
+                  'WHERE id = (SELECT id FROM transactions '
+                  'ORDER BY id LIMIT 1 OFFSET $i)',
+            ],
+          ],
+        },
+      ),
+    );
+
+    expect(
+      (await db.select(db.exchangeRates).get()).map((e) => e.source),
+      unorderedEquals(['bcv', 'paralelo', 'auto']),
+    );
+    expect(
+      (await select(
+        'SELECT exchangeRateSource FROM transactions '
+        'WHERE exchangeRateSource IS NOT NULL ORDER BY id',
+      )).map((row) => row['exchangeRateSource']),
+      ['bcv', 'paralelo', 'auto_frankfurter'],
+    );
+  });
+
+  group('converts the exchange rates to dollars', () {
+    const june1 = '2026-06-01T13:00:00.000000Z';
+    const june9 = '2026-06-09T13:00:00.000000 -04:00';
+
+    /// Migrates a database with only some [rates], given as currency, source,
+    /// date and value. The result says how many units a dollar buys.
+    Future<Map<String, double>> convert({
+      required String? preferredCurrency,
+      required List<(String, String?, String, double)> rates,
+    }) async {
+      await restore(
+        await sample(
+          from: 8,
+          to: 29,
+          changes: {
+            16: auditData,
+            29: [
+              bolivar,
+              'DELETE FROM exchangeRates',
+              "DELETE FROM userSettings WHERE settingKey = 'preferredCurrency'",
+              if (preferredCurrency != null)
+                "INSERT INTO userSettings VALUES ('preferredCurrency', '$preferredCurrency')",
+              for (final (i, (currency, source, date, value)) in rates.indexed)
+                'INSERT INTO exchangeRates '
+                    '(id, date, currencyCode, exchangeRate, source) VALUES '
+                    "('$i', '$date', '$currency', $value, "
+                    "${source == null ? 'NULL' : "'$source'"})",
+            ],
+          },
+        ),
+      );
+
+      return {
+        for (final rate in await db.select(db.exchangeRates).get())
+          '${rate.currencyCode} ${rate.source} ${rate.date.toUtc().day}':
+              double.parse((1 / rate.exchangeRate).toStringAsFixed(4)),
+      };
+    }
+
+    for (final preferredCurrency in ['USD', 'DUAL', null]) {
+      test('when the preferred one was $preferredCurrency', () async {
+        expect(
+          await convert(
+            preferredCurrency: preferredCurrency,
+            rates: [
+              ('VES', 'bcv', june1, 1 / 500),
+              ('VES', 'paralelo', june1, 1 / 600),
+              // Upside down
+              ('VES', 'bcv', june9, 520),
+              ('EUR', 'bcv', june1, 1.25),
+              // In bolivars
+              ('EUR', 'paralelo', june9, 750),
+              ('EUR', 'bcv', june9, 650),
+              ('COP', 'manual', june1, 1 / 4000),
+              ('USD', 'bcv', june1, 500),
+              ('GBP', null, june1, 0),
+            ],
+          ),
+          {
+            'VES bcv 1': 500,
+            'VES paralelo 1': 600,
+            'VES bcv 9': 520,
+            'EUR bcv 1': 0.8,
+            // There is only the rate of the other market on that day
+            'EUR paralelo 9': double.parse((520 / 750).toStringAsFixed(4)),
+            'EUR bcv 9': 0.8,
+            'COP manual 1': 4000,
+          },
+        );
+
+        expect(
+          (await select(
+            'SELECT settingValue FROM userSettings '
+            "WHERE settingKey = 'preferredCurrency'",
+          )).map((row) => row['settingValue']),
+          [if (preferredCurrency != null) 'USD'],
+        );
+      });
+    }
+
+    test('when it was VES', () async {
+      expect(
+        await convert(
+          preferredCurrency: 'VES',
+          rates: [
+            ('USD', 'bcv', june1, 500),
+            ('USD', 'paralelo', june1, 600),
+            ('USD', 'manual', june9, 550),
+            ('EUR', 'bcv', june1, 625),
+            ('EUR', 'paralelo', june1, 750),
+            ('COP', 'manual', june1, 0.125),
+            // From when the dollar was the preferred one
+            ('VES', 'bcv', june9, 1 / 520),
+            ('EUR', 'bcv', june9, 1.25),
+          ],
+        ),
+        {
+          'VES bcv 1': 500,
+          'VES paralelo 1': 600,
+          'VES manual 9': 550,
+          'EUR bcv 1': 0.8,
+          'EUR paralelo 1': 0.8,
+          'COP manual 1': 4000,
+          'VES bcv 9': 520,
+          'EUR bcv 9': 0.8,
+        },
+      );
+    });
+
+    test('when it was VES and there is not any rate of the dollar', () async {
+      expect(
+        await convert(
+          preferredCurrency: 'VES',
+          rates: [
+            ('EUR', 'bcv', june1, 625),
+            ('COP', null, june1, 0.125),
+            ('EUR', 'bcv', june9, 1.25),
+          ],
+        ),
+        {'EUR bcv 9': 0.8},
+      );
+    });
+
+    test('when it was other one', () async {
+      expect(
+        await convert(
+          preferredCurrency: 'EUR',
+          rates: [
+            ('USD', 'manual', june1, 0.8),
+            ('GBP', 'auto_frankfurter', june1, 1.2),
+            ('VES', 'manual', june1, 0.0016),
+            ('VES', 'bcv', june1, 1 / 510),
+          ],
+        ),
+        {
+          'EUR manual 1': 0.8,
+          'GBP auto_frankfurter 1': double.parse(
+            (0.8 / 1.2).toStringAsFixed(4),
+          ),
+          'VES manual 1': 500,
+          'VES bcv 1': 510,
+        },
+      );
+    });
+
+    test('when it was other one without any rate of the dollar', () async {
+      expect(
+        await convert(
+          preferredCurrency: 'EUR',
+          rates: [
+            ('GBP', 'auto_frankfurter', june1, 1.2),
+            ('VES', 'bcv', june1, 1 / 510),
+            ('EUR', 'auto_frankfurter', june1, 1.25),
+          ],
+        ),
+        {'VES bcv 1': 510, 'EUR auto_frankfurter 1': 0.8},
+      );
+    });
+  });
+
+  test('repairs the amounts and the rates of the transactions', () async {
+    String account(String id, String currency) =>
+        'INSERT INTO accounts (id, name, iniValue, date, type, iconId, '
+        "displayOrder, currencyId) VALUES ('$id', '$id', 0, '2020-01-01', "
+        "'normal', 'wallet', 1, '$currency')";
+
+    String transaction(
+      String id, {
+      required double value,
+      required String account,
+      String? to,
+      double? received,
+      double? rate,
+      String? source,
+    }) =>
+        'INSERT INTO transactions (id, date, accountID, value, type, '
+        'categoryID, receivingAccountID, valueInDestiny, exchangeRateApplied, '
+        "exchangeRateSource) VALUES ('$id', '2026-06-01', '$account', $value, "
+        "'${to != null
+            ? 'T'
+            : value < 0
+            ? 'E'
+            : 'I'}', "
+        "${to != null ? 'NULL' : '(SELECT id FROM categories LIMIT 1)'}, "
+        "${to == null ? 'NULL' : "'$to'"}, $received, $rate, "
+        "${source == null ? 'NULL' : "'$source'"})";
+
+    await restore(
+      await sample(
+        from: 8,
+        to: 29,
+        changes: {
+          16: auditData,
+          29: [
+            bolivar,
+            'DELETE FROM transactions',
+            "INSERT OR REPLACE INTO userSettings VALUES ('preferredCurrency', 'USD')",
+            account('usd', 'USD'),
+            account('usd2', 'USD'),
+            account('ves', 'VES'),
+            // Created by the assistant
+            transaction(
+              'assistant',
+              value: -10,
+              account: 'usd',
+              to: 'usd2',
+              received: 10,
+              rate: 1,
+              source: 'manual',
+            ),
+            transaction(
+              'upside down',
+              value: 100,
+              account: 'usd',
+              to: 'ves',
+              received: 50000,
+              rate: 0.002,
+              source: 'bcv',
+            ),
+            transaction(
+              'without the amount received',
+              value: 7,
+              account: 'usd',
+              to: 'ves',
+            ),
+            transaction(
+              'same currency',
+              value: 5,
+              account: 'usd',
+              to: 'usd2',
+              rate: 500,
+              source: 'bcv',
+            ),
+            transaction('expense', value: -500, account: 'ves', rate: 500),
+            transaction('income', value: 500, account: 'ves', rate: 0.002),
+            transaction('dollars', value: 5, account: 'usd'),
+          ],
+        },
+      ),
+    );
+
+    expect(
+      {
+        for (final transaction in await db.select(db.transactions).get())
+          transaction.id: (
+            transaction.value,
+            transaction.valueInDestiny,
+            transaction.exchangeRateApplied,
+            transaction.exchangeRateSource,
+          ),
+      },
+      {
+        'assistant': (10, 10, null, null),
+        'upside down': (100, 50000, 500, 'bcv'),
+        'without the amount received': (7, 7, 1, null),
+        'same currency': (5, null, null, null),
+        'expense': (-500, null, 0.002, null),
+        'income': (500, null, 0.002, null),
+        'dollars': (5, null, null, null),
+      },
+    );
+  });
+
+  test('links each tag only once to a transaction', () async {
+    await restore(
+      await sample(
+        from: 8,
+        to: 29,
+        changes: {
+          16: auditData,
+          29: [
+            ...tagEverything,
+            "INSERT INTO transactionTags SELECT id, 't' FROM transactions",
+          ],
+        },
+      ),
+    );
+
+    final transactions = await db.select(db.transactions).get();
+    final tags = await db.select(db.transactionTags).get();
+    expect(
+      tags.map((e) => e.transactionID),
+      unorderedEquals(transactions.map((e) => e.id)),
     );
   });
 

@@ -1,430 +1,224 @@
+import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nitido/core/database/app_db.dart';
-import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
-import 'package:nitido/core/models/currency/currency_display_policy.dart';
 import 'package:nitido/core/models/currency/currency_display_policy_resolver.dart';
+import 'package:nitido/core/models/currency/currency_type.enum.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/services/dolar_api_service.dart';
-import 'package:nitido/core/services/rate_providers/frankfurter_provider.dart';
-import 'package:nitido/core/services/rate_providers/rate_provider_chain.dart';
-import 'package:nitido/core/services/rate_providers/rate_provider_manager.dart';
+import 'package:nitido/core/services/rate_providers/frankfurter_client.dart';
 import 'package:nitido/core/services/rate_providers/rate_source.dart';
+import 'package:nitido/core/utils/logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Result summary of a rate-refresh cycle.
+/// What happened with each currency after downloading its rates.
 class RateRefreshResult {
-  final int usdSuccessCount;
-  final int usdFailureCount;
-  final int eurSuccessCount;
-  final int eurFailureCount;
-  final int frankfurterSuccessCount;
-  final int frankfurterFailureCount;
-  final bool gateUpdated;
+  final Set<String> updated;
+
+  /// They could not be downloaded, or not all of their rates. Try it later.
+  final Set<String> failed;
+
+  /// No source has a rate for them, so the user has to type it.
+  final Set<String> unavailable;
 
   const RateRefreshResult({
-    required this.usdSuccessCount,
-    required this.usdFailureCount,
-    required this.eurSuccessCount,
-    required this.eurFailureCount,
-    this.frankfurterSuccessCount = 0,
-    this.frankfurterFailureCount = 0,
-    required this.gateUpdated,
+    this.updated = const {},
+    this.failed = const {},
+    this.unavailable = const {},
   });
-
-  int get totalSuccess =>
-      usdSuccessCount + eurSuccessCount + frankfurterSuccessCount;
-  int get totalFailure =>
-      usdFailureCount + eurFailureCount + frankfurterFailureCount;
 }
 
-/// Service wrapping the rate auto-update job so it can be invoked from both
-/// the cold-start path (with a 12h cooldown gate) and a manual UI "refresh now"
-/// button (no gate).
+/// Downloads the current rates of the currencies that the user has:
 ///
-/// Phase 4.5 / 4.6 of `currency-modes-rework`:
-///
-/// - The refresher derives its pair set from the active
-///   [CurrencyDisplayPolicy] (NOT a hardcoded `['bcv', 'paralelo']` for
-///   USD/EUR).
-/// - For the canonical `dual(USD, VES)` mode the legacy DolarApi BCV +
-///   Paralelo path stays in place — this is what 99% of beta users will
-///   hit and the existing pipeline is battle-tested.
-/// - For non-VES dual modes (e.g. `dual(EUR, GBP)`) and `single_other`
-///   modes that have foreign-currency accounts, the refresher invokes
-///   [RateProviderChain.fetchRate] for each derived pair, which routes
-///   through Frankfurter for fiat-fiat or manual for crypto.
-/// - The 24h scheduler tick is implemented as an explicit
-///   [maybeRunDailyTick] entry point: callers (typically the app's
-///   resumed lifecycle hook) invoke it, and the service skips when the
-///   last successful run is younger than the 24h window. No timers, no
-///   isolates — keeps it simple for the 3-beta scope.
+/// - The official and parallel markets of Venezuela (bolivar and euro) from
+///   DolarApi.
+/// - The rest from Frankfurter.
 class RateRefreshService {
-  RateRefreshService._();
-  static final RateRefreshService instance = RateRefreshService._();
+  final AppDB db;
+  final ExchangeRateService exchangeRateService;
 
-  static const String _gateKey = 'last_currency_auto_update_v4';
-  static const String _dailyTickGateKey = 'rate_refresh_last_daily_tick';
-  static const List<String> _vesSources = ['bcv', 'paralelo'];
+  RateRefreshService._(this.db)
+    : exchangeRateService = ExchangeRateService.instance;
 
-  /// 24h minimum window between automatic refreshes triggered by
-  /// [maybeRunDailyTick]. Manual refreshes always bypass this.
-  static const Duration _dailyTickInterval = Duration(hours: 24);
-
-  /// Force-refresh rates immediately, bypassing the 12h cooldown gate.
-  Future<RateRefreshResult> refreshNow({bool clearGate = true}) async {
-    if (clearGate) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_gateKey);
-      debugPrint('[RateRefresh] Gate cleared by manual refresh');
-    }
-    return _runJob(bypassGate: true);
-  }
-
-  /// Run the auto-update job with the 12h cooldown gate honored.
-  Future<RateRefreshResult> runWithGate() async {
-    final prefs = await SharedPreferences.getInstance();
-    final lastUpdateStr = prefs.getString(_gateKey);
-    final now = DateTime.now();
-
-    final preferredCurrency =
-        appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
-
-    bool forceUpdate = false;
-    if (preferredCurrency != 'VES') {
-      final db = AppDB.instance;
-      final vesRates = await db
-          .customSelect(
-            "SELECT COUNT(*) AS cnt FROM exchangeRates WHERE currencyCode = 'VES'",
-          )
-          .getSingle();
-      final vesCount = vesRates.read<int>('cnt');
-      if (vesCount == 0) {
-        forceUpdate = true;
-        debugPrint(
-          '[RateRefresh] No VES exchange rates found — forcing update',
-        );
-      }
-    }
-
-    if (lastUpdateStr != null) {
-      final lastUpdate = DateTime.tryParse(lastUpdateStr);
-      if (lastUpdate != null) {
-        final deltaHours = now.difference(lastUpdate).inHours;
-        final deltaMinutes = now.difference(lastUpdate).inMinutes;
-        final willSkip = !forceUpdate && deltaHours < 12;
-        debugPrint(
-          '[RateRefresh][gate] last=$lastUpdateStr '
-          'delta=${deltaHours}h${deltaMinutes % 60}m '
-          'forceUpdate=$forceUpdate decision=${willSkip ? "SKIP" : "RUN"}',
-        );
-        if (willSkip) {
-          return const RateRefreshResult(
-            usdSuccessCount: 0,
-            usdFailureCount: 0,
-            eurSuccessCount: 0,
-            eurFailureCount: 0,
-            gateUpdated: false,
-          );
-        }
-      }
-    } else {
-      debugPrint(
-        '[RateRefresh][gate] last=<null> forceUpdate=$forceUpdate decision=RUN',
-      );
-    }
-
-    return _runJob(bypassGate: false);
-  }
-
-  /// Phase 4.6 — 24h scheduler tick. Designed to be invoked from the app's
-  /// `AppLifecycleState.resumed` hook (no background isolate). Skips when
-  /// the last successful run is younger than [_dailyTickInterval]. Pairs
-  /// are derived from the active policy via [_derivePairsToRefresh] so
-  /// non-VES users get their own pairs refreshed too.
-  Future<RateRefreshResult?> maybeRunDailyTick() async {
-    final prefs = await SharedPreferences.getInstance();
-    final lastStr = prefs.getString(_dailyTickGateKey);
-    final now = DateTime.now();
-    if (lastStr != null) {
-      final last = DateTime.tryParse(lastStr);
-      if (last != null && now.difference(last) < _dailyTickInterval) {
-        debugPrint(
-          '[RateRefresh][daily] skipped — last=$lastStr delta='
-          '${now.difference(last).inHours}h',
-        );
-        return null;
-      }
-    }
-    final result = await _runJob(bypassGate: true);
-    // Gate the daily tick only on a fully-successful run — partial
-    // failures retry on the next foreground resume.
-    if (result.totalFailure == 0 && result.totalSuccess > 0) {
-      await prefs.setString(_dailyTickGateKey, now.toIso8601String());
-    }
-    return result;
-  }
-
-  /// Phase 4.5 — derive the pair set that needs refreshing from the
-  /// active [CurrencyDisplayPolicy] plus any foreign-currency account
-  /// the user has.
-  ///
-  /// Returns a set of pairs `(from, to)` where `from` is the foreign
-  /// currency and `to` is the storage base (preferred currency). Visible
-  /// for testing.
   @visibleForTesting
-  static Set<({String from, String to})> derivePairsToRefresh({
-    required CurrencyDisplayPolicy policy,
-    required String preferredCurrency,
-    required Iterable<String> accountCurrencies,
-  }) {
-    final pairs = <({String from, String to})>{};
-    final base = preferredCurrency.toUpperCase();
+  RateRefreshService.forTesting(this.db)
+    : exchangeRateService = ExchangeRateService.forTesting(db);
 
-    // Policy-driven pairs.
-    if (policy is DualMode) {
-      final p = policy.primary.toUpperCase();
-      final s = policy.secondary.toUpperCase();
-      if (p != base) pairs.add((from: p, to: base));
-      if (s != base) pairs.add((from: s, to: base));
-    } else if (policy is SingleMode) {
-      final c = policy.code.toUpperCase();
-      if (c != base) pairs.add((from: c, to: base));
-    }
+  static final RateRefreshService instance = RateRefreshService._(
+    AppDB.instance,
+  );
 
-    // Account-driven pairs — every non-base account currency gets a pair
-    // even if the user is on a single mode (the equivalence may be hidden
-    // but the underlying account balances still need a rate to convert).
-    for (final acc in accountCurrencies) {
-      final code = acc.toUpperCase();
-      if (code != base) pairs.add((from: code, to: base));
-    }
-    return pairs;
+  static const _lastRefreshKey = 'last_exchange_rates_refresh';
+  static const _refreshInterval = Duration(hours: 12);
+
+  Future<RateRefreshResult>? _running;
+
+  /// Currencies without any source, to not ask for them again and again.
+  final _unavailable = <String>{};
+
+  /// Downloads the rates if the last ones are old, or if some currency of the
+  /// user still does not have any.
+  Future<void> refreshIfNeeded() async {
+    final preferences = await SharedPreferences.getInstance();
+    final lastRefresh = DateTime.tryParse(
+      preferences.getString(_lastRefreshKey) ?? '',
+    );
+
+    final isRecent =
+        lastRefresh != null &&
+        DateTime.now().difference(lastRefresh).abs() < _refreshInterval;
+
+    if (isRecent && !await _someCurrencyHasNoRates()) return;
+
+    await refreshNow();
   }
 
-  Future<RateRefreshResult> _runJob({required bool bypassGate}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final now = DateTime.now();
-    final preferredCurrency =
-        appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
+  /// Downloads the rates, no matter when the last time was.
+  Future<RateRefreshResult> refreshNow() =>
+      _running ??= _refresh().whenComplete(() => _running = null);
 
-    // ── Resolve which pairs to refresh ─────────────────────────────────
-    final policy = await CurrencyDisplayPolicyResolver.instance.watch().first;
-    final accountCurrencies = await _accountCurrencyCodes();
-    final pairs = derivePairsToRefresh(
-      policy: policy,
-      preferredCurrency: preferredCurrency,
-      accountCurrencies: accountCurrencies,
-    );
+  Future<bool> _someCurrencyHasNoRates() async {
+    final rates = await exchangeRateService.watchRates().first;
 
-    // For the canonical USD↔VES path we keep using DolarApi (BCV +
-    // Paralelo) — that's what the legacy rate gate tracks and it's what
-    // the dashboard chip surfaces. Other pairs go through Frankfurter
-    // via [RateProviderChain].
-    final involvesVes =
-        preferredCurrency == 'VES' || pairs.any((p) => p.from == 'VES');
-    final hasUsdVesPair =
-        preferredCurrency == 'VES' ||
-        pairs.any((p) => p.from == 'USD' || p.from == 'VES');
-    final hasEurVesPair = pairs.any((p) => p.from == 'EUR');
+    return (await _getCurrenciesInUse())
+        .difference(_unavailable)
+        .difference(rates.currencies.toSet())
+        .isNotEmpty;
+  }
 
-    final Map<String, bool> usdRateSuccess = {
-      for (final s in _vesSources) s: false,
-    };
-    int eurSuccessCount = 0;
-    int eurFailureCount = 0;
-    int frankfurterSuccessCount = 0;
-    int frankfurterFailureCount = 0;
+  Future<RateRefreshResult> _refresh() async {
+    final updated = <String>{};
+    final failed = <String>{};
+    final unavailable = <String>{};
 
-    if (preferredCurrency == 'USD') {
-      await ExchangeRateService.instance.deleteExchangeRates(
-        currencyCode: 'USD',
-      );
-    }
+    final rates = <AutomaticRate>[];
+    final pending = await _getCurrenciesInUse();
 
-    // ── DolarApi-driven pairs (USD↔VES, EUR↔VES) ───────────────────────
-    if (involvesVes && hasUsdVesPair) {
-      for (final source in _vesSources) {
-        await Future<void>.delayed(Duration.zero);
-        try {
-          final result = await RateProviderManager.instance.fetchRate(
-            date: now,
-            source: source,
-          );
-          if (result != null) {
-            final String storeCurrencyCode;
-            final double storeRate;
-            if (preferredCurrency == 'VES') {
-              storeCurrencyCode = 'USD';
-              storeRate = result.rate;
-            } else {
-              storeCurrencyCode = 'VES';
-              storeRate = 1.0 / result.rate;
-            }
-            await ExchangeRateService.instance
-                .insertOrUpdateExchangeRateWithSource(
-                  currencyCode: storeCurrencyCode,
-                  date: now,
-                  rate: storeRate,
-                  source: source,
-                );
-            debugPrint(
-              '[init] RateProvider ${source.toUpperCase()}: $storeRate '
-              '$storeCurrencyCode via ${result.providerName}',
-            );
-            usdRateSuccess[source] = true;
-          } else {
-            debugPrint(
-              '[init] RateProvider ${source.toUpperCase()}: FAILED (null result)',
-            );
-          }
-        } catch (e) {
-          debugPrint('[init] RateProvider ${source.toUpperCase()}: ERROR $e');
+    if (pending.remove('VES')) {
+      // The dashboard always compares both, so get the euro also when the user
+      // does not have any
+      pending.add('EUR');
+
+      final [dollar, euro] = await Future.wait([
+        DolarApiService.instance.fetchAllRates(),
+        DolarApiService.instance.fetchAllEurRates(),
+      ]);
+
+      for (final (source, name) in [
+        (RateSource.bcv, 'oficial'),
+        (RateSource.paralelo, 'paralelo'),
+      ]) {
+        final bolivarsPerDollar = _findRate(dollar, name);
+        final bolivarsPerEuro = _findRate(euro, name);
+
+        if (bolivarsPerDollar == null) {
+          failed.add('VES');
+          continue;
         }
-      }
-    }
 
-    if (involvesVes && hasEurVesPair) {
-      for (final source in _vesSources) {
-        await Future<void>.delayed(Duration.zero);
-        try {
-          final result = await RateProviderManager.instance.fetchRate(
-            date: now,
-            source: source,
+        rates.add((
+          currencyCode: 'VES',
+          valueInUsd: 1 / bolivarsPerDollar,
+          source: source,
+        ));
+        updated.add('VES');
+
+        if (bolivarsPerEuro != null) {
+          rates.add((
             currencyCode: 'EUR',
-          );
-          if (result != null) {
-            const String storeCurrencyCode = 'EUR';
-            double storeRate;
-            if (preferredCurrency == 'VES') {
-              storeRate = result.rate;
-            } else {
-              final usdResult = await RateProviderManager.instance.fetchRate(
-                date: now,
-                source: source,
-              );
-              if (usdResult != null && usdResult.rate > 0) {
-                storeRate = result.rate / usdResult.rate;
-              } else {
-                storeRate = result.rate;
-              }
+            valueInUsd: bolivarsPerEuro / bolivarsPerDollar,
+            source: source,
+          ));
+          updated.add('EUR');
+          pending.remove('EUR');
+        }
+      }
+    }
+
+    await Future.wait([
+      for (final currency in pending)
+        () async {
+          try {
+            final unitsPerDollar = await FrankfurterClient()
+                .fetchUnitsPerDollar(currency);
+
+            if (unitsPerDollar == null) {
+              unavailable.add(currency);
+              return;
             }
-            await ExchangeRateService.instance
-                .insertOrUpdateExchangeRateWithSource(
-                  currencyCode: storeCurrencyCode,
-                  date: now,
-                  rate: storeRate,
-                  source: source,
-                );
-            await Future<void>.delayed(Duration.zero);
-            debugPrint(
-              '[init] RateProvider EUR ${source.toUpperCase()}: $storeRate '
-              '$storeCurrencyCode via ${result.providerName}',
-            );
-            eurSuccessCount++;
-          } else {
-            debugPrint(
-              '[init] RateProvider EUR ${source.toUpperCase()}: FAILED (null result)',
-            );
-            eurFailureCount++;
+
+            rates.add((
+              currencyCode: currency,
+              valueInUsd: 1 / unitsPerDollar,
+              source: RateSource.autoFrankfurter,
+            ));
+            updated.add(currency);
+          } catch (e) {
+            Logger.printDebug('The rate of $currency is not available: $e');
+            failed.add(currency);
           }
-        } catch (e) {
-          debugPrint(
-            '[init] RateProvider EUR ${source.toUpperCase()}: ERROR $e',
-          );
-          eurFailureCount++;
-        }
-      }
-    }
+        }(),
+    ]);
 
-    // ── Frankfurter-driven pairs (non-VES fiat-fiat) ───────────────────
-    final preferredVesSource = RateSource.fromDb(
-      appStateSettings[SettingKey.preferredRateSource],
-    );
-    final foreignFiatPairs = pairs.where(
-      (p) =>
-          p.from != 'USD' &&
-          p.from != 'EUR' &&
-          p.from != 'VES' &&
-          FrankfurterRateProvider.supportsPair(p.from, p.to),
-    );
-    for (final pair in foreignFiatPairs) {
-      await Future<void>.delayed(Duration.zero);
-      try {
-        final result = await RateProviderChain.instance.fetchRate(
-          from: pair.from,
-          to: pair.to,
-          date: now,
-          preferredVesSource: preferredVesSource,
-          force: bypassGate,
-        );
-        if (result != null) {
-          frankfurterSuccessCount++;
-          debugPrint(
-            '[init] Frankfurter ${pair.from}->${pair.to}: ${result.rate}',
-          );
-        } else {
-          frankfurterFailureCount++;
-          debugPrint('[init] Frankfurter ${pair.from}->${pair.to}: FAILED');
-        }
-      } catch (e) {
-        frankfurterFailureCount++;
-        debugPrint('[init] Frankfurter ${pair.from}->${pair.to}: ERROR $e');
-      }
-    }
+    await exchangeRateService.saveAutomaticRates(rates);
+    _unavailable.addAll(unavailable);
 
-    // Legacy DolarApi cache (best-effort; used by some callers).
-    try {
-      await DolarApiService.instance.fetchAllRates();
-    } catch (_) {}
-
-    final usdSuccessCount = usdRateSuccess.values.where((v) => v).length;
-    final usdFailureCount = usdRateSuccess.length - usdSuccessCount;
-    final allUsdSucceeded = usdFailureCount == 0;
-
-    bool gateUpdated = false;
-    if (allUsdSucceeded && involvesVes && hasUsdVesPair) {
-      await prefs.setString(_gateKey, now.toIso8601String());
-      gateUpdated = true;
-      debugPrint(
-        '[init] Rate gate updated (all USD rates persisted: $usdRateSuccess)',
-      );
-    } else if (!involvesVes) {
-      // Pure non-VES users — gate flips on Frankfurter success.
-      if (frankfurterFailureCount == 0 && frankfurterSuccessCount > 0) {
-        await prefs.setString(_gateKey, now.toIso8601String());
-        gateUpdated = true;
-      }
-    } else {
-      debugPrint(
-        '[init] Rate gate NOT updated (partial failures: $usdRateSuccess); '
-        'next ${bypassGate ? "manual refresh" : "cold start"} will retry',
+    if (failed.isEmpty) {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(
+        _lastRefreshKey,
+        DateTime.now().toIso8601String(),
       );
     }
 
     return RateRefreshResult(
-      usdSuccessCount: usdSuccessCount,
-      usdFailureCount: usdFailureCount,
-      eurSuccessCount: eurSuccessCount,
-      eurFailureCount: eurFailureCount,
-      frankfurterSuccessCount: frankfurterSuccessCount,
-      frankfurterFailureCount: frankfurterFailureCount,
-      gateUpdated: gateUpdated,
+      updated: updated,
+      failed: failed,
+      unavailable: unavailable,
     );
   }
 
-  Future<List<String>> _accountCurrencyCodes() async {
-    try {
-      final accounts = await AccountService.instance
-          .getAccounts(predicate: (acc, curr) => acc.closingDate.isNull())
-          .first;
-      final codes = <String>{
-        for (final a in accounts) a.currencyId.toUpperCase(),
-      };
-      return codes.toList(growable: false);
-    } catch (e) {
-      debugPrint('[RateRefresh] failed to read account currencies: $e');
-      return const <String>[];
+  double? _findRate(List<DolarApiRate> rates, String name) {
+    for (final rate in rates) {
+      if (rate.fuente == name && rate.promedio > 0) return rate.promedio;
     }
+
+    return null;
+  }
+
+  /// Currencies that need a rate: the ones of the accounts and the debts, and
+  /// the ones in which the user wants to see the money. Nobody publishes the
+  /// rates of the custom ones, and Frankfurter does not have cryptocurrencies.
+  Future<Set<String>> _getCurrenciesInUse() async {
+    Future<List<String>> read(TableInfo table, GeneratedColumn<String> code) =>
+        (db.selectOnly(
+          table,
+          distinct: true,
+        )..addColumns([code])).map((row) => row.read(code)!).get();
+
+    final policy = CurrencyDisplayPolicyResolver.buildPolicy(
+      preferredCurrency: appStateSettings[SettingKey.preferredCurrency],
+      currencyMode: appStateSettings[SettingKey.currencyMode],
+      secondaryCurrency: appStateSettings[SettingKey.secondaryCurrency],
+    );
+
+    final codes = {
+      ...await read(db.accounts, db.accounts.currencyId),
+      ...await read(db.debts, db.debts.currencyId),
+      ...policy.displayCurrencies(),
+      ?appStateSettings[SettingKey.preferredCurrency],
+    };
+
+    final currencies =
+        await (db.select(db.currencies)..where(
+              (currency) =>
+                  currency.code.isIn(codes) &
+                  currency.code.equals(ExchangeRateTable.baseCurrency).not() &
+                  currency.type.equals(CurrencyType.fiat.dbValue),
+            ))
+            .get();
+
+    return {for (final currency in currencies) currency.code};
   }
 }

@@ -99,6 +99,7 @@ class TransactionsSettingsPage extends StatelessWidget {
                                         notes: 'Burger and fries',
                                         category: category,
                                         date: DateTime.now(),
+                                        createdAt: DateTime.now(),
                                         value: -100,
                                         isHidden: false,
                                         type: TransactionType.expense,

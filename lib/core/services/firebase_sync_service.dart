@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart' show DateUtils, visibleForTesting;
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -12,7 +13,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
-import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/shared/key_value_service.dart'
@@ -20,6 +20,7 @@ import 'package:nitido/core/database/services/shared/key_value_service.dart'
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/ai/ai_credentials.dart';
@@ -29,6 +30,7 @@ import 'package:nitido/core/services/attachments/attachment_model.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
 import 'package:nitido/core/services/firebase_credentials_cipher.dart';
+import 'package:nitido/core/services/rate_providers/rate_source.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/core/utils/uuid.dart';
 
@@ -908,7 +910,8 @@ class FirebaseSyncService {
     return successCount;
   }
 
-  /// Push an exchange rate to Firestore
+  /// Push an exchange rate to Firestore, as it is in the database: how many US
+  /// dollars the currency is worth.
   Future<void> pushExchangeRate(ExchangeRateInDB rate) async {
     if (!_initialized || _firestore == null) return;
     try {
@@ -923,6 +926,9 @@ class FirebaseSyncService {
         'date': rate.date.toIso8601String(),
         'currencyCode': rate.currencyCode,
         'exchangeRate': rate.exchangeRate,
+        // The previous versions did not have this field, and the rate was
+        // against the currency that the user preferred
+        'base': ExchangeRateTable.baseCurrency,
         'source': rate.source,
         'updatedAt': FieldValue.serverTimestamp(),
         'updatedBy': currentUserEmail,
@@ -1088,6 +1094,10 @@ class FirebaseSyncService {
         Logger.printDebug('FirebaseSyncService: Error in _pullTags: $e');
       }
 
+      // Pull user settings (theme, SMS prefs, language, etc.). The rates of the
+      // previous versions can not be understood without them.
+      result['userSettings'] = await _pullUserSettings();
+
       // Pull exchange rates
       result['exchangeRates'] = await _pullExchangeRates();
 
@@ -1107,9 +1117,6 @@ class FirebaseSyncService {
           'FirebaseSyncService: Error in _pullTransactionTags: $e',
         );
       }
-
-      // Pull user settings (theme, SMS prefs, language, etc.)
-      result['userSettings'] = await _pullUserSettings();
 
       // Pull user avatar (optional, failures are swallowed inside)
       await _pullUserAvatar();
@@ -1323,87 +1330,168 @@ class FirebaseSyncService {
     return successCount;
   }
 
+  /// Adds the rates that this device does not have. The ones that it has are
+  /// not touched: the user could have changed them here.
   Future<int> _pullExchangeRates() async {
     final snapshot = await _firestore!
         .collection('$_userBasePath/exchangeRates')
         .get();
 
     final db = AppDB.instance;
-    final preferredCurrency =
-        appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
-    int successCount = 0;
-    int skippedCount = 0;
+
+    // The settings are pulled before, so this is the one of the cloud
+    final preferredCurrency = appStateSettings[SettingKey.preferredCurrency];
+
+    final currencies = {
+      for (final currency in await db.select(db.currencies).get())
+        currency.code,
+    };
+
+    String key(ExchangeRateInDB rate) => [
+      rate.currencyCode,
+      RateSource.fromDb(rate.source).dbValue,
+      DateUtils.dateOnly(rate.date.toLocal()).toIso8601String(),
+    ].join(' ');
+
+    final knownRates = (await db.select(db.exchangeRates).get())
+        .map(key)
+        .toSet();
+
+    final newRates = <ExchangeRateInDB>[];
 
     for (final doc in snapshot.docs) {
       try {
-        final data = doc.data();
-
-        String currencyCode = data['currencyCode'] as String;
-        double exchangeRate = (data['exchangeRate'] as num).toDouble();
-
-        // --- Fix bad rates from Firebase cloud data ---
-        // When preferred currency is USD:
-        //   - Skip currencyCode='USD' rows (USD doesn't need a rate to itself)
-        //   - Convert currencyCode='USD' with rate ~479 to currencyCode='VES'
-        //     with rate ~0.00208
-        if (preferredCurrency == 'USD' && currencyCode == 'USD') {
-          // These are wrong-direction rates from old bad data.
-          // Convert: the cloud has "1 USD = 479.78 VES" stored as
-          // currencyCode='USD', rate=479.78. Fix it to currencyCode='VES',
-          // rate=1/479.78 (~0.00208).
-          if (exchangeRate > 1.0) {
-            currencyCode = 'VES';
-            exchangeRate = 1.0 / exchangeRate;
-            Logger.printDebug(
-              'FirebaseSyncService: Fixed bad cloud rate ${doc.id}: '
-              'USD@$exchangeRate -> VES@$exchangeRate',
-            );
-          } else {
-            // currencyCode='USD' with a small rate — just skip it entirely
-            skippedCount++;
-            Logger.printDebug(
-              'FirebaseSyncService: Skipping currencyCode=USD rate ${doc.id} '
-              '(preferred currency is already USD)',
-            );
-            continue;
-          }
-        }
-
-        // When preferred currency is USD: if we get a VES rate > 1.0 from the
-        // cloud, it's in the wrong direction (should be < 1.0). Invert it.
-        if (preferredCurrency == 'USD' &&
-            currencyCode == 'VES' &&
-            exchangeRate > 1.0) {
-          exchangeRate = 1.0 / exchangeRate;
-          Logger.printDebug(
-            'FirebaseSyncService: Inverted bad VES rate ${doc.id}: '
-            'now $exchangeRate',
-          );
-        }
-
-        final rate = ExchangeRateInDB(
-          id: data['id'] as String,
-          date: DateTime.parse(data['date'] as String),
-          currencyCode: currencyCode,
-          exchangeRate: exchangeRate,
-          source: data['source'] as String?,
+        final rate = readExchangeRate(
+          doc.data(),
+          preferredCurrency: preferredCurrency,
         );
 
-        await db.into(db.exchangeRates).insertOnConflictUpdate(rate);
-        successCount++;
+        if (rate != null &&
+            currencies.contains(rate.currencyCode) &&
+            knownRates.add(key(rate))) {
+          newRates.add(rate);
+        }
       } catch (e) {
         Logger.printDebug(
           'FirebaseSyncService: Error pulling exchange rate ${doc.id}: $e',
         );
       }
-      await Future.delayed(Duration.zero); // yield to UI
     }
 
-    Logger.printDebug(
-      'FirebaseSyncService: Pulled $successCount exchange rates '
-      '(skipped $skippedCount)',
+    await db.batch(
+      (batch) => batch.insertAll(
+        db.exchangeRates,
+        newRates,
+        mode: InsertMode.insertOrIgnore,
+      ),
     );
-    return successCount;
+
+    Logger.printDebug(
+      'FirebaseSyncService: Pulled ${newRates.length} exchange rates',
+    );
+    return newRates.length;
+  }
+
+  /// Reads a rate uploaded by [pushExchangeRate], or `null` if it can not be
+  /// used.
+  ///
+  /// The ones of the previous versions depended on the [preferredCurrency]. They
+  /// are only accepted if it is the dollar, since then they mean the same.
+  @visibleForTesting
+  static ExchangeRateInDB? readExchangeRate(
+    Map<String, dynamic> data, {
+    required String? preferredCurrency,
+  }) {
+    const dollar = ExchangeRateTable.baseCurrency;
+
+    final currencyCode = data['currencyCode'] as String;
+    var exchangeRate = (data['exchangeRate'] as num).toDouble();
+
+    if (currencyCode == dollar || exchangeRate <= 0) return null;
+
+    if (data['base'] != dollar) {
+      if ((preferredCurrency ?? dollar) != dollar) return null;
+
+      // Some of them were in bolivars
+      if (currencyCode == 'EUR' && exchangeRate > 20) return null;
+      if (currencyCode == 'VES' && exchangeRate > 1) {
+        exchangeRate = 1 / exchangeRate;
+      }
+    }
+
+    return ExchangeRateInDB(
+      id: data['id'] as String,
+      date: DateTime.parse(data['date'] as String),
+      currencyCode: currencyCode,
+      exchangeRate: exchangeRate,
+      source: data['source'] as String?,
+    );
+  }
+
+  /// Reads a transaction uploaded by [pushTransaction].
+  ///
+  /// The ones uploaded by the previous versions can have the same mistakes that
+  /// the migration v30 repairs in the database.
+  @visibleForTesting
+  static TransactionInDB readTransaction(
+    Map<String, dynamic> data, {
+    required String? accountCurrency,
+    required String? preferredCurrency,
+  }) {
+    const dollar = ExchangeRateTable.baseCurrency;
+
+    final type = TransactionType.values.firstWhere(
+      (e) => e.name == data['type'],
+      orElse: () => TransactionType.expense,
+    );
+
+    var value = (data['value'] as num).toDouble();
+    final valueInDestiny = (data['valueInDestiny'] as num?)?.toDouble();
+    var rateApplied = (data['exchangeRateApplied'] as num?)?.toDouble();
+
+    if (type.isTransfer) {
+      value = value.abs();
+
+      if (valueInDestiny != null && value != 0) {
+        rateApplied = valueInDestiny / value;
+      }
+    } else if (rateApplied != null &&
+        rateApplied > 1 &&
+        accountCurrency == 'VES' &&
+        (preferredCurrency ?? dollar) == dollar) {
+      rateApplied = 1 / rateApplied;
+    }
+
+    return TransactionInDB(
+      id: data['id'] as String,
+      date: DateTime.parse(data['date'] as String),
+      accountID: data['accountID'] as String,
+      receivingAccountID: data['receivingAccountID'] as String?,
+      value: value,
+      valueInDestiny: valueInDestiny,
+      title: data['title'] as String?,
+      notes: data['notes'] as String?,
+      type: type,
+      status: data['status'] != null
+          ? TransactionStatus.values.firstWhere(
+              (e) => e.name == data['status'],
+              orElse: () => TransactionStatus.reconciled,
+            )
+          : TransactionStatus.reconciled,
+      categoryID: data['categoryID'] as String?,
+      isHidden: data['isHidden'] as bool? ?? false,
+      exchangeRateApplied: rateApplied,
+      exchangeRateSource: data['exchangeRateSource'] as String?,
+      createdAt: data['createdAt'] != null
+          ? DateTime.parse(data['createdAt'] as String)
+          : DateTime.now(),
+      intervalEach: data['intervalEach'] as int?,
+      intervalPeriod: null, // Simplified for personal use
+      endDate: data['endDate'] != null
+          ? DateTime.parse(data['endDate'] as String)
+          : null,
+      remainingTransactions: data['remainingTransactions'] as int?,
+    );
   }
 
   Future<Map<String, dynamic>> _pullTransactions() async {
@@ -1412,8 +1500,6 @@ class FirebaseSyncService {
         .get();
 
     final db = AppDB.instance;
-    final preferredCurrency =
-        appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
     int successCount = 0;
     int errorCount = 0;
     String firstError = '';
@@ -1449,56 +1535,10 @@ class FirebaseSyncService {
           await db.into(db.accounts).insertOnConflictUpdate(placeholderAccount);
         }
 
-        // Fix bad exchangeRateApplied values from cloud data.
-        // When preferred currency is USD, rates should be < 1.0 (e.g. 0.00208).
-        // Cloud may have old bad values like 479.78 — invert them.
-        double? exchangeRateApplied = data['exchangeRateApplied'] != null
-            ? (data['exchangeRateApplied'] as num).toDouble()
-            : null;
-        if (exchangeRateApplied != null &&
-            preferredCurrency != 'VES' &&
-            exchangeRateApplied > 1.0) {
-          Logger.printDebug(
-            'FirebaseSyncService: Inverting bad exchangeRateApplied '
-            '${doc.id}: $exchangeRateApplied -> ${1.0 / exchangeRateApplied}',
-          );
-          exchangeRateApplied = 1.0 / exchangeRateApplied;
-        }
-
-        final transaction = TransactionInDB(
-          id: data['id'] as String,
-          date: DateTime.parse(data['date'] as String),
-          accountID: data['accountID'] as String,
-          receivingAccountID: data['receivingAccountID'] as String?,
-          value: (data['value'] as num).toDouble(),
-          valueInDestiny: data['valueInDestiny'] != null
-              ? (data['valueInDestiny'] as num).toDouble()
-              : null,
-          title: data['title'] as String?,
-          notes: data['notes'] as String?,
-          type: TransactionType.values.firstWhere(
-            (e) => e.name == data['type'],
-            orElse: () => TransactionType.expense,
-          ),
-          status: data['status'] != null
-              ? TransactionStatus.values.firstWhere(
-                  (e) => e.name == data['status'],
-                  orElse: () => TransactionStatus.reconciled,
-                )
-              : TransactionStatus.reconciled,
-          categoryID: data['categoryID'] as String?,
-          isHidden: data['isHidden'] as bool? ?? false,
-          exchangeRateApplied: exchangeRateApplied,
-          exchangeRateSource: data['exchangeRateSource'] as String?,
-          createdAt: data['createdAt'] != null
-              ? DateTime.parse(data['createdAt'] as String)
-              : DateTime.now(),
-          intervalEach: data['intervalEach'] as int?,
-          intervalPeriod: null, // Simplified for personal use
-          endDate: data['endDate'] != null
-              ? DateTime.parse(data['endDate'] as String)
-              : null,
-          remainingTransactions: data['remainingTransactions'] as int?,
+        final transaction = readTransaction(
+          data,
+          accountCurrency: accountExists?.currencyId,
+          preferredCurrency: appStateSettings[SettingKey.preferredCurrency],
         );
 
         await db.into(db.transactions).insertOnConflictUpdate(transaction);
@@ -1828,31 +1868,8 @@ class FirebaseSyncService {
       final transactions = await TransactionService.instance
           .getTransactions()
           .first;
-      for (final tx in transactions) {
-        await pushTransaction(
-          TransactionInDB(
-            id: tx.id,
-            date: tx.date,
-            accountID: tx.account.id,
-            receivingAccountID: tx.receivingAccount?.id,
-            value: tx.value,
-            valueInDestiny: tx.valueInDestiny,
-            title: tx.title,
-            notes: tx.notes,
-            type: tx.type,
-            status: tx.status,
-            categoryID: tx.category?.id,
-            isHidden: tx.isHidden,
-            exchangeRateApplied: tx.exchangeRateApplied,
-            exchangeRateSource: tx.exchangeRateSource,
-            createdAt: DateTime.now(),
-            intervalEach: tx.recurrentInfo.intervalEach,
-            intervalPeriod: tx.recurrentInfo.intervalPeriod,
-            endDate: tx.recurrentInfo.ruleRecurrentLimit?.endDate,
-            remainingTransactions:
-                tx.recurrentInfo.ruleRecurrentLimit?.remainingIterations,
-          ),
-        );
+      for (final transaction in transactions) {
+        await pushTransaction(transaction);
       }
 
       // Push transactionTags AFTER both tags and transactions.
@@ -1865,8 +1882,8 @@ class FirebaseSyncService {
       }
 
       // Push exchange rates
-      final rates = await ExchangeRateService.instance.getExchangeRates().first;
-      for (final rate in rates) {
+      final db = AppDB.instance;
+      for (final rate in await db.select(db.exchangeRates).get()) {
         await pushExchangeRate(rate);
       }
 

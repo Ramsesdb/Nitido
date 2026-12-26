@@ -24,7 +24,7 @@ Cada cuenta MUST tener un campo `trackedSince` de tipo `DATETIME` nullable. El v
 
 ### Requirement: Cálculo de balance excluye transacciones pre-tracking
 
-Cuando `account.trackedSince` no es `NULL`, el balance actual de la cuenta MUST calcularse como `iniValue + SUM(transactions WHERE accountID = X AND date >= trackedSince)`, aplicando además la regla de simetría de transfers. Las transacciones con `date < trackedSince` MUST NOT afectar el balance. La conversión multi-currency MUST aplicarse después del filtro temporal, no antes.
+Cuando `account.trackedSince` no es `NULL`, el balance actual de la cuenta MUST calcularse como `iniValue + SUM(transactions WHERE accountID = X AND date >= trackedSince)`, aplicando a las transfers la regla de abajo. Las transacciones con `date < trackedSince` MUST NOT afectar el balance. La conversión multi-currency MUST aplicarse después del filtro temporal, no antes.
 
 #### Scenario: Transacción exactamente igual a `trackedSince` sí cuenta
 
@@ -50,17 +50,22 @@ Cuando `account.trackedSince` no es `NULL`, el balance actual de la cuenta MUST 
 
 ---
 
-### Requirement: Simetría de transfers cruzando la frontera
+### Requirement: Cada cuenta aplica su propia fecha a las transfers
 
-Dada una transfer entre cuentas A y B con fecha D: si `D < A.trackedSince` OR `D < B.trackedSince`, la transfer MUST ser ignorada por completo del cálculo de balance en ambas cuentas. Si D es posterior o igual a `trackedSince` de ambas cuentas (o ambos son NULL), la transfer MUST afectar balances normalmente.
+Dada una transfer entre cuentas A y B con fecha D: la pata de A MUST contar en el balance de A solo si `A.trackedSince` es NULL o `D >= A.trackedSince`, y la pata de B MUST contar en el balance de B solo si `B.trackedSince` es NULL o `D >= B.trackedSince`.
 
-#### Scenario: Transfer pre-tracking en una sola pata no desbalancea
+La fecha de una cuenta MUST NOT cambiar el balance de la otra: el `iniValue` de A ya incluye lo que salió antes de su `trackedSince`, pero ese dinero sí llegó a B.
+
+> Sustituye a la regla anterior, que ignoraba las dos patas. Con ella, fijar la fecha de A le quitaba a B dinero que sí había recibido.
+
+#### Scenario: Transfer pre-tracking en una sola pata
 
 - GIVEN cuenta A con `trackedSince = 2026-06-01`
 - AND cuenta B con `trackedSince = NULL`
 - AND una transfer A→B de 100 Bs con fecha `2026-01-15`
 - WHEN se consultan ambos balances
-- THEN ni A ni B ven afectado su balance por esa transfer
+- THEN el balance de A no cambia
+- AND el balance de B aumenta 100
 
 #### Scenario: Transfer válida en ambos lados
 

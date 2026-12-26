@@ -1,5 +1,13 @@
 import 'package:drift/drift.dart';
 
+/// The moment when the query runs.
+///
+/// [currentDateAndTime] does not have milliseconds, so what has just been saved
+/// looks like something of the future.
+const currentMoment = CustomExpression<DateTime>(
+  "STRFTIME('%Y-%m-%dT%H:%M:%fZ', 'now')",
+);
+
 /// Return a WHERE clause expression that is the equivalent to the conjunction of some expressions. If no expressions are passed, the WHERE clause will have no effect.
 Expression<bool> buildDriftExpr(List<Expression<bool>> expressions) {
   if (expressions.isEmpty) return const CustomExpression('(TRUE)');

@@ -496,7 +496,8 @@
       "description": "Description",
       "description-info": "Tap here to enter a more detailed description about this transaction",
       "exchange-to-preferred-title": "Exchnage rate to {{ currency }}",
-      "exchange-to-preferred-in-date": "On transaction date"
+      "exchange-to-preferred-in-date": "On transaction date",
+      "rate-applied": "Applied rate"
     },
     "RECEIPT-IMPORT": {
       "entry-gallery": "From receipt (gallery)",
@@ -661,8 +662,10 @@
     "FORM": {
       "from": "Origin account",
       "to": "Destination account",
+      "received-amount": "Received",
       "VALUE-IN-DESTINY": {
         "title": "Amount transferred at destination",
+        "required": "Enter how much money reaches the destination account",
         "amount-short": "{{amount}} to target account"
       }
     }
@@ -765,17 +768,30 @@
     "preferred-currency": "Preferred/base currency",
     "tap-to-change-preferred-currency": "Tap to change",
     "change-preferred-currency-title": "Change preferred currency",
-    "change-preferred-currency-msg": "All stats and budgets will be displayed in this currency from now on. Accounts and transactions will keep the currency they had. All saved exchange rates will be deleted if you execute this action. Do you wish to continue?",
+    "change-preferred-currency-msg": "All stats and budgets will be displayed in this currency from now on. Accounts and transactions will keep the currency they had. Do you wish to continue?",
     "EXCHANGE-RATE-FORM": {
       "equal-to-preferred-warn": "The currency cannot be equal to the user currency",
       "override-existing-warn": "An exchange rate for this currency in this date already exists. If you continue, the previous one will be overwritten",
       "specify-a-currency": "Please specify a currency",
+      "last-known": "Last rate: {{rate}}",
+      "unusual-rate-warn": "It is very different from the last rate ({{rate}}). Check that it is not the other way around",
+      "swap-currencies": "Type it the other way around",
+      "missing-base-rate": "Add first how much 1 USD is worth in {{currency}}",
       "add": "Add exchange rate",
       "add-success": "Exchange rate added successfully",
       "edit": "Edit exchange rate",
       "edit-success": "Exchange rate edited successfully",
       "remove-all": "Delete all exchange rates",
       "remove-all-warning": "This action is irreversible and will delete all exchange rates for this currency"
+    },
+    "EXCHANGE-RATE-REFRESH": {
+      "title": "Update rates",
+      "descr": "Official and parallel ones of the bolivar, and the ones of your other currencies",
+      "updating": "Updating rates…",
+      "success": "Rates updated",
+      "partial": "Not all the rates of {{currencies}} could be updated",
+      "error": "The rates could not be updated. Check your connection",
+      "unavailable": "There is no automatic rate for {{currencies}}. Add it by hand"
     },
     "TYPES": {
       "display": "Currency type",
@@ -801,6 +817,7 @@
     "historical-empty": "No historical exchange rates found for this currency",
     "exchange-rate": "Exchange rate",
     "exchange-rates": "Exchange rates",
+    "exchange-rate-not-available": "Rate not available",
     "min-exchange-rate": "Minimum exchange rate",
     "max-exchange-rate": "Maximum exchange rate",
     "empty": "Add exchange rates here so that if you have accounts in currencies other than your base currency our charts are more accurate",

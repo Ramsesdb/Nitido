@@ -4,16 +4,20 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/common/widgets/attachment_viewer.dart';
+import 'package:nitido/app/currencies/widgets/rate_source_badge.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/transactions/label_value_info_table.dart';
 import 'package:nitido/app/transactions/utils/transaction_details.utils.dart';
 import 'package:nitido/app/transactions/widgets/translucent_transaction_status_card.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/extensions/string.extension.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate.dart';
 import 'package:nitido/core/models/supported-icon/supported_icon.dart';
 import 'package:nitido/core/services/supported_icon/supported_icon_service.dart';
 import 'package:nitido/core/models/tags/tag.dart';
@@ -66,20 +70,66 @@ class TransactionDetailsPage extends StatefulWidget {
 }
 
 class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
-  /// Maps exchange rate source codes to user-facing labels.
-  String _exchangeRateSourceLabel(String? source) {
-    switch (source) {
-      case 'bcv':
-        return 'BCV';
-      case 'paralelo':
-        return 'Paralelo';
-      case 'manual':
-        return 'Manual';
-      case 'auto':
-        return 'Automatica'; // TODO: i18n
-      default:
-        return source ?? 'Desconocida'; // TODO: i18n
-    }
+  /// The rate that was applied to the transaction: from the account to the one
+  /// that receives the money in transfers, and to the preferred currency in the
+  /// rest.
+  ///
+  /// Returns `null` if the transaction does not need any.
+  ({String from, String to})? _getAppliedRateCurrencies(
+    MoneyTransaction transaction,
+  ) {
+    final from = transaction.account.currencyId;
+    final to = transaction.isTransfer
+        ? transaction.receivingAccount?.currencyId
+        : appStateSettings[SettingKey.preferredCurrency];
+
+    return to == null || to == from ? null : (from: from, to: to);
+  }
+
+  /// The transaction in the preferred currency, with one of the rates of the
+  /// currency of its account.
+  Widget _buildConvertedAmountTile(
+    MoneyTransaction transaction, {
+    required String title,
+    required CurrencyInDB preferredCurrency,
+    required Stream<double?> rate,
+  }) {
+    return StreamBuilder(
+      stream: rate,
+      builder: (context, snapshot) {
+        final rate = snapshot.data;
+
+        return buildInfoListTile(
+          title: title,
+          subtitle: Row(
+            children: [
+              const Icon(Icons.currency_exchange_rounded, size: 12),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  rate == null
+                      ? Translations.of(
+                          context,
+                        ).currencies.exchange_rate_not_available
+                      : formatRate(
+                          rate,
+                          from: transaction.account.currencyId,
+                          to: preferredCurrency.code,
+                        ),
+                ),
+              ),
+            ],
+          ),
+          trailing: rate == null
+              ? const Text('--')
+              : CurrencyDisplayer(
+                  currency: preferredCurrency,
+                  integerStyle: const TextStyle(fontWeight: FontWeight.bold),
+                  amountToConvert: rate * transaction.value,
+                ),
+        );
+      },
+    );
   }
 
   void showSkipTransactionModal(
@@ -478,7 +528,7 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    label: 'Recibido', // TODO: i18n
+                                    label: t.transfer.form.received_amount,
                                   ),
                                 LabelValueInfoItem(
                                   value: Text(
@@ -498,59 +548,43 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
                                   ),
                                   label: t.general.time.time,
                                 ),
-                                // --- Applied exchange rate row ---
-                                if (transaction.exchangeRateApplied != null)
+                                if (_getAppliedRateCurrencies(transaction)
+                                    case final currencies?)
                                   LabelValueInfoItem(
-                                    value: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(
-                                          Icons.currency_exchange_rounded,
-                                          size: 14,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: Text(
-                                            // exchangeRateApplied is stored as "1 accountCurrency = X preferredCurrency"
-                                            // (e.g. 0.00208 for VES->USD). Invert for human-friendly display.
-                                            '${(transaction.exchangeRateApplied! != 0 ? (1.0 / transaction.exchangeRateApplied!).toStringAsFixed(2) : "N/A")} Bs/USD (${_exchangeRateSourceLabel(transaction.exchangeRateSource)})', // TODO: i18n
-                                            softWrap: false,
-                                            overflow: TextOverflow.fade,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    label: 'Tasa aplicada', // TODO: i18n
-                                  )
-                                else if (transaction.account.currencyId !=
-                                    (transaction.receivingAccount?.currencyId ??
-                                        transaction.account.currencyId))
-                                  LabelValueInfoItem(
-                                    value: Tooltip(
-                                      message:
-                                          'Esta transaccion es anterior a la version que registra tasas. '
-                                          'Edita la transaccion para asignar una tasa retroactiva.', // TODO: i18n
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.info_outline,
-                                            size: 14,
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.error,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          const Text(
-                                            'no registrada', // TODO: i18n
-                                            style: TextStyle(
+                                    label: t.transaction.form.rate_applied,
+                                    value:
+                                        transaction.exchangeRateApplied != null
+                                        ? Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            spacing: 6,
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  formatRate(
+                                                    transaction
+                                                        .exchangeRateApplied!,
+                                                    from: currencies.from,
+                                                    to: currencies.to,
+                                                  ),
+                                                  softWrap: false,
+                                                  overflow: TextOverflow.fade,
+                                                ),
+                                              ),
+                                              if (transaction
+                                                      .exchangeRateSource !=
+                                                  null)
+                                                RateSourceBadge(
+                                                  rawSource: transaction
+                                                      .exchangeRateSource,
+                                                ),
+                                            ],
+                                          )
+                                        : Text(
+                                            t.general.unspecified,
+                                            style: const TextStyle(
                                               fontStyle: FontStyle.italic,
                                             ),
                                           ),
-                                        ],
-                                      ),
-                                    ),
-                                    label: 'Tasa aplicada', // TODO: i18n
                                   ),
                               ],
                             ),
@@ -648,147 +682,42 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
                                       ),
                                   body: Column(
                                     children: [
-                                      StreamBuilder<double?>(
-                                        stream: ExchangeRateService.instance
-                                            .getLastExchangeRateOf(
-                                              currencyCode: transaction
+                                      _buildConvertedAmountTile(
+                                        transaction,
+                                        title: t.general.today,
+                                        preferredCurrency: userCurrency,
+                                        rate: ExchangeRateService.instance
+                                            .calculateExchangeRateToPreferredCurrency(
+                                              fromCurrency: transaction
                                                   .account
-                                                  .currency
-                                                  .code,
-                                              date: DateTime.now(),
-                                            )
-                                            .map(
-                                              (event) => event?.exchangeRate,
+                                                  .currencyId,
                                             ),
-                                        builder: (context, snapshot) {
-                                          final rate = snapshot.data;
-
-                                          if (rate == null) {
-                                            return buildInfoListTile(
-                                              title: t.general.today,
-                                              subtitle: Row(
-                                                children: [
-                                                  const Icon(
-                                                    Icons
-                                                        .currency_exchange_rounded,
-                                                    size: 12,
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  const Text(
-                                                    'Tasa no disponible', // TODO: i18n
-                                                  ),
-                                                ],
-                                              ),
-                                              trailing: const Text('--'),
-                                            );
-                                          }
-
-                                          return buildInfoListTile(
-                                            title: t.general.today,
-                                            subtitle: Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons
-                                                      .currency_exchange_rounded,
-                                                  size: 12,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  '1 ${transaction.account.currency.code} = ${rate.toStringAsFixed(2)} ${userCurrency.code}',
-                                                ),
-                                              ],
-                                            ),
-                                            trailing: CurrencyDisplayer(
-                                              currency: userCurrency,
-                                              integerStyle: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                              amountToConvert:
-                                                  rate * transaction.value,
-                                            ),
-                                          );
-                                        },
                                       ),
-                                      StreamBuilder<double?>(
-                                        stream: ExchangeRateService.instance
-                                            .getLastExchangeRateOf(
-                                              currencyCode: transaction
-                                                  .account
-                                                  .currency
-                                                  .code,
-                                              date: transaction.date,
-                                            )
-                                            .map((event) {
-                                              // Prefer the stored transaction rate over the DB lookup
-                                              if (transaction
-                                                      .exchangeRateApplied !=
-                                                  null) {
-                                                return transaction
-                                                    .exchangeRateApplied;
-                                              }
-                                              return event?.exchangeRate;
-                                            }),
-                                        builder: (context, snapshot) {
-                                          final rate = snapshot.data;
-
-                                          if (rate == null) {
-                                            return buildInfoListTile(
-                                              title: t
-                                                  .transaction
-                                                  .form
-                                                  .exchange_to_preferred_in_date,
-                                              subtitle: Row(
-                                                children: [
-                                                  const Icon(
-                                                    Icons
-                                                        .currency_exchange_rounded,
-                                                    size: 12,
+                                      _buildConvertedAmountTile(
+                                        transaction,
+                                        title: t
+                                            .transaction
+                                            .form
+                                            .exchange_to_preferred_in_date,
+                                        preferredCurrency: userCurrency,
+                                        rate:
+                                            !transaction.isTransfer &&
+                                                transaction
+                                                        .exchangeRateApplied !=
+                                                    null
+                                            ? Stream.value(
+                                                transaction.exchangeRateApplied,
+                                              )
+                                            : ExchangeRateService.instance
+                                                  .calculateExchangeRate(
+                                                    fromCurrency: transaction
+                                                        .account
+                                                        .currencyId,
+                                                    toCurrency:
+                                                        userCurrency.code,
+                                                    date: transaction.date,
+                                                    oldestRateIfMissing: true,
                                                   ),
-                                                  const SizedBox(width: 4),
-                                                  const Text(
-                                                    'Tasa no disponible', // TODO: i18n
-                                                  ),
-                                                ],
-                                              ),
-                                              trailing: const Text('--'),
-                                            );
-                                          }
-
-                                          // rate is in "1 accountCurrency = X preferredCurrency" direction.
-                                          // For display, show the human-friendly inverted form
-                                          // (e.g. "1 USD = 479.78 VES" instead of "1 VES = 0.002 USD").
-                                          final displayRate = rate != 0
-                                              ? (1.0 / rate)
-                                              : 0.0;
-
-                                          return buildInfoListTile(
-                                            title: t
-                                                .transaction
-                                                .form
-                                                .exchange_to_preferred_in_date,
-                                            subtitle: Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons
-                                                      .currency_exchange_rounded,
-                                                  size: 12,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  '1 ${userCurrency.code} = ${displayRate.toStringAsFixed(2)} ${transaction.account.currency.code}',
-                                                ),
-                                              ],
-                                            ),
-                                            trailing: CurrencyDisplayer(
-                                              currency: userCurrency,
-                                              integerStyle: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                              amountToConvert:
-                                                  rate * transaction.value,
-                                            ),
-                                          );
-                                        },
                                       ),
                                     ],
                                   ),

@@ -5,6 +5,7 @@ import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/extensions/string.extension.dart';
 import 'package:nitido/core/models/account/account.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/utils/uuid.dart';
 
@@ -59,14 +60,21 @@ class TransactionFilterSet {
   /// Exclude transactions that belong to a specific debt (useful when linking new transactions)
   final String? excludeDebtId;
 
-  /// Runtime-only flag: when true, the predicate builder excludes transactions
-  /// with `date < account.trackedSince` (and the symmetric check for the
-  /// receiving account of transfers). Used by balance calculations to honour
-  /// the account pre-tracking period. Stats/reporting queries keep this as
+  /// Runtime-only flag: when true, the transactions previous to the
+  /// `trackedSince` of an account do not count for its balance, because its
+  /// initial balance already has them. Stats/reporting queries keep this as
   /// false so that historical data remains visible in aggregates.
   ///
   /// Not persisted: intentionally excluded from [fromDB]/[toDBModel].
   final bool respectTrackedSince;
+
+  /// When true, leaves out the transactions of the future.
+  ///
+  /// Unlike [maxDate], the current moment is not fixed when creating the
+  /// filter. A stream that uses it also gets the transactions added later.
+  ///
+  /// Not persisted, like [respectTrackedSince].
+  final bool untilNow;
 
   const TransactionFilterSet({
     this.minDate,
@@ -86,6 +94,7 @@ class TransactionFilterSet {
     this.debtId,
     this.excludeDebtId,
     this.respectTrackedSince = false,
+    this.untilNow = false,
   });
 
   /// Factory constructor to create a [TransactionFilterSet] from a [TransactionFilterSetInDB]
@@ -175,36 +184,14 @@ class TransactionFilterSet {
       c,
       p6,
     ) {
-      final preferredCurrency =
-          appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
-
       return buildDriftExpr([
         if (tagsIDs != null)
           CustomExpression(
             "t.id IN (SELECT transactionID FROM transactionTags WHERE tagID IN (${tagsIDs!.where((element) => element != null).map((s) => "'$s'").join(', ')})) ${tagsIDs!.any((element) => element == null) ? 'OR t.id NOT IN (SELECT transactionID FROM transactionTags)' : ''}",
           ),
 
-        // Phase 6.x cleanup — the previous CustomExpression referenced the
-        // `excRate` SQL alias from a CTE that Phase 9 removed from
-        // `countTransactions`. The same predicate is consumed by BOTH
-        // `getTransactionsWithFullData` (which still has the JOIN) and
-        // `countTransactions` (which doesn't), so referencing `excRate` would
-        // crash any saved filter with min/max value applied through the count
-        // path. We migrate to `t.exchangeRateApplied` — the immutable per-row
-        // rate captured at insert time (per transactions/spec.md
-        // "exchangeRateApplied inmutable por transacción"). This decouples the
-        // predicate from any JOIN alias and is the more correct semantic too:
-        // a min/max filter on a tx now compares against its locked-in
-        // converted value, not against today's (possibly changed) rate.
-        if (maxValue != null)
-          CustomExpression(
-            '(ABS(t.value * CASE WHEN a.currencyId = \'$preferredCurrency\' THEN 1.0 ELSE t.exchangeRateApplied END) <= $maxValue)',
-          ),
-
-        if (minValue != null)
-          CustomExpression(
-            '(ABS(t.value * CASE WHEN a.currencyId = \'$preferredCurrency\' THEN 1.0 ELSE t.exchangeRateApplied END) >= $minValue)',
-          ),
+        if (maxValue != null) _hasAmount('<= $maxValue'),
+        if (minValue != null) _hasAmount('>= $minValue'),
 
         // Transaction types:
         if (transactionTypes != null)
@@ -221,6 +208,7 @@ class TransactionFilterSet {
               c.name.contains(searchValue!)),
         if (minDate != null) transaction.date.isBiggerOrEqualValue(minDate!),
         if (maxDate != null) transaction.date.isSmallerThanValue(maxDate!),
+        if (untilNow) transaction.date.isSmallerOrEqual(currentMoment),
         if (accountsIDs != null && !includeReceivingAccountsInAccountFilters)
           transaction.accountID.isIn(accountsIDs!),
         if (accountsIDs != null && includeReceivingAccountsInAccountFilters)
@@ -267,19 +255,12 @@ class TransactionFilterSet {
         if (excludeDebtId != null)
           (transaction.debtId.isNull() |
               transaction.debtId.equals(excludeDebtId!).not()),
-        // Pre-tracking period: when enabled, exclude transactions whose date
-        // falls before the origin account's `trackedSince`. For transfers, the
-        // receiving account (`ra`, LEFT JOIN) may be NULL — the left side of
-        // the OR handles that case. The symmetric check on the receiving
-        // account guarantees that a transfer crossing the frontier on only one
-        // side is ignored on both legs, avoiding asymmetrical balance drift.
-        if (respectTrackedSince) ...[
-          (account.trackedSince.isNull() |
-              transaction.date.isBiggerOrEqual(account.trackedSince)),
-          (receivingAccount.id.isNull() |
-              receivingAccount.trackedSince.isNull() |
-              transaction.date.isBiggerOrEqual(receivingAccount.trackedSince)),
-        ],
+        // A transfer can count for only one of its accounts. The other side is
+        // left out when adding the amounts.
+        if (respectTrackedSince)
+          isTrackedIn(account, transaction) |
+              (receivingAccount.id.isNotNull() &
+                  isTrackedIn(receivingAccount, transaction)),
         if (extraFilters != null)
           buildDriftExpr(
             extraFilters(
@@ -296,8 +277,42 @@ class TransactionFilterSet {
     };
   }
 
+  /// Whether the transaction is not previous to the period of time in which the
+  /// user tracks the [account]. See [respectTrackedSince].
+  static Expression<bool> isTrackedIn(
+    Accounts account,
+    Transactions transaction,
+  ) =>
+      account.trackedSince.isNull() |
+      transaction.date.isBiggerOrEqual(account.trackedSince);
+
+  /// Compares the amount in the preferred currency. It is converted with the
+  /// rate applied to the transaction, or with the current one if there is none:
+  /// the imported transactions do not have it, and in a transfer it is the rate
+  /// between both accounts.
+  Expression<bool> _hasAmount(String condition) {
+    final preferredCurrency =
+        "'${appStateSettings[SettingKey.preferredCurrency] ?? ExchangeRateTable.baseCurrency}'";
+    final preferredSource =
+        "'${appStateSettings[SettingKey.preferredRateSource] ?? 'bcv'}'";
+
+    String valueInBase(String currency) =>
+        "(CASE $currency WHEN '${ExchangeRateTable.baseCurrency}' THEN 1.0 "
+        'ELSE (SELECT exchangeRate FROM exchangeRates '
+        'WHERE currencyCode = $currency '
+        'ORDER BY source = $preferredSource DESC, date DESC LIMIT 1) END)';
+
+    return CustomExpression(
+      '(ABS(t.value * CASE WHEN a.currencyId = $preferredCurrency THEN 1.0 '
+      "ELSE COALESCE(CASE WHEN t.type <> 'T' THEN t.exchangeRateApplied END, "
+      '${valueInBase('a.currencyId')} / ${valueInBase(preferredCurrency)}) '
+      'END) $condition)',
+      watchedTables: [AppDB.instance.exchangeRates],
+    );
+  }
+
   @override
   String toString() {
-    return 'TransactionFilterSet(accountsIDs: $accountsIDs, excludeAccountsIDs: $excludeAccountsIDs, categoriesIds: $categoriesIds, includeParentCategoriesInSearch: $includeParentCategoriesInSearch, status: $status, minDate: $minDate, maxDate: $maxDate, searchValue: $searchValue, transactionTypes: $transactionTypes, isRecurrent: $isRecurrent, minValue: $minValue, maxValue: $maxValue, tagsIDs: $tagsIDs, respectTrackedSince: $respectTrackedSince)';
+    return 'TransactionFilterSet(accountsIDs: $accountsIDs, excludeAccountsIDs: $excludeAccountsIDs, categoriesIds: $categoriesIds, includeParentCategoriesInSearch: $includeParentCategoriesInSearch, status: $status, minDate: $minDate, maxDate: $maxDate, searchValue: $searchValue, transactionTypes: $transactionTypes, isRecurrent: $isRecurrent, minValue: $minValue, maxValue: $maxValue, tagsIDs: $tagsIDs, respectTrackedSince: $respectTrackedSince, untilNow: $untilNow)';
   }
 }

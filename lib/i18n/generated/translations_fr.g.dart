@@ -331,7 +331,7 @@ class _TranslationsCurrenciesFr extends TranslationsCurrenciesEn {
 	@override String get preferred_currency => 'Devise de base/préférée';
 	@override String get tap_to_change_preferred_currency => 'Appuyez pour modifier';
 	@override String get change_preferred_currency_title => 'Changer la devise préférée';
-	@override String get change_preferred_currency_msg => 'Toutes les statistiques et budgets seront affichés dans cette devise à partir de maintenant. Les comptes et transactions conserveront la devise qu\'ils avaient. Tous les taux de change enregistrés seront supprimés si vous effectuez cette action. Voulez-vous continuer ?';
+	@override String get change_preferred_currency_msg => 'Toutes les statistiques et budgets seront affichés dans cette devise à partir de maintenant. Les comptes et transactions conserveront la devise qu\'ils avaient. Voulez-vous continuer ?';
 	@override late final _TranslationsCurrenciesExchangeRateFormFr exchange_rate_form = _TranslationsCurrenciesExchangeRateFormFr._(_root);
 	@override late final _TranslationsCurrenciesTypesFr types = _TranslationsCurrenciesTypesFr._(_root);
 	@override late final _TranslationsCurrenciesCurrencyFormFr currency_form = _TranslationsCurrenciesCurrencyFormFr._(_root);
@@ -2442,7 +2442,7 @@ extension on TranslationsFr {
 			'currencies.preferred_currency' => 'Devise de base/préférée',
 			'currencies.tap_to_change_preferred_currency' => 'Appuyez pour modifier',
 			'currencies.change_preferred_currency_title' => 'Changer la devise préférée',
-			'currencies.change_preferred_currency_msg' => 'Toutes les statistiques et budgets seront affichés dans cette devise à partir de maintenant. Les comptes et transactions conserveront la devise qu\'ils avaient. Tous les taux de change enregistrés seront supprimés si vous effectuez cette action. Voulez-vous continuer ?',
+			'currencies.change_preferred_currency_msg' => 'Toutes les statistiques et budgets seront affichés dans cette devise à partir de maintenant. Les comptes et transactions conserveront la devise qu\'ils avaient. Voulez-vous continuer ?',
 			'currencies.exchange_rate_form.equal_to_preferred_warn' => 'La devise ne peut pas être identique à la devise de l\'utilisateur',
 			'currencies.exchange_rate_form.override_existing_warn' => 'Un taux de change pour cette devise à cette date existe déjà. Si vous continuez, le précédent sera écrasé',
 			'currencies.exchange_rate_form.specify_a_currency' => 'Veuillez spécifier une devise',

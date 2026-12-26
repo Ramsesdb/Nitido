@@ -10,7 +10,6 @@ import './../../../models/category/category.dart';
 import './../../../models/budget/budget.dart';
 import './../../../models/goal/goal.dart';
 import './../../../models/debt/debt.dart';
-import './../../../models/exchange-rate/exchange_rate.dart';
 import './../../../models/transaction/transaction.dart';
 import './../../../models/filters/saved_filter.dart';
 
@@ -32,22 +31,7 @@ getDebtsWithFullData($predicate = TRUE) WITH Debt:
     ORDER BY $orderBy
     LIMIT $limit;
 
-getTransactionsWithFullData($predicate = TRUE, :preferredCurrency AS TEXT, :rateSource AS TEXT) WITH MoneyTransaction:
-    WITH latestRates AS (
-        SELECT currencyCode, exchangeRate FROM (
-            SELECT
-                er.currencyCode,
-                er.exchangeRate,
-                ROW_NUMBER() OVER (
-                    PARTITION BY er.currencyCode
-                    ORDER BY er.date DESC,
-                        CASE WHEN er.source = :rateSource THEN 0 ELSE 1 END,
-                        er.id
-                ) AS rn
-            FROM exchangeRates er
-            WHERE er.date <= DATE('now')
-        ) WHERE rn = 1
-    )
+getTransactionsWithFullData($predicate = TRUE) WITH MoneyTransaction:
     SELECT
         t.*, a.** as account,
         accountCurrency.**,
@@ -60,17 +44,7 @@ getTransactionsWithFullData($predicate = TRUE, :preferredCurrency AS TEXT, :rate
             FROM transactionTags INNER JOIN tags
             ON transactionTags.tagID = tags.id
             WHERE transactionTags.transactionID = t.id
-        ) AS tags,
-        t.value * CASE
-          WHEN a.currencyId = :preferredCurrency THEN 1.0
-          ELSE COALESCE(excRate.exchangeRate, t.exchangeRateApplied)
-        END as currentValueInPreferredCurrency,
-        t.valueInDestiny * CASE
-          WHEN ra.currencyId = :preferredCurrency THEN 1.0
-          ELSE COALESCE(excRateOfDestiny.exchangeRate, t.exchangeRateApplied)
-        END as currentValueInDestinyInPreferredCurrency,
-        t.exchangeRateApplied as exchangeRateApplied,
-        t.exchangeRateSource as exchangeRateSource
+        ) AS tags
     FROM transactions t
         INNER JOIN accounts a
         ON t.accountID = a.id
@@ -84,19 +58,37 @@ getTransactionsWithFullData($predicate = TRUE, :preferredCurrency AS TEXT, :rate
         ON t.categoryID = c.id
         LEFT JOIN categories pc
         ON c.parentCategoryID = pc.id
-        LEFT JOIN latestRates excRate          ON a.currencyId  = excRate.currencyCode
-        LEFT JOIN latestRates excRateOfDestiny ON ra.currencyId = excRateOfDestiny.currencyCode
     WHERE $predicate
     ORDER BY $orderBy
     LIMIT $limit;
 
-countTransactions($predicate = TRUE):
+-- Number of transactions, and the balance that they give to the accounts, one
+-- row for each pair of currencies.
+--
+-- A transfer takes money from an account and gives it to other one, that may
+-- have other currency. Each side only counts if its account does.
+countTransactions(
+    $predicate = TRUE,
+    $originCounts = TRUE,
+    $destinyCounts = TRUE
+):
     SELECT
         a.currencyId AS currencyId,
         COALESCE(ra.currencyId, a.currencyId) AS destinyCurrencyId,
         COUNT(*) AS transactionsNumber,
-        COALESCE(SUM(t.value), 0) AS sumNative,
-        COALESCE(SUM(COALESCE(t.valueInDestiny, t.value)), 0) AS sumInDestinyNative
+        COALESCE(SUM(CASE
+            WHEN t.type <> 'T' THEN t.value
+            WHEN $originCounts THEN -t.value
+            ELSE 0
+        END), 0) AS sumInOrigin,
+        -- Without the amount received, the one sent is only valid when both
+        -- accounts have the same currency
+        COALESCE(SUM(CASE
+            WHEN t.type <> 'T' OR NOT $destinyCounts THEN 0
+            WHEN t.valueInDestiny IS NOT NULL THEN t.valueInDestiny
+            WHEN ra.currencyId = a.currencyId THEN t.value
+            ELSE t.value * t.exchangeRateApplied
+        END), 0) AS sumInDestiny
     FROM transactions t
         INNER JOIN accounts a
         ON t.accountID = a.id
@@ -120,28 +112,6 @@ getCategoriesWithFullData($predicate = TRUE, :limit AS NUMBER) WITH Category:
         ON a.parentCategoryID = parentCategory.id 
     WHERE $predicate 
     ORDER BY $orderBy
-    LIMIT :limit;
-
-getExchangeRates($predicate = TRUE, :limit AS NUMBER) WITH ExchangeRate:
-    SELECT e.*, currency.**
-    FROM exchangeRates e
-        INNER JOIN currencies currency
-        ON e.currencyCode = currency.code
-    WHERE $predicate 
-    ORDER BY date DESC
-    LIMIT :limit;
-
-getLastExchangeRates(:limit AS NUMBER) WITH ExchangeRate:
-    SELECT er.*, currency.**
-    FROM exchangeRates er
-        INNER JOIN currencies currency
-        ON er.currencyCode = currency.code
-    WHERE date = (
-                    SELECT MAX(date) 
-                        FROM exchangeRates
-                    WHERE currencyCode = er.currencyCode
-                )
-    ORDER BY currency.code
     LIMIT :limit;
 
 getBudgetsWithFullData($predicate = TRUE) WITH Budget:

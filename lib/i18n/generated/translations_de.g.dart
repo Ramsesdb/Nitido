@@ -350,7 +350,7 @@ class _TranslationsCurrenciesDe extends TranslationsCurrenciesEn {
 	@override String get preferred_currency => 'Bevorzugte/Basis Währung';
 	@override String get tap_to_change_preferred_currency => 'Zum Ändern tippen';
 	@override String get change_preferred_currency_title => 'Änder die bevorzugte Währung';
-	@override String get change_preferred_currency_msg => 'Alle Statistiken und Budgets werden ab sofort in dieser Währung angezeigt. Konten und Transaktionen behalten die Währung, die sie hatten. Alle gespeicherten Wechselkurse werden gelöscht, wenn Du diese Aktion ausführst. Möchtest Du fortfahren?';
+	@override String get change_preferred_currency_msg => 'Alle Statistiken und Budgets werden ab sofort in dieser Währung angezeigt. Konten und Transaktionen behalten die Währung, die sie hatten. Möchtest Du fortfahren?';
 	@override late final _TranslationsCurrenciesExchangeRateFormDe exchange_rate_form = _TranslationsCurrenciesExchangeRateFormDe._(_root);
 	@override late final _TranslationsCurrenciesTypesDe types = _TranslationsCurrenciesTypesDe._(_root);
 	@override late final _TranslationsCurrenciesCurrencyFormDe currency_form = _TranslationsCurrenciesCurrencyFormDe._(_root);
@@ -2540,7 +2540,7 @@ extension on TranslationsDe {
 			'currencies.preferred_currency' => 'Bevorzugte/Basis Währung',
 			'currencies.tap_to_change_preferred_currency' => 'Zum Ändern tippen',
 			'currencies.change_preferred_currency_title' => 'Änder die bevorzugte Währung',
-			'currencies.change_preferred_currency_msg' => 'Alle Statistiken und Budgets werden ab sofort in dieser Währung angezeigt. Konten und Transaktionen behalten die Währung, die sie hatten. Alle gespeicherten Wechselkurse werden gelöscht, wenn Du diese Aktion ausführst. Möchtest Du fortfahren?',
+			'currencies.change_preferred_currency_msg' => 'Alle Statistiken und Budgets werden ab sofort in dieser Währung angezeigt. Konten und Transaktionen behalten die Währung, die sie hatten. Möchtest Du fortfahren?',
 			'currencies.exchange_rate_form.equal_to_preferred_warn' => 'Die Währung darf nicht mit der Benutzerwährung übereinstimmen',
 			'currencies.exchange_rate_form.override_existing_warn' => 'Für diese Währung existiert für dieses Datum bereits ein Wechselkurs. Wenn Sie fortfahren, wird die vorherige überschrieben',
 			'currencies.exchange_rate_form.specify_a_currency' => 'Bitte gib eine Währung an',

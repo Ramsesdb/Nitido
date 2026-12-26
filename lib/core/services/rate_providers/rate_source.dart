@@ -7,10 +7,10 @@
 ///
 /// | dbValue | Meaning |
 /// |---|---|
-/// | `bcv` | Banco Central de Venezuela (USD↔VES) — `DolarApiProvider` |
-/// | `paralelo` | Tasa paralelo (USD↔VES) — `DolarApiProvider` |
-/// | `auto_frankfurter` | Auto fiat-fiat via api.frankfurter.app (ECB-backed) |
-/// | `manual` | User-entered manual override (also default for crypto pairs) |
+/// | `bcv` | Banco Central de Venezuela (USD↔VES) — `DolarApiService` |
+/// | `paralelo` | Tasa paralelo (USD↔VES) — `DolarApiService` |
+/// | `auto_frankfurter` | Rest of the currencies — `FrankfurterClient` |
+/// | `manual` | Typed by the user |
 enum RateSource {
   bcv('bcv'),
   paralelo('paralelo'),
@@ -19,6 +19,17 @@ enum RateSource {
 
   final String dbValue;
   const RateSource(this.dbValue);
+
+  /// Whether it is one of the two prices that the dollar has in Venezuela.
+  bool get isVenezuelanMarket => this == bcv || this == paralelo;
+
+  /// Name to show to the user.
+  String get displayName => switch (this) {
+    bcv => 'BCV',
+    paralelo => 'Paralelo',
+    autoFrankfurter => 'Frankfurter',
+    manual => 'Manual',
+  };
 
   /// Tolerant parser for the on-disk value.
   ///

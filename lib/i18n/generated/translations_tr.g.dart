@@ -331,7 +331,7 @@ class _TranslationsCurrenciesTr extends TranslationsCurrenciesEn {
 	@override String get preferred_currency => 'Tercih edilen/temel para birimi';
 	@override String get tap_to_change_preferred_currency => 'Değiştirmek için dokunun';
 	@override String get change_preferred_currency_title => 'Tercih edilen para birimini değiştir';
-	@override String get change_preferred_currency_msg => 'Tüm istatistikler ve bütçeler bundan sonra bu para biriminde görüntülenecektir. Hesaplar ve işlemler sahip oldukları para birimini koruyacaktır. Bu eylemi gerçekleştirirseniz, kaydedilen tüm döviz kurları silinecektir. Devam etmek istiyor musunuz?';
+	@override String get change_preferred_currency_msg => 'Tüm istatistikler ve bütçeler bundan sonra bu para biriminde görüntülenecektir. Hesaplar ve işlemler sahip oldukları para birimini koruyacaktır. Devam etmek istiyor musunuz?';
 	@override late final _TranslationsCurrenciesExchangeRateFormTr exchange_rate_form = _TranslationsCurrenciesExchangeRateFormTr._(_root);
 	@override late final _TranslationsCurrenciesTypesTr types = _TranslationsCurrenciesTypesTr._(_root);
 	@override late final _TranslationsCurrenciesCurrencyFormTr currency_form = _TranslationsCurrenciesCurrencyFormTr._(_root);
@@ -2444,7 +2444,7 @@ extension on TranslationsTr {
 			'currencies.preferred_currency' => 'Tercih edilen/temel para birimi',
 			'currencies.tap_to_change_preferred_currency' => 'Değiştirmek için dokunun',
 			'currencies.change_preferred_currency_title' => 'Tercih edilen para birimini değiştir',
-			'currencies.change_preferred_currency_msg' => 'Tüm istatistikler ve bütçeler bundan sonra bu para biriminde görüntülenecektir. Hesaplar ve işlemler sahip oldukları para birimini koruyacaktır. Bu eylemi gerçekleştirirseniz, kaydedilen tüm döviz kurları silinecektir. Devam etmek istiyor musunuz?',
+			'currencies.change_preferred_currency_msg' => 'Tüm istatistikler ve bütçeler bundan sonra bu para biriminde görüntülenecektir. Hesaplar ve işlemler sahip oldukları para birimini koruyacaktır. Devam etmek istiyor musunuz?',
 			'currencies.exchange_rate_form.equal_to_preferred_warn' => 'Para birimi, kullanıcı para birimine eşit olamaz',
 			'currencies.exchange_rate_form.override_existing_warn' => 'Bu tarihte bu para birimi için bir döviz kuru zaten mevcut. Devam ederseniz öncekinin üzerine yazılacak',
 			'currencies.exchange_rate_form.specify_a_currency' => 'Lütfen bir para birimi belirtin',

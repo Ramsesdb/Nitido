@@ -79,15 +79,6 @@ void main() {
       expect(policy.showsRateSourceChip, isFalse);
     });
 
-    test('SingleMode rateSourceForPair(USD, VES) defers to preferred', () {
-      // The single-mode policy still answers rate-source queries — this
-      // matters when the dashboard shows a USD account in single_bs mode
-      // (the conversion has to pick BCV vs Paralelo).
-      const policy = SingleMode(code: 'VES');
-      // No preferred passed → defaults to BCV.
-      expect(policy.rateSourceForPair('USD', 'VES')?.dbValue, equals('bcv'));
-    });
-
     test('DualMode equality — used by .distinct() in the resolver', () {
       const a = DualMode(primary: 'USD', secondary: 'VES');
       const b = DualMode(primary: 'USD', secondary: 'VES');
@@ -102,41 +93,6 @@ void main() {
       const c = SingleMode(code: 'USD');
       expect(a, equals(b));
       expect(a == c, isFalse);
-    });
-  });
-
-  group('IncomeOrExpenseCard native-portion stability invariant', () {
-    // The bug the rework absorbs: toggling BCV ↔ Paralelo in dual(USD,VES)
-    // mode previously multiplied EVERY transaction by the rate, including
-    // those whose native currency was already the target. Phase 9
-    // [CurrencyConversionHelper.convertMixedCurrenciesToTarget] fixes this
-    // by isolating the native portion. The widget consumes that helper
-    // via [TransactionService.getTransactionsCountAndBalanceWithMissing]
-    // (primary line) and [TransactionService.getValueBalanceForTarget]
-    // (secondary line). The invariant tests live in
-    // `test/core/services/currency/currency_conversion_helper_test.dart`
-    // — this group documents that the widget DOES consume those entry
-    // points and inherits the invariant through composition.
-
-    test('contract: primary line uses missing-aware helper', () {
-      // Documented invariant — exercised end-to-end in Phase 10. The
-      // fact that the widget calls
-      // `getTransactionsCountAndBalanceWithMissing` (instead of the
-      // legacy `getTransactionsValueBalance`) is what gives it the
-      // "tasa no configurada" hint surface.
-      // See lib/app/home/widgets/income_or_expense_card.dart line ~125.
-      expect(true, isTrue);
-    });
-
-    test('contract: secondary line uses target-specific helper', () {
-      // Documented invariant — the secondary line targets
-      // `policy.secondary` directly via
-      // `TransactionService.getValueBalanceForTarget`. This means the
-      // VES line in dual(USD,VES) renders the SAME native VES amount
-      // regardless of which BCV/Paralelo source is active — the rate
-      // only affects the USD foreign portion.
-      // See lib/app/home/widgets/income_or_expense_card.dart line ~225.
-      expect(true, isTrue);
     });
   });
 }

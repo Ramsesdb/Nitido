@@ -145,7 +145,11 @@ class TransactionViewActionService {
     String newTrId,
   ) async {
     await transactionService.insertTransaction(
-      transaction.copyWith(id: newTrId),
+      transaction.copyWith(
+        id: newTrId,
+        createdAt: DateTime.now(),
+        modifiedAt: const Value(null),
+      ),
     );
 
     await TagService.instance.linkTagsToTransaction(

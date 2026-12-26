@@ -1,13 +1,12 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:nitido/app/calculator/calculator.page.dart';
 import 'package:nitido/app/currencies/edit_currency_page.dart';
 import 'package:nitido/app/currencies/exchange_rate_details.dart';
 import 'package:nitido/app/currencies/exchange_rate_form.dart';
+import 'package:nitido/app/currencies/refresh_exchange_rates.dart';
 import 'package:nitido/app/currencies/widgets/currency_mode_picker.dart';
-import 'package:nitido/app/currencies/widgets/manual_override_dialog.dart';
 import 'package:nitido/app/currencies/widgets/rate_source_badge.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/settings_list_utils.dart';
@@ -17,6 +16,7 @@ import 'package:nitido/core/database/services/user-setting/user_setting_service.
 import 'package:nitido/core/extensions/padding.extension.dart';
 import 'package:nitido/core/models/currency/currency.dart';
 import 'package:nitido/core/models/currency/currency_mode.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate.dart';
 import 'package:nitido/core/presentation/animations/animated_expanded.dart';
 import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/widgets/currency_selector_modal.dart';
@@ -25,11 +25,7 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:skeletonizer/skeletonizer.dart' hide Skeleton;
 
 import '../../core/presentation/widgets/no_results.dart';
-import 'package:nitido/core/services/dolar_api_service.dart';
-import 'package:nitido/core/services/rate_providers/rate_refresh_service.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
-import 'package:nitido/core/database/app_db.dart';
-import 'package:nitido/core/utils/uuid.dart';
 
 class CurrencyManagerPage extends StatelessWidget {
   const CurrencyManagerPage({super.key});
@@ -79,22 +75,6 @@ class CurrencyManagerPage extends StatelessWidget {
     NitidoSnackbar.success(SnackbarParams(_modeChangeMessage(choice.mode)));
   }
 
-  /// Open the manual-override dialog (Phase 5 task 5.4). Returns once the
-  /// user dismisses or saves.
-  Future<void> openManualOverride(
-    BuildContext context, {
-    Currency? initialCurrency,
-  }) async {
-    final saved = await showManualOverrideDialog(
-      context,
-      initialCurrency: initialCurrency,
-    );
-    if (!context.mounted) return;
-    if (saved) {
-      NitidoSnackbar.success(SnackbarParams('Tasa manual guardada.'));
-    }
-  }
-
   String _modeChangeMessage(CurrencyMode mode) {
     switch (mode) {
       case CurrencyMode.single_usd:
@@ -122,34 +102,6 @@ class CurrencyManagerPage extends StatelessWidget {
     }
   }
 
-  Future<void> forceRefreshRates(BuildContext context) async {
-    NitidoSnackbar.success(SnackbarParams('Actualizando tasas...'));
-    try {
-      final result = await RateRefreshService.instance.refreshNow();
-      if (!context.mounted) return;
-      final total = result.totalSuccess + result.totalFailure;
-      if (result.totalFailure == 0 && result.totalSuccess > 0) {
-        NitidoSnackbar.success(
-          SnackbarParams(
-            'Tasas actualizadas: ${result.totalSuccess}/$total '
-            '(USD ok=${result.usdSuccessCount}, EUR ok=${result.eurSuccessCount})',
-          ),
-        );
-      } else {
-        NitidoSnackbar.error(
-          SnackbarParams(
-            'Actualización parcial: ok=${result.totalSuccess} fallos=${result.totalFailure} '
-            '(USD ok=${result.usdSuccessCount}/${result.usdSuccessCount + result.usdFailureCount}, '
-            'EUR ok=${result.eurSuccessCount}/${result.eurSuccessCount + result.eurFailureCount})',
-          ),
-        );
-      }
-    } catch (e) {
-      if (!context.mounted) return;
-      NitidoSnackbar.error(SnackbarParams('Error al actualizar tasas: $e'));
-    }
-  }
-
   void changePreferredCurrency(BuildContext context, Currency newCurrency) {
     final t = Translations.of(context);
 
@@ -160,23 +112,18 @@ class CurrencyManagerPage extends StatelessWidget {
     ).then((isConfirmed) {
       if (isConfirmed != true) return;
 
-      UserSettingService.instance
-          .setItem(SettingKey.preferredCurrency, newCurrency.code)
-          .then((value) {
-            ExchangeRateService.instance.deleteExchangeRates();
-          });
+      persistCurrencyModeChange(
+        computePreferredCurrencyWrites(
+          currentMode: CurrencyMode.fromDb(
+            appStateSettings[SettingKey.currencyMode],
+          ),
+          currentPrimary:
+              appStateSettings[SettingKey.preferredCurrency] ?? 'USD',
+          currentSecondary: appStateSettings[SettingKey.secondaryCurrency],
+          newPrimary: newCurrency.code,
+        ),
+      );
     });
-  }
-
-  Future<void> addExchangeRate(BuildContext context) async {
-    final newRate = await showExchangeRateFormDialog(
-      context,
-      const ExchangeRateFormDialog(),
-    );
-
-    if (newRate != null) {
-      await ExchangeRateService.instance.insertOrUpdateExchangeRate(newRate);
-    }
   }
 
   @override
@@ -195,8 +142,8 @@ class CurrencyManagerPage extends StatelessWidget {
         ),
         IconButton(
           icon: const Icon(Icons.refresh_rounded),
-          tooltip: 'Refrescar tasas',
-          onPressed: () => forceRefreshRates(context),
+          tooltip: t.currencies.exchange_rate_refresh.title,
+          onPressed: () => refreshExchangeRates(context),
         ),
       ],
       body: SingleChildScrollView(
@@ -363,11 +310,6 @@ class CurrencyManagerPage extends StatelessWidget {
                         children: [
                           Text(item.currency.code),
                           const SizedBox(width: 8),
-                          // Phase 5 task 5.5 — per-pair source badge.
-                          // The `source` value lives on `ExchangeRateInDB`
-                          // (inherited via [ExchangeRate]). Pre-v28 rows
-                          // may have `null` here; the badge widget
-                          // labels those as "Auto" for clarity.
                           RateSourceBadge(rawSource: item.source),
                         ],
                       ),
@@ -383,8 +325,12 @@ class CurrencyManagerPage extends StatelessWidget {
                         },
                       ),
                       trailing: Text(
-                        item.exchangeRate.toStringAsFixed(
-                          max(4, item.currency.decimalPlaces),
+                        formatRate(
+                          item.exchangeRate,
+                          from: item.currencyCode,
+                          to:
+                              appStateSettings[SettingKey.preferredCurrency] ??
+                              'USD',
                         ),
                         style: Theme.of(context).textTheme.labelLarge,
                       ),
@@ -443,35 +389,12 @@ class CurrencyManagerPage extends StatelessWidget {
                         onTap: () => addExchangeRate(context),
                       ),
                       const SizedBox(height: 8),
-                      // --- Start: Manual override entry (Phase 5 task 5.4) ---
                       const Divider(indent: 16, endIndent: 16),
                       ListTile(
-                        title: const Text('Forzar manual por par'),
-                        subtitle: const Text(
-                          'Establecer una tasa manual que sobrescribe la automática.',
+                        title: Text(t.currencies.exchange_rate_refresh.title),
+                        subtitle: Text(
+                          t.currencies.exchange_rate_refresh.descr,
                         ),
-                        leading: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: Colors.blueGrey.withValues(alpha: 0.125),
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.edit_note_rounded,
-                            color: Colors.blueGrey,
-                          ),
-                        ),
-                        onTap: () => openManualOverride(context),
-                      ),
-                      const SizedBox(height: 8),
-                      // --- End: Manual override entry ---
-                      // --- Start: Update Rate Button ---
-                      const Divider(indent: 16, endIndent: 16),
-                      ListTile(
-                        title: const Text('Actualizar Tasa (DolarApi)'),
-                        subtitle: const Text('Obtener tasa oficial o paralela'),
                         leading: Container(
                           width: 42,
                           height: 42,
@@ -485,105 +408,8 @@ class CurrencyManagerPage extends StatelessWidget {
                             color: Colors.green,
                           ),
                         ),
-                        onTap: () async {
-                          final rates = await DolarApiService.instance
-                              .fetchAllRates();
-                          if (rates.isEmpty) {
-                            if (context.mounted) {
-                              NitidoSnackbar.error(
-                                SnackbarParams(
-                                  'Error al obtener tasas de cambio',
-                                ),
-                              );
-                            }
-                            return;
-                          }
-
-                          final oficial = DolarApiService.instance.oficialRate;
-                          final paralelo =
-                              DolarApiService.instance.paraleloRate;
-
-                          if (!context.mounted) return;
-
-                          final selectedRate = await showDialog<String>(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              title: const Text('Seleccionar Tasa'),
-                              content: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (oficial != null)
-                                    ListTile(
-                                      title: Text(
-                                        'Oficial (BCV): ${oficial.promedio.toStringAsFixed(2)}',
-                                      ),
-                                      subtitle: Text(
-                                        oficial.fechaActualizacion.toString(),
-                                      ),
-                                      onTap: () =>
-                                          Navigator.pop(context, 'oficial'),
-                                    ),
-                                  if (paralelo != null)
-                                    ListTile(
-                                      title: Text(
-                                        'Paralelo: ${paralelo.promedio.toStringAsFixed(2)}',
-                                      ),
-                                      subtitle: Text(paralelo.nombre),
-                                      onTap: () =>
-                                          Navigator.pop(context, 'paralelo'),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          );
-
-                          if (selectedRate == null) return;
-                          final rate = selectedRate == 'oficial'
-                              ? oficial
-                              : paralelo;
-                          if (rate == null) return;
-
-                          try {
-                            final preferredCurrency =
-                                appStateSettings[SettingKey
-                                    .preferredCurrency] ??
-                                'USD';
-                            // DolarAPI returns: 1 USD = rate.promedio VES
-                            // DB convention: 1 unit of currencyCode = X preferred currency units
-                            final String storeCurrencyCode;
-                            final double storeRate;
-                            if (preferredCurrency == 'VES') {
-                              storeCurrencyCode = 'USD';
-                              storeRate = rate.promedio;
-                            } else {
-                              storeCurrencyCode = 'VES';
-                              storeRate = 1.0 / rate.promedio;
-                            }
-                            await ExchangeRateService.instance
-                                .insertOrUpdateExchangeRate(
-                                  ExchangeRateInDB(
-                                    id: generateUUID(),
-                                    date: DateTime.now(),
-                                    currencyCode: storeCurrencyCode,
-                                    exchangeRate: storeRate,
-                                  ),
-                                );
-                            if (context.mounted) {
-                              NitidoSnackbar.success(
-                                SnackbarParams(
-                                  'Tasa actualizada: ${rate.promedio} '
-                                  '(almacenado: $storeCurrencyCode = $storeRate)',
-                                ),
-                              );
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              NitidoSnackbar.error(SnackbarParams('Error: $e'));
-                            }
-                          }
-                        },
+                        onTap: () => refreshExchangeRates(context),
                       ),
-                      // --- End: Update Rate Button ---
                     ],
                   ),
                 );

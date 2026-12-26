@@ -331,7 +331,7 @@ class _TranslationsCurrenciesUk extends TranslationsCurrenciesEn {
 	@override String get preferred_currency => 'Перевагова/базова валюта';
 	@override String get tap_to_change_preferred_currency => 'Торкніться, щоб змінити';
 	@override String get change_preferred_currency_title => 'Змінити перевагову валюту';
-	@override String get change_preferred_currency_msg => 'Усі статистичні дані та бюджети будуть відображатися в цій валюті відтепер. Рахунки та транзакції залишаться у тій валюті, яку вони мали. Усі збережені обмінні курси будуть видалені, якщо ви виконаєте цю дію. Ви хочете продовжити?';
+	@override String get change_preferred_currency_msg => 'Усі статистичні дані та бюджети будуть відображатися в цій валюті відтепер. Рахунки та транзакції залишаться у тій валюті, яку вони мали. Ви хочете продовжити?';
 	@override late final _TranslationsCurrenciesExchangeRateFormUk exchange_rate_form = _TranslationsCurrenciesExchangeRateFormUk._(_root);
 	@override late final _TranslationsCurrenciesTypesUk types = _TranslationsCurrenciesTypesUk._(_root);
 	@override late final _TranslationsCurrenciesCurrencyFormUk currency_form = _TranslationsCurrenciesCurrencyFormUk._(_root);
@@ -2444,7 +2444,7 @@ extension on TranslationsUk {
 			'currencies.preferred_currency' => 'Перевагова/базова валюта',
 			'currencies.tap_to_change_preferred_currency' => 'Торкніться, щоб змінити',
 			'currencies.change_preferred_currency_title' => 'Змінити перевагову валюту',
-			'currencies.change_preferred_currency_msg' => 'Усі статистичні дані та бюджети будуть відображатися в цій валюті відтепер. Рахунки та транзакції залишаться у тій валюті, яку вони мали. Усі збережені обмінні курси будуть видалені, якщо ви виконаєте цю дію. Ви хочете продовжити?',
+			'currencies.change_preferred_currency_msg' => 'Усі статистичні дані та бюджети будуть відображатися в цій валюті відтепер. Рахунки та транзакції залишаться у тій валюті, яку вони мали. Ви хочете продовжити?',
 			'currencies.exchange_rate_form.equal_to_preferred_warn' => 'Валюта не може бути однаковою з валютою користувача',
 			'currencies.exchange_rate_form.override_existing_warn' => 'Курс обміну для цієї валюти на цю дату вже існує. Якщо ви продовжите, попередній буде перезаписано',
 			'currencies.exchange_rate_form.specify_a_currency' => 'Будь ласка, вкажіть валюту',

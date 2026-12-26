@@ -47,6 +47,8 @@ abstract class _$TransactionFilterSetCWProxy {
 
   TransactionFilterSet respectTrackedSince(bool respectTrackedSince);
 
+  TransactionFilterSet untilNow(bool untilNow);
+
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `TransactionFilterSet(...).copyWith.fieldName(value)`.
   ///
@@ -72,6 +74,7 @@ abstract class _$TransactionFilterSetCWProxy {
     String? debtId,
     String? excludeDebtId,
     bool respectTrackedSince,
+    bool untilNow,
   });
 }
 
@@ -154,6 +157,9 @@ class _$TransactionFilterSetCWProxyImpl
       call(respectTrackedSince: respectTrackedSince);
 
   @override
+  TransactionFilterSet untilNow(bool untilNow) => call(untilNow: untilNow);
+
+  @override
   /// Creates a new instance with the provided field values.
   /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `TransactionFilterSet(...).copyWith.fieldName(value)`.
   ///
@@ -180,6 +186,7 @@ class _$TransactionFilterSetCWProxyImpl
     Object? debtId = const $CopyWithPlaceholder(),
     Object? excludeDebtId = const $CopyWithPlaceholder(),
     Object? respectTrackedSince = const $CopyWithPlaceholder(),
+    Object? untilNow = const $CopyWithPlaceholder(),
   }) {
     return TransactionFilterSet(
       minDate: minDate == const $CopyWithPlaceholder()
@@ -257,6 +264,10 @@ class _$TransactionFilterSetCWProxyImpl
           ? _value.respectTrackedSince
           // ignore: cast_nullable_to_non_nullable
           : respectTrackedSince as bool,
+      untilNow: untilNow == const $CopyWithPlaceholder() || untilNow == null
+          ? _value.untilNow
+          // ignore: cast_nullable_to_non_nullable
+          : untilNow as bool,
     );
   }
 }
@@ -312,6 +323,7 @@ extension $TransactionFilterSetCopyWith on TransactionFilterSet {
       debtId: debtId == true ? null : this.debtId,
       excludeDebtId: excludeDebtId == true ? null : this.excludeDebtId,
       respectTrackedSince: respectTrackedSince,
+      untilNow: untilNow,
     );
   }
 }

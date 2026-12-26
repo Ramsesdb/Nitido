@@ -12,11 +12,20 @@ class ExchangeRateEvolutionChart extends StatelessWidget {
   const ExchangeRateEvolutionChart({
     super.key,
     required this.exchangeRates,
+    this.isInverted = false,
     this.onHover,
   });
 
   final List<ExchangeRate> exchangeRates;
+
+  /// Draws how many units of the currency the preferred one is worth, instead
+  /// of how much the currency is worth.
+  final bool isInverted;
+
   final void Function(ExchangeRate?)? onHover;
+
+  double _valueOf(ExchangeRate rate) =>
+      isInverted ? 1 / rate.exchangeRate : rate.exchangeRate;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +42,7 @@ class ExchangeRateEvolutionChart extends StatelessWidget {
     double? effectiveMinY;
 
     if (!isNotEnoughData) {
-      balances = sortedRates.map((e) => e.exchangeRate).toList();
+      balances = sortedRates.map(_valueOf).toList();
 
       final maxY = balances.reduce(max);
       final minY = balances.reduce(min);
@@ -145,7 +154,7 @@ class ExchangeRateEvolutionChart extends StatelessWidget {
                       .map(
                         (e) => FlSpot(
                           e.date.millisecondsSinceEpoch.toDouble(),
-                          e.exchangeRate,
+                          _valueOf(e),
                         ),
                       )
                       .toList(),

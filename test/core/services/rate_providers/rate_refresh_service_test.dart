@@ -1,119 +1,207 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nitido/core/models/currency/currency_display_policy.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/services/rate_providers/rate_refresh_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Phase 4.5 of `currency-modes-rework`: the rate refresher derives its
-/// pair set from the active [CurrencyDisplayPolicy] plus any
-/// foreign-currency account the user has. This test pins the resolution
-/// table for the pure helper [RateRefreshService.derivePairsToRefresh],
-/// which is the only piece of the service that lives without I/O.
-///
-/// The actual refresh job (`_runJob`) is integration-level — it talks to
-/// `RateProviderManager` (DolarApi) + `RateProviderChain` (Frankfurter) +
-/// `ExchangeRateService` (Drift), so its happy path is tested by the
-/// existing `frankfurter_provider_test.dart` and
-/// `rate_provider_chain_test.dart` suites.
+import '../../../support/app_database.dart';
+
 void main() {
-  group('RateRefreshService.derivePairsToRefresh', () {
-    test('single_usd with no foreign accounts → no pairs', () {
-      final pairs = RateRefreshService.derivePairsToRefresh(
-        policy: const SingleMode(code: 'USD'),
-        preferredCurrency: 'USD',
-        accountCurrencies: const [],
-      );
-      expect(pairs, isEmpty);
-    });
+  useAppDatabase();
 
-    test('single_usd with USD-only accounts → no pairs', () {
-      final pairs = RateRefreshService.derivePairsToRefresh(
-        policy: const SingleMode(code: 'USD'),
-        preferredCurrency: 'USD',
-        accountCurrencies: const ['USD', 'usd'],
-      );
-      expect(pairs, isEmpty);
-    });
+  late RateRefreshService service;
 
-    test('single_bs with one VES account → no pairs (preferred is base)', () {
-      final pairs = RateRefreshService.derivePairsToRefresh(
-        policy: const SingleMode(code: 'VES'),
-        preferredCurrency: 'VES',
-        accountCurrencies: const ['VES'],
-      );
-      expect(pairs, isEmpty);
-    });
+  /// Paths asked to the internet, to know what has been downloaded
+  late List<String> requests;
 
-    test('single_bs with USD and VES accounts → USD→VES pair', () {
-      final pairs = RateRefreshService.derivePairsToRefresh(
-        policy: const SingleMode(code: 'VES'),
-        preferredCurrency: 'VES',
-        accountCurrencies: const ['USD', 'VES'],
-      );
-      expect(pairs, equals({(from: 'USD', to: 'VES')}));
-    });
+  /// Bolivars of each market, or `null` when that page does not work
+  ({num official, num parallel})? dollar, euro;
 
-    test('dual(USD, VES) with USD+VES accounts → VES pair only', () {
-      // Preferred = USD, secondary = VES. The pair is VES→USD, since
-      // the preferred currency is the storage base.
-      final pairs = RateRefreshService.derivePairsToRefresh(
-        policy: const DualMode(primary: 'USD', secondary: 'VES'),
-        preferredCurrency: 'USD',
-        accountCurrencies: const ['USD', 'VES'],
-      );
-      expect(pairs, equals({(from: 'VES', to: 'USD')}));
-    });
+  /// How many units of each currency a dollar buys. The rest are not found.
+  late Map<String, num> frankfurter;
+  late bool frankfurterWorks;
 
-    test('dual(USD, VES) with EUR account too → VES + EUR pairs', () {
-      final pairs = RateRefreshService.derivePairsToRefresh(
-        policy: const DualMode(primary: 'USD', secondary: 'VES'),
-        preferredCurrency: 'USD',
-        accountCurrencies: const ['USD', 'VES', 'EUR'],
-      );
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    service = RateRefreshService.forTesting(db);
+    requests = [];
+    dollar = (official: 500, parallel: 600);
+    euro = (official: 550, parallel: 690);
+    frankfurter = {'EUR': 0.8, 'COP': 4000};
+    frankfurterWorks = true;
+
+    appStateSettings[SettingKey.currencyMode] = 'single_usd';
+    appStateSettings[SettingKey.secondaryCurrency] = null;
+  });
+
+  Future<T> online<T>(Future<T> Function() action) => http.runWithClient(
+    action,
+    () => MockClient((request) async {
+      final path = request.url.path;
+      requests.add(path);
+
+      http.Response dolarApi(({num official, num parallel})? rates) =>
+          rates == null
+          ? http.Response('', 500)
+          : http.Response(
+              '[{"fuente":"oficial","nombre":"Oficial",'
+              '"promedio":${rates.official},'
+              '"fechaActualizacion":"2026-12-26T00:00:00Z"},'
+              '{"fuente":"paralelo","nombre":"Paralelo",'
+              '"promedio":${rates.parallel},'
+              '"fechaActualizacion":"2026-12-26T00:00:00Z"}]',
+              200,
+            );
+
+      if (path.endsWith('/dolares')) return dolarApi(dollar);
+      if (path.endsWith('/euros')) return dolarApi(euro);
+
+      if (!frankfurterWorks) throw http.ClientException('No connection');
+
+      final rate = frankfurter[path.split('/').last.toUpperCase()];
+      return rate == null
+          ? http.Response('{"message":"not found"}', 404)
+          : http.Response('{"base":"USD","rate":$rate}', 200);
+    }),
+  );
+
+  /// What a dollar is worth for the app, by currency and source
+  Future<Map<String, double>> stored() async => {
+    for (final rate in await db.select(db.exchangeRates).get())
+      '${rate.currencyCode} ${rate.source}': double.parse(
+        (1 / rate.exchangeRate).toStringAsFixed(6),
+      ),
+  };
+
+  test(
+    'with bolivars, gets both markets for the dollar and the euro',
+    () async {
+      await addAccount('ves', currency: 'VES');
+
+      final result = await online(service.refreshNow);
+
+      expect(result.updated, {'VES', 'EUR'});
+      expect(result.failed, isEmpty);
+      expect(await stored(), {
+        'VES bcv': 500,
+        'VES paralelo': 600,
+        'EUR bcv': double.parse((500 / 550).toStringAsFixed(6)),
+        'EUR paralelo': double.parse((600 / 690).toStringAsFixed(6)),
+      });
+
+      final rates = await ExchangeRateService.instance.watchRates().first;
+      expect(rates.convert(1, from: 'EUR', to: 'VES'), closeTo(550, 1e-6));
       expect(
-        pairs,
-        equals({(from: 'VES', to: 'USD'), (from: 'EUR', to: 'USD')}),
+        rates.convert(1, from: 'EUR', to: 'VES', source: 'paralelo'),
+        closeTo(690, 1e-6),
       );
+    },
+  );
+
+  test('without bolivars, does not ask for their rate', () async {
+    await addAccount('eur', currency: 'EUR');
+
+    final result = await online(service.refreshNow);
+
+    expect(result.updated, {'EUR'});
+    expect(await stored(), {'EUR auto_frankfurter': 0.8});
+    expect(requests, hasLength(1));
+  });
+
+  test(
+    'gets the euro from other source when that of Venezuela fails',
+    () async {
+      await addAccount('ves', currency: 'VES');
+      euro = null;
+
+      final result = await online(service.refreshNow);
+
+      expect(result.updated, {'VES', 'EUR'});
+      expect(await stored(), {
+        'VES bcv': 500,
+        'VES paralelo': 600,
+        'EUR auto_frankfurter': 0.8,
+      });
+    },
+  );
+
+  test('does not invent the euro when the dollar fails', () async {
+    await addAccount('ves', currency: 'VES');
+    dollar = null;
+
+    final result = await online(service.refreshNow);
+
+    expect(result.failed, {'VES'});
+    expect(await stored(), {'EUR auto_frankfurter': 0.8});
+  });
+
+  test('a currency that no source has is not an error', () async {
+    await addAccount('gbp', currency: 'GBP');
+    await addAccount('cop', currency: 'COP');
+
+    final result = await online(service.refreshNow);
+
+    expect(result.updated, {'COP'});
+    expect(result.unavailable, {'GBP'});
+    expect(result.failed, isEmpty);
+    expect(await stored(), {'COP auto_frankfurter': 4000});
+  });
+
+  group('refreshIfNeeded', () {
+    test('does not repeat it until some hours later', () async {
+      await addAccount('ves', currency: 'VES');
+
+      await online(service.refreshIfNeeded);
+      final first = requests.length;
+      expect(first, greaterThan(0));
+
+      await online(service.refreshIfNeeded);
+      expect(requests, hasLength(first));
     });
 
-    test('dual(EUR, ARS) preferred=EUR with no extra accounts → ARS pair', () {
-      final pairs = RateRefreshService.derivePairsToRefresh(
-        policy: const DualMode(primary: 'EUR', secondary: 'ARS'),
-        preferredCurrency: 'EUR',
-        accountCurrencies: const ['EUR', 'ARS'],
-      );
-      expect(pairs, equals({(from: 'ARS', to: 'EUR')}));
+    test('tries it again when some rate failed', () async {
+      await addAccount('cop', currency: 'COP');
+      frankfurterWorks = false;
+      await online(service.refreshIfNeeded);
+      expect(await stored(), isEmpty);
+
+      frankfurterWorks = true;
+      await online(service.refreshIfNeeded);
+      expect(await stored(), {'COP auto_frankfurter': 4000});
     });
 
-    test('dual(EUR, GBP) preferred=EUR with USD account → GBP + USD', () {
-      final pairs = RateRefreshService.derivePairsToRefresh(
-        policy: const DualMode(primary: 'EUR', secondary: 'GBP'),
-        preferredCurrency: 'EUR',
-        accountCurrencies: const ['EUR', 'GBP', 'USD'],
-      );
-      expect(
-        pairs,
-        equals({(from: 'GBP', to: 'EUR'), (from: 'USD', to: 'EUR')}),
-      );
+    test('gets at once the rate of a new currency', () async {
+      await addAccount('eur', currency: 'EUR');
+      await online(service.refreshIfNeeded);
+
+      await addAccount('cop', currency: 'COP');
+      await online(service.refreshIfNeeded);
+
+      expect(await stored(), {
+        'EUR auto_frankfurter': 0.8,
+        'COP auto_frankfurter': 4000,
+      });
     });
 
-    test('lowercase account codes uppercased', () {
-      final pairs = RateRefreshService.derivePairsToRefresh(
-        policy: const SingleMode(code: 'USD'),
-        preferredCurrency: 'USD',
-        accountCurrencies: const ['eur', 'jpy'],
-      );
-      expect(
-        pairs,
-        equals({(from: 'EUR', to: 'USD'), (from: 'JPY', to: 'USD')}),
-      );
-    });
+    test('does not ask forever for a currency without rates', () async {
+      await addAccount('gbp', currency: 'GBP');
 
-    test('duplicate account codes deduplicated', () {
-      final pairs = RateRefreshService.derivePairsToRefresh(
-        policy: const SingleMode(code: 'USD'),
-        preferredCurrency: 'USD',
-        accountCurrencies: const ['EUR', 'EUR', 'eur'],
-      );
-      expect(pairs, equals({(from: 'EUR', to: 'USD')}));
+      await online(service.refreshIfNeeded);
+      await online(service.refreshIfNeeded);
+
+      expect(requests, hasLength(1));
     });
+  });
+
+  test('two calls at the same time only download it once', () async {
+    await addAccount('eur', currency: 'EUR');
+
+    await online(
+      () => Future.wait([service.refreshNow(), service.refreshNow()]),
+    );
+
+    expect(requests, hasLength(1));
   });
 }

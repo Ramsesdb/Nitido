@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:nitido/app/currencies/exchange_rate_form.dart';
 import 'package:nitido/app/currencies/widgets/currency_edit_fields.dart';
 import 'package:nitido/app/currencies/widgets/exchange_rate_evolution_chart.dart';
+import 'package:nitido/app/currencies/widgets/rate_source_badge.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
@@ -13,6 +14,7 @@ import 'package:nitido/core/database/services/user-setting/user_setting_service.
 import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/models/currency/currency.dart';
 import 'package:nitido/core/models/exchange-rate/exchange_rate.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/responsive/breakpoint_container.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
@@ -23,6 +25,7 @@ import 'package:nitido/core/presentation/widgets/nitido_popup_menu_button.dart';
 import 'package:nitido/core/presentation/widgets/no_results.dart';
 import 'package:nitido/core/presentation/widgets/persistent_footer_button.dart';
 import 'package:nitido/core/routes/route_utils.dart';
+import 'package:nitido/core/services/rate_providers/rate_source.dart';
 import 'package:nitido/core/utils/list_tile_action_item.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -47,6 +50,62 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
 
   ExchangeRate? _selectedRate;
   late TabController _tabController;
+
+  String get _preferredCurrency =>
+      appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
+
+  /// The rate that the app uses on each day, the newest first. The same day can
+  /// have several: the one that the user typed, BCV, parallel...
+  List<ExchangeRate> get _ratesInForce {
+    final rates = ExchangeRateTable(_currentRates ?? const []);
+
+    final ids = {
+      for (final rate in _currentRates ?? const <ExchangeRate>[])
+        rates
+            .rateInForce(
+              rate.currencyCode,
+              date: rate.date,
+              source: appStateSettings[SettingKey.preferredRateSource],
+            )
+            ?.id,
+    };
+
+    return [
+      for (final rate in _currentRates ?? const <ExchangeRate>[])
+        if (ids.contains(rate.id)) rate,
+    ];
+  }
+
+  /// Whether the rates are displayed as units of the currency for each
+  /// preferred one. See [formatRate].
+  bool get _isInverted => (_currentRates?.firstOrNull?.exchangeRate ?? 1) < 1;
+
+  String _formatRate(ExchangeRate rate) => formatRate(
+    rate.exchangeRate,
+    from: _currency.code,
+    to: _preferredCurrency,
+  );
+
+  /// Adds the rate instead of the one with the same id, and also of the one that
+  /// the user typed before for that day.
+  void _putRate(ExchangeRate rate) => setState(() {
+    bool isReplaced(ExchangeRate other) =>
+        other.id != rate.id &&
+        RateSource.fromDb(other.source) == RateSource.manual &&
+        DateUtils.isSameDay(other.date, rate.date);
+
+    _deletedRateIds.addAll([
+      for (final other in _currentRates!)
+        if (isReplaced(other) && _originalRates!.any((r) => r.id == other.id))
+          other.id,
+    ]);
+
+    _currentRates = [
+      for (final other in _currentRates!)
+        if (other.id != rate.id && !isReplaced(other)) other,
+      rate,
+    ]..sort((a, b) => b.date.compareTo(a.date));
+  });
 
   /// The currency passed to the page, but with the updated info if edited.
   late Currency _currency;
@@ -170,13 +229,20 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
             original.date != rate.date;
       });
 
-      if (ratesToUpsert.isNotEmpty) {
-        await Future.wait(
-          ratesToUpsert.map(
-            (rate) =>
-                ExchangeRateService.instance.insertOrUpdateExchangeRate(rate),
+      try {
+        for (final rate in ratesToUpsert) {
+          await ExchangeRateService.instance.saveManualRate(rate);
+        }
+      } on MissingBaseRateException catch (e) {
+        NitidoSnackbar.error(
+          SnackbarParams(
+            t.currencies.exchange_rate_form.missing_base_rate(
+              currency: e.currencyCode,
+            ),
           ),
         );
+
+        return;
       }
     }
 
@@ -220,7 +286,7 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
       _currentRates == null ? '1.0000 (Exa 14, 2025)' : '--',
     );
 
-    final displayRate = _selectedRate ?? _currentRates?.firstOrNull;
+    final displayRate = _selectedRate ?? _ratesInForce.firstOrNull;
 
     return PopScope(
       canPop: !_hasChanges,
@@ -334,7 +400,11 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
     return Skeletonizer(
       enabled: _currentRates == null,
       child: ListTile(
-        title: Text('1 ${_currency.code} ='),
+        title: Text(
+          displayRate != null
+              ? DateFormat.yMMMd().format(displayRate.date)
+              : '--',
+        ),
         titleTextStyle: Theme.of(context).textTheme.labelMedium,
         leading: Skeleton.keep(
           child: ClipRRect(
@@ -344,19 +414,17 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
         ),
         subtitle: Row(
           spacing: 8,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
           children: [
-            Text(
-              NumberFormat.currency(
-                symbol: appStateSettings[SettingKey.preferredCurrency] ?? '',
-                decimalDigits: 4,
-              ).format(displayRate?.exchangeRate ?? 1),
-              style: Theme.of(context).textTheme.headlineSmall,
+            Flexible(
+              child: Text(
+                displayRate != null
+                    ? _formatRate(displayRate)
+                    : t.currencies.historical_empty,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
-            Text(
-              ' (on ${DateFormat.yMMMd().format(displayRate?.date ?? DateTime.now())})',
-            ),
+            if (displayRate != null)
+              RateSourceBadge(rawSource: displayRate.source),
           ],
         ),
       ),
@@ -374,7 +442,8 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 24, 0, 8),
             child: ExchangeRateEvolutionChart(
-              exchangeRates: _currentRates!,
+              exchangeRates: _ratesInForce,
+              isInverted: _isInverted,
               onHover: (rate) {
                 setState(() {
                   _selectedRate = rate;
@@ -400,24 +469,7 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
                     ExchangeRateFormDialog(currency: widget.currency),
                   );
 
-                  if (newRate != null) {
-                    final existingIndex = _currentRates?.indexWhere(
-                      (r) => DateUtils.isSameDay(r.date, newRate.date),
-                    );
-
-                    if (existingIndex != null && existingIndex != -1) {
-                      _currentRates![existingIndex] = ExchangeRate(
-                        id: _currentRates![existingIndex].id,
-                        date: newRate.date,
-                        currency: newRate.currency,
-                        exchangeRate: newRate.exchangeRate,
-                      );
-                    } else {
-                      _currentRates?.add(newRate);
-                    }
-
-                    setState(() {});
-                  }
+                  if (newRate != null) _putRate(newRate);
                 },
                 icon: const Icon(Icons.add_rounded),
                 label: Text(t.ui_actions.add),
@@ -460,14 +512,7 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
       ExchangeRateFormDialog(exchangeRateToEdit: item),
     );
 
-    if (updatedRate != null) {
-      setState(() {
-        final index = _currentRates!.indexWhere((r) => r.id == item.id);
-        if (index != -1) {
-          _currentRates![index] = updatedRate;
-        }
-      });
-    }
+    if (updatedRate != null) _putRate(updatedRate);
   }
 
   void _deleteRate(ExchangeRate item) {
@@ -492,11 +537,12 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
 
         return ListTile(
           title: Text(DateFormat.yMMMMd().format(item.date)),
-          subtitle: Text(
-            NumberFormat.currency(
-              symbol: '',
-              decimalDigits: 4,
-            ).format(item.exchangeRate),
+          subtitle: Row(
+            spacing: 8,
+            children: [
+              Flexible(child: Text(_formatRate(item))),
+              RateSourceBadge(rawSource: item.source),
+            ],
           ),
           contentPadding: EdgeInsetsDirectional.only(
             start: 16,
@@ -544,42 +590,33 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
   }
 
   SingleChildScrollView firstTabContent(Text emptyTextWidget) {
+    final ratesByValue = _ratesInForce.sortedBy((rate) => rate.exchangeRate);
+
     return SingleChildScrollView(
       child: Column(
         children: [
-          Skeletonizer(
-            enabled: _currentRates == null,
-            child: ListTile(
-              title: Skeleton.keep(child: Text(t.currencies.min_exchange_rate)),
-              subtitle: _currentRates != null && _currentRates!.isNotEmpty
-                  ? ExchangeRateRowInDetails(
-                      exchangeRate: _currentRates!.reduce(
-                        (value, element) =>
-                            value.exchangeRate < element.exchangeRate
-                            ? value
-                            : element,
-                      ),
-                    )
-                  : emptyTextWidget,
+          for (final (title, exchangeRate) in [
+            (
+              t.currencies.min_exchange_rate,
+              _isInverted ? ratesByValue.lastOrNull : ratesByValue.firstOrNull,
             ),
-          ),
-
-          Skeletonizer(
-            enabled: _currentRates == null,
-            child: ListTile(
-              title: Skeleton.keep(child: Text(t.currencies.max_exchange_rate)),
-              subtitle: _currentRates != null && _currentRates!.isNotEmpty
-                  ? ExchangeRateRowInDetails(
-                      exchangeRate: _currentRates!.reduce(
-                        (value, element) =>
-                            value.exchangeRate > element.exchangeRate
-                            ? value
-                            : element,
-                      ),
-                    )
-                  : emptyTextWidget,
+            (
+              t.currencies.max_exchange_rate,
+              _isInverted ? ratesByValue.firstOrNull : ratesByValue.lastOrNull,
             ),
-          ),
+          ])
+            Skeletonizer(
+              enabled: _currentRates == null,
+              child: ListTile(
+                title: Skeleton.keep(child: Text(title)),
+                subtitle: exchangeRate != null
+                    ? Text(
+                        '${_formatRate(exchangeRate)} '
+                        '(${DateFormat.yMMMd().format(exchangeRate.date)})',
+                      )
+                    : emptyTextWidget,
+              ),
+            ),
 
           if (!BreakPoint.of(
             context,
@@ -615,31 +652,6 @@ class _ExchangeRateDetailsPageState extends State<ExchangeRateDetailsPage>
           ],
         ],
       ),
-    );
-  }
-}
-
-class ExchangeRateRowInDetails extends StatelessWidget {
-  const ExchangeRateRowInDetails({super.key, required this.exchangeRate});
-
-  final ExchangeRate exchangeRate;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.start,
-      spacing: 8,
-      children: [
-        Flexible(
-          child: Text(
-            NumberFormat.currency(
-              symbol: '',
-              decimalDigits: 4,
-            ).format(exchangeRate.exchangeRate),
-          ),
-        ),
-        Text('(${DateFormat.yMMMd().format(exchangeRate.date)})'),
-      ],
     );
   }
 }

@@ -17,6 +17,13 @@ List<FilteringTextInputFormatter> decimalDigitFormatter(int decimalPlaces) {
   ];
 }
 
+/// Text for a number field that accepts up to [decimalPlaces] decimals.
+String formatDecimalsForField(double value, int decimalPlaces) {
+  final text = value.toStringAsFixed(decimalPlaces);
+
+  return text.contains('.') ? text.replaceFirst(RegExp(r'\.?0+$'), '') : text;
+}
+
 enum ValidatorType {
   text,
   double,

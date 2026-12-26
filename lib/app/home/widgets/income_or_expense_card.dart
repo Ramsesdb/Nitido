@@ -10,23 +10,9 @@ import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_
 
 import '../../../core/models/transaction/transaction_type.enum.dart';
 
-/// Compact per-period income/expense indicator that lives at the top of the
-/// dashboard header. Phase 6 of `currency-modes-rework`:
+/// The income or the expense of a period, for the header of the dashboard.
 ///
-/// - Drops the legacy `String? rateSource` constructor argument — the BCV/
-///   Paralelo source lives in the `CurrencyDisplayPolicy` (driven by the
-///   resolver stream).
-/// - Subscribes to [CurrencyDisplayPolicyResolver.instance.watch] so the
-///   render reacts to mode toggles in Settings without a manual reload.
-/// - For [SingleMode]: one line in `policy.code`. No secondary equivalence
-///   and no glyph "≈".
-/// - For [DualMode]: two lines — primary in `policy.primary`, secondary in
-///   `policy.secondary` (visually subordinated). Both lines come from the
-///   missing-aware helper [TransactionService.getTransactionsCountAndBalanceWithMissing]
-///   (primary) and [TransactionService.getValueBalanceForTarget] (secondary).
-///   The native-currency portion (e.g. USD when `primary='USD'`, VES when
-///   `secondary='VES'`) is preserved verbatim — toggling BCV ↔ Paralelo
-///   only re-converts the foreign portion (the bug the rework absorbs).
+/// With [DualMode] it shows the total in both currencies.
 class IncomeOrExpenseCard extends StatelessWidget {
   const IncomeOrExpenseCard({
     super.key,
@@ -116,8 +102,6 @@ class IncomeOrExpenseCard extends StatelessWidget {
   }
 }
 
-/// Single-line render for [SingleMode]. Surfaces the converted total in
-/// `policy.code`. Hides the equivalence row entirely (no "≈ Bs" line).
 class _SingleBalanceLine extends StatelessWidget {
   const _SingleBalanceLine({required this.filters, required this.policy});
 
@@ -161,12 +145,7 @@ class _SingleBalanceLine extends StatelessWidget {
   }
 }
 
-/// Two-line render for [DualMode]. The primary line shows the converted
-/// total in `policy.primary`; the secondary line (smaller, muted) shows
-/// the same set of transactions converted to `policy.secondary`. Native
-/// portions (transactions whose account currency already equals the
-/// target) are NEVER multiplied by a rate — only foreign portions are
-/// re-converted when the user toggles BCV ↔ Paralelo.
+/// The total in the primary currency, and below in the secondary one.
 class _DualBalanceLines extends StatelessWidget {
   const _DualBalanceLines({required this.filters, required this.policy});
 

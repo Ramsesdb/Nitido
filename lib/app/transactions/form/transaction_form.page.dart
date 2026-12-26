@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:collection/collection.dart';
@@ -15,8 +16,8 @@ import 'package:nitido/app/transactions/form/widgets/exchange_rate_selector.dart
 import 'package:nitido/app/transactions/form/widgets/transaction_selectors.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
-import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
+import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/tags/tags_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/default_transaction_values.service.dart';
@@ -25,6 +26,7 @@ import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/models/tags/tag.dart';
 import 'package:nitido/core/models/transaction/recurrency_data.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
@@ -39,6 +41,8 @@ import 'package:nitido/core/presentation/widgets/persistent_footer_button.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/services/attachments/attachment_model.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
+import 'package:nitido/core/services/rate_providers/rate_source.dart';
+import 'package:nitido/core/utils/text_field_utils.dart';
 import 'package:nitido/core/utils/uuid.dart';
 import 'package:nitido/app/transactions/form/widgets/debt_link_banner.dart';
 import 'package:nitido/core/models/debt/debt.dart';
@@ -128,46 +132,142 @@ class _TransactionFormPageState extends State<TransactionFormPage>
 
   List<Tag> tags = [];
 
-  // --- FX Fields ---
-  double? _selectedExchangeRate;
-  String? _selectedExchangeSource;
-  String? _preferredCurrencyCode;
+  // --- Exchange rate ---
 
-  /// Tracks whether the user manually edited the destination amount field.
-  /// When true, changes to the exchange rate selector will NOT overwrite the
-  /// destination value; instead, the effective rate is recalculated from
-  /// valueInDestiny / transactionValue.
-  bool _destinyManuallyOverridden = false;
+  /// Will be null until the rates are loaded
+  ExchangeRateTable? _rates;
+  StreamSubscription<ExchangeRateTable>? _ratesSubscription;
 
-  /// Whether this is a cross-currency transfer (from and to accounts have
-  /// different currencies). Used to conditionally show valueInDestiny field.
-  bool get _isCrossCurrencyTransfer {
-    return transactionType.isTransfer &&
-        fromAccount != null &&
-        transferAccount != null &&
-        fromAccount!.currency.code != transferAccount!.currency.code;
+  /// Where the rate comes from, when the user has already chosen it
+  RateSource? _chosenSource;
+
+  /// Rate typed by the user, or the one that the transaction to edit has. If
+  /// null, the one that the app knows for the day of the transaction is used.
+  double? _ownRate;
+
+  /// Whether the user has typed the amount received in a transfer. If not, it
+  /// always follows the amount sent and the rate.
+  bool _isValueInDestinyTyped = false;
+
+  /// The amount received that the transaction to edit has, and how it is
+  /// displayed in its field
+  ({double value, String text})? _savedValueInDestiny;
+
+  /// The currencies whose exchange rate has to be saved: the ones of the two
+  /// accounts of a transfer, or the one of the account and the preferred one in
+  /// the rest. Will be null if both are the same.
+  ({String from, String to})? get _rateCurrencies {
+    final from = fromAccount?.currencyId;
+    final to = transactionType.isTransfer
+        ? transferAccount?.currencyId
+        : appStateSettings[SettingKey.preferredCurrency] ??
+              ExchangeRateTable.baseCurrency;
+
+    return from == null || to == null || from == to
+        ? null
+        : (from: from, to: to);
   }
 
-  /// Whether to show the exchange rate selector.
-  /// True when the account currency differs from the user's preferred currency
-  /// (income/expense) or when transfer accounts have different currencies.
-  bool get _showExchangeRateSelector {
-    if (_preferredCurrencyCode == null) return false;
+  /// Whether the amount received in a transfer is not the same one that was
+  /// sent
+  bool get _hasValueInDestiny =>
+      transactionType.isTransfer &&
+      (_rateCurrencies != null || _isValueInDestinyTyped);
 
-    if (transactionType.isTransfer) {
-      // Transfer: show when fromAccount and transferAccount have different currencies
-      if (fromAccount != null && transferAccount != null) {
-        return fromAccount!.currency.code != transferAccount!.currency.code;
-      }
-      return false;
-    } else {
-      // Income/Expense: show when account currency differs from preferred
-      if (fromAccount != null) {
-        return fromAccount!.currency.code != _preferredCurrencyCode;
-      }
-      return false;
+  /// The rates of the day of the transaction, the default one first
+  Map<RateSource, double> get _knownRates =>
+      switch ((_rates, _rateCurrencies)) {
+        (final rates?, final currencies?) => rates.ratesBetween(
+          currencies.from,
+          currencies.to,
+          date: date,
+          source: appStateSettings[SettingKey.preferredRateSource],
+        ),
+        _ => const {},
+      };
+
+  RateSource? get _rateSource {
+    if (_isValueInDestinyTyped) return RateSource.manual;
+
+    final isAvailable =
+        _chosenSource == RateSource.manual ||
+        _ownRate != null ||
+        _knownRates.containsKey(_chosenSource);
+
+    return isAvailable ? _chosenSource : _knownRates.keys.firstOrNull;
+  }
+
+  /// How much a unit of the currency of the account is worth in the other one.
+  /// See [_rateCurrencies]
+  double? get _rate {
+    if (_rateCurrencies == null) return null;
+
+    if (_isValueInDestinyTyped) {
+      final value = valueInDestinyToNumber;
+
+      return value == null || value <= 0 || transactionValue <= 0
+          ? null
+          : value / transactionValue;
     }
+
+    return _chosenSource == RateSource.manual
+        ? _ownRate
+        : _ownRate ?? _knownRates[_rateSource];
   }
+
+  /// Changes something of the form that the exchange rate may depend on
+  void _update(VoidCallback change) => setState(() {
+    final previousCurrencies = _rateCurrencies;
+
+    change();
+
+    if (_rateCurrencies != previousCurrencies) {
+      // They are not for these currencies
+      _chosenSource = null;
+      _ownRate = null;
+      _isValueInDestinyTyped = false;
+    }
+
+    _updateValueInDestiny();
+  });
+
+  void _updateValueInDestiny() {
+    if (_isValueInDestinyTyped) return;
+
+    final rate = _hasValueInDestiny ? _rate : null;
+
+    valueInDestinyController.text = rate == null || transactionValue <= 0
+        ? ''
+        : formatDecimalsForField(
+            transactionValue * rate,
+            transferAccount!.currency.decimalPlaces,
+          );
+  }
+
+  void _setAmount(double amount) {
+    final rate = _rate;
+
+    _update(() {
+      if (_isValueInDestinyTyped && rate != null) {
+        // The amount received was the one for the previous amount
+        _chosenSource = RateSource.manual;
+        _ownRate = rate;
+        _isValueInDestinyTyped = false;
+      }
+
+      transactionValue = amount;
+    });
+  }
+
+  void _setDate(DateTime newDate) => _update(() {
+    if (!DateUtils.isSameDay(newDate, date) &&
+        _chosenSource != RateSource.manual) {
+      // It was the rate of the previous day
+      _ownRate = null;
+    }
+
+    date = newDate;
+  });
 
   // --- End Form Fields ---
 
@@ -208,14 +308,9 @@ class _TransactionFormPageState extends State<TransactionFormPage>
 
     _tabController.addListener(_onTabSelectionChanged);
 
-    // Load the user's preferred currency code for FX selector logic
-    CurrencyService.instance.ensureAndGetPreferredCurrency().first.then((
-      currency,
-    ) {
-      if (mounted) {
-        setState(() => _preferredCurrencyCode = currency.code);
-      }
-    });
+    _ratesSubscription = ExchangeRateService.instance.watchRates().listen(
+      (rates) => _update(() => _rates = rates),
+    );
 
     if (widget.transactionToEdit != null) {
       _fillForm(widget.transactionToEdit!);
@@ -237,11 +332,15 @@ class _TransactionFormPageState extends State<TransactionFormPage>
 
   @override
   void dispose() {
+    _ratesSubscription?.cancel();
     _tabController.dispose();
+    valueInDestinyController.dispose();
+    notesController.dispose();
+    titleController.dispose();
     super.dispose();
   }
 
-  void _onTabSelectionChanged() {
+  void _onTabSelectionChanged() => _update(() {
     transactionType = TransactionType.values.elementAt(_tabController.index);
 
     // Function to execute when the transaction mode change:
@@ -255,9 +354,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       // Unselect the selected category if the transactionType don't match
       selectedCategory = null;
     }
-
-    setState(() {});
-  }
+  });
 
   /// Set default values when opening the form (in create mode)
   Future<void> _initializeFormValues() async {
@@ -300,7 +397,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _displayAmountModal(context);
+      if (mounted) _displayAmountModal(context);
     });
 
     // 2. Category
@@ -344,12 +441,14 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       date = lastTr!.transaction.date;
     }
 
+    if (!mounted) return;
+
     // 6. Note
     if (useLast(TransactionFormField.note)) {
       notesController.text = lastTr!.transaction.notes ?? '';
     }
 
-    setState(() {});
+    setState(_updateValueInDestiny);
   }
 
   void submitForm() {
@@ -370,6 +469,16 @@ class _TransactionFormPageState extends State<TransactionFormPage>
 
     if (transactionType.isTransfer && transferAccount == null) {
       _shakeKey.currentState?.shake();
+      return;
+    }
+
+    if (transactionType.isTransfer && transferAccount!.id == fromAccount!.id) {
+      _shakeKey.currentState?.shake();
+      NitidoSnackbar.warning(
+        SnackbarParams(
+          t.transaction.form.validators.transfer_between_same_accounts,
+        ),
+      );
       return;
     }
 
@@ -399,26 +508,27 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       return;
     }
 
+    final valueInDestiny = _hasValueInDestiny
+        ? _savedValueInDestiny?.text == valueInDestinyController.text
+              // Do not lose the decimals that are not displayed
+              ? _savedValueInDestiny!.value
+              : valueInDestinyToNumber
+        : null;
+
+    if (valueInDestiny == null
+        ? transactionType.isTransfer && _rateCurrencies != null
+        : valueInDestiny <= 0) {
+      NitidoSnackbar.warning(
+        SnackbarParams(t.transfer.form.value_in_destiny.required),
+      );
+
+      return;
+    }
+
     setState(() => _isSaving = true);
 
-    final newTrID = widget.transactionToEdit?.id ?? generateUUID();
-
-    // Determine effective exchange rate and source.
-    // If the user manually edited the destination amount, the effective rate
-    // is valueInDestiny / transactionValue and the source is 'manual'.
-    double? effectiveExchangeRate = _showExchangeRateSelector
-        ? _selectedExchangeRate
-        : null;
-    String? effectiveExchangeSource = _showExchangeRateSelector
-        ? _selectedExchangeSource
-        : null;
-
-    if (_destinyManuallyOverridden &&
-        valueInDestinyToNumber != null &&
-        transactionValue > 0) {
-      effectiveExchangeRate = valueInDestinyToNumber! / transactionValue;
-      effectiveExchangeSource = 'manual';
-    }
+    final original = widget.transactionToEdit;
+    final newTrID = original?.id ?? generateUUID();
 
     final transactionToPost = TransactionInDB(
       id: newTrID,
@@ -428,7 +538,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       value: transactionType == TransactionType.expense
           ? transactionValue * -1
           : transactionValue,
-      isHidden: false,
+      isHidden: original?.isHidden ?? false,
       status: date.compareTo(DateTime.now()) > 0
           ? TransactionStatus.pending
           : (status ??
@@ -440,19 +550,23 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       endDate: recurrentRule.ruleRecurrentLimit?.endDate,
       remainingTransactions:
           recurrentRule.ruleRecurrentLimit?.remainingIterations,
-      valueInDestiny: transactionType.isTransfer
-          ? valueInDestinyToNumber
-          : null,
+      valueInDestiny: valueInDestiny,
       categoryID: transactionType.isIncomeOrExpense
           ? selectedCategory?.id
           : null,
       receivingAccountID: transactionType.isTransfer
           ? transferAccount?.id
           : null,
-      exchangeRateApplied: effectiveExchangeRate,
-      exchangeRateSource: effectiveExchangeSource,
-      debtId: widget.linkedDebt?.id,
-      createdAt: DateTime.now(),
+      exchangeRateApplied: _rate,
+      exchangeRateSource: _rate == null ? null : _rateSource?.dbValue,
+      debtId: widget.linkedDebt?.id ?? original?.debtId,
+      createdBy: original?.createdBy,
+      modifiedBy: original?.modifiedBy,
+      createdAt: original?.createdAt ?? DateTime.now(),
+      modifiedAt: original != null ? DateTime.now() : null,
+      locAddress: original?.locAddress,
+      locLatitude: original?.locLatitude,
+      locLongitude: original?.locLongitude,
     );
 
     Future<int> postCall;
@@ -611,7 +725,9 @@ class _TransactionFormPageState extends State<TransactionFormPage>
           .first;
     }
 
-    setState(() {});
+    if (!mounted) return;
+
+    setState(_updateValueInDestiny);
   }
 
   Future<List<Account>?> showAccountSelector(Account? account) {
@@ -644,7 +760,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
     }
   }
 
-  Future<void> _fillForm(MoneyTransaction transaction) async {
+  void _fillForm(MoneyTransaction transaction) {
     fromAccount = transaction.account;
     transferAccount = transaction.receivingAccount;
     date = transaction.date;
@@ -662,20 +778,34 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       transactionValue = transactionValue * -1;
     }
 
-    valueInDestinyController.text =
-        transaction.valueInDestiny?.abs().toString() ?? '';
+    final valueInDestiny = transaction.valueInDestiny?.abs();
 
-    // Restore FX fields for editing
-    _selectedExchangeRate = transaction.exchangeRateApplied;
-    _selectedExchangeSource = transaction.exchangeRateSource;
+    if (_rateCurrencies == null) {
+      // Both accounts have the same currency. It only has to be displayed if
+      // some money was lost on the way.
+      if (valueInDestiny != null && valueInDestiny != transactionValue) {
+        valueInDestinyController.text = valueInDestiny.toString();
+        _isValueInDestinyTyped = true;
+      }
 
-    // If editing a TX that already had a destination amount, mark as manually
-    // overridden so the exchange rate selector won't overwrite it.
-    if (transaction.valueInDestiny != null) {
-      _destinyManuallyOverridden = true;
+      return;
     }
 
-    setState(() {});
+    _ownRate = valueInDestiny != null && transactionValue != 0
+        ? valueInDestiny / transactionValue
+        : transaction.exchangeRateApplied;
+
+    if (_ownRate != null) {
+      _chosenSource = RateSource.fromDb(transaction.exchangeRateSource);
+    }
+
+    if (valueInDestiny != null) {
+      _updateValueInDestiny();
+      _savedValueInDestiny = (
+        value: valueInDestiny,
+        text: valueInDestinyController.text,
+      );
+    }
   }
 
   Color get foregroundColor {
@@ -683,32 +813,13 @@ class _TransactionFormPageState extends State<TransactionFormPage>
   }
 
   Widget _buildHeader(BuildContext context) {
-    final t = Translations.of(context);
     return Column(
       children: [
         TransactionAmountDisplay(
           transactionType: transactionType,
           transactionValue: transactionValue,
           fromAccount: fromAccount,
-          onTap: () {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              showDragHandle: true,
-              builder: (context) => AmountSelector(
-                title: t.transaction.form.value,
-                initialAmount: transactionValue,
-                enableSignToggleButton: transactionType.isIncomeOrExpense,
-                currency: fromAccount?.currency,
-                onSubmit: (amount) {
-                  setState(() {
-                    transactionValue = amount;
-                    RouteUtils.popRoute();
-                  });
-                },
-              ),
-            );
-          },
+          onTap: () => _displayAmountModal(context),
         ),
         TransactionAccountSelectorRow(
           transactionType: transactionType,
@@ -717,19 +828,15 @@ class _TransactionFormPageState extends State<TransactionFormPage>
           selectedCategory: selectedCategory,
           shakeKey: _shakeKey,
           onFromAccountTap: () async {
-            final modalRes = await showAccountSelector(fromAccount!);
+            final modalRes = await showAccountSelector(fromAccount);
             if (modalRes != null && modalRes.isNotEmpty) {
-              setState(() {
-                fromAccount = modalRes.first;
-              });
+              _update(() => fromAccount = modalRes.first);
             }
           },
           onTransferAccountTap: () async {
             final modalRes = await showAccountSelector(transferAccount);
             if (modalRes != null && modalRes.isNotEmpty) {
-              setState(() {
-                transferAccount = modalRes.first;
-              });
+              _update(() => transferAccount = modalRes.first);
             }
           },
           onCategoryTap: () => selectCategory(),
@@ -748,7 +855,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       TransactionDateSelector(
         date: date,
         fromAccount: fromAccount,
-        onDateChanged: (newDate) => setState(() => date = newDate),
+        onDateChanged: _setDate,
       ),
       const Divider(),
       TransactionRecurrencySelector(
@@ -768,41 +875,34 @@ class _TransactionFormPageState extends State<TransactionFormPage>
         onTagsChanged: (newTags) => setState(() => tags = newTags),
       ),
       const Divider(),
-      if (_isCrossCurrencyTransfer) ...[
+      if (_hasValueInDestiny) ...[
         TransactionValueInDestinyField(
           controller: valueInDestinyController,
           transferAccount: transferAccount,
-          onChanged: () {
-            setState(() {
-              _destinyManuallyOverridden = true;
-            });
-          },
+          onChanged: () => setState(() => _isValueInDestinyTyped = true),
         ),
         const Divider(),
       ],
-      if (_showExchangeRateSelector) ...[
+      if ((_rates, _rateCurrencies) case (_?, final currencies?)) ...[
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: ExchangeRateSelector(
-            fromCurrency: transactionType.isTransfer
-                ? (fromAccount?.currency.code ?? 'USD')
-                : (fromAccount?.currency.code ?? 'USD'),
-            toCurrency: transactionType.isTransfer
-                ? (transferAccount?.currency.code ??
-                      _preferredCurrencyCode ??
-                      'VES')
-                : (_preferredCurrencyCode ?? 'VES'),
-            initialRate: _selectedExchangeRate,
-            initialSource: _selectedExchangeSource,
-            onChanged: (rate, source) {
-              _selectedExchangeRate = rate;
-              _selectedExchangeSource = source;
-              // Auto-fill valueInDestiny when not manually overridden
-              if (_isCrossCurrencyTransfer && !_destinyManuallyOverridden) {
-                final computed = transactionValue * rate;
-                valueInDestinyController.text = computed.toStringAsFixed(2);
-              }
-            },
+            key: ValueKey(currencies),
+            fromCurrency: currencies.from,
+            toCurrency: currencies.to,
+            knownRates: _knownRates,
+            rate: _rate,
+            source: _rateSource,
+            onKnownRateSelected: (source) => _update(() {
+              _chosenSource = source;
+              _ownRate = null;
+              _isValueInDestinyTyped = false;
+            }),
+            onRateTyped: (rate) => _update(() {
+              _chosenSource = RateSource.manual;
+              _ownRate = rate;
+              _isValueInDestinyTyped = false;
+            }),
           ),
         ),
         const Divider(),
@@ -931,10 +1031,8 @@ class _TransactionFormPageState extends State<TransactionFormPage>
         enableSignToggleButton: transactionType.isIncomeOrExpense,
         currency: fromAccount?.currency,
         onSubmit: (amount) {
-          setState(() {
-            transactionValue = amount;
-            RouteUtils.popRoute();
-          });
+          _setAmount(amount);
+          RouteUtils.popRoute();
         },
       ),
     );

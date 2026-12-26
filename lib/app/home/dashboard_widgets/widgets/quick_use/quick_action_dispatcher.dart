@@ -3,15 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:nitido/app/budgets/budgets_page.dart';
 import 'package:nitido/app/calculator/calculator.page.dart';
 import 'package:nitido/app/currencies/currency_manager.dart';
+import 'package:nitido/app/currencies/widgets/currency_mode_picker.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/settings/settings_page.dart';
 import 'package:nitido/app/stats/stats_page.dart';
 import 'package:nitido/app/transactions/form/transaction_form.page.dart';
 import 'package:nitido/app/transactions/transactions.page.dart';
-import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/currency/currency_mode.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
 import 'package:nitido/core/routes/destinations.dart';
@@ -124,23 +125,23 @@ kQuickActions = <QuickActionId, QuickAction>{
     label: (ctx) => appStateSettings[SettingKey.preferredCurrency] ?? 'USD',
     category: QuickActionCategory.toggle,
     action: (ctx) async {
-      final current = appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
-      // Cicla USD → VES → DUAL → USD. DUAL es el caso multi-currency en el
-      // que se muestran ambos balances (consultado en `s02_currency` del
-      // onboarding). El spec acepta el ciclo aunque solo enumere USD↔VES;
-      // mantenemos los tres estados que la app realmente usa.
-      final next = switch (current) {
-        'USD' => 'VES',
-        'VES' => 'DUAL',
-        _ => 'USD',
-      };
-      await UserSettingService.instance.setItem(
-        SettingKey.preferredCurrency,
-        next,
-        updateGlobalState: true,
+      final mode = CurrencyMode.fromDb(
+        appStateSettings[SettingKey.currencyMode],
       );
-      // Limpiar caché de tasas para forzar refresh de la conversión.
-      await ExchangeRateService.instance.deleteExchangeRates();
+      final primary = appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
+      final secondary = appStateSettings[SettingKey.secondaryCurrency];
+
+      await persistCurrencyModeChange(
+        computePreferredCurrencyWrites(
+          currentMode: mode,
+          currentPrimary: primary,
+          currentSecondary: secondary,
+          // With two currencies on the dashboard, they swap their places
+          newPrimary: mode == CurrencyMode.dual
+              ? secondary ?? 'VES'
+              : (primary == 'USD' ? 'VES' : 'USD'),
+        ),
+      );
       await HapticFeedback.lightImpact();
     },
   ),

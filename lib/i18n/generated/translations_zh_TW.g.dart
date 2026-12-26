@@ -331,7 +331,7 @@ class _TranslationsCurrenciesZhTw extends TranslationsCurrenciesEn {
 	@override String get preferred_currency => '首選/基礎貨幣';
 	@override String get tap_to_change_preferred_currency => '點擊即可更改';
 	@override String get change_preferred_currency_title => '更改首選貨幣';
-	@override String get change_preferred_currency_msg => '從現在開始，所有統計數據和預算都將以該貨幣顯示。帳戶和交易將保留其所擁有的貨幣。如果您執行此操作，所有保存的匯率都將被刪除。您想繼續嗎？';
+	@override String get change_preferred_currency_msg => '從現在開始，所有統計數據和預算都將以該貨幣顯示。帳戶和交易將保留其所擁有的貨幣。您想繼續嗎？';
 	@override late final _TranslationsCurrenciesExchangeRateFormZhTw exchange_rate_form = _TranslationsCurrenciesExchangeRateFormZhTw._(_root);
 	@override late final _TranslationsCurrenciesTypesZhTw types = _TranslationsCurrenciesTypesZhTw._(_root);
 	@override late final _TranslationsCurrenciesCurrencyFormZhTw currency_form = _TranslationsCurrenciesCurrencyFormZhTw._(_root);
@@ -2444,7 +2444,7 @@ extension on TranslationsZhTw {
 			'currencies.preferred_currency' => '首選/基礎貨幣',
 			'currencies.tap_to_change_preferred_currency' => '點擊即可更改',
 			'currencies.change_preferred_currency_title' => '更改首選貨幣',
-			'currencies.change_preferred_currency_msg' => '從現在開始，所有統計數據和預算都將以該貨幣顯示。帳戶和交易將保留其所擁有的貨幣。如果您執行此操作，所有保存的匯率都將被刪除。您想繼續嗎？',
+			'currencies.change_preferred_currency_msg' => '從現在開始，所有統計數據和預算都將以該貨幣顯示。帳戶和交易將保留其所擁有的貨幣。您想繼續嗎？',
 			'currencies.exchange_rate_form.equal_to_preferred_warn' => '幣種不能等於用戶幣種',
 			'currencies.exchange_rate_form.override_existing_warn' => '該貨幣在該日期的匯率已存在。如果繼續，前一個將會被覆蓋',
 			'currencies.exchange_rate_form.specify_a_currency' => '請指定貨幣',

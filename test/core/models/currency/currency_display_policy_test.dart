@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/models/currency/currency_display_policy.dart';
 import 'package:nitido/core/models/currency/currency_display_policy_resolver.dart';
-import 'package:nitido/core/services/rate_providers/rate_source.dart';
 
 /// Phase 2 stub tests for [CurrencyDisplayPolicy] and the pure
 /// [CurrencyDisplayPolicyResolver.buildPolicy] resolver.
@@ -175,59 +174,6 @@ void main() {
       expect(
         const DualMode(primary: 'VES', secondary: 'EUR').showsRateSourceChip,
         isFalse,
-      );
-    });
-  });
-
-  group('CurrencyDisplayPolicy — rateSourceForPair', () {
-    test('USD↔VES uses preferred BCV/Paralelo (defaults to BCV)', () {
-      const policy = DualMode(primary: 'USD', secondary: 'VES');
-      expect(policy.rateSourceForPair('USD', 'VES'), RateSource.bcv);
-      expect(policy.rateSourceForPair('VES', 'USD'), RateSource.bcv);
-      expect(
-        policy.rateSourceForPair(
-          'USD',
-          'VES',
-          preferredVesRateSource: RateSource.paralelo,
-        ),
-        RateSource.paralelo,
-      );
-    });
-
-    test('Non-VES fiat-fiat returns autoFrankfurter', () {
-      const policy = DualMode(primary: 'USD', secondary: 'EUR');
-      expect(
-        policy.rateSourceForPair('USD', 'EUR'),
-        RateSource.autoFrankfurter,
-      );
-      expect(
-        policy.rateSourceForPair('EUR', 'JPY'),
-        RateSource.autoFrankfurter,
-      );
-    });
-
-    test('Same currency returns null', () {
-      expect(
-        const DualMode(
-          primary: 'USD',
-          secondary: 'VES',
-        ).rateSourceForPair('USD', 'USD'),
-        isNull,
-      );
-      expect(
-        const SingleMode(code: 'EUR').rateSourceForPair('EUR', 'EUR'),
-        isNull,
-      );
-    });
-
-    test('SingleMode dispatches the same rules', () {
-      // The pair rules are policy-independent — Single and Dual must
-      // resolve identically for the same (from, to) pair.
-      const single = SingleMode(code: 'USD');
-      expect(single.rateSourceForPair('USD', 'VES'), RateSource.bcv);
-      expect(
-        single.rateSourceForPair('USD', 'EUR'),
-        RateSource.autoFrankfurter,
       );
     });
   });

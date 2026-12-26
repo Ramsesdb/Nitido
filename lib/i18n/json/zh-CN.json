@@ -514,7 +514,7 @@
     "preferred-currency": "默认货币",
     "tap-to-change-preferred-currency": "点击即可更改",
     "change-preferred-currency-title": "更改默认货币",
-    "change-preferred-currency-msg": "从现在起，所有统计数据和预算都将以此货币显示。账户和交易将保留其原有货币单位。如果您执行此操作，所有保存的汇率都将被删除。您想继续吗？",
+    "change-preferred-currency-msg": "从现在起，所有统计数据和预算都将以此货币显示。账户和交易将保留其原有货币单位。您想继续吗？",
     "EXCHANGE-RATE-FORM": {
       "equal-to-preferred-warn": "货币不能与用户货币相同",
       "override-existing-warn": "该货币在该日期的汇率已存在。如果继续，前一个将会被覆盖",

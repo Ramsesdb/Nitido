@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:nitido/core/database/services/shared/key_value_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/currency/currency_mode.dart';
 import 'package:nitido/core/presentation/widgets/currency_selector_modal.dart';
+import 'package:nitido/core/services/rate_providers/rate_refresh_service.dart';
 
 /// Pure value object describing the on-disk write set that
 /// [persistCurrencyModeChange] will apply for a given mode change.
@@ -134,27 +138,68 @@ CurrencyModeWrites computeModeWrites({
   }
 }
 
-/// Persist the write set computed by [computeModeWrites].
+/// Same as [computeModeWrites], when the user only chooses other preferred
+/// currency.
+///
+/// The mode has to match it, or the dashboard would show the amounts of a
+/// currency with the name of the other one.
+CurrencyModeWrites computePreferredCurrencyWrites({
+  required CurrencyMode currentMode,
+  required String currentPrimary,
+  required String? currentSecondary,
+  required String newPrimary,
+}) {
+  final primary = newPrimary.toUpperCase();
+
+  if (currentMode == CurrencyMode.dual) {
+    final secondary = currentSecondary?.toUpperCase() ?? 'VES';
+
+    return computeModeWrites(
+      newMode: CurrencyMode.dual,
+      primary: primary,
+      secondary: secondary == primary ? currentPrimary : secondary,
+      selectedRateSource: null,
+    );
+  }
+
+  return computeModeWrites(
+    newMode: switch (primary) {
+      'USD' => CurrencyMode.single_usd,
+      'VES' => CurrencyMode.single_bs,
+      _ => CurrencyMode.single_other,
+    },
+    primary: primary,
+    secondary: null,
+    selectedRateSource: null,
+  );
+}
+
+/// Persist the write set computed by [computeModeWrites], and get the exchange
+/// rates of the new currencies if there are none.
 ///
 /// This is the ONLY function in the rework that mutates `userSettings`
 /// for a mode change. By design it touches NO other table — see the
 /// spec invariant in [computeModeWrites].
 Future<void> persistCurrencyModeChange(CurrencyModeWrites writes) async {
   final svc = UserSettingService.instance;
-  // Ordered so a downstream stream listener sees mode → primary →
-  // secondary → rateSource (matches the resolver's combine signature
-  // and avoids a transient inconsistent emission window).
-  await svc.setItem(SettingKey.currencyMode, writes.currencyMode);
-  await svc.setItem(SettingKey.preferredCurrency, writes.preferredCurrency);
-  if (writes.shouldWriteSecondary) {
-    await svc.setItem(SettingKey.secondaryCurrency, writes.secondaryCurrency);
-  }
-  if (writes.shouldWriteRateSource) {
-    await svc.setItem(
-      SettingKey.preferredRateSource,
-      writes.preferredRateSource,
-    );
-  }
+
+  // All at once, so nobody sees the new mode with the old currencies
+  await svc.db.transaction(() async {
+    await svc.setItem(SettingKey.currencyMode, writes.currencyMode);
+    await svc.setItem(SettingKey.preferredCurrency, writes.preferredCurrency);
+    if (writes.shouldWriteSecondary) {
+      await svc.setItem(SettingKey.secondaryCurrency, writes.secondaryCurrency);
+    }
+    if (writes.shouldWriteRateSource) {
+      await svc.setItem(
+        SettingKey.preferredRateSource,
+        writes.preferredRateSource,
+      );
+    }
+  });
+
+  onGlobalAppStateRefresh?.call();
+  unawaited(RateRefreshService.instance.refreshIfNeeded());
 }
 
 /// Open the 4-mode currency-mode picker as a bottom sheet rooted on

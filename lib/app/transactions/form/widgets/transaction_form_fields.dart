@@ -86,8 +86,10 @@ class TransactionValueInDestinyField extends StatelessWidget {
           filled: false,
           isDense: false,
         ),
-        keyboardType: TextInputType.number,
-        inputFormatters: twoDecimalDigitFormatter,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: decimalDigitFormatter(
+          transferAccount?.currency.decimalPlaces ?? 2,
+        ),
         validator: (value) {
           final defaultNumberValidatorResult = fieldValidator(
             value,

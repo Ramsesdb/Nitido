@@ -20,6 +20,8 @@ Añadir una columna `trackedSince DATETIME` nullable a `accounts` y modificar un
 
 ### 2. Simetría de transfers en el mismo predicado
 
+> **Sustituida.** Ahora cada cuenta aplica su propia fecha a su pata de la transfer (`TransactionService._countAndSum`). Ver `specs/accounts/spec.md`.
+
 Las 3 queries internas de `_countTransactions` usan el mismo SQL base. Para transfers (`type = 'T'`), el predicado añadido evalúa **ambas** cuentas:
 
 ```

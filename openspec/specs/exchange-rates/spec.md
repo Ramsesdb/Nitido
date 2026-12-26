@@ -1,201 +1,155 @@
-# Delta: Exchange rate sources and fallback
+# Tasas de cambio
 
-Cubre la generalización de fuentes de tasa más allá de BCV/Paralelo: nueva
-fuente automática vía Frankfurter para fiat-fiat, fuente manual para overrides
-del usuario y crypto, normalización del enum `source` a minúsculas, y la
-corrección del fallback silencioso `1.0` en `calculateExchangeRate`.
+Cómo se guardan, se descargan y se usan las tasas. El código está en
+`ExchangeRateTable` (convertir), `ExchangeRateService` (leer y guardar) y
+`RateRefreshService` (descargar).
 
 ---
 
-## ADDED Requirements
+## Requirements
 
-### Requirement: Enum `source` normalizado en lowercase
+### Requirement: Todas las tasas se guardan contra el dólar
 
-El campo `exchangeRates.source` (TEXT NULL existente) MUST aceptar exactamente
-estos valores en lowercase:
+Cada fila de `exchangeRates` MUST decir cuántos dólares (USD) vale una unidad
+de su moneda, sea cual sea la moneda preferida del usuario. NO MUST existir
+filas de la propia moneda USD.
+
+La tasa entre dos monedas cualesquiera es la división de sus dos filas. Por
+eso cambiar la moneda preferida, el modo de moneda o la fuente NO MUST tocar
+las filas guardadas.
+
+Las pantallas muestran y piden las tasas contra la moneda preferida ("1 X = N
+preferida"). La conversión MUST hacerse solo en `ExchangeRateService`.
+
+#### Scenario: Cambiar de moneda preferida
+
+- GIVEN las filas `VES = 0,0025` (400 Bs. por dólar) y `EUR = 1,15`
+- WHEN el usuario cambia la moneda preferida de USD a VES
+- THEN ninguna fila cambia
+- AND 1 USD se muestra como 400 Bs. y 1 EUR como 460 Bs.
+
+#### Scenario: Tasa manual con otra moneda preferida
+
+- GIVEN la moneda preferida es VES y 1 USD = 400 Bs.
+- WHEN el usuario escribe "1 COP = 0,1 Bs."
+- THEN se guarda `COP = 0,00025`
+
+#### Scenario: Tasa manual sin saber cuánto vale la preferida
+
+- GIVEN la moneda preferida es EUR y no hay ninguna tasa del euro
+- WHEN el usuario intenta guardar la tasa de otra moneda
+- THEN MUST pedirle antes la del dólar, y no guardar nada
+
+---
+
+### Requirement: Fuentes
+
+`exchangeRates.source` MUST ser uno de estos valores en minúsculas:
 
 | Valor | Significado |
 |-------|-------------|
-| `'bcv'` | Banco Central de Venezuela (USD↔VES) — vía `DolarApiProvider` |
-| `'paralelo'` | Tasa paralela (USD↔VES) — vía `DolarApiProvider` |
-| `'auto_frankfurter'` | Tasa fiat-fiat automática vía frankfurter.app |
-| `'manual'` | Override manual del usuario o crypto sin auto-source |
+| `'bcv'` | Mercado oficial de Venezuela (bolívar y euro), de DolarApi |
+| `'paralelo'` | Mercado paralelo de Venezuela (bolívar y euro), de DolarApi |
+| `'auto_frankfurter'` | El resto de monedas, de Frankfurter |
+| `'manual'` | Escrita por el usuario |
 
-Toda escritura a `exchangeRates` MUST usar uno de estos valores. Lecturas
-MUST tolerar valores legacy (`null`, mayúsculas) — un valor desconocido
-MUST tratarse como `'manual'` para no perder la fila.
+Leer MUST tolerar los valores antiguos: mayúsculas, `'auto'` y `null` (que es
+`'manual'`).
 
-#### Scenario: Escritura de tasa BCV
-
-- GIVEN `DolarApiProvider` retorna la tasa USD→VES del BCV
-- WHEN el rate refresh service escribe la fila
-- THEN `source='bcv'` (lowercase exacto)
-
-#### Scenario: Lectura de fila con source legacy
-
-- GIVEN una fila preexistente con `source='BCV'` (mayúsculas, instalación vieja)
-- WHEN `_getRateWithFallback` la lee
-- THEN MUST tratarla como equivalente a `'bcv'` (case-insensitive en lectura)
-- O bien la migración de normalización MUST haberla actualizado
+Hay como mucho una fila por moneda, fuente y día (el del teléfono, no el de
+UTC). Guardar otra MUST sustituir solo la de la misma fuente: escribir una
+tasa manual NO MUST borrar las automáticas, ni al revés.
 
 ---
 
-### Requirement: Frankfurter como fuente automática para fiat-fiat
+### Requirement: Qué tasa se usa
 
-El sistema MUST exponer un nuevo `FrankfurterProvider` que consulte
-`frankfurter.app` para pares fiat-fiat soportados. El provider MUST:
+Una tasa está vigente desde su día hasta que llega otra más nueva. Para un día
+MUST elegirse, en este orden:
 
-- llamarse SOLO cuando el par lo amerite (no es USD/VES y ambos son fiat
-  cubiertos por la API);
-- escribir la tasa con `source='auto_frankfurter'`;
-- caer a `'manual'` si:
-  - (a) hay fallo de red (timeout, 5xx, sin conexión),
-  - (b) la API no soporta una de las dos monedas,
-  - (c) la respuesta es stale (>24h del último update reportado por la API).
+1. la del mercado venezolano preferido (o una que no sea de ninguno de los
+   dos) antes que la del otro mercado;
+2. la del día más cercano;
+3. la manual, luego la de la fuente preferida y luego el resto.
 
-Cada uno de los tres fallbacks MUST surfacearse al usuario con un mensaje
-distinto en la UI (no fallback silencioso).
+#### Scenario: Una tasa manual dura ese día
 
-#### Scenario: Par EUR↔GBP exitoso
+- GIVEN una tasa manual de hoy y las automáticas de hoy
+- THEN se usa la manual
+- AND mañana, cuando lleguen las nuevas, se usan las automáticas
 
-- GIVEN policy `dual(EUR, GBP)` y red disponible
-- WHEN el rate refresh service corre
-- THEN MUST llamar a Frankfurter para `EUR→GBP` y `GBP→EUR`
-- AND MUST escribir filas con `source='auto_frankfurter'`
+#### Scenario: Solo hay tasa del otro mercado
 
-#### Scenario: Falla de red — fallback a manual
-
-- GIVEN policy `dual(EUR, GBP)` y red caída
-- WHEN el rate refresh service intenta refrescar
-- THEN MUST capturar la excepción
-- AND NO MUST escribir una fila nueva
-- AND la UI MUST exponer banner "tasa automática no disponible — configura manual"
-  hasta que el usuario actúe o se restaure la conexión
-
-#### Scenario: Moneda no soportada por Frankfurter
-
-- GIVEN policy `dual(USD, ARS)` (ARS no cubierto por la API)
-- WHEN el rate refresh service evalúa el par
-- THEN MUST NOT llamar a Frankfurter
-- AND MUST exponer al usuario la opción de configurar tasa manual para ese par
-
-#### Scenario: Datos stale
-
-- GIVEN Frankfurter retorna un timestamp > 24h
-- WHEN el provider procesa la respuesta
-- THEN MUST NOT considerar la tasa válida para escritura
-- AND MUST surface "tasa desactualizada" para que el usuario decida (manual o esperar)
+- GIVEN la fuente preferida es BCV y del bolívar solo hay filas `paralelo`
+- THEN se usa la del paralelo, y se indica de qué fuente es
 
 ---
 
-### Requirement: Manual override per-par
+### Requirement: Sin tasa no se convierte
 
-El usuario MUST poder forzar `source='manual'` para cualquier par desde el
-manager de monedas. Cuando hay un override manual activo:
+Cuando falta la tasa de alguna de las dos monedas, el resultado MUST ser
+`null`. NO MUST tomarse como 1 a 1.
 
-- el rate refresh service MUST NOT sobreescribir la fila manual con una
-  fuente automática;
-- la fila manual MUST tener prioridad en `_getRateWithFallback` por encima
-  de cualquier fuente automática para el mismo `(currencyCode, date)`.
+Los totales MUST dejar fuera esos importes y avisar de qué monedas faltan.
 
-Pares cripto (BTC, ETH, USDT y cualquier `currencyId` marcado como crypto)
-MUST tener `source='manual'` por defecto. El sistema NO MUST llamar a
-ninguna API automática para estos pares.
+#### Scenario: Cuenta en una moneda sin tasa
 
-#### Scenario: Override manual sobreescribe automática
-
-- GIVEN una fila `auto_frankfurter` para EUR→GBP
-- WHEN el usuario configura una tasa manual para EUR→GBP
-- THEN la fila MUST escribirse con `source='manual'`
-- AND `_getRateWithFallback('EUR', today)` MUST retornar la fila `manual`
-- AND el rate refresh subsiguiente MUST NOT pisar la fila manual
-
-#### Scenario: BTC default manual
-
-- GIVEN policy `dual(USD, BTC)`
-- WHEN el rate refresh service evalúa el par
-- THEN MUST NOT invocar Frankfurter ni cualquier API
-- AND la única vía de obtener tasa BTC↔USD MUST ser entrada manual
+- GIVEN 100 USD, una cuenta con 5.000 JPY y ninguna tasa del yen
+- THEN el total es 100 USD
+- AND se avisa de que falta la tasa de JPY
 
 ---
 
-## MODIFIED Requirements
+### Requirement: Saldos de fechas pasadas
 
-### Requirement: Fallback de `calculateExchangeRate`
-
-(Previously: `calculateExchangeRate` retornaba silenciosamente `1.0` cuando
-no había tasa para un par no-identidad. Esto producía totales incorrectos
-sin alerta visible.)
-
-`calculateExchangeRate(from, to, date)` MUST seguir esta regla:
-
-| Caso | Retorno |
-|------|---------|
-| `from == to` | `1.0` |
-| Existe fila para `(to, date)` con cualquier `source` válida | tasa concreta |
-| Existe fila reciente (≤ 7 días) | tasa concreta + flag `stale` |
-| No hay fila aplicable | `null` (o sentinela `RateUnavailable`) |
-
-NO MUST retornarse `1.0` para pares distintos sin tasa. Los consumidores
-MUST manejar el `null` / sentinel: excluir el monto del total y propagar
-una señal "tasa no configurada" hacia la UI.
-
-El comportamiento previo (`1.0` silencioso) MUST eliminarse incluso para
-modos `single_*` — la corrección aplica universalmente.
-
-#### Scenario: Identidad USD→USD
-
-- GIVEN `from='USD'`, `to='USD'`
-- WHEN se invoca `calculateExchangeRate`
-- THEN retorna `1.0` (sin consulta a DB)
-
-#### Scenario: Tasa concreta disponible hoy
-
-- GIVEN `from='USD'`, `to='VES'`, fila BCV de hoy = 40
-- WHEN se invoca `calculateExchangeRate`
-- THEN retorna `40.0`
-
-#### Scenario: Sin tasa configurada — null
-
-- GIVEN `from='USD'`, `to='JPY'` y NO hay fila para `JPY`
-- WHEN se invoca
-- THEN MUST retornar `null` (NO `1.0`)
-- AND el caller MUST surface "tasa no configurada"
-
-#### Scenario: Tasa stale (3 días vieja)
-
-- GIVEN la última fila para `EUR` es de hace 3 días
-- WHEN se invoca con `date=today`
-- THEN MUST retornar la tasa con flag `stale=true`
-- AND la UI MUST mostrar indicador stale (sin bloquear el cómputo)
+El saldo de un día MUST convertir todo (el saldo inicial y los movimientos)
+con la tasa vigente ese día. Los días anteriores a la primera tasa MUST usar
+la más antigua.
 
 ---
 
-### Requirement: Rate refresh service multi-fuente
+### Requirement: Tasa aplicada de una transacción
 
-(Previously: hardcoded a `['bcv', 'paralelo']` para USD y EUR.)
+`transactions.exchangeRateApplied` es un dato de cuando se creó, y NO MUST
+usarse para calcular saldos:
 
-`RateRefreshService` MUST derivar dinámicamente la lista de pares y fuentes
-del policy actual:
+- en gastos e ingresos, cuánto valía 1 unidad de la moneda de la cuenta en la
+  moneda preferida;
+- en transferencias entre monedas distintas, `valueInDestiny / value`. En las
+  de la misma moneda es `null`.
 
-- modo `single_*` con moneda == display: ninguna refresh necesaria;
-- modo `single_*` con cuentas en otras monedas: refresh `auto_frankfurter`
-  o `manual` para esos pares;
-- modo `dual(USD, VES)` o `dual(VES, USD)`: refresh `bcv` Y `paralelo` para
-  ese par; otras monedas vía `auto_frankfurter`/`manual`;
-- modo `dual` otro par: refresh `auto_frankfurter` para ese par + cuentas
-  no-display.
+---
 
-#### Scenario: Modo dual USD+VES con cuenta EUR
+### Requirement: Descarga automática
 
-- GIVEN policy `dual(USD, VES)` y una cuenta en `EUR`
-- WHEN `RateRefreshService.refresh()` corre
-- THEN MUST refrescar BCV y Paralelo para USD↔VES (vía `DolarApiProvider`)
-- AND MUST refrescar EUR↔USD vía `auto_frankfurter`
-- AND MUST escribir 3 filas distinguidas por `source`
+`RateRefreshService` MUST pedir solo las tasas de las monedas que el usuario
+usa (cuentas, deudas, moneda preferida y las que ve en pantalla):
 
-#### Scenario: Modo single_usd con cuentas USD only
+- con bolívares, las dos del bolívar y las dos del euro, de DolarApi;
+- del resto, la de Frankfurter.
 
-- GIVEN policy `single(USD)`, todas las cuentas en USD
-- WHEN `RateRefreshService.refresh()` corre
-- THEN NO MUST llamar a ninguna API de tasas (no hay pares pendientes)
+Se descargan al abrir la app si han pasado 12 horas, si alguna moneda aún no
+tiene ninguna tasa, o cuando el usuario lo pide. Las criptomonedas y las
+monedas creadas por el usuario son siempre manuales.
+
+Si una descarga falla NO MUST guardarse nada de esa moneda, ni deducirse de
+otra que no se descargó, y MUST volver a intentarse la próxima vez.
+
+#### Scenario: Falla el dólar pero responde el euro
+
+- GIVEN DolarApi devuelve los bolívares por euro, pero no los del dólar
+- THEN NO MUST guardarse ninguna de las dos
+
+#### Scenario: Moneda que nadie publica
+
+- GIVEN una cuenta en una moneda que Frankfurter no tiene
+- WHEN el usuario actualiza las tasas
+- THEN se le dice que esa tasa la tiene que escribir
+
+---
+
+### Requirement: Copia en la nube
+
+Las tasas que se suben MUST llevar `base: 'USD'`. Las que no lo llevan son de
+versiones anteriores, que las guardaban contra la moneda preferida: solo MUST
+aceptarse si la moneda preferida es el dólar.

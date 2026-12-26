@@ -37,6 +37,8 @@ class AmountSelector extends StatefulWidget {
 class _AmountSelectorState extends State<AmountSelector> {
   late String amountString;
 
+  int get _decimalPlaces => widget.currency?.decimalPlaces ?? 2;
+
   double get valueToNumber {
     if (amountString.trim() == '') {
       return 0;
@@ -44,7 +46,7 @@ class _AmountSelectorState extends State<AmountSelector> {
       return -0;
     }
 
-    return evaluateExpression(amountString).roundWithDecimals(2);
+    return evaluateExpression(amountString).roundWithDecimals(_decimalPlaces);
   }
 
   final FocusNode _focusNode = FocusNode();
@@ -143,7 +145,7 @@ class _AmountSelectorState extends State<AmountSelector> {
       return amount.isNegative ? '-' : '';
     }
 
-    String stringAmount = amount.toStringAsFixed(2);
+    String stringAmount = amount.toStringAsFixed(_decimalPlaces);
     if (!stringAmount.contains('.')) {
       return stringAmount;
     }
@@ -210,7 +212,7 @@ class _AmountSelectorState extends State<AmountSelector> {
         amountString,
       ).last.split('.').elementAtOrNull(1);
 
-      if (decimalPlaces != null && decimalPlaces.length >= 2) {
+      if (decimalPlaces != null && decimalPlaces.length >= _decimalPlaces) {
         return;
       }
 
@@ -436,7 +438,8 @@ class _AmountSelectorState extends State<AmountSelector> {
                           text: '8',
                         ),
                         CalculatorButton(
-                          disabled: _currentNumberHasDecimal(),
+                          disabled:
+                              _decimalPlaces == 0 || _currentNumberHasDecimal(),
                           onClick: () => addToAmount('.'),
                           text: '.',
                         ),

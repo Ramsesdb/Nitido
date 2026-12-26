@@ -1,14 +1,11 @@
-﻿import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:nitido/core/database/services/tags/tags_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/utils/list_tile_action_item.dart';
-import 'package:nitido/core/utils/uuid.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 List<ListTileActionItem> getPayActions(
@@ -36,65 +33,39 @@ List<ListTileActionItem> getPayActions(
       return;
     }
 
-    const nullValue = drift.Value(null);
+    final isRecurrent = transaction.recurrentInfo.isRecurrent;
+    final isLastPayment = isRecurrent && transaction.isOnLastPayment;
 
-    final transactionToPost = transaction.copyWith(
-      date: datetime,
-      status: nullValue,
-      id: transaction.recurrentInfo.isRecurrent
-          ? generateUUID()
-          : transaction.id,
+    try {
+      if (isRecurrent) {
+        await TransactionService.instance.acceptNextPayment(
+          transaction,
+          date: datetime,
+        );
+      } else {
+        await TransactionService.instance.acceptPendingTransaction(
+          transaction,
+          date: datetime,
+        );
+      }
+    } catch (error) {
+      NitidoSnackbar.error(SnackbarParams.fromError(error));
+      return;
+    }
 
-      // The new transaction will be no-recurrent always
-      intervalEach: nullValue,
-      intervalPeriod: nullValue,
-      endDate: nullValue,
-      remainingTransactions: nullValue,
+    NitidoSnackbar.success(
+      SnackbarParams(
+        !isRecurrent
+            ? t.transaction.edit_success
+            : !isLastPayment
+            ? t.transaction.new_success
+            : '${t.transaction.new_success}. '
+                  '${t.transaction.next_payments.recurrent_rule_finished}',
+      ),
     );
 
-    final transactionService = TransactionService.instance;
-
-    final transactionResult = transaction.recurrentInfo.isRecurrent
-        ? await transactionService.insertTransaction(transactionToPost)
-        : await transactionService.updateTransaction(transactionToPost);
-
-    if (transactionResult <= 0) return;
-
-    // Transaction created/updated successfully with a new empty status
-
-    if (transaction.recurrentInfo.isRecurrent) {
-      if (transaction.isOnLastPayment) {
-        // NO MORE PAYMENTS NEEDED
-
-        await transactionService.deleteTransaction(transaction.id);
-
-        NitidoSnackbar.success(
-          SnackbarParams(
-            '${t.transaction.new_success}. ${t.transaction.next_payments.recurrent_rule_finished}',
-          ),
-        );
-
-        RouteUtils.popRoute();
-
-        return;
-      }
-
-      // Add new transaction tags
-      await TagService.instance.linkTagsToTransaction(
-        transactionId: transactionToPost.id,
-        tagIds: transaction.tags.map((t) => t.id).toList(),
-      );
-
-      // Change the next payment date and the remaining iterations (if required)
-      final nextPaymentResult = await transactionService
-          .setTransactionNextPayment(transaction);
-
-      if (nextPaymentResult > 0) {
-        NitidoSnackbar.success(SnackbarParams(t.transaction.new_success));
-      }
-    } else {
-      NitidoSnackbar.success(SnackbarParams(t.transaction.edit_success));
-    }
+    // The rule does not exist anymore
+    if (isLastPayment) RouteUtils.popRoute();
   }
 
   return [

@@ -44,10 +44,7 @@ import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrator.dart';
 import 'package:nitido/app/transactions/auto_import/pending_imports.page.dart';
 import 'package:nitido/core/services/rate_providers/rate_refresh_service.dart';
-import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/services/statement_import/statement_batches_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:nitido/core/database/app_db.dart';
 
 Future<void> main() async {
   unawaited(
@@ -117,17 +114,6 @@ Future<void> main() async {
           debugPrint('Firebase initialization failed (app works offline): $e');
         }
 
-        // --- One-time migration: fix inverted exchangeRateApplied values ---
-        // Fire-and-forget: SQL/HTTP work that is NOT required for first frame.
-        // The "migrated v1" flag gate is preserved inside the function, so running
-        // in the background changes only timing, not behavior.
-        unawaited(
-          _migrateInvertedExchangeRates().catchError((e) {
-            debugPrint('Error running exchange rate migration: $e');
-          }),
-        );
-        // -----------------------------------------
-
         // --- One-time migration: purge legacy color/type fields on Firestore
         // subcategory docs (see cleanupLegacySubcategoryFields for context).
         // Fire-and-forget: gated internally by a SharedPreferences flag, no-ops
@@ -141,14 +127,11 @@ Future<void> main() async {
         );
         // -----------------------------------------
 
-        // --- Auto-update Currency Rate (Daily) ---
-        // Fire-and-forget: 12h cooldown gate is preserved inside the function.
         unawaited(
-          _checkAndAutoUpdateCurrencyRate().catchError((e) {
-            debugPrint('Error auto-updating currency rate: $e');
+          RateRefreshService.instance.refreshIfNeeded().catchError((e) {
+            debugPrint('Error updating the exchange rates: $e');
           }),
         );
-        // -----------------------------------------
 
         if (kDebugMode) {
           // Debug-only housekeeping to keep attachment storage clean while iterating.
@@ -687,93 +670,4 @@ class _InitialPageRouteNavigatorState extends State<InitialPageRouteNavigator> {
       ),
     );
   }
-}
-
-/// One-time migration: invert wrong-direction exchangeRateApplied values
-/// on existing transactions, and clean up bad exchangeRates rows.
-///
-/// Old data stored rates like 479.78 (VES per USD) on transactions
-/// when preferred currency is USD. The correct value is ~0.00208.
-/// This runs ONCE, tracked via SharedPreferences flag.
-Future<void> _migrateInvertedExchangeRates() async {
-  final prefs = await SharedPreferences.getInstance();
-  const migrationKey = 'migration_invert_exchange_rates_v1';
-
-  if (prefs.getBool(migrationKey) == true) {
-    return; // Already migrated
-  }
-
-  final preferredCurrency =
-      appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
-
-  final db = AppDB.instance;
-
-  // Task 1: Invert transaction exchangeRateApplied values > 1.0
-  // These are stored as e.g. 479.78 instead of 0.00208
-  // Only invert when preferred currency is USD (the common misconfiguration).
-  // For VES preferred, values > 1 are correct (e.g. 479.78 VES per USD).
-  if (preferredCurrency != 'VES') {
-    await db.customStatement(
-      'UPDATE transactions '
-      'SET exchangeRateApplied = 1.0 / exchangeRateApplied '
-      'WHERE exchangeRateApplied IS NOT NULL '
-      'AND exchangeRateApplied > 1.0',
-    );
-
-    debugPrint(
-      'Migration: inverted exchangeRateApplied on transactions '
-      '(preferredCurrency=$preferredCurrency)',
-    );
-
-    // Also push corrected transactions to Firebase so cloud data is fixed
-    if (FirebaseSyncService.instance.isFirebaseAvailable &&
-        FirebaseSyncService.instance.currentUserId != null) {
-      try {
-        final corrected = await db
-            .customSelect(
-              'SELECT * FROM transactions '
-              'WHERE exchangeRateApplied IS NOT NULL '
-              'AND exchangeRateApplied > 0 AND exchangeRateApplied < 1.0',
-            )
-            .get();
-        debugPrint(
-          'Migration: ${corrected.length} corrected transactions to re-push',
-        );
-      } catch (e) {
-        debugPrint('Migration: error querying corrected transactions: $e');
-      }
-    }
-  }
-
-  // Task 4: Delete bad exchangeRates rows with currencyCode='USD'
-  // when preferred currency IS 'USD' (USD doesn't need a conversion rate
-  // to itself — the CASE WHEN handles it).
-  if (preferredCurrency == 'USD') {
-    await ExchangeRateService.instance.deleteExchangeRates(currencyCode: 'USD');
-    debugPrint('Migration: deleted bad currencyCode=USD exchange rate rows');
-  }
-
-  // Also invert any exchangeRates rows that have wrong-direction values
-  // (e.g. currencyCode='VES' with rate=479.78 when it should be ~0.00208)
-  if (preferredCurrency != 'VES') {
-    await db.customStatement(
-      'UPDATE exchangeRates '
-      'SET exchangeRate = 1.0 / exchangeRate '
-      'WHERE currencyCode = \'VES\' '
-      'AND exchangeRate > 1.0',
-    );
-    debugPrint('Migration: inverted bad VES exchange rate rows');
-  }
-
-  await prefs.setBool(migrationKey, true);
-  debugPrint('Migration $migrationKey completed successfully');
-}
-
-/// Helper to auto-update currency rates (BCV + paralelo) once a day.
-///
-/// Thin wrapper that delegates to [RateRefreshService.runWithGate], which
-/// honors the 12h cooldown gate and emits diagnostic log lines for both the
-/// current cooldown timestamp and the skip/run decision.
-Future<void> _checkAndAutoUpdateCurrencyRate() async {
-  await RateRefreshService.instance.runWithGate();
 }

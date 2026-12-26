@@ -1,26 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/core/services/rate_providers/rate_source.dart';
 
-/// Compact pill-style badge that surfaces the on-disk `source` value for
-/// an exchange-rate row. Phase 5 task 5.5 — adds visibility into the
-/// rate's provenance directly in the "Tasas de cambio" list so the user
-/// can tell at a glance whether a row was set by BCV/Paralelo/Frankfurter
-/// auto-fetch or by their own manual override.
-///
-/// Pure presentation — no interactivity. The list-tile that renders the
-/// badge owns the tap-to-edit affordance.
+/// Small label that says where an exchange rate comes from.
 class RateSourceBadge extends StatelessWidget {
   const RateSourceBadge({super.key, required this.rawSource});
 
-  /// The raw `source` string from `exchangeRates.source`. May be `null`
-  /// for very old rows; we treat null as "Auto" (legacy fallback) per the
-  /// design spec — older readers used to write `null` for the BCV path.
   final String? rawSource;
 
   @override
   Widget build(BuildContext context) {
-    final raw = rawSource;
-    final (label, color) = _resolveLabelAndColor(context, raw);
+    final source = RateSource.fromDb(rawSource);
+
+    final color = switch (source) {
+      RateSource.bcv => Colors.green,
+      RateSource.paralelo => Colors.orange,
+      RateSource.autoFrankfurter => Theme.of(context).colorScheme.primary,
+      RateSource.manual => Colors.blueGrey,
+    };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -30,7 +26,7 @@ class RateSourceBadge extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Text(
-        label,
+        source.displayName,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
@@ -39,25 +35,5 @@ class RateSourceBadge extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  (String, Color) _resolveLabelAndColor(BuildContext context, String? raw) {
-    final scheme = Theme.of(context).colorScheme;
-
-    if (raw == null) {
-      // Legacy rows (pre-source-tagging) — treat as Auto for clarity.
-      return ('Auto', scheme.primary);
-    }
-    final source = RateSource.fromDb(raw);
-    switch (source) {
-      case RateSource.bcv:
-        return ('BCV', Colors.green);
-      case RateSource.paralelo:
-        return ('Paralelo', Colors.orange);
-      case RateSource.autoFrankfurter:
-        return ('Auto', scheme.primary);
-      case RateSource.manual:
-        return ('Manual', Colors.blueGrey);
-    }
   }
 }

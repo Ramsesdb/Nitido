@@ -1,4 +1,6 @@
-﻿import 'package:drift/drift.dart' as drift;
+﻿import 'dart:async';
+
+import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
@@ -29,6 +31,7 @@ import 'package:nitido/core/presentation/widgets/retroactive_preview_dialog.dart
 import 'package:nitido/core/presentation/widgets/show_more_content_button.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/routes/route_utils.dart';
+import 'package:nitido/core/services/rate_providers/rate_refresh_service.dart';
 import 'package:nitido/core/services/supported_icon/supported_icon_service.dart';
 import 'package:nitido/core/utils/text_field_utils.dart';
 import 'package:nitido/core/utils/uuid.dart';
@@ -66,7 +69,6 @@ class _AccountFormPageState extends State<AccountFormPage> {
   SupportedIcon _icon = SupportedIconService.instance.defaultSupportedIcon;
   Color _color = ColorHex.get(defaultColorPickerOptions.randomItem());
   Currency? _currency;
-  Currency? _userPrCurrency;
 
   late final Account? _accountToEdit;
 
@@ -127,12 +129,13 @@ class _AccountFormPageState extends State<AccountFormPage> {
 
     if (isEditing && trackedSinceChanged) {
       currentBalance = await accountService
-          .getAccountsMoney(accountIds: [_accountToEdit.id])
+          .getAccountMoney(account: _accountToEdit)
           .first;
       simulatedBalance = await accountService
           .getAccountsMoneyPreview(
             accountId: _accountToEdit.id,
             simulatedTrackedSince: _trackedSinceDate,
+            convertToPreferredCurrency: false,
           )
           .first;
 
@@ -215,14 +218,15 @@ class _AccountFormPageState extends State<AccountFormPage> {
     }
 
     if (_accountToEdit != null) {
-      await accountService
-          .updateAccount(accountToSubmit)
-          .then((value) => {RouteUtils.popRoute()});
+      await accountService.updateAccount(accountToSubmit);
     } else {
-      await accountService
-          .insertAccount(accountToSubmit)
-          .then((value) => {RouteUtils.popRoute()});
+      await accountService.insertAccount(accountToSubmit);
     }
+
+    // It could be the first account in that currency
+    unawaited(RateRefreshService.instance.refreshIfNeeded());
+
+    RouteUtils.popRoute();
   }
 
   @override
@@ -242,7 +246,6 @@ class _AccountFormPageState extends State<AccountFormPage> {
         if (widget.account == null) {
           _currency = value;
         }
-        _userPrCurrency = value;
       });
     });
   }
@@ -448,10 +451,13 @@ class _AccountFormPageState extends State<AccountFormPage> {
                   if (_currency != null)
                     StreamBuilder(
                       stream: ExchangeRateService.instance
-                          .getLastExchangeRateOf(currencyCode: _currency!.code),
+                          .calculateExchangeRateToPreferredCurrency(
+                            fromCurrency: _currency!.code,
+                          ),
                       builder: (context, snapshot) {
-                        if (snapshot.hasData ||
-                            _currency?.code == _userPrCurrency?.code) {
+                        if (snapshot.connectionState ==
+                                ConnectionState.waiting ||
+                            snapshot.hasData) {
                           return Container();
                         } else {
                           return InlineInfoCard(

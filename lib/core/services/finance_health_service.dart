@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:async/async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
@@ -95,18 +94,18 @@ class FinanceHealthData {
   }
 
   FinanceHealthAttrScore get savingPercentageScore {
-    late double toReturn;
+    final double toReturn;
 
     if (savingsPercentage <= 10.109) {
       // To desmos: \frac{100}{1+e^{-5-0.95\left(x-\ 15\right)}}-2
       toReturn = 100 / (1 + exp(-5 - 0.95 * (savingsPercentage - 15))) - 2;
+    } else {
+      // To desmos: \frac{100}{1+e^{-1.25+-0.2\left(x-\ 15\right)}}
+      toReturn = 100 / (1 + exp(-1.25 - 0.2 * (savingsPercentage - 15))) - 2;
     }
 
-    // To desmos: \frac{100}{1+e^{-1.25+-0.2\left(x-\ 15\right)}}
-    toReturn = 100 / (1 + exp(-1.25 - 0.2 * (savingsPercentage - 15))) - 2;
-
     return FinanceHealthAttrScore(
-      score: toReturn,
+      score: max(toReturn, 0),
       weight: savingPercentageWeight,
     );
   }
@@ -220,6 +219,8 @@ class FinanceHealthService {
             filters: filters.copyWith(
               transactionTypes: [TransactionType.expense],
             ),
+            // The same exchange rates as the ones of the balance above
+            exchDate: maxDate,
           )
           .map((e) => e.abs()),
       (numberOfTransactions, accountsMoney, expense) {
@@ -227,7 +228,7 @@ class FinanceHealthService {
           return null;
         }
 
-        final dateDiff = maxDate.difference(minDate).inDays;
+        final dateDiff = max(maxDate.difference(minDate).inDays, 1);
         final monthlyExpense = expense / dateDiff * 30;
 
         return max(accountsMoney / monthlyExpense, 0);
@@ -237,30 +238,28 @@ class FinanceHealthService {
 
   /// Returns a number (from 0 to 100) with the user's savings percentage for a given period (if specified)
   Stream<double> getSavingPercentage({required TransactionFilterSet filters}) {
-    return StreamZip([
+    return Rx.combineLatest2(
       TransactionService.instance.getTransactionsValueBalance(
         filters: filters.copyWith(transactionTypes: [TransactionType.income]),
       ),
       TransactionService.instance.getTransactionsValueBalance(
         filters: filters.copyWith(transactionTypes: [TransactionType.expense]),
       ),
-    ]).map((res) {
-      final income = res[0];
-      final expense = res[1];
+      (income, expense) {
+        double result = 0;
+        if (income == 0 || (income == 0 && expense == 0)) {
+          return result;
+        } else {
+          result = ((income + expense) / income) * 100;
+        }
 
-      double result = 0;
-      if (income == 0 || (income == 0 && expense == 0)) {
+        if (result <= 0) {
+          result = 0;
+        }
+
         return result;
-      } else {
-        result = ((income + expense) / income) * 100;
-      }
-
-      if (result <= 0) {
-        result = 0;
-      }
-
-      return result;
-    });
+      },
+    );
   }
 
   /// Return a decimal number between 0 and 100 with the healthy value

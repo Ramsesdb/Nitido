@@ -514,7 +514,7 @@
     "preferred-currency": "首選/基礎貨幣",
     "tap-to-change-preferred-currency": "點擊即可更改",
     "change-preferred-currency-title": "更改首選貨幣",
-    "change-preferred-currency-msg": "從現在開始，所有統計數據和預算都將以該貨幣顯示。帳戶和交易將保留其所擁有的貨幣。如果您執行此操作，所有保存的匯率都將被刪除。您想繼續嗎？",
+    "change-preferred-currency-msg": "從現在開始，所有統計數據和預算都將以該貨幣顯示。帳戶和交易將保留其所擁有的貨幣。您想繼續嗎？",
     "EXCHANGE-RATE-FORM": {
       "equal-to-preferred-warn": "幣種不能等於用戶幣種",
       "override-existing-warn": "該貨幣在該日期的匯率已存在。如果繼續，前一個將會被覆蓋",

@@ -2,41 +2,30 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/services/attachments/attachment_model.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
+import 'package:nitido/core/extensions/numbers.extensions.dart';
 import 'package:nitido/core/models/account/account.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
-import 'package:nitido/core/services/currency/currency_conversion_helper.dart';
 import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/services/rate_providers/rate_source.dart';
+import 'package:nitido/core/utils/uuid.dart';
 import 'package:rxdart/rxdart.dart';
 
-import '../../../models/transaction/transaction_type.enum.dart';
-
-class TransactionQueryStatResult {
-  int numberOfRes;
-  double valueSum;
-
-  TransactionQueryStatResult({
-    required this.numberOfRes,
-    required this.valueSum,
-  });
-}
-
-/// Per-Phase-9 envelope for callers that need to surface a "tasa no
-/// configurada" hint alongside the count + converted balance.
+/// Count and converted balance of some transactions.
 ///
-/// `valueSum` excludes contributions from any [missingRateCurrencies]
-/// (consistent with the new `calculateExchangeRate` contract — no silent
-/// `?? 1.0` fallback). Callers that present the balance to the user
-/// SHOULD render a hint when [missingRateCurrencies] is non-empty so the
-/// user understands that the displayed total is partial.
+/// The transactions in any of the [missingRateCurrencies] are not part of
+/// [valueSum], because the app does not know their exchange rate. Tell the user
+/// when there are some, to make clear that the total is partial.
 class TransactionQueryStatResultWithMissing {
   final int numberOfRes;
   final double valueSum;
@@ -65,11 +54,15 @@ typedef TransactionQueryOrderBy =
 class TransactionService {
   final AppDB db;
   final AttachmentsService attachmentsService;
+  final ExchangeRateService exchangeRateService;
 
-  TransactionService._(this.db, {AttachmentsService? attachmentsService})
-    : attachmentsService = attachmentsService ?? AttachmentsService.instance;
+  TransactionService._(this.db)
+    : attachmentsService = AttachmentsService.instance,
+      exchangeRateService = ExchangeRateService.instance;
 
-  TransactionService.forTesting(this.db, {required this.attachmentsService});
+  @visibleForTesting
+  TransactionService.forTesting(this.db, {required this.attachmentsService})
+    : exchangeRateService = ExchangeRateService.forTesting(db);
 
   static final TransactionService instance = TransactionService._(
     AppDB.instance,
@@ -114,13 +107,97 @@ class TransactionService {
     int? remainingIterations =
         transaction.recurrentInfo.ruleRecurrentLimit!.remainingIterations;
 
-    return TransactionService.instance.updateTransaction(
+    return updateTransaction(
       transaction.copyWith(
         date: transaction.followingDateToNext,
         remainingTransactions: remainingIterations != null
             ? Value(remainingIterations - 1)
             : const Value(null),
       ),
+    );
+  }
+
+  /// Creates the transaction of the next payment of a recurrent rule, and moves
+  /// the rule to the following one. The rule is deleted if it was the last.
+  Future<void> acceptNextPayment(
+    MoneyTransaction rule, {
+    required DateTime date,
+  }) => db.transaction(() async {
+    final payment = (await _updateRate(rule, date)).copyWith(
+      id: generateUUID(),
+      createdAt: DateTime.now(),
+      modifiedAt: const Value(null),
+
+      // The new transaction will be no-recurrent always
+      intervalEach: const Value(null),
+      intervalPeriod: const Value(null),
+      endDate: const Value(null),
+      remainingTransactions: const Value(null),
+    );
+
+    await insertTransaction(payment);
+
+    await db.batch(
+      (batch) => batch.insertAll(db.transactionTags, [
+        for (final tag in rule.tags)
+          TransactionTag(transactionID: payment.id, tagID: tag.id),
+      ]),
+    );
+
+    await (rule.isOnLastPayment
+        ? deleteTransaction(rule.id)
+        : setTransactionNextPayment(rule));
+  });
+
+  /// Accepts a transaction that is pending.
+  Future<void> acceptPendingTransaction(
+    MoneyTransaction transaction, {
+    required DateTime date,
+  }) async => updateTransaction(await _updateRate(transaction, date));
+
+  /// The transaction as if it was made on [date], without any status.
+  ///
+  /// Until now it had the exchange rate of the day when it was written. It is
+  /// only kept if the user typed it.
+  Future<TransactionInDB> _updateRate(
+    MoneyTransaction transaction,
+    DateTime date,
+  ) async {
+    final toReturn = transaction.copyWith(
+      date: date,
+      status: const Value(null),
+    );
+
+    final source = transaction.exchangeRateSource;
+
+    if (source != null && RateSource.fromDb(source) == RateSource.manual) {
+      return toReturn;
+    }
+
+    final receivingAccount = transaction.receivingAccount;
+
+    final rate = (await exchangeRateService.watchRates().first)
+        .ratesBetween(
+          transaction.account.currencyId,
+          receivingAccount?.currencyId ?? _preferredCurrency,
+          date: date,
+          source: appStateSettings[SettingKey.preferredRateSource],
+        )
+        .entries
+        .firstOrNull;
+
+    if (rate == null) return toReturn;
+
+    return toReturn.copyWith(
+      exchangeRateApplied: Value(rate.value),
+      exchangeRateSource: Value(rate.key.dbValue),
+      valueInDestiny: receivingAccount == null
+          ? const Value.absent()
+          : Value(
+              (transaction.value * rate.value).roundWithDecimals(
+                receivingAccount.currency.decimalPlaces,
+              ),
+            ),
     );
   }
 
@@ -171,18 +248,61 @@ class TransactionService {
     int? limit,
     int? offset,
   }) {
-    return db
+    final transactions = db
         .getTransactionsWithFullData(
           predicate: predicate,
-          preferredCurrency:
-              appStateSettings[SettingKey.preferredCurrency] ?? 'USD',
-          rateSource: appStateSettings[SettingKey.preferredRateSource] ?? 'bcv',
           orderBy: orderBy,
           limit: (t, a, accountCurrency, ra, receivingAccountCurrency, c, pc) =>
               Limit(limit ?? -1, offset),
         )
         .watch();
+
+    return Rx.combineLatest2(transactions, exchangeRateService.watchRates(), (
+      transactions,
+      rates,
+    ) {
+      for (final transaction in transactions) {
+        _setValuesInPreferredCurrency(transaction, rates);
+      }
+
+      return transactions;
+    });
   }
+
+  void _setValuesInPreferredCurrency(
+    MoneyTransaction transaction,
+    ExchangeRateTable rates,
+  ) {
+    double? convert(double value, Account account) => rates.convert(
+      value,
+      from: account.currencyId,
+      to: _preferredCurrency,
+      source: appStateSettings[SettingKey.preferredRateSource],
+    );
+
+    final rateApplied = transaction.exchangeRateApplied;
+
+    // The rate applied to a transfer is not always to the preferred currency
+    transaction.currentValueInPreferredCurrency =
+        convert(transaction.value, transaction.account) ??
+        (transaction.isTransfer || rateApplied == null
+            ? null
+            : transaction.value * rateApplied);
+
+    if ((transaction.valueInDestiny, transaction.receivingAccount) case (
+      final value?,
+      final account?,
+    )) {
+      transaction.currentValueInDestinyInPreferredCurrency = convert(
+        value,
+        account,
+      );
+    }
+  }
+
+  String get _preferredCurrency =>
+      appStateSettings[SettingKey.preferredCurrency] ??
+      ExchangeRateTable.baseCurrency;
 
   /// Get transactions from the DB based on some filters.
   ///
@@ -207,158 +327,134 @@ class TransactionService {
 
   Stream<int> countTransactions({
     TransactionFilterSet filters = const TransactionFilterSet(),
-    bool convertToPreferredCurrency = true,
-    DateTime? exchDate,
-  }) {
-    return _countTransactions(
-      predicate: filters,
-      convertToPreferredCurrency: convertToPreferredCurrency,
-      exchDate: exchDate,
-    ).map((event) => event.numberOfRes);
-  }
+  }) => _countAndSum(filters).map((stats) => stats.count);
 
+  /// Balance of the transactions in the preferred currency, with the rates of
+  /// [exchDate] or the current ones.
+  ///
+  /// The transactions in currencies without a known rate are left out. Use
+  /// [getTransactionsCountAndBalanceWithMissing] to know if there are some.
   Stream<double> getTransactionsValueBalance({
     TransactionFilterSet filters = const TransactionFilterSet(),
     bool convertToPreferredCurrency = true,
     DateTime? exchDate,
-  }) {
-    filters = filters.copyWith(
-      status: TransactionStatus.getStatusThatCountsForStats(filters.status),
-    );
+  }) => convertToPreferredCurrency
+      ? getTransactionsCountAndBalanceWithMissing(
+          filters: filters,
+          exchDate: exchDate,
+        ).map((result) => result.valueSum)
+      : getTransactionsNativeBalance(
+          filters: filters,
+        ).map((balance) => balance.values.sum);
 
-    return _countTransactions(
-      predicate: filters,
-      convertToPreferredCurrency: convertToPreferredCurrency,
-      exchDate: exchDate,
-    ).map((event) => event.valueSum);
-  }
-
-  /// Per-Phase-9 sibling of [countTransactions] + [getTransactionsValueBalance]
-  /// that surfaces the missing-rate side-channel from
-  /// [CurrencyConversionHelper] alongside the count + converted balance.
-  ///
-  /// Callers that previously did `Rx.combineLatest2(countTransactions(...),
-  /// getTransactionsValueBalance(...))` SHOULD migrate to this method and
-  /// render a "tasa no configurada" hint when
-  /// [TransactionQueryStatResultWithMissing.hasMissingRates] is true. See
-  /// design.md §7 (Phase 9 caller-audit).
-  ///
-  /// The returned `valueSum` is converted to the user's
-  /// preferred currency and EXCLUDES native portions whose rate is
-  /// missing — identical behaviour to [getTransactionsValueBalance], but
-  /// with the missing-currency Set exposed so the UI can flag the user.
+  /// Same as [getTransactionsValueBalance], with the number of transactions and
+  /// the currencies that could not be converted.
   Stream<TransactionQueryStatResultWithMissing>
   getTransactionsCountAndBalanceWithMissing({
     TransactionFilterSet filters = const TransactionFilterSet(),
     DateTime? exchDate,
-  }) {
-    filters = filters.copyWith(
-      status: TransactionStatus.getStatusThatCountsForStats(filters.status),
-    );
+  }) => _getConvertedBalance(filters: filters, exchDate: exchDate);
 
-    final String target =
-        appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
-    final RateSource rateSource = RateSource.fromDb(
-      appStateSettings[SettingKey.preferredRateSource],
-    );
-
-    // We re-derive the count + per-native map at the wrapper level so we
-    // can route the map through the helper's full
-    // `convertMixedCurrenciesToTarget` (which exposes the missing set)
-    // instead of the count-collapsed `convertMixedCurrenciesToTotal`.
-    return _countByNativeStreamCombined(filters: filters).switchMap((stat) {
-      return CurrencyConversionHelper.instance
-          .convertMixedCurrenciesToTarget(
-            byNative: Stream.value(stat.byNative),
-            target: target,
-            source: rateSource,
-            date: exchDate,
-          )
-          .map(
-            (result) => TransactionQueryStatResultWithMissing(
-              numberOfRes: stat.count,
-              valueSum: result.convertedTotal,
-              missingRateCurrencies: result.missingRateCurrencies,
-            ),
-          );
-    });
-  }
-
-  /// Phase 6 of `currency-modes-rework`: stream the converted balance to
-  /// an arbitrary [targetCurrency] (NOT the user's preferred currency).
-  ///
-  /// Used by dashboard widgets that render a `DualMode` policy — the
-  /// secondary line targets `policy.secondary` directly, which may differ
-  /// from `appStateSettings[SettingKey.preferredCurrency]`.
-  ///
-  /// Returns the converted total (or `null` when no transactions match
-  /// the filter). Native portions in [targetCurrency] are NEVER multiplied
-  /// by a rate — they pass through verbatim (the bug the rework absorbs).
-  /// Foreign portions whose rate is missing are EXCLUDED (no silent
-  /// `?? 1.0` fallback).
-  Stream<double?> getValueBalanceForTarget({
+  /// Same as [getTransactionsValueBalance], in other currency than the
+  /// preferred one.
+  Stream<double> getValueBalanceForTarget({
     TransactionFilterSet filters = const TransactionFilterSet(),
     required String targetCurrency,
     DateTime? exchDate,
-  }) {
-    filters = filters.copyWith(
-      status: TransactionStatus.getStatusThatCountsForStats(filters.status),
-    );
+  }) => _getConvertedBalance(
+    filters: filters,
+    targetCurrency: targetCurrency,
+    exchDate: exchDate,
+  ).map((result) => result.valueSum);
 
-    final RateSource rateSource = RateSource.fromDb(
-      appStateSettings[SettingKey.preferredRateSource],
-    );
+  Stream<TransactionQueryStatResultWithMissing> _getConvertedBalance({
+    required TransactionFilterSet filters,
+    String? targetCurrency,
+    DateTime? exchDate,
+  }) => Rx.combineLatest2(
+    _countAndSum(_onlyThoseThatCount(filters)),
+    exchangeRateService.watchRates(),
+    (stats, rates) {
+      final balance = rates.convertAll(
+        stats.sumByCurrency,
+        to: targetCurrency ?? _preferredCurrency,
+        date: exchDate,
+        source: appStateSettings[SettingKey.preferredRateSource],
+        oldestIfMissing: exchDate != null,
+      );
 
-    return _countByNativeStreamCombined(filters: filters).switchMap((stat) {
-      return CurrencyConversionHelper.instance
-          .convertMixedCurrenciesToTarget(
-            byNative: Stream.value(stat.byNative),
-            target: targetCurrency,
-            source: rateSource,
-            date: exchDate,
-          )
-          .map<double?>((result) => result.convertedTotal);
-    });
+      return TransactionQueryStatResultWithMissing(
+        numberOfRes: stats.count,
+        valueSum: balance.total,
+        missingRateCurrencies: balance.missingCurrencies,
+      );
+    },
+  );
+
+  /// Balance of the transactions by currency, without converting anything.
+  Stream<Map<String, double>> getTransactionsNativeBalance({
+    TransactionFilterSet filters = const TransactionFilterSet(),
+  }) => _countAndSum(
+    _onlyThoseThatCount(filters),
+  ).map((stats) => stats.sumByCurrency);
+
+  /// The pending and voided transactions do not change any balance. The
+  /// recurrent rules do not either: each payment is other transaction, created
+  /// when the user accepts it.
+  TransactionFilterSet _onlyThoseThatCount(TransactionFilterSet filters) =>
+      filters.copyWith(
+        status: TransactionStatus.getStatusThatCountsForStats(filters.status),
+        isRecurrent: filters.isRecurrent ?? false,
+      );
+
+  /// Number of transactions, and the balance that they give to the accounts by
+  /// currency.
+  Stream<({int count, Map<String, double> sumByCurrency})> _countAndSum(
+    TransactionFilterSet filters,
+  ) {
+    /// Whether the side of a transfer that belongs to the account counts
+    Expression<bool> accountCounts(Accounts account, Transactions t) =>
+        buildDriftExpr([
+          if (filters.accountsIDs case final accountsIDs?)
+            account.id.isIn(accountsIDs),
+          if (filters.respectTrackedSince)
+            TransactionFilterSet.isTrackedIn(account, t),
+        ]);
+
+    return db
+        .countTransactions(
+          predicate: filters.toTransactionExpression(),
+          originCounts:
+              (t, a, accountCurrency, ra, receivingAccountCurrency, c, pc) =>
+                  accountCounts(a, t),
+          destinyCounts:
+              (t, a, accountCurrency, ra, receivingAccountCurrency, c, pc) =>
+                  accountCounts(ra, t),
+        )
+        .watch()
+        .map((rows) {
+          var count = 0;
+          final sumByCurrency = <String, double>{};
+
+          void add(String currency, double amount) => sumByCurrency.update(
+            currency,
+            (sum) => sum + amount,
+            ifAbsent: () => amount,
+          );
+
+          for (final row in rows) {
+            count += row.transactionsNumber;
+            add(row.currencyId, row.sumInOrigin);
+            add(row.destinyCurrencyId, row.sumInDestiny);
+          }
+
+          return (count: count, sumByCurrency: sumByCurrency);
+        });
   }
 
-  /// Internal helper: replicates the transfer-aware predicate fan-out from
-  /// [_countTransactions] but emits a single `(count, byNative)` tuple
-  /// (instead of a converted [TransactionQueryStatResult]) so callers like
-  /// [getTransactionsCountAndBalanceWithMissing] can route the map through
-  /// the missing-aware variant of [CurrencyConversionHelper].
-  Stream<({int count, Map<String, double> byNative})>
-  _countByNativeStreamCombined({required TransactionFilterSet filters}) {
-    if (filters.transactionTypes == null ||
-        filters.transactionTypes!
-            .map((e) => e.index)
-            .contains(TransactionType.transfer.index)) {
-      // Fan out: incomes/expenses (origin), transfers-out (origin),
-      // transfers-in (destiny). Subtract the transfers-out side and add
-      // the transfers-in side, mirroring [_countTransactions].
-      final incomeAndExpense$ = _countByNativeStream(
-        filters: filters.copyWith(
-          transactionTypes:
-              filters.transactionTypes
-                  ?.whereNot(
-                    (element) =>
-                        element.index == TransactionType.transfer.index,
-                  )
-                  .toList() ??
-              [TransactionType.income, TransactionType.expense],
-        ),
-      );
-      final transfersFromOrigin$ = _countByNativeStream(
-        filters: filters.copyWith(
-          transactionTypes: [TransactionType.transfer],
-          includeReceivingAccountsInAccountFilters: false,
-        ),
-      );
-      final transfersFromDestiny$ = _countByNativeStream(
-        filters: filters.copyWith(
-          transactionTypes: [TransactionType.transfer],
-          accountsIDs: null,
-        ),
-        extraFilters:
+  Stream<MoneyTransaction?> getTransactionById(String id) =>
+      getTransactionsFromPredicate(
+        predicate:
             (
               transaction,
               account,
@@ -367,285 +463,9 @@ class TransactionService {
               receivingAccountCurrency,
               c,
               p6,
-            ) => [
-              if (filters.accountsIDs != null)
-                transaction.receivingAccountID.isIn(filters.accountsIDs!),
-            ],
-      );
-
-      return Rx.combineLatest3(
-        incomeAndExpense$,
-        transfersFromOrigin$,
-        transfersFromDestiny$,
-        (incomeRows, txOriginRows, txDestinyRows) {
-          var count = 0;
-          final map = <String, double>{};
-          for (final row in incomeRows) {
-            count += row.transactionsNumber;
-            map.update(
-              row.currencyId,
-              (existing) => existing + row.sumNative,
-              ifAbsent: () => row.sumNative,
-            );
-          }
-          for (final row in txOriginRows) {
-            count += row.transactionsNumber;
-            map.update(
-              row.currencyId,
-              (existing) => existing - row.sumNative,
-              ifAbsent: () => -row.sumNative,
-            );
-          }
-          for (final row in txDestinyRows) {
-            // transfersFromDestiny rows do NOT contribute to count (they are
-            // the destiny-side of the same transfers already counted above).
-            map.update(
-              row.destinyCurrencyId,
-              (existing) => existing + row.sumInDestinyNative,
-              ifAbsent: () => row.sumInDestinyNative,
-            );
-          }
-          return (count: count, byNative: map);
-        },
-      );
-    }
-
-    // Single query path (no transfers).
-    return _countByNativeStream(filters: filters).map((rows) {
-      var count = 0;
-      final map = <String, double>{};
-      for (final row in rows) {
-        count += row.transactionsNumber;
-        map.update(
-          row.currencyId,
-          (existing) => existing + row.sumNative,
-          ifAbsent: () => row.sumNative,
-        );
-      }
-      return (count: count, byNative: map);
-    });
-  }
-
-  /// Per-currency raw row stream from the Drift query (post-Phase-9
-  /// reshape). Each emission is the full GROUP BY result set for the
-  /// given predicate. Conversion to display currency happens Dart-side
-  /// in [_aggregateNativeGroups].
-  ///
-  /// Phase 9 of `currency-modes-rework` deleted the `:date`,
-  /// `:preferredCurrency`, and `:rateSource` parameters from the SQL —
-  /// the rate-driven projections are gone, and we sum natively per
-  /// `currencyId` group.
-  Stream<List<CountTransactionsResult>> _countByNativeStream({
-    required TransactionFilterSet filters,
-    Iterable<Expression<bool>> Function(
-      Transactions,
-      Accounts,
-      Currencies,
-      Accounts,
-      Currencies,
-      Categories,
-      Categories,
-    )?
-    extraFilters,
-  }) {
-    return db
-        .countTransactions(
-          predicate: filters.toTransactionExpression(
-            extraFilters: extraFilters,
-          ),
-        )
-        .watch();
-  }
-
-  /// Folds the per-currency result rows into a [TransactionQueryStatResult]
-  /// envelope. When [convertToPreferredCurrency] is true, the
-  /// per-currency native sums are routed through
-  /// [CurrencyConversionHelper] to produce a single display-currency
-  /// total — non-target portions are converted via
-  /// `ExchangeRateService.calculateExchangeRate`, and groups whose rate
-  /// is missing are EXCLUDED (no silent `?? 1.0` fallback).
-  Stream<TransactionQueryStatResult> _aggregateNativeGroups({
-    required Stream<List<CountTransactionsResult>> rowsStream,
-    required bool convertToPreferredCurrency,
-    required bool useDestinyCurrency,
-    DateTime? exchDate,
-  }) {
-    final String target =
-        appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
-    final RateSource rateSource = RateSource.fromDb(
-      appStateSettings[SettingKey.preferredRateSource],
-    );
-
-    if (!convertToPreferredCurrency) {
-      // Pure native fold — sum all groups in their own currency.
-      return rowsStream.map((rows) {
-        var count = 0;
-        var nativeTotal = 0.0;
-        for (final row in rows) {
-          count += row.transactionsNumber;
-          nativeTotal += useDestinyCurrency
-              ? row.sumInDestinyNative
-              : row.sumNative;
-        }
-        return TransactionQueryStatResult(
-          numberOfRes: count,
-          valueSum: nativeTotal,
-        );
-      });
-    }
-
-    // Conversion path: project each emission into a `Map<currencyId, sum>`
-    // and a count, then fold the converted total back in with the count.
-    final byNative$ = rowsStream.map((rows) {
-      var count = 0;
-      final map = <String, double>{};
-      for (final row in rows) {
-        count += row.transactionsNumber;
-        final currency = useDestinyCurrency
-            ? row.destinyCurrencyId
-            : row.currencyId;
-        final amount = useDestinyCurrency
-            ? row.sumInDestinyNative
-            : row.sumNative;
-        map.update(
-          currency,
-          (existing) => existing + amount,
-          ifAbsent: () => amount,
-        );
-      }
-      return (count: count, map: map);
-    });
-
-    return byNative$.switchMap((stat) {
-      return CurrencyConversionHelper.instance
-          .convertMixedCurrenciesToTotal(
-            byNative: Stream.value(stat.map),
-            target: target,
-            source: rateSource,
-            date: exchDate,
-          )
-          .map(
-            (converted) => TransactionQueryStatResult(
-              numberOfRes: stat.count,
-              valueSum: converted,
-            ),
-          );
-    });
-  }
-
-  Stream<TransactionQueryStatResult> _countTransactions({
-    TransactionFilterSet predicate = const TransactionFilterSet(),
-    bool convertToPreferredCurrency = true,
-    DateTime? exchDate,
-  }) {
-    if (predicate.transactionTypes == null ||
-        predicate.transactionTypes!
-            .map((e) => e.index)
-            .contains(TransactionType.transfer.index)) {
-      // If we should take into account transfers, we run THREE queries
-      // and combine: incomes/expenses (origin), transfers-out (origin),
-      // transfers-in (destiny). Each is fed through `_aggregateNativeGroups`
-      // independently so the conversion respects the correct
-      // currency-side (origin vs destiny) per group.
-      final incomeAndExpense$ = _aggregateNativeGroups(
-        rowsStream: _countByNativeStream(
-          filters: predicate.copyWith(
-            transactionTypes:
-                predicate.transactionTypes
-                    ?.whereNot(
-                      (element) =>
-                          element.index == TransactionType.transfer.index,
-                    )
-                    .toList() ??
-                [TransactionType.income, TransactionType.expense],
-          ),
-        ),
-        convertToPreferredCurrency: convertToPreferredCurrency,
-        useDestinyCurrency: false,
-        exchDate: exchDate,
-      );
-
-      final transfersFromOrigin$ = _aggregateNativeGroups(
-        rowsStream: _countByNativeStream(
-          filters: predicate.copyWith(
-            transactionTypes: [TransactionType.transfer],
-            includeReceivingAccountsInAccountFilters: false,
-          ),
-        ),
-        convertToPreferredCurrency: convertToPreferredCurrency,
-        useDestinyCurrency: false,
-        exchDate: exchDate,
-      );
-
-      final transfersFromDestiny$ = _aggregateNativeGroups(
-        rowsStream: _countByNativeStream(
-          filters: predicate.copyWith(
-            transactionTypes: [TransactionType.transfer],
-            accountsIDs: null,
-          ),
-          extraFilters:
-              (
-                transaction,
-                account,
-                accountCurrency,
-                receivingAccount,
-                receivingAccountCurrency,
-                c,
-                p6,
-              ) => [
-                if (predicate.accountsIDs != null)
-                  transaction.receivingAccountID.isIn(predicate.accountsIDs!),
-              ],
-        ),
-        convertToPreferredCurrency: convertToPreferredCurrency,
-        useDestinyCurrency: true,
-        exchDate: exchDate,
-      );
-
-      return Rx.combineLatest3(
-        incomeAndExpense$,
-        transfersFromOrigin$,
-        transfersFromDestiny$,
-        (incomeExp, txOrigin, txDestiny) {
-          return TransactionQueryStatResult(
-            numberOfRes: incomeExp.numberOfRes + txOrigin.numberOfRes,
-            valueSum:
-                incomeExp.valueSum - txOrigin.valueSum + txDestiny.valueSum,
-          );
-        },
-      );
-    }
-
-    // If transfers are excluded, we run a single query.
-    return _aggregateNativeGroups(
-      rowsStream: _countByNativeStream(filters: predicate),
-      convertToPreferredCurrency: convertToPreferredCurrency,
-      useDestinyCurrency: false,
-      exchDate: exchDate,
-    );
-  }
-
-  Stream<MoneyTransaction?> getTransactionById(String id) {
-    return db
-        .getTransactionsWithFullData(
-          predicate:
-              (
-                transaction,
-                account,
-                accountCurrency,
-                receivingAccount,
-                receivingAccountCurrency,
-                c,
-                p6,
-              ) => transaction.id.equals(id),
-          preferredCurrency:
-              appStateSettings[SettingKey.preferredCurrency] ?? 'USD',
-          rateSource: appStateSettings[SettingKey.preferredRateSource] ?? 'bcv',
-          limit: (t, a, accountCurrency, ra, receivingAccountCurrency, c, pc) =>
-              Limit(1, 0),
-        )
-        .watchSingleOrNull();
-  }
+            ) => transaction.id.equals(id),
+        limit: 1,
+      ).map((transactions) => transactions.firstOrNull);
 
   Stream<bool> checkIfCreateTransactionIsPossible() {
     return AccountService.instance

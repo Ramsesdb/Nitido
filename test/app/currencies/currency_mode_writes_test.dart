@@ -192,6 +192,74 @@ void main() {
     });
   });
 
+  group('computePreferredCurrencyWrites', () {
+    CurrencyModeWrites change({
+      required CurrencyMode mode,
+      required String from,
+      String? secondary,
+      required String to,
+    }) => computePreferredCurrencyWrites(
+      currentMode: mode,
+      currentPrimary: from,
+      currentSecondary: secondary,
+      newPrimary: to,
+    );
+
+    test('with only one currency, the mode is the one of the new currency', () {
+      for (final (currency, mode) in [
+        ('USD', 'single_usd'),
+        ('VES', 'single_bs'),
+        ('EUR', 'single_other'),
+      ]) {
+        final writes = change(
+          mode: CurrencyMode.single_other,
+          from: 'COP',
+          secondary: 'VES',
+          to: currency,
+        );
+        expect(writes.currencyMode, mode);
+        expect(writes.preferredCurrency, currency);
+        expect(writes.shouldWriteSecondary, isFalse);
+      }
+    });
+
+    test('with two, choosing the secondary one swaps them', () {
+      final writes = change(
+        mode: CurrencyMode.dual,
+        from: 'USD',
+        secondary: 'VES',
+        to: 'VES',
+      );
+      expect(writes.currencyMode, 'dual');
+      expect(writes.preferredCurrency, 'VES');
+      expect(writes.secondaryCurrency, 'USD');
+    });
+
+    test('with two, choosing other one keeps the secondary', () {
+      final writes = change(
+        mode: CurrencyMode.dual,
+        from: 'USD',
+        secondary: 'VES',
+        to: 'EUR',
+      );
+      expect(writes.currencyMode, 'dual');
+      expect(writes.preferredCurrency, 'EUR');
+      expect(writes.secondaryCurrency, 'VES');
+    });
+
+    test('does not change the rate source of the user', () {
+      for (final mode in CurrencyMode.values) {
+        final writes = change(
+          mode: mode,
+          from: 'USD',
+          secondary: 'VES',
+          to: 'VES',
+        );
+        expect(writes.preferredRateSource, isNull);
+      }
+    });
+  });
+
   group('computeModeWrites — invariants', () {
     test('every mode change writes currencyMode and preferredCurrency', () {
       for (final mode in CurrencyMode.values) {

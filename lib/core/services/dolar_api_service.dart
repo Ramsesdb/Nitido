@@ -24,8 +24,8 @@ class DolarApiRate {
     return DolarApiRate(
       fuente: json['fuente'] as String,
       nombre: json['nombre'] as String,
-      compra: json['compra'] as double?,
-      venta: json['venta'] as double?,
+      compra: (json['compra'] as num?)?.toDouble(),
+      venta: (json['venta'] as num?)?.toDouble(),
       promedio: (json['promedio'] as num).toDouble(),
       fechaActualizacion: DateTime.parse(json['fechaActualizacion'] as String),
     );

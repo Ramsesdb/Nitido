@@ -946,10 +946,11 @@ class TranslationsCurrenciesEn {
 	/// en: 'Change preferred currency'
 	String get change_preferred_currency_title => 'Change preferred currency';
 
-	/// en: 'All stats and budgets will be displayed in this currency from now on. Accounts and transactions will keep the currency they had. All saved exchange rates will be deleted if you execute this action. Do you wish to continue?'
-	String get change_preferred_currency_msg => 'All stats and budgets will be displayed in this currency from now on. Accounts and transactions will keep the currency they had. All saved exchange rates will be deleted if you execute this action. Do you wish to continue?';
+	/// en: 'All stats and budgets will be displayed in this currency from now on. Accounts and transactions will keep the currency they had. Do you wish to continue?'
+	String get change_preferred_currency_msg => 'All stats and budgets will be displayed in this currency from now on. Accounts and transactions will keep the currency they had. Do you wish to continue?';
 
 	late final TranslationsCurrenciesExchangeRateFormEn exchange_rate_form = TranslationsCurrenciesExchangeRateFormEn.internal(_root);
+	late final TranslationsCurrenciesExchangeRateRefreshEn exchange_rate_refresh = TranslationsCurrenciesExchangeRateRefreshEn.internal(_root);
 	late final TranslationsCurrenciesTypesEn types = TranslationsCurrenciesTypesEn.internal(_root);
 	late final TranslationsCurrenciesCurrencyFormEn currency_form = TranslationsCurrenciesCurrencyFormEn.internal(_root);
 
@@ -967,6 +968,9 @@ class TranslationsCurrenciesEn {
 
 	/// en: 'Exchange rates'
 	String get exchange_rates => 'Exchange rates';
+
+	/// en: 'Rate not available'
+	String get exchange_rate_not_available => 'Rate not available';
 
 	/// en: 'Minimum exchange rate'
 	String get min_exchange_rate => 'Minimum exchange rate';
@@ -2070,6 +2074,9 @@ class TranslationsTransactionFormEn {
 
 	/// en: 'On transaction date'
 	String get exchange_to_preferred_in_date => 'On transaction date';
+
+	/// en: 'Applied rate'
+	String get rate_applied => 'Applied rate';
 }
 
 // Path: transaction.receipt_import
@@ -2229,6 +2236,9 @@ class TranslationsTransferFormEn {
 
 	/// en: 'Destination account'
 	String get to => 'Destination account';
+
+	/// en: 'Received'
+	String get received_amount => 'Received';
 
 	late final TranslationsTransferFormValueInDestinyEn value_in_destiny = TranslationsTransferFormValueInDestinyEn.internal(_root);
 }
@@ -2484,6 +2494,18 @@ class TranslationsCurrenciesExchangeRateFormEn {
 	/// en: 'Please specify a currency'
 	String get specify_a_currency => 'Please specify a currency';
 
+	/// en: 'Last rate: {{rate}}'
+	String last_known({required Object rate}) => 'Last rate: ${rate}';
+
+	/// en: 'It is very different from the last rate ({{rate}}). Check that it is not the other way around'
+	String unusual_rate_warn({required Object rate}) => 'It is very different from the last rate (${rate}). Check that it is not the other way around';
+
+	/// en: 'Type it the other way around'
+	String get swap_currencies => 'Type it the other way around';
+
+	/// en: 'Add first how much 1 USD is worth in {{currency}}'
+	String missing_base_rate({required Object currency}) => 'Add first how much 1 USD is worth in ${currency}';
+
 	/// en: 'Add exchange rate'
 	String get add => 'Add exchange rate';
 
@@ -2501,6 +2523,36 @@ class TranslationsCurrenciesExchangeRateFormEn {
 
 	/// en: 'This action is irreversible and will delete all exchange rates for this currency'
 	String get remove_all_warning => 'This action is irreversible and will delete all exchange rates for this currency';
+}
+
+// Path: currencies.exchange_rate_refresh
+class TranslationsCurrenciesExchangeRateRefreshEn {
+	TranslationsCurrenciesExchangeRateRefreshEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Update rates'
+	String get title => 'Update rates';
+
+	/// en: 'Official and parallel ones of the bolivar, and the ones of your other currencies'
+	String get descr => 'Official and parallel ones of the bolivar, and the ones of your other currencies';
+
+	/// en: 'Updating rates…'
+	String get updating => 'Updating rates…';
+
+	/// en: 'Rates updated'
+	String get success => 'Rates updated';
+
+	/// en: 'Not all the rates of {{currencies}} could be updated'
+	String partial({required Object currencies}) => 'Not all the rates of ${currencies} could be updated';
+
+	/// en: 'The rates could not be updated. Check your connection'
+	String get error => 'The rates could not be updated. Check your connection';
+
+	/// en: 'There is no automatic rate for {{currencies}}. Add it by hand'
+	String unavailable({required Object currencies}) => 'There is no automatic rate for ${currencies}. Add it by hand';
 }
 
 // Path: currencies.types
@@ -4271,6 +4323,9 @@ class TranslationsTransferFormValueInDestinyEn {
 	/// en: 'Amount transferred at destination'
 	String get title => 'Amount transferred at destination';
 
+	/// en: 'Enter how much money reaches the destination account'
+	String get required => 'Enter how much money reaches the destination account';
+
 	/// en: '{{amount}} to target account'
 	String amount_short({required Object amount}) => '${amount} to target account';
 }
@@ -5292,6 +5347,7 @@ extension on Translations {
 			'transaction.form.description_info' => 'Tap here to enter a more detailed description about this transaction',
 			'transaction.form.exchange_to_preferred_title' => ({required Object currency}) => 'Exchnage rate to ${currency}',
 			'transaction.form.exchange_to_preferred_in_date' => 'On transaction date',
+			'transaction.form.rate_applied' => 'Applied rate',
 			'transaction.receipt_import.entry_gallery' => 'From receipt (gallery)',
 			'transaction.receipt_import.entry_camera' => 'From receipt (camera)',
 			'transaction.receipt_import.processing_ocr' => 'Processing OCR...',
@@ -5421,7 +5477,9 @@ extension on Translations {
 			'transfer.need_two_accounts_warning_message' => 'At least two accounts are needed to perform this action. If you need to adjust or edit the current balance of this account, click the edit button',
 			'transfer.form.from' => 'Origin account',
 			'transfer.form.to' => 'Destination account',
+			'transfer.form.received_amount' => 'Received',
 			'transfer.form.value_in_destiny.title' => 'Amount transferred at destination',
+			'transfer.form.value_in_destiny.required' => 'Enter how much money reaches the destination account',
 			'transfer.form.value_in_destiny.amount_short' => ({required Object amount}) => '${amount} to target account',
 			'recurrent_transactions.title' => 'Recurrent transactions',
 			'recurrent_transactions.title_short' => 'Rec. transactions',
@@ -5451,11 +5509,11 @@ extension on Translations {
 			'account.types.normal' => 'Normal account',
 			'account.types.normal_descr' => 'Useful to record your day-to-day finances. It is the most common account, it allows you to add expenses, income...',
 			'account.types.saving' => 'Savings account',
+			_ => null,
+		} ?? switch (path) {
 			'account.types.saving_descr' => 'You will only be able to add and withdraw money from it from other accounts. Perfect to start saving money',
 			'account.form.name' => 'Account name',
 			'account.form.name_placeholder' => 'Ex: Savings account',
-			_ => null,
-		} ?? switch (path) {
 			'account.form.notes' => 'Notes',
 			'account.form.notes_placeholder' => 'Type some notes/description about this account',
 			'account.form.initial_balance' => 'Initial balance',
@@ -5500,16 +5558,27 @@ extension on Translations {
 			'currencies.preferred_currency' => 'Preferred/base currency',
 			'currencies.tap_to_change_preferred_currency' => 'Tap to change',
 			'currencies.change_preferred_currency_title' => 'Change preferred currency',
-			'currencies.change_preferred_currency_msg' => 'All stats and budgets will be displayed in this currency from now on. Accounts and transactions will keep the currency they had. All saved exchange rates will be deleted if you execute this action. Do you wish to continue?',
+			'currencies.change_preferred_currency_msg' => 'All stats and budgets will be displayed in this currency from now on. Accounts and transactions will keep the currency they had. Do you wish to continue?',
 			'currencies.exchange_rate_form.equal_to_preferred_warn' => 'The currency cannot be equal to the user currency',
 			'currencies.exchange_rate_form.override_existing_warn' => 'An exchange rate for this currency in this date already exists. If you continue, the previous one will be overwritten',
 			'currencies.exchange_rate_form.specify_a_currency' => 'Please specify a currency',
+			'currencies.exchange_rate_form.last_known' => ({required Object rate}) => 'Last rate: ${rate}',
+			'currencies.exchange_rate_form.unusual_rate_warn' => ({required Object rate}) => 'It is very different from the last rate (${rate}). Check that it is not the other way around',
+			'currencies.exchange_rate_form.swap_currencies' => 'Type it the other way around',
+			'currencies.exchange_rate_form.missing_base_rate' => ({required Object currency}) => 'Add first how much 1 USD is worth in ${currency}',
 			'currencies.exchange_rate_form.add' => 'Add exchange rate',
 			'currencies.exchange_rate_form.add_success' => 'Exchange rate added successfully',
 			'currencies.exchange_rate_form.edit' => 'Edit exchange rate',
 			'currencies.exchange_rate_form.edit_success' => 'Exchange rate edited successfully',
 			'currencies.exchange_rate_form.remove_all' => 'Delete all exchange rates',
 			'currencies.exchange_rate_form.remove_all_warning' => 'This action is irreversible and will delete all exchange rates for this currency',
+			'currencies.exchange_rate_refresh.title' => 'Update rates',
+			'currencies.exchange_rate_refresh.descr' => 'Official and parallel ones of the bolivar, and the ones of your other currencies',
+			'currencies.exchange_rate_refresh.updating' => 'Updating rates…',
+			'currencies.exchange_rate_refresh.success' => 'Rates updated',
+			'currencies.exchange_rate_refresh.partial' => ({required Object currencies}) => 'Not all the rates of ${currencies} could be updated',
+			'currencies.exchange_rate_refresh.error' => 'The rates could not be updated. Check your connection',
+			'currencies.exchange_rate_refresh.unavailable' => ({required Object currencies}) => 'There is no automatic rate for ${currencies}. Add it by hand',
 			'currencies.types.display' => 'Currency type',
 			'currencies.types.fiat' => 'FIAT',
 			'currencies.types.crypto' => 'Cryptocurrency',
@@ -5530,6 +5599,7 @@ extension on Translations {
 			'currencies.historical_empty' => 'No historical exchange rates found for this currency',
 			'currencies.exchange_rate' => 'Exchange rate',
 			'currencies.exchange_rates' => 'Exchange rates',
+			'currencies.exchange_rate_not_available' => 'Rate not available',
 			'currencies.min_exchange_rate' => 'Minimum exchange rate',
 			'currencies.max_exchange_rate' => 'Maximum exchange rate',
 			'currencies.empty' => 'Add exchange rates here so that if you have accounts in currencies other than your base currency our charts are more accurate',
@@ -5953,6 +6023,8 @@ extension on Translations {
 			'more.theme.title' => 'Theme',
 			'more.theme.system' => 'System',
 			'more.theme.light' => 'Light',
+			_ => null,
+		} ?? switch (path) {
 			'more.theme.dark' => 'Dark',
 			'more.theme.amoled' => 'AMOLED mode',
 			'more.theme.more_options' => 'More appearance options',
@@ -5968,8 +6040,6 @@ extension on Translations {
 			'more.data.delete_all_message2' => 'By deleting an account you will delete all your stored personal data. Your accounts, transactions, budgets and categories will be deleted and cannot be recovered. Do you agree?',
 			'more.about_us.display' => 'App information',
 			'more.about_us.description' => 'Find NITIDO’s terms, important info, and connect by reporting bugs or sharing ideas',
-			_ => null,
-		} ?? switch (path) {
 			'more.about_us.legal.display' => 'Legal information',
 			'more.about_us.legal.privacy' => 'Privacy policy',
 			'more.about_us.legal.terms' => 'Terms of use',

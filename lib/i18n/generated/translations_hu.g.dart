@@ -331,7 +331,7 @@ class _TranslationsCurrenciesHu extends TranslationsCurrenciesEn {
 	@override String get preferred_currency => 'Kedvelt/alap pénznem';
 	@override String get tap_to_change_preferred_currency => 'Érintse meg a módosításhoz';
 	@override String get change_preferred_currency_title => 'Kedvelt pénznem módosítása';
-	@override String get change_preferred_currency_msg => 'Mostantól minden statisztika és költségvetés ebben a pénznemben jelenik meg. A számlák és tranzakciók megtartják a korábbi pénznemet. Minden elmentett árfolyam törlődik, ha ezt a műveletet végrehajtja. Szeretné folytatni?';
+	@override String get change_preferred_currency_msg => 'Mostantól minden statisztika és költségvetés ebben a pénznemben jelenik meg. A számlák és tranzakciók megtartják a korábbi pénznemet. Szeretné folytatni?';
 	@override late final _TranslationsCurrenciesExchangeRateFormHu exchange_rate_form = _TranslationsCurrenciesExchangeRateFormHu._(_root);
 	@override late final _TranslationsCurrenciesTypesHu types = _TranslationsCurrenciesTypesHu._(_root);
 	@override late final _TranslationsCurrenciesCurrencyFormHu currency_form = _TranslationsCurrenciesCurrencyFormHu._(_root);
@@ -2444,7 +2444,7 @@ extension on TranslationsHu {
 			'currencies.preferred_currency' => 'Kedvelt/alap pénznem',
 			'currencies.tap_to_change_preferred_currency' => 'Érintse meg a módosításhoz',
 			'currencies.change_preferred_currency_title' => 'Kedvelt pénznem módosítása',
-			'currencies.change_preferred_currency_msg' => 'Mostantól minden statisztika és költségvetés ebben a pénznemben jelenik meg. A számlák és tranzakciók megtartják a korábbi pénznemet. Minden elmentett árfolyam törlődik, ha ezt a műveletet végrehajtja. Szeretné folytatni?',
+			'currencies.change_preferred_currency_msg' => 'Mostantól minden statisztika és költségvetés ebben a pénznemben jelenik meg. A számlák és tranzakciók megtartják a korábbi pénznemet. Szeretné folytatni?',
 			'currencies.exchange_rate_form.equal_to_preferred_warn' => 'A pénznem nem lehet azonos a felhasználói pénznemmel',
 			'currencies.exchange_rate_form.override_existing_warn' => 'Ebben a dátumban már létezik árfolyam ehhez a pénznemhez. Ha folytatja, az előző felülírásra kerül',
 			'currencies.exchange_rate_form.specify_a_currency' => 'Kérjük, adjon meg egy pénznemet',

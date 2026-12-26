@@ -498,7 +498,8 @@
       "description": "Descripción",
       "description-info": "Toca aquí para escribir una descripción mas detallada sobre esta transacción",
       "exchange-to-preferred-title": "Cambio a {{ currency }}",
-      "exchange-to-preferred-in-date": "El día de la transacción"
+      "exchange-to-preferred-in-date": "El día de la transacción",
+      "rate-applied": "Tasa aplicada"
     },
     "RECEIPT-IMPORT": {
       "entry-gallery": "Desde comprobante (galería)",
@@ -663,8 +664,10 @@
     "FORM": {
       "from": "Cuenta origen",
       "to": "Cuenta destino",
+      "received-amount": "Recibido",
       "VALUE-IN-DESTINY": {
         "title": "Cantidad transferida en destino",
+        "required": "Indica cuánto dinero llega a la cuenta destino",
         "amount-short": "{{amount}} a cuenta de destino"
       }
     }
@@ -767,17 +770,30 @@
     "preferred-currency": "Divisa predeterminada/base",
     "tap-to-change-preferred-currency": "Toca para cambiar",
     "change-preferred-currency-title": "Cambiar divisa predeterminada",
-    "change-preferred-currency-msg": "Todas las estadisticas y presupuestos serán mostradas en esta divisa a partir de ahora. Las cuentas y transacciones mantendrán la divisa que tenían. Todos los tipos de cambios guardados serán eliminados si ejecutas esta acción, ¿Desea continuar?",
+    "change-preferred-currency-msg": "Todas las estadísticas y presupuestos se mostrarán en esta divisa a partir de ahora. Las cuentas y transacciones mantendrán la divisa que tenían. ¿Deseas continuar?",
     "EXCHANGE-RATE-FORM": {
       "equal-to-preferred-warn": "La divisa seleccionada no puede ser la misma que la divisa predeterminada",
       "override-existing-warn": "Ya existe un tipo de cambio para esta moneda en esta fecha. Si continúas se sobrescribirá el anterior.",
       "specify-a-currency": "Por favor, especifica una divisa",
+      "last-known": "Última tasa: {{rate}}",
+      "unusual-rate-warn": "Es muy distinta de la última tasa ({{rate}}). Comprueba que no esté al revés",
+      "swap-currencies": "Escribirla al revés",
+      "missing-base-rate": "Añade primero cuánto vale 1 USD en {{currency}}",
       "add": "Añadir tipo de cambio",
       "add-success": "Tipo de cambio añadido correctamente",
       "edit": "Editar tipo de cambio",
       "edit-success": "Tipo de cambio editado correctamente",
       "remove-all": "Eliminar todos los tipos de cambio",
       "remove-all-warning": "Esta acción es irreversible y eliminará todos los tipos de cambio de esta moneda."
+    },
+    "EXCHANGE-RATE-REFRESH": {
+      "title": "Actualizar tasas",
+      "descr": "Oficial y paralela del bolívar, y las de tus otras divisas",
+      "updating": "Actualizando tasas…",
+      "success": "Tasas actualizadas",
+      "partial": "No se pudieron actualizar todas las tasas de {{currencies}}",
+      "error": "No se pudieron actualizar las tasas. Revisa tu conexión",
+      "unavailable": "No hay tasa automática para {{currencies}}. Añádela a mano"
     },
     "TYPES": {
       "display": "Tipo de moneda",
@@ -803,6 +819,7 @@
     "historical-empty": "No se encontraron tipos de cambio históricos para esta divisa",
     "exchange-rate": "Tipo de cambio",
     "exchange-rates": "Tipos de cambio",
+    "exchange-rate-not-available": "Tasa no disponible",
     "min-exchange-rate": "Tipo de cambio mínimo",
     "max-exchange-rate": "Tipo de cambio máximo",
     "empty": "Añade tipos de cambio aqui para que en caso de tener cuentas en otras divisas distintas a tu divisa base nuestros gráficos sean mas exactos",

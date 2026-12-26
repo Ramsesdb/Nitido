@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
@@ -41,6 +43,10 @@ class MoneyTransaction extends TransactionInDB {
     super.exchangeRateApplied,
     super.exchangeRateSource,
     super.debtId,
+    super.createdBy,
+    super.modifiedBy,
+    required super.createdAt,
+    super.modifiedAt,
     required AccountInDB account,
     AccountInDB? receivingAccount,
     required CurrencyInDB accountCurrency,
@@ -77,7 +83,6 @@ class MoneyTransaction extends TransactionInDB {
          accountID: account.id,
          categoryID: category?.id,
          receivingAccountID: receivingAccount?.id,
-         createdAt: DateTime.now(),
        );
 
   bool get isTransfer => type.isTransfer;
@@ -236,42 +241,42 @@ class MoneyTransaction extends TransactionInDB {
     toReturn.add(date);
 
     while (limit == null || toReturn.length < limit) {
-      late DateTime toPush;
+      final next = _getDateAfter(toReturn.length);
 
-      int multiplier = toReturn.length;
-
-      if (recurrentInfo.intervalPeriod == Periodicity.day) {
-        toPush = date.add(
-          Duration(days: recurrentInfo.intervalEach! * multiplier),
-        );
-      } else if (recurrentInfo.intervalPeriod == Periodicity.week) {
-        toPush = date.add(
-          Duration(days: recurrentInfo.intervalEach! * 7 * multiplier),
-        );
-      } else if (recurrentInfo.intervalPeriod == Periodicity.month) {
-        toPush = date.copyWith(
-          month: date.month + recurrentInfo.intervalEach! * multiplier,
-        );
-
-        if (toPush.month >
-            date.month + recurrentInfo.intervalEach! * multiplier) {
-          toPush = date.copyWith(
-            month: date.month + recurrentInfo.intervalEach! * multiplier + 1,
-          );
-        }
-      } else if (recurrentInfo.intervalPeriod == Periodicity.year) {
-        toPush = date.copyWith(
-          year: date.year + recurrentInfo.intervalEach! * multiplier,
-        );
-      }
-
-      if (untilDate != null && toPush.compareTo(untilDate) > 0) {
+      if (untilDate != null && next.compareTo(untilDate) > 0) {
         break;
       }
 
-      toReturn.add(toPush);
+      toReturn.add(next);
     }
 
     return toReturn;
+  }
+
+  /// Date of the payment that comes [payments] times after the current one
+  DateTime _getDateAfter(int payments) {
+    final intervals = recurrentInfo.intervalEach! * payments;
+
+    final months = switch (recurrentInfo.intervalPeriod!) {
+      Periodicity.day => null,
+      Periodicity.week => null,
+      Periodicity.month => intervals,
+      Periodicity.year => intervals * DateTime.monthsPerYear,
+    };
+
+    if (months == null) {
+      final isWeekly = recurrentInfo.intervalPeriod == Periodicity.week;
+
+      return date.copyWith(
+        day: date.day + intervals * (isWeekly ? DateTime.daysPerWeek : 1),
+      );
+    }
+
+    final month = date.month + months;
+
+    // A payment of the 31st is the last day in the months without that day
+    final lastDayOfMonth = DateTime(date.year, month + 1, 0).day;
+
+    return date.copyWith(month: month, day: min(date.day, lastDayOfMonth));
   }
 }

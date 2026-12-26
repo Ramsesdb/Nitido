@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/extensions/numbers.extensions.dart';
 import 'package:nitido/core/models/account/account.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -64,47 +67,78 @@ class AccountService {
     ).map((res) => res.firstOrNull);
   }
 
-  /// Build a CTE + JOIN pair that exposes the latest exchange rate per
-  /// currency, preferring the [rateSource] when multiple rates share the same
-  /// date. Replaces the legacy triple-nested correlated subquery (O(n×m))
-  /// with a single pass over `exchangeRates` using `ROW_NUMBER()` (O(n+m)).
-  ///
-  /// The returned [withClause] must be prepended to the full SQL **once**,
-  /// before `SELECT`. The [joinClause] uses a plain `LEFT JOIN latestRates …`.
-  ///
-  /// Parameter ordering (CRITICAL): `?` placeholders bind in textual order
-  /// across the final SQL string, so callers MUST put the CTE variables at
-  /// the very start of their `variables:` list — `rateSource` first, then
-  /// `date` if provided.
-  ({String withClause, String joinClause}) _latestRatesCte({
+  /// Opening balances by currency. The accounts opened after [date] (now by
+  /// default) do not have any money yet.
+  Stream<Map<String, double>> _getInitialBalances({
+    required Iterable<String>? accountIds,
     required DateTime? date,
-    String columnName = 'excRate',
   }) {
-    final withClause =
-        '''
-    WITH latestRates AS (
-      SELECT currencyCode, exchangeRate FROM (
-        SELECT
-          er.currencyCode,
-          er.exchangeRate,
-          ROW_NUMBER() OVER (
-            PARTITION BY er.currencyCode
-            ORDER BY er.date DESC,
-              CASE WHEN er.source = ? THEN 0 ELSE 1 END,
-              er.id
-          ) AS rn
-        FROM exchangeRates er
-        ${date != null ? 'WHERE unixepoch(er.date) <= unixepoch(?)' : ''}
-      ) WHERE rn = 1
-    )
-    ''';
+    final sum = db.accounts.iniValue.sum();
 
-    final joinClause =
-        '''
-    LEFT JOIN latestRates AS $columnName ON accounts.currencyId = $columnName.currencyCode
-    ''';
+    final query = db.selectOnly(db.accounts)
+      ..addColumns([db.accounts.currencyId, sum])
+      ..where(
+        db.accounts.date.isSmallerOrEqual(
+          date != null ? Variable(date) : currentMoment,
+        ),
+      )
+      ..groupBy([db.accounts.currencyId]);
 
-    return (withClause: withClause, joinClause: joinClause);
+    if (accountIds != null) {
+      query.where(db.accounts.id.isIn(accountIds));
+    }
+
+    return query.watch().map(
+      (rows) => {
+        for (final row in rows)
+          row.read(db.accounts.currencyId)!: row.read(sum) ?? 0,
+      },
+    );
+  }
+
+  /// Adds the opening balances and the transactions of each currency and then
+  /// converts the result, so everything uses the same exchange rate.
+  Stream<double> _getBalance({
+    required Iterable<String>? accountIds,
+    required DateTime? date,
+    required TransactionFilterSet trFilters,
+    required bool convertToPreferredCurrency,
+  }) {
+    final balanceByCurrency = Rx.combineLatest2(
+      _getInitialBalances(accountIds: accountIds, date: date),
+      TransactionService.instance.getTransactionsNativeBalance(
+        filters: trFilters.copyWith(
+          accountsIDs: accountIds,
+          maxDate: date,
+          untilNow: date == null,
+        ),
+      ),
+      (initial, transactions) =>
+          mergeMaps(initial, transactions, value: (a, b) => a + b),
+    );
+
+    if (!convertToPreferredCurrency) {
+      return balanceByCurrency.map(
+        (balance) => balance.values.sum.roundWithDecimals(8),
+      );
+    }
+
+    return Rx.combineLatest2(
+      balanceByCurrency,
+      ExchangeRateService.instance.watchRates(),
+      (balance, rates) => rates
+          .convertAll(
+            balance,
+            to:
+                appStateSettings[SettingKey.preferredCurrency] ??
+                ExchangeRateTable.baseCurrency,
+            source: appStateSettings[SettingKey.preferredRateSource],
+            date: date,
+            oldestIfMissing: date != null,
+          )
+          .total
+          .roundWithDecimals(8),
+    );
   }
 
   /// Get the amount of money that an account has in a certain period of time,
@@ -114,7 +148,8 @@ class AccountService {
   /// You can add filters for the transactions that will be taken into account to calculate
   /// this balance, via the [trFilters] param.
   ///
-  /// By default, the returned amount will be in the account currency.
+  /// By default, the returned amount will be in the account currency. When
+  /// converted to the preferred one, it uses the exchange rate of that [date].
   ///
   /// Example:
   ///
@@ -142,7 +177,11 @@ class AccountService {
       date: date,
       trFilters: trFilters,
       convertToPreferredCurrency: convertToPreferredCurrency,
-    ).map((result) => result.roundWithDecimals(account.currency.decimalPlaces));
+    ).map(
+      (balance) => convertToPreferredCurrency
+          ? balance
+          : balance.roundWithDecimals(account.currency.decimalPlaces),
+    );
   }
 
   /// Get the amount of money that some accounts have in a certain period of time,
@@ -161,91 +200,20 @@ class AccountService {
     TransactionFilterSet trFilters = const TransactionFilterSet(),
     bool convertToPreferredCurrency = true,
   }) {
-    final useDate = date ?? DateTime.now();
-    final preferredCurrency =
-        appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
-    final rateSource =
-        appStateSettings[SettingKey.preferredRateSource] ?? 'bcv';
-
-    // Build the latest-rates CTE once; its `?` placeholders bind in textual
-    // order so they MUST come first in the `variables:` list below.
-    final cte = convertToPreferredCurrency ? _latestRatesCte(date: date) : null;
-
-    // Get the accounts initial balance (converted to the preferred currency if necessary)
-    final initialBalanceQuery = db
-        .customSelect(
-          """
-          ${cte?.withClause ?? ''}
-          SELECT COALESCE(
-            SUM(
-              CASE WHEN accounts.date > ? THEN 0
-              ELSE accounts.iniValue
-                ${convertToPreferredCurrency ? ' * CASE WHEN accounts.currencyId = ? THEN 1.0 ELSE excRate.exchangeRate END' : ''}
-              END
-            )
-          , 0)
-          AS balance
-          FROM accounts
-              ${cte?.joinClause ?? ''}
-              ${accountIds != null ? 'WHERE accounts.id IN (${List.filled(accountIds.length, '?').join(', ')})' : ''}
-          """,
-          readsFrom: {
-            db.accounts,
-            db.transactions, // Force re-emit when transactions change
-            if (convertToPreferredCurrency) db.exchangeRates,
-          },
-          variables: [
-            // CTE parameters MUST come first (textual order of `?` in SQL):
-            //   1. rateSource            → `CASE WHEN er.source = ?`
-            //   2. useDate (only when date != null) → `unixepoch(er.date) <= unixepoch(?)`
-            if (convertToPreferredCurrency) Variable.withString(rateSource),
-            if (convertToPreferredCurrency && date != null)
-              Variable.withDateTime(useDate),
-            // Main query parameters:
-            Variable.withDateTime(useDate),
-            if (convertToPreferredCurrency)
-              Variable.withString(preferredCurrency),
-            if (accountIds != null)
-              for (final id in accountIds) Variable.withString(id),
-          ],
-        )
-        .watch()
-        .map((rows) {
-          if (rows.isNotEmpty && rows.first.data['balance'] != null) {
-            return (rows.first.data['balance'] as num).roundWithDecimals(8);
-          }
-          return 0.0;
-        });
-
-    // Sum the acount initial balance and the balance of the transactions
-    return Rx.combineLatest2(
-      initialBalanceQuery.map((val) {
-        // Logger.printDebug('AccountService: Initial balance emitted: $val');
-        return val;
-      }),
-      TransactionService.instance
-          .getTransactionsValueBalance(
-            filters: trFilters.copyWith(
-              maxDate: useDate,
-              accountsIDs: accountIds,
-              // Exclude pre-tracking transactions from the current balance.
-              // See account.trackedSince / `account-pre-tracking-period`.
-              respectTrackedSince: true,
-            ),
-            convertToPreferredCurrency: convertToPreferredCurrency,
-          )
-          .map((val) {
-            // Logger.printDebug('AccountService: Tx balance emitted: $val');
-            return val;
-          }),
-      (double initial, double tx) {
-        // Logger.printDebug('AccountService: Combined balance: ${initial + tx}');
-        return initial + tx;
-      },
+    return _getBalance(
+      accountIds: accountIds,
+      date: date,
+      // Exclude pre-tracking transactions from the balance.
+      // See account.trackedSince / `account-pre-tracking-period`.
+      trFilters: trFilters.copyWith(respectTrackedSince: true),
+      convertToPreferredCurrency: convertToPreferredCurrency,
     );
   }
 
   /// Returns a stream of a double, representing the variation in money for a list of accounts between two dates.
+  ///
+  /// It is `double.nan` when there was no money at the beginning, since there is
+  /// nothing to compare with.
   ///
   /// If the user does not provide a value for endDate, the function sets it to the
   /// current date. If the user does not provide a value for startDate, the function
@@ -263,38 +231,20 @@ class AccountService {
   }) {
     if (accounts.isEmpty) return Stream.value(0);
 
-    endDate ??= DateTime.now();
-    startDate ??= accounts.map((e) => e.date).min;
-
-    final Iterable<String> accountIds = accounts.map((e) => e.id);
-
-    final overwrittenFilters = trFilters.copyWith(
-      accountsIDs: accountIds.toList(),
-    );
-
-    final accountsBalanceStartPeriod = getAccountsMoney(
-      accountIds: accountIds,
-      date: startDate,
-      trFilters: overwrittenFilters,
+    Stream<double> balanceOn(DateTime? date) => getAccountsMoney(
+      accountIds: accounts.map((e) => e.id),
+      date: date,
+      trFilters: trFilters,
       convertToPreferredCurrency: convertToPreferredCurrency,
     );
 
-    final accountsBalanceDuringPeriod = TransactionService.instance
-        .getTransactionsValueBalance(
-          filters: overwrittenFilters.copyWith(
-            minDate: startDate,
-            maxDate: endDate,
-          ),
-          convertToPreferredCurrency: convertToPreferredCurrency,
-        );
+    return Rx.combineLatest2(
+      balanceOn(startDate ?? accounts.map((e) => e.date).min),
+      balanceOn(endDate),
+      (start, end) {
+        if (start.abs() < 1e-8) return end.abs() < 1e-8 ? 0 : double.nan;
 
-    return Rx.combineLatest(
-      [accountsBalanceStartPeriod, accountsBalanceDuringPeriod],
-      (res) {
-        final startBalance = res[0];
-        final finalBalance = res[1] + startBalance;
-
-        return (finalBalance - startBalance) / startBalance;
+        return (end - start) / start.abs();
       },
     );
   }
@@ -304,87 +254,16 @@ class AccountService {
   /// column had the value [simulatedTrackedSince], **without persisting**
   /// that change in the database.
   ///
-  /// Implementation detail: because we are previewing a single account, the
-  /// pre-tracking filter is equivalent to forcing `transactions.date >=
-  /// simulatedTrackedSince` on the sub-queries (origin + both transfer
-  /// legs). We bypass `respectTrackedSince` (which reads the real DB column)
-  /// and feed the simulated date as `minDate` of the filter set. When
-  /// [simulatedTrackedSince] is null, behaviour is equivalent to not
-  /// filtering that account for tracking (full historical balance).
+  /// The transactions before [simulatedTrackedSince] do not count, and without
+  /// it all of them do.
   Stream<double> getAccountsMoneyPreview({
     required String accountId,
     required DateTime? simulatedTrackedSince,
     bool convertToPreferredCurrency = true,
-  }) {
-    final useDate = DateTime.now();
-    final preferredCurrency =
-        appStateSettings[SettingKey.preferredCurrency] ?? 'USD';
-    final rateSource =
-        appStateSettings[SettingKey.preferredRateSource] ?? 'bcv';
-
-    // No date cutoff for the preview, so the CTE only binds `rateSource`.
-    final cte = convertToPreferredCurrency ? _latestRatesCte(date: null) : null;
-
-    // Mirror of [getAccountsMoney]'s initial-balance query, restricted to
-    // the single account being previewed.
-    final initialBalanceQuery = db
-        .customSelect(
-          '''
-          ${cte?.withClause ?? ''}
-          SELECT COALESCE(
-            SUM(
-              CASE WHEN accounts.date > ? THEN 0
-              ELSE accounts.iniValue
-                ${convertToPreferredCurrency ? ' * CASE WHEN accounts.currencyId = ? THEN 1.0 ELSE excRate.exchangeRate END' : ''}
-              END
-            )
-          , 0)
-          AS balance
-          FROM accounts
-              ${cte?.joinClause ?? ''}
-              WHERE accounts.id = ?
-          ''',
-          readsFrom: {
-            db.accounts,
-            db.transactions,
-            if (convertToPreferredCurrency) db.exchangeRates,
-          },
-          variables: [
-            // CTE parameters MUST come first (textual order of `?` in SQL):
-            //   1. rateSource → `CASE WHEN er.source = ?`
-            //   (no date cutoff in preview, so no second CTE binding)
-            if (convertToPreferredCurrency) Variable.withString(rateSource),
-            // Main query parameters:
-            Variable.withDateTime(useDate),
-            if (convertToPreferredCurrency)
-              Variable.withString(preferredCurrency),
-            Variable.withString(accountId),
-          ],
-        )
-        .watch()
-        .map((rows) {
-          if (rows.isNotEmpty && rows.first.data['balance'] != null) {
-            return (rows.first.data['balance'] as num).roundWithDecimals(8);
-          }
-          return 0.0;
-        });
-
-    // Transactions affecting this account, optionally constrained by the
-    // simulated tracking start date. `respectTrackedSince` is explicitly
-    // false so the real DB column is ignored for this preview.
-    final txBalance = TransactionService.instance.getTransactionsValueBalance(
-      filters: TransactionFilterSet(
-        accountsIDs: [accountId],
-        maxDate: useDate,
-        minDate: simulatedTrackedSince,
-      ),
-      convertToPreferredCurrency: convertToPreferredCurrency,
-    );
-
-    return Rx.combineLatest2(
-      initialBalanceQuery,
-      txBalance,
-      (double initial, double tx) => initial + tx,
-    );
-  }
+  }) => _getBalance(
+    accountIds: [accountId],
+    date: null,
+    trFilters: TransactionFilterSet(minDate: simulatedTrackedSince),
+    convertToPreferredCurrency: convertToPreferredCurrency,
+  );
 }

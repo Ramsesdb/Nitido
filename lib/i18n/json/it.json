@@ -514,7 +514,7 @@
     "preferred-currency": "Valuta preferita/base",
     "tap-to-change-preferred-currency": "Tocca per modificare",
     "change-preferred-currency-title": "Cambia valuta preferita",
-    "change-preferred-currency-msg": "Tutte le statistiche e i budget saranno visualizzati in questa valuta d'ora in poi. Conti e transazioni manterranno la valuta che avevano. Tutti i tassi di cambio salvati verranno eliminati se esegui questa azione. Desideri continuare?",
+    "change-preferred-currency-msg": "Tutte le statistiche e i budget saranno visualizzati in questa valuta d'ora in poi. Conti e transazioni manterranno la valuta che avevano. Desideri continuare?",
     "EXCHANGE-RATE-FORM": {
       "equal-to-preferred-warn": "La valuta non può essere uguale alla valuta dell'utente",
       "override-existing-warn": "Esiste già un tasso di cambio per questa valuta in questa data. Se continui, quello precedente verrà sovrascritto",

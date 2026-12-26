@@ -331,7 +331,7 @@ class _TranslationsCurrenciesIt extends TranslationsCurrenciesEn {
 	@override String get preferred_currency => 'Valuta preferita/base';
 	@override String get tap_to_change_preferred_currency => 'Tocca per modificare';
 	@override String get change_preferred_currency_title => 'Cambia valuta preferita';
-	@override String get change_preferred_currency_msg => 'Tutte le statistiche e i budget saranno visualizzati in questa valuta d\'ora in poi. Conti e transazioni manterranno la valuta che avevano. Tutti i tassi di cambio salvati verranno eliminati se esegui questa azione. Desideri continuare?';
+	@override String get change_preferred_currency_msg => 'Tutte le statistiche e i budget saranno visualizzati in questa valuta d\'ora in poi. Conti e transazioni manterranno la valuta che avevano. Desideri continuare?';
 	@override late final _TranslationsCurrenciesExchangeRateFormIt exchange_rate_form = _TranslationsCurrenciesExchangeRateFormIt._(_root);
 	@override late final _TranslationsCurrenciesTypesIt types = _TranslationsCurrenciesTypesIt._(_root);
 	@override late final _TranslationsCurrenciesCurrencyFormIt currency_form = _TranslationsCurrenciesCurrencyFormIt._(_root);
@@ -2444,7 +2444,7 @@ extension on TranslationsIt {
 			'currencies.preferred_currency' => 'Valuta preferita/base',
 			'currencies.tap_to_change_preferred_currency' => 'Tocca per modificare',
 			'currencies.change_preferred_currency_title' => 'Cambia valuta preferita',
-			'currencies.change_preferred_currency_msg' => 'Tutte le statistiche e i budget saranno visualizzati in questa valuta d\'ora in poi. Conti e transazioni manterranno la valuta che avevano. Tutti i tassi di cambio salvati verranno eliminati se esegui questa azione. Desideri continuare?',
+			'currencies.change_preferred_currency_msg' => 'Tutte le statistiche e i budget saranno visualizzati in questa valuta d\'ora in poi. Conti e transazioni manterranno la valuta che avevano. Desideri continuare?',
 			'currencies.exchange_rate_form.equal_to_preferred_warn' => 'La valuta non può essere uguale alla valuta dell\'utente',
 			'currencies.exchange_rate_form.override_existing_warn' => 'Esiste già un tasso di cambio per questa valuta in questa data. Se continui, quello precedente verrà sovrascritto',
 			'currencies.exchange_rate_form.specify_a_currency' => 'Per favore specifica una valuta',

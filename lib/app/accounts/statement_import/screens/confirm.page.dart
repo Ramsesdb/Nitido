@@ -92,12 +92,13 @@ class _ConfirmPageState extends State<ConfirmPage> {
 
     final accountService = AccountService.instance;
     final currentBalance = await accountService
-        .getAccountsMoney(accountIds: [account.id])
+        .getAccountMoney(account: account)
         .first;
     final simulatedBalance = await accountService
         .getAccountsMoneyPreview(
           accountId: account.id,
           simulatedTrackedSince: proposedTruncated,
+          convertToPreferredCurrency: false,
         )
         .first;
 

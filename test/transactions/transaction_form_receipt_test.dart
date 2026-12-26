@@ -92,5 +92,9 @@ void main() {
           'Save button must be disabled when fromAccount is null after receipt '
           'prefill (scenario 4.11).',
     );
+
+    // Drift closes the queries of the page in a timer
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(Duration.zero);
   });
 }

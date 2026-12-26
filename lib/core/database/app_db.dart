@@ -14,7 +14,6 @@ import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/budget/budget.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/date-utils/periodicity.dart';
-import 'package:nitido/core/models/exchange-rate/exchange_rate.dart';
 import 'package:nitido/core/models/filters/saved_filter.dart';
 import 'package:nitido/core/models/goal/goal.dart';
 import 'package:nitido/core/models/goal/goal_type.enum.dart';

@@ -514,7 +514,7 @@
     "preferred-currency": "Tercih edilen/temel para birimi",
     "tap-to-change-preferred-currency": "Değiştirmek için dokunun",
     "change-preferred-currency-title": "Tercih edilen para birimini değiştir",
-    "change-preferred-currency-msg": "Tüm istatistikler ve bütçeler bundan sonra bu para biriminde görüntülenecektir. Hesaplar ve işlemler sahip oldukları para birimini koruyacaktır. Bu eylemi gerçekleştirirseniz, kaydedilen tüm döviz kurları silinecektir. Devam etmek istiyor musunuz?",
+    "change-preferred-currency-msg": "Tüm istatistikler ve bütçeler bundan sonra bu para biriminde görüntülenecektir. Hesaplar ve işlemler sahip oldukları para birimini koruyacaktır. Devam etmek istiyor musunuz?",
     "EXCHANGE-RATE-FORM": {
       "equal-to-preferred-warn": "Para birimi, kullanıcı para birimine eşit olamaz",
       "override-existing-warn": "Bu tarihte bu para birimi için bir döviz kuru zaten mevcut. Devam ederseniz öncekinin üzerine yazılacak",

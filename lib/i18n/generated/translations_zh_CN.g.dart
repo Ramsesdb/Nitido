@@ -331,7 +331,7 @@ class _TranslationsCurrenciesZhCn extends TranslationsCurrenciesEn {
 	@override String get preferred_currency => '默认货币';
 	@override String get tap_to_change_preferred_currency => '点击即可更改';
 	@override String get change_preferred_currency_title => '更改默认货币';
-	@override String get change_preferred_currency_msg => '从现在起，所有统计数据和预算都将以此货币显示。账户和交易将保留其原有货币单位。如果您执行此操作，所有保存的汇率都将被删除。您想继续吗？';
+	@override String get change_preferred_currency_msg => '从现在起，所有统计数据和预算都将以此货币显示。账户和交易将保留其原有货币单位。您想继续吗？';
 	@override late final _TranslationsCurrenciesExchangeRateFormZhCn exchange_rate_form = _TranslationsCurrenciesExchangeRateFormZhCn._(_root);
 	@override late final _TranslationsCurrenciesTypesZhCn types = _TranslationsCurrenciesTypesZhCn._(_root);
 	@override late final _TranslationsCurrenciesCurrencyFormZhCn currency_form = _TranslationsCurrenciesCurrencyFormZhCn._(_root);
@@ -2444,7 +2444,7 @@ extension on TranslationsZhCn {
 			'currencies.preferred_currency' => '默认货币',
 			'currencies.tap_to_change_preferred_currency' => '点击即可更改',
 			'currencies.change_preferred_currency_title' => '更改默认货币',
-			'currencies.change_preferred_currency_msg' => '从现在起，所有统计数据和预算都将以此货币显示。账户和交易将保留其原有货币单位。如果您执行此操作，所有保存的汇率都将被删除。您想继续吗？',
+			'currencies.change_preferred_currency_msg' => '从现在起，所有统计数据和预算都将以此货币显示。账户和交易将保留其原有货币单位。您想继续吗？',
 			'currencies.exchange_rate_form.equal_to_preferred_warn' => '货币不能与用户货币相同',
 			'currencies.exchange_rate_form.override_existing_warn' => '该货币在该日期的汇率已存在。如果继续，前一个将会被覆盖',
 			'currencies.exchange_rate_form.specify_a_currency' => '请指定货币',

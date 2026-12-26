@@ -38,7 +38,6 @@ class _RecurrentTransactionPageState extends State<RecurrentTransactionPage> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: StreamBuilder(
               stream: TransactionService.instance.countTransactions(
-                convertToPreferredCurrency: false,
                 filters: const TransactionFilterSet(isRecurrent: true),
               ),
               builder: (context, snapshot) {

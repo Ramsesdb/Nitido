@@ -473,8 +473,9 @@ class _TranslationsCurrenciesEs extends TranslationsCurrenciesEn {
 	@override String get preferred_currency => 'Divisa predeterminada/base';
 	@override String get tap_to_change_preferred_currency => 'Toca para cambiar';
 	@override String get change_preferred_currency_title => 'Cambiar divisa predeterminada';
-	@override String get change_preferred_currency_msg => 'Todas las estadisticas y presupuestos serán mostradas en esta divisa a partir de ahora. Las cuentas y transacciones mantendrán la divisa que tenían. Todos los tipos de cambios guardados serán eliminados si ejecutas esta acción, ¿Desea continuar?';
+	@override String get change_preferred_currency_msg => 'Todas las estadísticas y presupuestos se mostrarán en esta divisa a partir de ahora. Las cuentas y transacciones mantendrán la divisa que tenían. ¿Deseas continuar?';
 	@override late final _TranslationsCurrenciesExchangeRateFormEs exchange_rate_form = _TranslationsCurrenciesExchangeRateFormEs._(_root);
+	@override late final _TranslationsCurrenciesExchangeRateRefreshEs exchange_rate_refresh = _TranslationsCurrenciesExchangeRateRefreshEs._(_root);
 	@override late final _TranslationsCurrenciesTypesEs types = _TranslationsCurrenciesTypesEs._(_root);
 	@override late final _TranslationsCurrenciesCurrencyFormEs currency_form = _TranslationsCurrenciesCurrencyFormEs._(_root);
 	@override String get delete_all_success => 'Tipos de cambio borrados con exito';
@@ -482,6 +483,7 @@ class _TranslationsCurrenciesEs extends TranslationsCurrenciesEn {
 	@override String get historical_empty => 'No se encontraron tipos de cambio históricos para esta divisa';
 	@override String get exchange_rate => 'Tipo de cambio';
 	@override String get exchange_rates => 'Tipos de cambio';
+	@override String get exchange_rate_not_available => 'Tasa no disponible';
 	@override String get min_exchange_rate => 'Tipo de cambio mínimo';
 	@override String get max_exchange_rate => 'Tipo de cambio máximo';
 	@override String get empty => 'Añade tipos de cambio aqui para que en caso de tener cuentas en otras divisas distintas a tu divisa base nuestros gráficos sean mas exactos';
@@ -1137,6 +1139,7 @@ class _TranslationsTransactionFormEs extends TranslationsTransactionFormEn {
 	@override String get description_info => 'Toca aquí para escribir una descripción mas detallada sobre esta transacción';
 	@override String exchange_to_preferred_title({required Object currency}) => 'Cambio a ${currency}';
 	@override String get exchange_to_preferred_in_date => 'El día de la transacción';
+	@override String get rate_applied => 'Tasa aplicada';
 }
 
 // Path: transaction.receipt_import
@@ -1231,6 +1234,7 @@ class _TranslationsTransferFormEs extends TranslationsTransferFormEn {
 	// Translations
 	@override String get from => 'Cuenta origen';
 	@override String get to => 'Cuenta destino';
+	@override String get received_amount => 'Recibido';
 	@override late final _TranslationsTransferFormValueInDestinyEs value_in_destiny = _TranslationsTransferFormValueInDestinyEs._(_root);
 }
 
@@ -1376,12 +1380,32 @@ class _TranslationsCurrenciesExchangeRateFormEs extends TranslationsCurrenciesEx
 	@override String get equal_to_preferred_warn => 'La divisa seleccionada no puede ser la misma que la divisa predeterminada';
 	@override String get override_existing_warn => 'Ya existe un tipo de cambio para esta moneda en esta fecha. Si continúas se sobrescribirá el anterior.';
 	@override String get specify_a_currency => 'Por favor, especifica una divisa';
+	@override String last_known({required Object rate}) => 'Última tasa: ${rate}';
+	@override String unusual_rate_warn({required Object rate}) => 'Es muy distinta de la última tasa (${rate}). Comprueba que no esté al revés';
+	@override String get swap_currencies => 'Escribirla al revés';
+	@override String missing_base_rate({required Object currency}) => 'Añade primero cuánto vale 1 USD en ${currency}';
 	@override String get add => 'Añadir tipo de cambio';
 	@override String get add_success => 'Tipo de cambio añadido correctamente';
 	@override String get edit => 'Editar tipo de cambio';
 	@override String get edit_success => 'Tipo de cambio editado correctamente';
 	@override String get remove_all => 'Eliminar todos los tipos de cambio';
 	@override String get remove_all_warning => 'Esta acción es irreversible y eliminará todos los tipos de cambio de esta moneda.';
+}
+
+// Path: currencies.exchange_rate_refresh
+class _TranslationsCurrenciesExchangeRateRefreshEs extends TranslationsCurrenciesExchangeRateRefreshEn {
+	_TranslationsCurrenciesExchangeRateRefreshEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Actualizar tasas';
+	@override String get descr => 'Oficial y paralela del bolívar, y las de tus otras divisas';
+	@override String get updating => 'Actualizando tasas…';
+	@override String get success => 'Tasas actualizadas';
+	@override String partial({required Object currencies}) => 'No se pudieron actualizar todas las tasas de ${currencies}';
+	@override String get error => 'No se pudieron actualizar las tasas. Revisa tu conexión';
+	@override String unavailable({required Object currencies}) => 'No hay tasa automática para ${currencies}. Añádela a mano';
 }
 
 // Path: currencies.types
@@ -2403,6 +2427,7 @@ class _TranslationsTransferFormValueInDestinyEs extends TranslationsTransferForm
 
 	// Translations
 	@override String get title => 'Cantidad transferida en destino';
+	@override String get required => 'Indica cuánto dinero llega a la cuenta destino';
 	@override String amount_short({required Object amount}) => '${amount} a cuenta de destino';
 }
 
@@ -3162,6 +3187,7 @@ extension on TranslationsEs {
 			'transaction.form.description_info' => 'Toca aquí para escribir una descripción mas detallada sobre esta transacción',
 			'transaction.form.exchange_to_preferred_title' => ({required Object currency}) => 'Cambio a ${currency}',
 			'transaction.form.exchange_to_preferred_in_date' => 'El día de la transacción',
+			'transaction.form.rate_applied' => 'Tasa aplicada',
 			'transaction.receipt_import.entry_gallery' => 'Desde comprobante (galería)',
 			'transaction.receipt_import.entry_camera' => 'Desde comprobante (cámara)',
 			'transaction.receipt_import.processing_ocr' => 'Procesando OCR...',
@@ -3291,7 +3317,9 @@ extension on TranslationsEs {
 			'transfer.need_two_accounts_warning_message' => 'Se necesitan al menos dos cuentas para realizar esta acción. Si lo que necesitas es ajustar o editar el balance actual de esta cuenta pulsa el botón de editar',
 			'transfer.form.from' => 'Cuenta origen',
 			'transfer.form.to' => 'Cuenta destino',
+			'transfer.form.received_amount' => 'Recibido',
 			'transfer.form.value_in_destiny.title' => 'Cantidad transferida en destino',
+			'transfer.form.value_in_destiny.required' => 'Indica cuánto dinero llega a la cuenta destino',
 			'transfer.form.value_in_destiny.amount_short' => ({required Object amount}) => '${amount} a cuenta de destino',
 			'recurrent_transactions.title' => 'Movimientos recurrentes',
 			'recurrent_transactions.title_short' => 'Mov. recurrentes',
@@ -3321,11 +3349,11 @@ extension on TranslationsEs {
 			'account.types.normal' => 'Cuenta corriente',
 			'account.types.normal_descr' => 'Útil para registrar tus finanzas del día a día. Es la cuenta mas común, permite añadir gastos, ingresos...',
 			'account.types.saving' => 'Cuenta de ahorros',
+			_ => null,
+		} ?? switch (path) {
 			'account.types.saving_descr' => 'Solo podrás añadir y retirar dinero de ella desde otras cuentas. Perfecta para empezar a ahorrar',
 			'account.form.name' => 'Nombre de la cuenta',
 			'account.form.name_placeholder' => 'Ej: Cuenta de ahorros',
-			_ => null,
-		} ?? switch (path) {
 			'account.form.notes' => 'Notas',
 			'account.form.notes_placeholder' => 'Escribe algunas notas/descripciones sobre esta cuenta',
 			'account.form.initial_balance' => 'Balance inicial',
@@ -3370,16 +3398,27 @@ extension on TranslationsEs {
 			'currencies.preferred_currency' => 'Divisa predeterminada/base',
 			'currencies.tap_to_change_preferred_currency' => 'Toca para cambiar',
 			'currencies.change_preferred_currency_title' => 'Cambiar divisa predeterminada',
-			'currencies.change_preferred_currency_msg' => 'Todas las estadisticas y presupuestos serán mostradas en esta divisa a partir de ahora. Las cuentas y transacciones mantendrán la divisa que tenían. Todos los tipos de cambios guardados serán eliminados si ejecutas esta acción, ¿Desea continuar?',
+			'currencies.change_preferred_currency_msg' => 'Todas las estadísticas y presupuestos se mostrarán en esta divisa a partir de ahora. Las cuentas y transacciones mantendrán la divisa que tenían. ¿Deseas continuar?',
 			'currencies.exchange_rate_form.equal_to_preferred_warn' => 'La divisa seleccionada no puede ser la misma que la divisa predeterminada',
 			'currencies.exchange_rate_form.override_existing_warn' => 'Ya existe un tipo de cambio para esta moneda en esta fecha. Si continúas se sobrescribirá el anterior.',
 			'currencies.exchange_rate_form.specify_a_currency' => 'Por favor, especifica una divisa',
+			'currencies.exchange_rate_form.last_known' => ({required Object rate}) => 'Última tasa: ${rate}',
+			'currencies.exchange_rate_form.unusual_rate_warn' => ({required Object rate}) => 'Es muy distinta de la última tasa (${rate}). Comprueba que no esté al revés',
+			'currencies.exchange_rate_form.swap_currencies' => 'Escribirla al revés',
+			'currencies.exchange_rate_form.missing_base_rate' => ({required Object currency}) => 'Añade primero cuánto vale 1 USD en ${currency}',
 			'currencies.exchange_rate_form.add' => 'Añadir tipo de cambio',
 			'currencies.exchange_rate_form.add_success' => 'Tipo de cambio añadido correctamente',
 			'currencies.exchange_rate_form.edit' => 'Editar tipo de cambio',
 			'currencies.exchange_rate_form.edit_success' => 'Tipo de cambio editado correctamente',
 			'currencies.exchange_rate_form.remove_all' => 'Eliminar todos los tipos de cambio',
 			'currencies.exchange_rate_form.remove_all_warning' => 'Esta acción es irreversible y eliminará todos los tipos de cambio de esta moneda.',
+			'currencies.exchange_rate_refresh.title' => 'Actualizar tasas',
+			'currencies.exchange_rate_refresh.descr' => 'Oficial y paralela del bolívar, y las de tus otras divisas',
+			'currencies.exchange_rate_refresh.updating' => 'Actualizando tasas…',
+			'currencies.exchange_rate_refresh.success' => 'Tasas actualizadas',
+			'currencies.exchange_rate_refresh.partial' => ({required Object currencies}) => 'No se pudieron actualizar todas las tasas de ${currencies}',
+			'currencies.exchange_rate_refresh.error' => 'No se pudieron actualizar las tasas. Revisa tu conexión',
+			'currencies.exchange_rate_refresh.unavailable' => ({required Object currencies}) => 'No hay tasa automática para ${currencies}. Añádela a mano',
 			'currencies.types.display' => 'Tipo de moneda',
 			'currencies.types.fiat' => 'FÍAT',
 			'currencies.types.crypto' => 'Criptomoneda',
@@ -3400,6 +3439,7 @@ extension on TranslationsEs {
 			'currencies.historical_empty' => 'No se encontraron tipos de cambio históricos para esta divisa',
 			'currencies.exchange_rate' => 'Tipo de cambio',
 			'currencies.exchange_rates' => 'Tipos de cambio',
+			'currencies.exchange_rate_not_available' => 'Tasa no disponible',
 			'currencies.min_exchange_rate' => 'Tipo de cambio mínimo',
 			'currencies.max_exchange_rate' => 'Tipo de cambio máximo',
 			'currencies.empty' => 'Añade tipos de cambio aqui para que en caso de tener cuentas en otras divisas distintas a tu divisa base nuestros gráficos sean mas exactos',
@@ -3823,6 +3863,8 @@ extension on TranslationsEs {
 			'more.theme.title' => 'Tema',
 			'more.theme.system' => 'Sistema',
 			'more.theme.light' => 'Claro',
+			_ => null,
+		} ?? switch (path) {
 			'more.theme.dark' => 'Oscuro',
 			'more.theme.amoled' => 'Modo AMOLED',
 			'more.theme.more_options' => 'Más opciones de apariencia',
@@ -3838,8 +3880,6 @@ extension on TranslationsEs {
 			'more.data.delete_all_message2' => 'Al eliminar una cuenta eliminarás todos tus datos personales almacenados. Tus cuentas, transacciones, presupuestos y categorías serán borrados y no podrán ser recuperados. ¿Estas de acuerdo?',
 			'more.about_us.display' => 'Información de la app',
 			'more.about_us.description' => 'Consulta información relevante sobre NITIDO. Conecta reportando errores o compartiendo ideas',
-			_ => null,
-		} ?? switch (path) {
 			'more.about_us.legal.display' => 'Información legal',
 			'more.about_us.legal.privacy' => 'Política de privacidad',
 			'more.about_us.legal.terms' => 'Términos de uso',

@@ -1,14 +1,12 @@
-import 'dart:math';
-
 import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
-import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/debt/debt.dart';
 import 'package:nitido/core/models/debt/debt_direction.enum.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
+import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
-import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:rxdart/rxdart.dart';
 
 class DebtService {
@@ -36,111 +34,109 @@ class DebtService {
     ).map((res) => res.firstOrNull);
   }
 
+  /// Money that came in and went out in the transactions of the debt, both as
+  /// positive amounts in the currency of the debt.
+  ///
+  /// Each transaction is converted with the rate of its day: what was paid stays
+  /// paid, no matter how much the exchange rate changes later.
+  Stream<({double income, double expense})> _getMovements(Debt debt) {
+    final transactions = db.transactions;
+    final accounts = db.accounts;
+
+    final query =
+        db.select(transactions).join([
+          innerJoin(accounts, accounts.id.equalsExp(transactions.accountID)),
+        ])..where(
+          transactions.debtId.equals(debt.id) &
+              transactions.type.isInValues([
+                TransactionType.income,
+                TransactionType.expense,
+              ]) &
+              (transactions.status.isNull() |
+                  transactions.status.isNotInValues([
+                    TransactionStatus.pending,
+                    TransactionStatus.voided,
+                  ])),
+        );
+
+    return Rx.combineLatest2(
+      query.watch(),
+      ExchangeRateService.instance.watchRates(),
+      (rows, rates) {
+        var income = 0.0;
+        var expense = 0.0;
+
+        for (final row in rows) {
+          final transaction = row.readTable(transactions);
+          final value = _convertToDebtCurrency(
+            debt,
+            transaction,
+            row.readTable(accounts).currencyId,
+            rates,
+          );
+
+          if (transaction.type == TransactionType.income) {
+            income += value;
+          } else {
+            expense -= value;
+          }
+        }
+
+        return (income: income, expense: expense);
+      },
+    );
+  }
+
+  double _convertToDebtCurrency(
+    Debt debt,
+    TransactionInDB transaction,
+    String currency,
+    ExchangeRateTable rates,
+  ) {
+    final rateApplied = transaction.exchangeRateApplied;
+
+    // The rate applied is always the one to the preferred currency
+    if (rateApplied != null &&
+        currency != debt.currencyId &&
+        debt.currencyId == appStateSettings[SettingKey.preferredCurrency]) {
+      return transaction.value * rateApplied;
+    }
+
+    return rates.convert(
+          transaction.value,
+          from: currency,
+          to: debt.currencyId,
+          date: transaction.date,
+          source: appStateSettings[SettingKey.preferredRateSource],
+          oldestIfMissing: true,
+        ) ??
+        0;
+  }
+
   /// Gets the total amount of the debt to be fully paid back
   Stream<double> getDebtTotalAmount(
     Debt debt, {
     bool countInitialAmount = true,
-  }) {
-    return TransactionService.instance
-        .getTransactionsValueBalance(
-          filters: TransactionFilterSet(
-            debtId: debt.id,
-            transactionTypes: [
-              if (debt.type == DebtDirection.lent) TransactionType.expense,
-              if (debt.type == DebtDirection.borrowed) TransactionType.income,
-            ],
-          ),
-        )
-        .switchMap((balance) {
-          final prefCurrency = appStateSettings[SettingKey.preferredCurrency];
-
-          if (prefCurrency == null) {
-            return Stream.value(balance);
-          }
-
-          return ExchangeRateService.instance
-              .calculateExchangeRate(
-                fromCurrency: prefCurrency,
-                toCurrency: debt.currencyId,
-                amount: balance,
-              )
-              // When the rate is missing, fall back to the unconverted
-              // balance (already in the debt's source currency on the
-              // backend side) so the debt summary stays usable. Surfacing
-              // a "tasa no configurada" hint at the debt detail UI is
-              // tracked separately — for the headline figure, the
-              // unconverted amount is the least-bad approximation and
-              // matches the pre-fix behaviour for users who never had
-              // a rate row in the first place.
-              .map((converted) => converted ?? balance);
-        })
-        .map((balanceInDebtCurrency) {
-          var adjusted = balanceInDebtCurrency;
-          if (debt.type == DebtDirection.lent) {
-            // For lent debts, the balance is negative because it's an outgoing transaction, but we want to sum it to the initial amount, so we convert it to positive
-            adjusted = -adjusted;
-          }
-
-          if (!countInitialAmount) {
-            return adjusted;
-          }
-
-          return debt.initialAmount + adjusted;
-        });
-  }
+  }) => _getMovements(debt).map(
+    (movements) =>
+        (countInitialAmount ? debt.initialAmount : 0) +
+        (debt.type == DebtDirection.lent
+            ? movements.expense
+            : movements.income),
+  );
 
   /// Gets the remaining amount of the debt in order to be completed/closed.
-  Stream<double> getDebtRemainingAmount(
-    Debt debt, {
-    bool countInitialAmount = true,
-  }) {
-    return TransactionService.instance
-        .getTransactionsValueBalance(
-          filters: TransactionFilterSet(debtId: debt.id),
-        )
-        .switchMap((balance) {
-          final prefCurrency = appStateSettings[SettingKey.preferredCurrency];
+  Stream<double> getDebtRemainingAmount(Debt debt) =>
+      _getMovements(debt).map((movements) {
+        final balance = movements.expense - movements.income;
 
-          if (prefCurrency == null) {
-            return Stream.value(balance);
-          }
+        final remaining =
+            debt.initialAmount +
+            (debt.type == DebtDirection.lent ? balance : -balance);
 
-          return ExchangeRateService.instance
-              .calculateExchangeRate(
-                fromCurrency: prefCurrency,
-                toCurrency: debt.currencyId,
-                amount: balance,
-              )
-              // See [getDebtTotalAmount] above — null rate falls back to
-              // the unconverted balance so the remaining-amount calc stays
-              // numerically valid; the UI is responsible for any "tasa no
-              // configurada" indicator at the debt detail surface.
-              .map((converted) => converted ?? balance);
-        })
-        .map((balanceInDebtCurrency) {
-          double toReturn = balanceInDebtCurrency;
-
-          if (countInitialAmount) {
-            if (debt.type == DebtDirection.borrowed) {
-              toReturn = debt.initialAmount + balanceInDebtCurrency;
-            } else {
-              toReturn = debt.initialAmount - balanceInDebtCurrency;
-            }
-          }
-
-          return max(toReturn, 0);
-        });
-  }
-
-  /// Gets the amount of the debt that has been already collected/paid
-  Stream<double> getDebtPaidAmount(Debt debt) {
-    return Rx.combineLatest2(
-      getDebtTotalAmount(debt, countInitialAmount: false),
-      getDebtRemainingAmount(debt, countInitialAmount: false),
-      (totalWithoutInitial, remainingWithoutInitial) =>
-          totalWithoutInitial - remainingWithoutInitial,
-    );
-  }
+        // Less than half a cent is only what was lost when rounding
+        return remaining < 0.005 ? 0 : remaining;
+      });
 
   Stream<List<Debt>> getDebts({
     Expression<bool> Function(Debts, Currencies)? predicate,

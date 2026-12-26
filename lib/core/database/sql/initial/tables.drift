@@ -45,9 +45,16 @@ CREATE TABLE IF NOT EXISTS exchangeRates (
     id TEXT NOT NULL PRIMARY KEY,
     date DATETIME NOT NULL,
     currencyCode TEXT NOT NULL REFERENCES currencies(code) ON DELETE CASCADE ON UPDATE CASCADE,
+
+    -- How many US dollars one unit of the currency is worth, whatever the preferred currency is
     exchangeRate REAL NOT NULL,
+
+    -- Where it comes from. The rates without it were typed by the user. See the RateSource enum
     source TEXT
 ) AS ExchangeRateInDB;
+
+CREATE INDEX IF NOT EXISTS idx_exchange_rates_currency
+  ON exchangeRates(currencyCode, date);
 
 CREATE TABLE IF NOT EXISTS accounts (
     id TEXT NOT NULL PRIMARY KEY,
@@ -159,7 +166,8 @@ CREATE TABLE IF NOT EXISTS transactions (
   receivingAccountID TEXT REFERENCES accounts(id) ON DELETE CASCADE ON UPDATE CASCADE,
   isHidden BOOLEAN NOT NULL DEFAULT 0,
 
-  -- The exchange rate that was applied when this transaction was created (for audit/traceability)
+  -- The exchange rate that was applied when this transaction was created. In a transfer, how many units of the receiving currency one unit of the origin is worth.
+  -- In the rest, how much of the preferred currency (at that moment) one unit of the account is worth.
   exchangeRateApplied REAL,
 
   -- The source of the exchange rate applied to this transaction.
@@ -223,6 +231,19 @@ CREATE TABLE IF NOT EXISTS transactions (
   CHECK (categoryID IS NULL OR valueInDestiny IS NULL)
 ) AS TransactionInDB;
 
+CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date);
+
+CREATE INDEX IF NOT EXISTS idx_transactions_account
+  ON transactions(accountID, date);
+
+CREATE INDEX IF NOT EXISTS idx_transactions_receiving_account
+  ON transactions(receivingAccountID, date);
+
+CREATE INDEX IF NOT EXISTS idx_transactions_category
+  ON transactions(categoryID, date);
+
+CREATE INDEX IF NOT EXISTS idx_transactions_debt ON transactions(debtId);
+
 CREATE TABLE IF NOT EXISTS tags (
     id TEXT NOT NULL PRIMARY KEY,
 
@@ -243,6 +264,11 @@ CREATE TABLE IF NOT EXISTS transactionTags (
   transactionID TEXT NOT NULL REFERENCES transactions(id) ON DELETE CASCADE ON UPDATE CASCADE,
   tagID TEXT NOT NULL REFERENCES tags(id) ON DELETE CASCADE ON UPDATE CASCADE
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_transaction_tags_unique
+  ON transactionTags(transactionID, tagID);
+
+CREATE INDEX IF NOT EXISTS idx_transaction_tags_tag ON transactionTags(tagID);
 
 CREATE TABLE IF NOT EXISTS transactionFilterSets (
     id TEXT NOT NULL PRIMARY KEY,
