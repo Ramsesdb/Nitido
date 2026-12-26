@@ -728,7 +728,8 @@
     "wizard_feature_chat": "Chat de finanzas",
     "wizard_feature_chat_hint": "Responde preguntas sobre tus cuentas y gastos",
     "chat_tool_field_status": "Estado",
-    "chat_tool_pending": "Pendiente: no cambiará tu saldo hasta que la confirmes."
+    "chat_tool_pending": "Pendiente: no cambiará tu saldo hasta que la confirmes.",
+    "ai_error_insecure_address": "La dirección del servidor tiene que empezar por https://."
   },
   "TRANSFER": {
     "display": "Transferencia",

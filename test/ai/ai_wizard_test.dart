@@ -6,6 +6,7 @@ import 'package:nitido/app/settings/pages/ai/wizard/steps/s2_choose_provider.ste
 import 'package:nitido/app/settings/pages/ai/wizard/steps/s4_paste_key.step.dart';
 import 'package:nitido/app/settings/pages/ai/wizard/widgets/provider_card.dart';
 import 'package:nitido/core/services/ai/ai_provider_type.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Widget tests for the AI setup wizard.
 ///
@@ -237,6 +238,43 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.textContaining('Detectamos una key'), findsOneWidget);
+    });
+
+    testWidgets('does not take a server address without https', (tester) async {
+      stubClipboard(null);
+      final submitted = <String?>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: S4PasteKeyStep(
+            currentStep: 3,
+            totalSteps: 6,
+            provider: AiProviderType.nexus,
+            initialApiKey: null,
+            initialModel: null,
+            initialBaseUrl: null,
+            onSubmit: ({required apiKey, model, baseUrl}) =>
+                submitted.add(baseUrl),
+            onBack: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).first, 'sk-typedkey');
+      await tester.ensureVisible(find.text('Avanzado'));
+      await tester.tap(find.text('Avanzado'));
+      await tester.pumpAndSettle();
+      final address = find.widgetWithText(TextField, 'Base URL (opcional)');
+      await tester.enterText(address, 'http://ai.example.com');
+      await tester.tap(find.text('Continuar'));
+      await tester.pump();
+      expect(submitted, isEmpty);
+      expect(find.text(t.nitido_ai.ai_error_insecure_address), findsOneWidget);
+
+      await tester.enterText(address, 'ai.example.com');
+      await tester.tap(find.text('Continuar'));
+      await tester.pump();
+      expect(submitted, ['https://ai.example.com']);
     });
 
     testWidgets('emits onSubmit with the typed key', (tester) async {

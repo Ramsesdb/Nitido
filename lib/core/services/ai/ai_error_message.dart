@@ -10,6 +10,7 @@ String aiErrorMessage(TranslationsNitidoAiEn t, String? code) => switch (code) {
   'timeout' => t.ai_error_timeout,
   'network_error' => t.ai_error_network,
   'gateway_unavailable' => t.voice_flow_gateway_unavailable,
+  'insecure_address' => t.ai_error_insecure_address,
   _ when code != null && code.startsWith('http_') => t.ai_error_http(
     status: code.substring('http_'.length),
   ),

@@ -285,6 +285,34 @@ void main() {
       expect(result.content, 'hola');
       expect(requests, [('/v1/chat/completions', 'Bearer k')]);
     });
+
+    test('nothing is sent to a server without encryption', () async {
+      var requests = 0;
+      final result = await NexusProvider(
+        apiKey: 'k',
+        baseUrl: 'http://ai.example.com',
+        client: MockClient((_) async {
+          requests++;
+          return http.Response('{}', 200);
+        }),
+      ).chat(messages: _hello);
+
+      expect(result.error, 'insecure_address');
+      expect(requests, 0);
+    });
+
+    test('the server of the user has to be https, or the phone itself', () {
+      String? of(String typed) => NexusProvider.addressOf(typed);
+
+      expect(of('ai.example.com'), 'https://ai.example.com');
+      expect(of('https://ai.example.com/v2/'), 'https://ai.example.com/v2/');
+      expect(of('http://localhost:8080'), 'http://localhost:8080');
+      expect(of('http://[::1]:8080'), 'http://[::1]:8080');
+      expect(of('http://192.168.0.2:8080'), isNull);
+      expect(of('http://ai.example.com'), isNull);
+      expect(of('ftp://ai.example.com'), isNull);
+      expect(of('https://'), isNull);
+    });
   });
 
   group('Anthropic', () {

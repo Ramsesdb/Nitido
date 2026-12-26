@@ -726,7 +726,8 @@
     "wizard_feature_chat": "Finance chat",
     "wizard_feature_chat_hint": "Answers questions about your accounts and expenses",
     "chat_tool_field_status": "Status",
-    "chat_tool_pending": "Pending: it will not change your balance until you confirm it."
+    "chat_tool_pending": "Pending: it will not change your balance until you confirm it.",
+    "ai_error_insecure_address": "The address of the server has to start with https://."
   },
   "TRANSFER": {
     "display": "Transfer",

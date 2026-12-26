@@ -38,6 +38,13 @@ class AiChatRequest {
   final bool stream;
 }
 
+/// Whether what is sent to [uri] goes encrypted, or does not leave the phone.
+bool isSafeAiAddress(Uri uri) =>
+    uri.scheme == 'https' ||
+    uri.scheme == 'http' &&
+        (uri.host == 'localhost' ||
+            InternetAddress.tryParse(uri.host)?.isLoopback == true);
+
 /// Base of every BYOK provider. It makes the requests, and each provider
 /// translates them, and the answers, to its own API.
 abstract class AiProvider {
@@ -130,7 +137,11 @@ abstract class AiProvider {
     final startedAt = DateTime.now();
 
     try {
-      final request = http.Request('POST', uriOf(chatRequest))
+      final uri = uriOf(chatRequest);
+      // The key and the data of the user never cross a network unencrypted
+      if (!isSafeAiAddress(uri)) return _error('insecure_address');
+
+      final request = http.Request('POST', uri)
         // The key belongs to this server only
         ..followRedirects = false
         ..headers.addAll({'Content-Type': 'application/json', ...authHeaders})

@@ -21,6 +21,17 @@ class NexusProvider extends OpenAiProvider {
 
   final String baseUrl;
 
+  /// The address of a server of the user as it has to be saved, or null if
+  /// nothing would be sent to it.
+  static String? addressOf(String typed) {
+    final address = typed.contains('://') ? typed : 'https://$typed';
+    final uri = Uri.tryParse(address);
+
+    return uri != null && uri.host.isNotEmpty && isSafeAiAddress(uri)
+        ? address
+        : null;
+  }
+
   @override
   AiProviderType get type => AiProviderType.nexus;
 

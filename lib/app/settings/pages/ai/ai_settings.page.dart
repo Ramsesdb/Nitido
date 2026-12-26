@@ -10,6 +10,7 @@ import 'package:nitido/core/services/ai/ai_credentials_store.dart';
 import 'package:nitido/core/services/ai/ai_key_validator.dart';
 import 'package:nitido/core/services/ai/ai_provider_type.dart';
 import 'package:nitido/core/services/ai/ai_service.dart';
+import 'package:nitido/core/services/ai/providers/nexus_provider.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 class AiSettingsPage extends StatefulWidget {
@@ -166,17 +167,24 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
       return;
     }
 
+    final address = _editingProvider == AiProviderType.nexus
+        ? _baseUrlController.text.trim()
+        : '';
+    final baseUrl = address.isEmpty ? null : NexusProvider.addressOf(address);
+    if (address.isNotEmpty && baseUrl == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.nitido_ai.ai_error_insecure_address)),
+      );
+      return;
+    }
+
     setState(() => _isSavingKey = true);
     try {
-      final baseUrl = _editingProvider == AiProviderType.nexus
-          ? _baseUrlController.text.trim()
-          : null;
-
       final creds = AiCredentials(
         providerType: _editingProvider,
         apiKey: effectiveKey,
         model: _selectedModel,
-        baseUrl: (baseUrl == null || baseUrl.isEmpty) ? null : baseUrl,
+        baseUrl: baseUrl,
       );
       await AiCredentialsStore.instance.saveCredentials(creds);
 

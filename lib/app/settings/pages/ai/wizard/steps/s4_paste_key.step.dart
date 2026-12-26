@@ -4,6 +4,8 @@ import 'package:nitido/app/onboarding/theme/v3_tokens.dart';
 import 'package:nitido/app/settings/pages/ai/wizard/widgets/wizard_scaffold.dart';
 import 'package:nitido/core/services/ai/ai_key_validator.dart';
 import 'package:nitido/core/services/ai/ai_provider_type.dart';
+import 'package:nitido/core/services/ai/providers/nexus_provider.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Heuristic — looser than [AiKeyValidator.validate]. Used to decide
 /// whether a clipboard snippet is "probably a key" worth auto-pasting.
@@ -168,15 +170,22 @@ class _S4PasteKeyStepState extends State<S4PasteKeyStep>
   void _submit() {
     final key = _keyController.text.trim();
     if (key.isEmpty) return;
-    final baseUrl = widget.provider == AiProviderType.nexus
+    final address = widget.provider == AiProviderType.nexus
         ? _baseUrlController.text.trim()
         : '';
+    final baseUrl = address.isEmpty ? null : NexusProvider.addressOf(address);
+    if (address.isNotEmpty && baseUrl == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t.nitido_ai.ai_error_insecure_address)),
+      );
+      return;
+    }
     widget.onSubmit(
       apiKey: key,
       model: (_selectedModel == null || _selectedModel!.isEmpty)
           ? null
           : _selectedModel,
-      baseUrl: baseUrl.isEmpty ? null : baseUrl,
+      baseUrl: baseUrl,
     );
   }
 
