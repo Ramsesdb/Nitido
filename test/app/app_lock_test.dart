@@ -221,6 +221,50 @@ void main() {
     });
   });
 
+  testWidgets('the navigation bar follows the theme of the app, also in a page '
+      'with an app bar', (tester) async {
+    // Android keeps what is not sent again
+    final bar = <Object?, Object?>{};
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemChrome.setSystemUIOverlayStyle') {
+        bar.addAll(
+          {...call.arguments as Map}..removeWhere((_, value) => value == null),
+        );
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    appStateSettings[SettingKey.biometricEnabled] = '0';
+    const app = MaterialAppContainer(
+      themeMode: ThemeMode.system,
+      accentColor: 'auto',
+      amoledMode: false,
+    );
+    Future<void> pump(ThemeData theme) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          themeAnimationDuration: Duration.zero,
+          builder: app.buildOverPages,
+          home: Scaffold(appBar: AppBar()),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await pump(ThemeData.light());
+    await pump(ThemeData.dark());
+
+    expect(
+      bar['systemNavigationBarColor'],
+      ThemeData.dark().scaffoldBackgroundColor.toARGB32(),
+    );
+    expect(bar['systemNavigationBarIconBrightness'], '${Brightness.light}');
+  });
+
   testWidgets('what the user was typing is still there after unlocking, and it '
       'can not be seen before', (tester) async {
     appStateSettings[SettingKey.biometricEnabled] = '1';

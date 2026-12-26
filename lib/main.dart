@@ -316,13 +316,14 @@ class MaterialAppContainer extends StatelessWidget {
   final String accentColor;
   final bool amoledMode;
 
-  SystemUiOverlayStyle getSystemUiOverlayStyle(Brightness brightness) {
-    if (brightness == Brightness.light) {
+  SystemUiOverlayStyle getSystemUiOverlayStyle(ThemeData theme) {
+    if (theme.brightness == Brightness.light) {
       return SystemUiOverlayStyle(
         statusBarBrightness: Brightness.light,
         systemStatusBarContrastEnforced: false,
         statusBarIconBrightness: Brightness.dark,
         statusBarColor: kIsWeb ? Colors.black : Colors.transparent,
+        systemNavigationBarColor: theme.scaffoldBackgroundColor,
         systemNavigationBarIconBrightness: Brightness.dark,
         systemNavigationBarContrastEnforced: false,
       );
@@ -332,11 +333,21 @@ class MaterialAppContainer extends StatelessWidget {
         systemStatusBarContrastEnforced: false,
         statusBarIconBrightness: Brightness.light,
         statusBarColor: kIsWeb ? Colors.black : Colors.transparent,
+        systemNavigationBarColor: theme.scaffoldBackgroundColor,
         systemNavigationBarIconBrightness: Brightness.light,
         systemNavigationBarContrastEnforced: false,
       );
     }
   }
+
+  /// What goes over every page. The style of the system bars is declared and
+  /// not set once: the app bar of a page would replace all of it, and Android
+  /// keeps the old color of the navigation bar, with icons that may not be seen.
+  Widget buildOverPages(BuildContext context, Widget? child) =>
+      AnnotatedRegion<SystemUiOverlayStyle>(
+        value: getSystemUiOverlayStyle(Theme.of(context)),
+        child: AppLockGate(child: child ?? const SizedBox.shrink()),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -380,13 +391,7 @@ class MaterialAppContainer extends StatelessWidget {
           themeAnimationDuration: Duration.zero,
           navigatorKey: rootNavigatorKey,
           navigatorObservers: [MainLayoutNavObserver()],
-          builder: (context, child) {
-            SystemChrome.setSystemUIOverlayStyle(
-              getSystemUiOverlayStyle(Theme.of(context).brightness),
-            );
-
-            return AppLockGate(child: child ?? const SizedBox.shrink());
-          },
+          builder: buildOverPages,
           home: HandleWillPopScope(
             child: Builder(
               builder: (context) {
