@@ -457,7 +457,7 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
     final last = points.last;
     final canCompare =
         first.missingCurrencies.isEmpty && last.missingCurrencies.isEmpty;
-    // There was no money before to compare with
+    // Without money before there is nothing to compare with
     final fromNothing = first.total.abs() < 1e-8;
 
     return Padding(
@@ -467,13 +467,11 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (canCompare && !(fromNothing && last.total.abs() >= 1e-8))
+          if (canCompare && !fromNothing)
             TrendingValue(
               value: last.total - first.total,
               valueCurrency: currency,
-              percentage: fromNothing
-                  ? 0
-                  : (last.total - first.total) / first.total.abs(),
+              percentage: (last.total - first.total) / first.total.abs(),
             ),
           _periodName(context),
         ],

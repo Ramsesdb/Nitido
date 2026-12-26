@@ -142,6 +142,27 @@ void main() {
     expect(pill.percentage, closeTo(-40 / 150, 1e-6));
   });
 
+  testWidgets('there is no percentage without money before', (tester) async {
+    await tester.runAsync(() => addAccount('usd'));
+    await tester.pumpWidget(
+      wrapWithApp(
+        TotalBalanceSummaryWidget(
+          dateRangeService: const DatePeriodState(),
+          rateSource: 'bcv',
+          onRateSourceChanged: (_) {},
+          showChart: true,
+        ),
+      ),
+    );
+    await settle(tester);
+    final charts = find.byType(BalanceHistoryChart).evaluate().length;
+    final pills = find.byType(TrendingValue).evaluate().length;
+    await unmount(tester);
+
+    expect(charts, 1);
+    expect(pills, 0);
+  });
+
   testWidgets('each period is compared with the rate of its last day', (
     tester,
   ) async {
