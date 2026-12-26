@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
@@ -111,6 +112,28 @@ void main() {
       expect(evolution.toSet().length, greaterThan(1));
     });
   }
+
+  test('a closed account counts only until it is closed', () async {
+    // With money, like after changing an old transaction of it
+    await addAccount('closed', iniValue: 400);
+    await (db.update(db.accounts)..where((a) => a.id.equals('closed'))).write(
+      AccountsCompanion(closingDate: Value(DateTime(2025, 6, 15))),
+    );
+    final accounts = (await AccountService.instance.getAccounts().first)
+        .where((account) => account.id == 'closed')
+        .toList();
+
+    final evolution = await watchNativeBalanceEvolution(
+      accounts: accounts,
+      dates: [DateTime(2025, 6), DateTime(2025, 7), null],
+    ).first;
+
+    expect(evolution, [
+      {'USD': 400.0},
+      <String, double>{},
+      <String, double>{},
+    ]);
+  });
 
   test(
     'the changes are sorted by moment, not by the text of the date',

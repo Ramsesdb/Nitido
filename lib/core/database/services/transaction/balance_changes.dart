@@ -10,6 +10,7 @@ import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_
 typedef BalanceChange = ({
   DateTime date,
   TransactionType type,
+  String accountId,
   String currency,
   double amount,
 });
@@ -88,14 +89,27 @@ Stream<List<BalanceChange>> watchBalanceChanges(TransactionFilterSet filters) {
       final type = row.readWithConverter(t.type)!;
       final value = row.read(t.value)!;
       final origin = row.read(a.currencyId)!;
+      final accountId = row.read(a.id)!;
 
       if (!type.isTransfer) {
-        changes.add((date: date, type: type, currency: origin, amount: value));
+        changes.add((
+          date: date,
+          type: type,
+          accountId: accountId,
+          currency: origin,
+          amount: value,
+        ));
         continue;
       }
 
       if (accountCounts(row, a)) {
-        changes.add((date: date, type: type, currency: origin, amount: -value));
+        changes.add((
+          date: date,
+          type: type,
+          accountId: accountId,
+          currency: origin,
+          amount: -value,
+        ));
       }
 
       final destiny = row.read(ra.currencyId);
@@ -114,6 +128,7 @@ Stream<List<BalanceChange>> watchBalanceChanges(TransactionFilterSet filters) {
         changes.add((
           date: date,
           type: type,
+          accountId: row.read(ra.id)!,
           currency: destiny,
           amount: received,
         ));
