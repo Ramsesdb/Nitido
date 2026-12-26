@@ -24,7 +24,7 @@ A copy of the AGPL-3.0 license is included with the app source code in the LICEN
 
 ## Data and Privacy
 
-Nitido stores your financial data on your device. Signing in with Google is optional: if you do, your data is synchronized with a private space for your account in Firebase (Google), in the developer's project. The AI features, the crash reports and the other connections send the data described in the [Privacy Policy](PRIVACY_POLICY.md). We do not sell your data.
+Nitido stores your financial data on your device. Signing in with Google is optional: if you do, your data is synchronized with a space for your account in Firebase (Google), in the developer's project, where the developer can technically access it. The AI features, the crash reports and the other connections send the data described in the [Privacy Policy](PRIVACY_POLICY.md). We do not sell your data.
 
 ## Disclaimer of Warranty
 
