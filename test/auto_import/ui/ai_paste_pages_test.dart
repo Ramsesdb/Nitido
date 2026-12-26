@@ -175,9 +175,17 @@ void main() {
     final saved = await transactions(tester);
     await closeApp(tester);
 
+    // The user looks at it and saves it too
+    await openPages(tester, [ProposalReviewPage(pendingImport: rows.last)]);
+    await tester.tap(find.text('Confirmar y guardar'));
+    await settle(tester);
+    final savedThen = await transactions(tester);
+    await closeApp(tester);
+
     expect(isTold, isTrue);
     expect(rows.map((p) => p.status), ['confirmed', 'duplicate']);
     expect(saved, hasLength(1));
+    expect(savedThen.map((t) => t.value), [-5, -5]);
   });
 
   testWidgets('a block that is cut is told, and nothing is added', (
