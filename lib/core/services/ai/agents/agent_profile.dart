@@ -1,4 +1,5 @@
 ﻿import 'package:nitido/core/services/ai/tools/ai_tool_registry.dart';
+import 'package:nitido/core/services/ai/tools/transaction_draft.dart';
 
 /// Immutable description of an agent's configuration: system prompt, scoped
 /// tool registry, loop cap, tool-choice policy, and approval predicate.
@@ -67,11 +68,13 @@ class AgentProfile {
 class PendingApproval {
   final String toolCallId;
   final String toolName;
-  final Map<String, dynamic> arguments;
+
+  /// What will be saved if the user approves it
+  final TransactionDraft draft;
 
   const PendingApproval({
     required this.toolCallId,
     required this.toolName,
-    required this.arguments,
+    required this.draft,
   });
 }

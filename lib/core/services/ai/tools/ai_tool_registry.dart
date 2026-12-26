@@ -1,4 +1,5 @@
 import 'ai_tool.dart';
+import 'transaction_draft.dart';
 
 /// Registry of [AiTool] instances keyed by their stable [AiTool.name].
 ///
@@ -54,7 +55,22 @@ class AiToolRegistry {
 
   /// Dispatch a tool call. Returns an `unknown_tool` error result if [name]
   /// is not registered so the agent loop can continue.
-  Future<AiToolResult> dispatch(String name, Map<String, dynamic> args) async {
+  Future<AiToolResult> dispatch(String name, Map<String, dynamic> args) =>
+      _run(name, (tool) => tool.execute(args));
+
+  /// Resolve what a tool that needs approval is going to save. See
+  /// [AiWriteTool].
+  Future<AiToolResult> resolve(String name, Map<String, dynamic> args) =>
+      _run(name, (tool) => (tool as AiWriteTool).resolve(args));
+
+  /// Save a draft that the user approved.
+  Future<AiToolResult> commit(String name, TransactionDraft draft) =>
+      _run(name, (tool) => (tool as AiWriteTool).commit(draft));
+
+  Future<AiToolResult> _run(
+    String name,
+    Future<AiToolResult> Function(AiTool tool) action,
+  ) async {
     final tool = _tools[name];
     if (tool == null) {
       return AiToolResult.error(
@@ -63,7 +79,7 @@ class AiToolRegistry {
       );
     }
     try {
-      return await tool.execute(args);
+      return await action(tool);
     } catch (e) {
       return AiToolResult.error(
         'Tool "$name" threw: $e',

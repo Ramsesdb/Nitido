@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/chat/models/chat_card_payload.dart';
 import 'package:nitido/app/chat/theme/nitido_ai_tokens.dart';
+import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 
 class ExpenseCard extends StatelessWidget {
   const ExpenseCard(this.payload, {super.key});
@@ -40,10 +42,27 @@ class ExpenseCard extends StatelessWidget {
                         style: tokens.cardKicker,
                       ),
                       const SizedBox(height: 4),
-                      _TotalAmount(
-                        total: payload.total,
-                        currencyCode: payload.currencyCode,
-                        tokens: tokens,
+                      CurrencyDisplayer(
+                        amountToConvert: payload.total,
+                        currency: payload.currency,
+                        currencyStyle: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.accent,
+                        ),
+                        integerStyle: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          color: tokens.text,
+                          letterSpacing: -0.8,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                        decimalsStyle: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.text.withValues(alpha: 0.5),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ],
                   ),
@@ -59,7 +78,11 @@ class ExpenseCard extends StatelessWidget {
               final r = rows[i];
               return Padding(
                 padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
-                child: _CategoryRow(row: r, tokens: tokens),
+                child: _CategoryRow(
+                  row: r,
+                  currency: payload.currency,
+                  tokens: tokens,
+                ),
               );
             }),
           ],
@@ -87,60 +110,6 @@ class ExpenseCard extends StatelessWidget {
       ),
     );
     return top;
-  }
-}
-
-class _TotalAmount extends StatelessWidget {
-  const _TotalAmount({
-    required this.total,
-    required this.currencyCode,
-    required this.tokens,
-  });
-
-  final double total;
-  final String currencyCode;
-  final NitidoAiTokens tokens;
-
-  @override
-  Widget build(BuildContext context) {
-    final abs = total.abs();
-    final intPart = abs.truncate();
-    final decPart = ((abs - intPart) * 100).round().toString().padLeft(2, '0');
-
-    return RichText(
-      text: TextSpan(
-        style: const TextStyle(fontFamily: null),
-        children: [
-          TextSpan(
-            text: '\$',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: tokens.accent,
-            ),
-          ),
-          TextSpan(
-            text: intPart.toString(),
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              color: tokens.text,
-              letterSpacing: -0.8,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          TextSpan(
-            text: '.$decPart',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: tokens.text.withValues(alpha: 0.5),
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -201,14 +170,18 @@ class _StackedBar extends StatelessWidget {
 }
 
 class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({required this.row, required this.tokens});
+  const _CategoryRow({
+    required this.row,
+    required this.currency,
+    required this.tokens,
+  });
 
   final ExpenseCategoryRow row;
+  final CurrencyInDB currency;
   final NitidoAiTokens tokens;
 
   @override
   Widget build(BuildContext context) {
-    final abs = row.amount.abs();
     return Row(
       children: [
         Container(
@@ -232,9 +205,10 @@ class _CategoryRow extends StatelessWidget {
             ),
           ),
         ),
-        Text(
-          '\$${abs.toStringAsFixed(2)}',
-          style: TextStyle(
+        CurrencyDisplayer(
+          amountToConvert: row.amount,
+          currency: currency,
+          integerStyle: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,
             color: tokens.text,

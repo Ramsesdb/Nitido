@@ -11,17 +11,20 @@ import 'package:nitido/core/services/ai/tools/ai_tool.dart';
 /// Shared tool-loop runner used by every agent.
 ///
 /// Iterates up to `profile.maxLoops` times:
-///  1. Call `AiService.chat` (single streaming POST that also
-///     carries tool definitions). As SSE chunks arrive:
+///  1. Call `AiService.chat` (single streaming POST that also carries tool
+///     definitions). As SSE chunks arrive:
 ///     - text deltas are forwarded to [onTextChunk] so the UI can render
 ///       token-by-token immediately,
 ///     - `delta.tool_calls` are accumulated by index and surfaced once the
 ///       stream closes with `finish_reason: tool_calls`.
 ///  2. If the response carries `tool_calls`:
-///     - For each call: if the profile gates it for approval, stop and return
-///       the pending approvals to the caller (UI decides).
-///     - Otherwise dispatch through the scoped registry, append a `role:'tool'`
-///       message with the JSON-encoded result, and loop again.
+///     - Dispatch each call through the scoped registry and append a
+///       `role:'tool'` message with the JSON-encoded result.
+///     - The calls that the profile gates for approval are only resolved. If
+///       that fails the model gets the error, and the user is not asked.
+///     - If some call is waiting for approval, return it to the caller (UI
+///       decides). Every other call already has its result, so the caller only
+///       has to add the ones of the pending approvals. Otherwise, loop again.
 ///     - Collect any `AiToolResultProposal` payloads (quick-expense path).
 ///  3. Otherwise the model already streamed its final textual answer to the UI
 ///     during the same call — return [AgentRunStatus.finalText] with the
@@ -135,35 +138,6 @@ class AgentRunner {
       });
 
       final pending = <PendingApproval>[];
-      for (final call in r.toolCalls) {
-        if (profile.requiresApproval(call.name)) {
-          Map<String, dynamic> args;
-          try {
-            final decoded = jsonDecode(call.argumentsJson);
-            args = decoded is Map<String, dynamic>
-                ? decoded
-                : <String, dynamic>{};
-          } catch (_) {
-            args = <String, dynamic>{};
-          }
-          pending.add(
-            PendingApproval(
-              toolCallId: call.id,
-              toolName: call.name,
-              arguments: args,
-            ),
-          );
-        }
-      }
-
-      if (pending.isNotEmpty) {
-        return AgentRunResult(
-          status: AgentRunStatus.needsApproval,
-          pendingApprovals: pending,
-          messages: messages,
-          proposals: proposals,
-        );
-      }
 
       for (final call in r.toolCalls) {
         // Stream-layer flag: the SSE accumulator already knows the args buffer
@@ -207,7 +181,20 @@ class AgentRunner {
         }
 
         try {
-          final result = await profile.toolRegistry.dispatch(call.name, args);
+          final result = profile.requiresApproval(call.name)
+              ? await profile.toolRegistry.resolve(call.name, args)
+              : await profile.toolRegistry.dispatch(call.name, args);
+
+          if (result is AiToolResultDraft) {
+            pending.add(
+              PendingApproval(
+                toolCallId: call.id,
+                toolName: call.name,
+                draft: result.draft,
+              ),
+            );
+            continue;
+          }
 
           if (result is AiToolResultProposal) {
             proposals.add(result.proposal);
@@ -235,6 +222,15 @@ class AgentRunner {
             }),
           });
         }
+      }
+
+      if (pending.isNotEmpty) {
+        return AgentRunResult(
+          status: AgentRunStatus.needsApproval,
+          pendingApprovals: pending,
+          messages: messages,
+          proposals: proposals,
+        );
       }
     }
 

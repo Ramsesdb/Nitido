@@ -1,24 +1,23 @@
+import 'package:collection/collection.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/services/rate_providers/rate_source.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/utils/uuid.dart';
 
 import '../ai_tool.dart';
+import '../ai_tool_data.dart';
+import '../transaction_draft.dart';
 
-/// Tool that creates a transfer between two accounts.
-///
-/// Commit-only: propose mode is rejected because transfers are more delicate
-/// (two accounts, possible FX leg) and always require explicit UI approval
-/// from the chat agent's approval bubble.
-class CreateTransferTool implements AiTool {
-  final AiToolExecMode execMode;
+/// Tool that creates a transfer between two accounts, once the user approved it
+/// in the chat.
+class CreateTransferTool implements AiWriteTool {
   final AccountService _accountService;
   final TransactionService _transactionService;
 
   CreateTransferTool({
-    this.execMode = AiToolExecMode.commit,
     AccountService? accountService,
     TransactionService? transactionService,
   }) : _accountService = accountService ?? AccountService.instance,
@@ -30,8 +29,8 @@ class CreateTransferTool implements AiTool {
   @override
   String get description =>
       'Crea una transferencia entre dos cuentas del usuario. Requiere monto, '
-      'cuenta origen y cuenta destino. Si las monedas difieren se debe pasar '
-      'valueInDestiny.';
+      'cuenta origen y cuenta destino. Si las monedas difieren, la app calcula '
+      'con su tasa el monto que llega.';
 
   @override
   bool get isMutating => true;
@@ -42,7 +41,8 @@ class CreateTransferTool implements AiTool {
     'properties': {
       'amount': {
         'type': 'number',
-        'description': 'Monto absoluto positivo que sale de la cuenta origen.',
+        'description':
+            'Monto positivo que sale de la cuenta origen, en su divisa.',
       },
       'fromAccountId': {
         'type': 'string',
@@ -55,7 +55,8 @@ class CreateTransferTool implements AiTool {
       'valueInDestiny': {
         'type': 'number',
         'description':
-            'Monto que llega a la cuenta destino, cuando las monedas difieren.',
+            'Monto que llega a la cuenta destino, en su divisa. Pasalo SOLO si '
+            'el usuario lo dice.',
       },
       'title': {'type': 'string', 'description': 'Titulo corto opcional.'},
       'notes': {
@@ -73,13 +74,13 @@ class CreateTransferTool implements AiTool {
 
   @override
   Future<AiToolResult> execute(Map<String, dynamic> args) async {
-    if (execMode == AiToolExecMode.propose) {
-      return AiToolResult.error(
-        'create_transfer does not support propose mode; use commit.',
-        code: 'unsupported_mode',
-      );
-    }
+    final resolved = await resolve(args);
 
+    return resolved is AiToolResultDraft ? commit(resolved.draft) : resolved;
+  }
+
+  @override
+  Future<AiToolResult> resolve(Map<String, dynamic> args) async {
     final amount = (args['amount'] as num?)?.toDouble();
     if (amount == null || amount <= 0) {
       return AiToolResult.error(
@@ -87,92 +88,130 @@ class CreateTransferTool implements AiTool {
         code: 'invalid_amount',
       );
     }
-    final fromAccountId = args['fromAccountId'] as String?;
-    final toAccountId = args['toAccountId'] as String?;
-    if (fromAccountId == null || toAccountId == null) {
+
+    final fromId = args['fromAccountId'];
+    final toId = args['toAccountId'];
+    if (fromId == null || toId == null) {
       return AiToolResult.error(
         'fromAccountId and toAccountId are required.',
         code: 'missing_account',
       );
     }
-    if (fromAccountId == toAccountId) {
+    if (fromId == toId) {
       return AiToolResult.error(
         'fromAccountId must differ from toAccountId.',
         code: 'same_account',
       );
     }
 
-    final accounts = await _accountService.getAccounts().first;
-    final fromMatches = accounts.where((a) => a.id == fromAccountId).toList();
-    final toMatches = accounts.where((a) => a.id == toAccountId).toList();
-    if (fromMatches.isEmpty) {
+    final accounts = (await readAccountsForAi(
+      _accountService,
+    )).visible.where((a) => a.closingDate == null);
+    final from = accounts.firstWhereOrNull((a) => a.id == fromId);
+    final to = accounts.firstWhereOrNull((a) => a.id == toId);
+    if (from == null || to == null) {
       return AiToolResult.error(
-        'from account not found: $fromAccountId',
+        'Account not found or closed: ${from == null ? fromId : toId}',
         code: 'account_not_found',
       );
     }
-    if (toMatches.isEmpty) {
-      return AiToolResult.error(
-        'to account not found: $toAccountId',
-        code: 'account_not_found',
-      );
-    }
-    final from = fromMatches.first;
-    final to = toMatches.first;
 
+    final now = DateTime.now();
+    final dateArg = args['date'];
+    final saidDate = dateArg == null ? now : parseAiDate(dateArg);
+    if (saidDate == null) {
+      return AiToolResult.error('Invalid date: $dateArg', code: 'invalid_date');
+    }
+    final date = resolveTransactionDate(saidDate, [from, to]);
+    if (date == null) {
+      return AiToolResult.error(
+        '"${from.name}" was opened on ${from.date}, and "${to.name}" on '
+        '${to.date}, after that date. Ask the user.',
+        code: 'date_before_account',
+      );
+    }
+
+    final saidValueInDestiny = (args['valueInDestiny'] as num?)?.toDouble();
+    if (saidValueInDestiny != null && saidValueInDestiny <= 0) {
+      return AiToolResult.error(
+        'valueInDestiny must be > 0.',
+        code: 'invalid_amount',
+      );
+    }
     final valueInDestiny =
-        (args['valueInDestiny'] as num?)?.toDouble() ??
-        (from.currency.code == to.currency.code ? amount : null);
-    if (from.currency.code != to.currency.code && valueInDestiny == null) {
+        saidValueInDestiny ??
+        await convertToAccountCurrency(
+          amount,
+          from: from.currency.code,
+          to: to.currency,
+          date: date,
+        );
+    if (valueInDestiny == null) {
       return AiToolResult.error(
-        'valueInDestiny is required when source and destination currencies differ.',
-        code: 'missing_destination_value',
+        'The app has no rate from ${from.currency.code} to '
+        '${to.currency.code}. Ask the user how much arrives, and pass it in '
+        'valueInDestiny. Never use the same number.',
+        code: 'missing_rate',
+      );
+    }
+    if (valueInDestiny == 0) {
+      return AiToolResult.error(
+        '$amount ${from.currency.code} is 0 in ${to.currency.code}.',
+        code: 'invalid_amount',
       );
     }
 
-    DateTime date = DateTime.now();
-    final dateArg = args['date'] as String?;
-    if (dateArg != null) {
-      try {
-        date = DateTime.parse(dateArg);
-      } catch (_) {
-        return AiToolResult.error(
-          'Invalid date: $dateArg',
-          code: 'invalid_date',
-        );
-      }
-    }
+    String? textOf(Object? arg) =>
+        arg is String && arg.trim().isNotEmpty ? arg.trim() : null;
 
-    final title = args['title'] as String?;
-    final notes = args['notes'] as String?;
-    final newId = generateUUID();
-
-    final transfer = TransactionInDB(
-      id: newId,
-      date: date,
-      value: -amount,
-      isHidden: false,
-      type: TransactionType.transfer,
-      accountID: from.id,
-      receivingAccountID: to.id,
-      valueInDestiny: valueInDestiny,
-      status: date.isAfter(DateTime.now())
-          ? TransactionStatus.pending
-          : TransactionStatus.reconciled,
-      title: (title != null && title.isNotEmpty) ? title : null,
-      notes: (notes != null && notes.isNotEmpty) ? notes : null,
-      createdAt: DateTime.now(),
+    return AiToolResultDraft(
+      TransactionDraft(
+        transaction: TransactionInDB(
+          id: generateUUID(),
+          date: date,
+          value: amount,
+          isHidden: false,
+          type: TransactionType.transfer,
+          accountID: from.id,
+          receivingAccountID: to.id,
+          valueInDestiny: valueInDestiny,
+          status: date.isAfter(now)
+              ? TransactionStatus.pending
+              : TransactionStatus.reconciled,
+          title: textOf(args['title']),
+          notes: textOf(args['notes']),
+          createdAt: now,
+          // When a pending transfer is accepted, its amounts are updated to the
+          // rate of that day unless the user chose them
+          exchangeRateApplied: saidValueInDestiny == null
+              ? null
+              : saidValueInDestiny / amount,
+          exchangeRateSource: saidValueInDestiny == null
+              ? null
+              : RateSource.manual.dbValue,
+        ),
+        account: from,
+        receivingAccount: to,
+        saidAmount: amount,
+        saidCurrency: from.currency.code,
+      ),
     );
+  }
 
+  @override
+  Future<AiToolResult> commit(TransactionDraft draft) async {
+    final transfer = draft.transaction;
     await _transactionService.insertTransaction(transfer);
 
     return AiToolResult.ok({
-      'id': newId,
-      'fromAccountId': from.id,
-      'toAccountId': to.id,
-      'amount': amount,
-      'valueInDestiny': valueInDestiny,
-      'date': date.toIso8601String(),
+      'id': transfer.id,
+      'fromAccountId': draft.account.id,
+      'toAccountId': draft.receivingAccount!.id,
+      'amount': transfer.value,
+      'currency': draft.account.currency.code,
+      'valueInDestiny': transfer.valueInDestiny,
+      'currencyInDestiny': draft.receivingAccount!.currency.code,
+      'date': transfer.date.toIso8601String(),
       'committed': true,
     });
   }

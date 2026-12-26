@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/chat/models/chat_card_payload.dart';
 import 'package:nitido/app/chat/theme/nitido_ai_tokens.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
+import 'package:nitido/i18n/generated/translations.g.dart';
 
 class BalanceCard extends StatelessWidget {
   const BalanceCard(this.payload, {super.key});
@@ -35,18 +37,35 @@ class BalanceCard extends StatelessWidget {
           children: [
             Text(payload.kickerLabel.toUpperCase(), style: tokens.cardKicker),
             const SizedBox(height: 6),
-            _AmountDisplay(
-              total: payload.total,
-              currencyCode: payload.currencyCode,
-              tokens: tokens,
+            CurrencyDisplayer(
+              amountToConvert: payload.total,
+              currency: payload.currency,
+              currencyStyle: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+                color: tokens.accent,
+              ),
+              integerStyle: TextStyle(
+                fontSize: 40,
+                fontWeight: FontWeight.w300,
+                color: tokens.text,
+                letterSpacing: -1.5,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+              decimalsStyle: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w300,
+                color: tokens.text.withValues(alpha: 0.5),
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
             if (breakdown != null && breakdown.isNotEmpty) ...[
               const SizedBox(height: 14),
               Container(height: 1, color: tokens.border),
               const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Wrap(
+                spacing: 20,
+                runSpacing: 12,
                 children: [
                   for (final row in breakdown)
                     _BreakdownCol(row: row, tokens: tokens),
@@ -57,71 +76,6 @@ class BalanceCard extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _AmountDisplay extends StatelessWidget {
-  const _AmountDisplay({
-    required this.total,
-    required this.currencyCode,
-    required this.tokens,
-  });
-
-  final double total;
-  final String currencyCode;
-  final NitidoAiTokens tokens;
-
-  @override
-  Widget build(BuildContext context) {
-    final abs = total.abs();
-    final intPart = abs.truncate();
-    final decPart = ((abs - intPart) * 100).round().toString().padLeft(2, '0');
-
-    return RichText(
-      text: TextSpan(
-        style: const TextStyle(fontFamily: null),
-        children: [
-          TextSpan(
-            text: '\$',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              color: tokens.accent,
-            ),
-          ),
-          const TextSpan(text: ' '),
-          TextSpan(
-            text: _withThousands(intPart),
-            style: TextStyle(
-              fontSize: 40,
-              fontWeight: FontWeight.w300,
-              color: tokens.text,
-              letterSpacing: -1.5,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          TextSpan(
-            text: '.$decPart',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w300,
-              color: tokens.text.withValues(alpha: 0.5),
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static String _withThousands(int n) {
-    final s = n.toString();
-    final buf = StringBuffer();
-    for (var i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
-      buf.write(s[i]);
-    }
-    return buf.toString();
   }
 }
 
@@ -138,7 +92,7 @@ class _BreakdownCol extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          row.currencyCode.toUpperCase(),
+          row.currency.code,
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -147,9 +101,10 @@ class _BreakdownCol extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          row.amount.toStringAsFixed(2),
-          style: TextStyle(
+        CurrencyDisplayer(
+          amountToConvert: row.amount,
+          currency: row.currency,
+          integerStyle: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
             color: tokens.text,
@@ -158,7 +113,10 @@ class _BreakdownCol extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          '${(row.percent * 100).round()}%',
+          switch (row.percent) {
+            final percent? => '${(percent * 100).round()}%',
+            null => Translations.of(context).nitido_ai.chat_card_no_rate,
+          },
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,

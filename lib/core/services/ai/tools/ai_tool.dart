@@ -1,6 +1,7 @@
 ﻿import 'dart:convert';
 
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
+import 'package:nitido/core/services/ai/tools/transaction_draft.dart';
 
 /// Execution mode for mutating tools (create_transaction, create_transfer).
 ///
@@ -36,13 +37,26 @@ abstract class AiTool {
   Future<AiToolResult> execute(Map<String, dynamic> args);
 }
 
+/// A tool that saves a transaction, in two steps: the user approves exactly what
+/// [resolve] returns, and [commit] saves that and nothing else.
+abstract class AiWriteTool implements AiTool {
+  /// Decide everything that will be saved, without saving it. Returns a
+  /// [AiToolResultDraft], or a [AiToolResultError] when something is missing.
+  Future<AiToolResult> resolve(Map<String, dynamic> args);
+
+  /// Save a draft of [resolve].
+  Future<AiToolResult> commit(TransactionDraft draft);
+}
+
 /// Typed result wrapper returned by [AiTool.execute].
 ///
-/// The sealed hierarchy mirrors the three shapes the agent loop expects:
+/// The sealed hierarchy mirrors the shapes the agent loop expects:
 ///  - [AiToolResultOk] — arbitrary JSON-serializable payload, re-injected as
 ///    a `role:"tool"` message.
 ///  - [AiToolResultProposal] — carries a [TransactionProposal] for the
 ///    quick-expense flow; the runner consumes it without re-injecting.
+///  - [AiToolResultDraft] — a [TransactionDraft] that waits for the approval of
+///    the user. See [AiWriteTool].
 ///  - [AiToolResultError] — structured error surfaced to the model so it can
 ///    correct itself (argument validation, missing account, etc.).
 sealed class AiToolResult {
@@ -79,6 +93,8 @@ sealed class AiToolResult {
             'rawText': proposal.rawText,
           },
         });
+      case AiToolResultDraft():
+        return jsonEncode({'status': 'needs_approval'});
       case AiToolResultError(:final code, :final message):
         return jsonEncode({
           'status': 'error',
@@ -97,6 +113,11 @@ final class AiToolResultOk extends AiToolResult {
 final class AiToolResultProposal extends AiToolResult {
   final TransactionProposal proposal;
   const AiToolResultProposal(this.proposal);
+}
+
+final class AiToolResultDraft extends AiToolResult {
+  final TransactionDraft draft;
+  const AiToolResultDraft(this.draft);
 }
 
 final class AiToolResultError extends AiToolResult {

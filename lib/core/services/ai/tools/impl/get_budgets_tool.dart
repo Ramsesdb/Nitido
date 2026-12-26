@@ -1,6 +1,13 @@
+import 'dart:math';
+
+import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
+import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/database/services/budget/budget_service.dart';
 
 import '../ai_tool.dart';
+import '../ai_tool_data.dart';
 
 class GetBudgetsTool implements AiTool {
   final BudgetServive _budgetService;
@@ -14,7 +21,7 @@ class GetBudgetsTool implements AiTool {
   @override
   String get description =>
       'Lista los presupuestos del usuario con su limite, valor consumido y '
-      'porcentaje usado. Por defecto solo los activos.';
+      'porcentaje usado, en la moneda currency. Por defecto solo los activos.';
 
   @override
   bool get isMutating => false;
@@ -42,10 +49,21 @@ class GetBudgetsTool implements AiTool {
         ? budgets
         : budgets.where((b) => b.isActive).toList();
 
+    final hiddenIds = (await readAccountsForAi()).hiddenIds;
+    final now = DateTime.now();
+
     final items = <Map<String, dynamic>>[];
     for (final budget in filtered) {
-      final used = await budget.currentValue.first;
       final range = budget.currentDateRange;
+      final balance = await TransactionService.instance
+          .getTransactionsCountAndBalanceWithMissing(
+            filters: budget.trFilters.copyWith(
+              maxDate: now.isBefore(range.end) ? now : range.end,
+              excludeAccountsIDs: hiddenIds,
+            ),
+          )
+          .first;
+      final used = max(0.0, -balance.valueSum);
       items.add({
         'id': budget.id,
         'name': budget.name,
@@ -58,6 +76,11 @@ class GetBudgetsTool implements AiTool {
         'fromDate': range.start.toIso8601String(),
         'toDate': range.end.toIso8601String(),
         'isActive': budget.isActive,
+        'currency':
+            appStateSettings[SettingKey.preferredCurrency] ??
+            ExchangeRateTable.baseCurrency,
+        // Their transactions are not in 'used'
+        'currenciesWithoutRate': balance.missingRateCurrencies.toList(),
       });
     }
 

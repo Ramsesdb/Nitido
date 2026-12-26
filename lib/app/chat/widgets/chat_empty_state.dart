@@ -7,7 +7,6 @@ import 'package:nitido/app/chat/widgets/nitido_ai_orb.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
-import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
@@ -15,7 +14,7 @@ import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/models/currency/currency.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
-import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
+import 'package:nitido/core/services/ai/category_stats.dart';
 
 class ChatEmptyState extends StatefulWidget {
   const ChatEmptyState({super.key, required this.onSuggestionTap});
@@ -70,7 +69,7 @@ class _ChatEmptyStateState extends State<ChatEmptyState> {
 
       await Future.wait<void>([
         _loadTotalBalance(currency, visibleIds),
-        _loadMonthStats(currency, visibleIds),
+        _loadMonthStats(currency),
       ]);
     } catch (e, st) {
       debugPrint('ChatEmptyState preview load failed: $e\n$st');
@@ -107,56 +106,19 @@ class _ChatEmptyStateState extends State<ChatEmptyState> {
     }
   }
 
-  // WHY filter by visibleIds: dashboard's income/expense cards pass the same
-  // Hidden Mode filter (see dashboard.page.dart `TransactionFilterSet(accountsIDs: visibleIds)`),
-  // so the month expense and top category are computed without savings-account
-  // transactions while locked.
-  Future<void> _loadMonthStats(
-    Currency currency,
-    List<String>? visibleIds,
-  ) async {
+  Future<void> _loadMonthStats(Currency currency) async {
     try {
       final now = DateTime.now();
-      final fromDate = DateTime(now.year, now.month, 1);
-      final toDate = DateTime(now.year, now.month + 1, 1);
-
-      final transactions = await TransactionService.instance
-          .getTransactions(
-            filters: TransactionFilterSet(
-              minDate: fromDate,
-              maxDate: toDate,
-              transactionTypes: const [TransactionType.expense],
-              accountsIDs: visibleIds,
-            ),
-          )
-          .first;
-
-      final perCategory = <String, double>{};
-      final categoryNames = <String, String>{};
-      double total = 0.0;
-
-      for (final tx in transactions) {
-        final category = tx.category;
-        if (category == null) continue;
-        final amount = (tx.currentValueInPreferredCurrency ?? tx.value).abs();
-        if (amount == 0) continue;
-        perCategory[category.id] = (perCategory[category.id] ?? 0) + amount;
-        categoryNames[category.id] = category.name;
-        total += amount;
-      }
-
-      String? topName;
-      double topAmount = -1;
-      perCategory.forEach((id, amt) {
-        if (amt > topAmount) {
-          topAmount = amt;
-          topName = categoryNames[id];
-        }
-      });
+      final stats = await getStatsByCategory(
+        from: DateTime(now.year, now.month, 1),
+        to: DateTime(now.year, now.month + 1, 1),
+        type: TransactionType.expense,
+      );
+      final topName = stats.categories.firstOrNull?.category.name;
 
       if (!mounted) return;
       setState(() {
-        _monthExpense = _formatMoney(total, currency);
+        _monthExpense = _formatMoney(stats.total, currency);
         _topCategory = topName != null ? 'Top: $topName' : 'Sin datos';
       });
     } catch (e) {

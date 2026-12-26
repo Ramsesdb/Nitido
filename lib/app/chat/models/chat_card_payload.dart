@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/core/database/app_db.dart';
 
 sealed class ChatCardPayload {
   const ChatCardPayload();
@@ -32,14 +33,14 @@ class AccountPickItem {
 class ExpensePayload extends ChatCardPayload {
   final String kickerLabel;
   final double total;
-  final String currencyCode;
+  final CurrencyInDB currency;
   final double? deltaPct;
   final List<ExpenseCategoryRow> categories;
 
   const ExpensePayload({
     required this.kickerLabel,
     required this.total,
-    required this.currencyCode,
+    required this.currency,
     required this.categories,
     this.deltaPct,
   });
@@ -62,24 +63,29 @@ class ExpenseCategoryRow {
 class BalancePayload extends ChatCardPayload {
   final String kickerLabel;
   final double total;
-  final String currencyCode;
+  final CurrencyInDB currency;
   final List<BalanceBreakdownRow>? breakdown;
 
   const BalancePayload({
     required this.kickerLabel,
     required this.total,
-    required this.currencyCode,
+    required this.currency,
     this.breakdown,
   });
 }
 
 class BalanceBreakdownRow {
-  final String currencyCode;
+  final CurrencyInDB currency;
+
+  /// In [currency]
   final double amount;
-  final double percent;
+
+  /// Part of the total, or `null` if it is not in the total because its rate is
+  /// unknown.
+  final double? percent;
 
   const BalanceBreakdownRow({
-    required this.currencyCode,
+    required this.currency,
     required this.amount,
     required this.percent,
   });

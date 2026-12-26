@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:nitido/app/chat/models/chat_card_dispatcher.dart';
 import 'package:nitido/app/chat/models/chat_card_payload.dart';
 import 'package:nitido/app/chat/models/chat_text_sanitizer.dart';
@@ -18,11 +20,15 @@ import 'package:nitido/app/chat/widgets/nitido_ai_markdown.dart';
 import 'package:nitido/app/chat/widgets/nitido_ai_orb.dart';
 import 'package:nitido/app/common/widgets/user_avatar_display.dart';
 import 'package:nitido/app/transactions/voice_input/voice_record_overlay.dart';
-import 'package:nitido/core/database/services/account/account_service.dart';
-import 'package:nitido/core/database/services/category/category_service.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/ui_number_formatter.dart';
 import 'package:nitido/core/services/ai/agents/agent_run_result.dart';
 import 'package:nitido/core/services/ai/agents/nitido_ai_agent.dart';
+import 'package:nitido/core/services/ai/ai_error_message.dart';
+import 'package:nitido/core/services/ai/tools/ai_tool.dart';
+import 'package:nitido/core/services/ai/tools/transaction_draft.dart';
 import 'package:nitido/core/services/voice/voice_permission_dialog.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
@@ -41,15 +47,8 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
   final _agent = NitidoAiAgent();
   final _cardDispatcher = const ChatCardDispatcher();
 
-  bool _isBooting = true;
   bool _isSending = false;
   bool _isUsingTools = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _bootstrap();
-  }
 
   @override
   void dispose() {
@@ -57,26 +56,6 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
     _scrollController.dispose();
     _inputFocus.dispose();
     super.dispose();
-  }
-
-  Future<void> _bootstrap() async {
-    final aiEnabled = appStateSettings[SettingKey.nexusAiEnabled] == '1';
-    final chatEnabled = appStateSettings[SettingKey.aiChatEnabled] == '1';
-
-    if (!mounted) return;
-    final t = Translations.of(context).nitido_ai;
-
-    if (!aiEnabled || !chatEnabled) {
-      setState(() {
-        _isBooting = false;
-        _messages.add(_ChatMessage(role: 'assistant', text: t.chat_disabled));
-      });
-      return;
-    }
-
-    setState(() {
-      _isBooting = false;
-    });
   }
 
   Future<void> _onMicTap() async {
@@ -126,13 +105,11 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
     _scrollToBottom();
 
     try {
-      final history = _messages
-          .where(
-            (m) =>
-                m.text.isNotEmpty &&
-                (m.role == 'user' || m.role == 'assistant'),
-          )
-          .take(12)
+      final said = _messages.where((m) => m.text.isNotEmpty && !m.isError);
+      final history = said
+          .skip(max(0, said.length - 12))
+          // Some providers reject a conversation that the assistant starts
+          .skipWhile((m) => m.role != 'user')
           .map((m) => <String, dynamic>{'role': m.role, 'content': m.text})
           .toList();
 
@@ -143,7 +120,7 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
 
       await _handleAgentResult(result);
     } catch (_) {
-      _replaceLastAssistantWithError();
+      _showError(null);
     } finally {
       if (mounted) {
         setState(() {
@@ -186,24 +163,21 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
       case AgentRunStatus.finalText:
         // The text was streamed live via `onTextChunk` while the request was
         // in flight. The placeholder bubble already holds the full answer; we
-        // just need to (a) cover the edge case where the model returned no
-        // content, and (b) try to append a structured card if a tool ran in
-        // a previous loop iteration.
-        final liveText =
-            (_messages.isNotEmpty && _messages.last.role == 'assistant')
-            ? _messages.last.text
-            : '';
-        final fallbackText = result.finalText?.isNotEmpty == true
-            ? result.finalText!
-            : t.chat_error_generic;
-        if (liveText.isEmpty) {
-          _replaceLastAssistant(fallbackText);
+        // just need to (a) try to append a structured card if a tool ran in
+        // a previous loop iteration, and (b) cover the edge case where the
+        // model returned no content.
+        final hasCard = await _maybeAppendCardFromMessages(result.messages);
+        if (!hasCard && _messages.last.text.isEmpty) {
+          if (result.finalText?.isNotEmpty == true) {
+            _replaceLastAssistant(result.finalText!);
+          } else {
+            _showError(null);
+          }
         }
-        await _maybeAppendCardFromMessages(result.messages);
       case AgentRunStatus.needsApproval:
         await _handleApprovals(result);
       case AgentRunStatus.loopCapReached:
-        _replaceLastAssistant(t.chat_error_loop_cap);
+        _replaceLastAssistant(t.chat_error_loop_cap, isError: true);
       case AgentRunStatus.proposal:
         _replaceLastAssistant(
           result.finalText?.isNotEmpty == true
@@ -218,62 +192,15 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
           '[nitido_CHAT] agent run returned error code='
           '${result.error ?? 'unknown'}',
         );
-        // If the placeholder bubble was never filled by streaming, either
-        // replace it (if it exists and is empty) or insert a fresh bubble so
-        // the user always sees something instead of a muted screen.
-        final hasEmptyAssistantBubble =
-            _messages.isNotEmpty &&
-            _messages.last.role == 'assistant' &&
-            _messages.last.text.isEmpty;
-        final hasFilledAssistantBubble =
-            _messages.isNotEmpty &&
-            _messages.last.role == 'assistant' &&
-            _messages.last.text.isNotEmpty;
-        if (hasFilledAssistantBubble) {
-          // Partial text leaked before the error — keep it and append a new
-          // assistant bubble with the error so context isn't lost.
-          if (mounted) {
-            setState(() {
-              _messages.add(
-                _ChatMessage(role: 'assistant', text: t.chat_error_generic),
-              );
-            });
-            _scrollToBottom();
-          }
-        } else if (hasEmptyAssistantBubble) {
-          _replaceLastAssistantWithError();
-        } else {
-          // Defensive fallback: no assistant bubble exists at all.
-          if (mounted) {
-            setState(() {
-              _messages.add(
-                _ChatMessage(role: 'assistant', text: t.chat_error_generic),
-              );
-            });
-            _scrollToBottom();
-          }
-        }
+        _showError(result.error);
     }
   }
 
-  Future<void> _maybeAppendCardFromMessages(
+  /// Returns whether a card was added.
+  Future<bool> _maybeAppendCardFromMessages(
     List<Map<String, dynamic>> messages,
   ) async {
     try {
-      final toolRoles = messages.where((m) => m['role'] == 'tool').toList();
-      final assistantToolCalls = messages
-          .where(
-            (m) =>
-                m['role'] == 'assistant' &&
-                m['tool_calls'] is List &&
-                (m['tool_calls'] as List).isNotEmpty,
-          )
-          .toList();
-      debugPrint(
-        '[nitido_CHAT_CARDS] scan: total=${messages.length} '
-        'toolMsgs=${toolRoles.length} assistantWithCalls=${assistantToolCalls.length}',
-      );
-
       Map<String, dynamic>? lastAssistantWithCalls;
       Map<String, dynamic>? lastToolMsg;
       for (final m in messages.reversed) {
@@ -291,11 +218,7 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
       }
 
       if (lastToolMsg == null || lastAssistantWithCalls == null) {
-        debugPrint(
-          '[nitido_CHAT_CARDS] no tool/assistant pair found — agent did not '
-          'call tools this turn',
-        );
-        return;
+        return false;
       }
 
       final callId = lastToolMsg['tool_call_id']?.toString();
@@ -311,10 +234,7 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
 
       final fn = matchedCall['function'] as Map<String, dynamic>?;
       final toolName = (fn?['name'] as String?) ?? '';
-      if (toolName.isEmpty) {
-        debugPrint('[nitido_CHAT_CARDS] abort: empty toolName');
-        return;
-      }
+      if (toolName.isEmpty) return false;
 
       Map<String, dynamic> args = <String, dynamic>{};
       final argsJson = fn?['arguments']?.toString();
@@ -326,20 +246,12 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
       }
 
       final rawJson = lastToolMsg['content']?.toString() ?? '';
-      final rawPreview = rawJson.length > 180
-          ? '${rawJson.substring(0, 180)}…'
-          : rawJson;
       final payload = await _cardDispatcher.fromToolResult(
         toolName: toolName,
         args: args,
         rawJson: rawJson,
       );
-      debugPrint(
-        '[nitido_CHAT_CARDS] dispatch tool=$toolName '
-        'argKeys=${args.keys.toList()} cardProduced=${payload != null} '
-        'rawPreview=$rawPreview',
-      );
-      if (payload == null || !mounted) return;
+      if (payload == null || !mounted) return false;
 
       setState(() {
         String? intro;
@@ -362,8 +274,10 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
         );
       });
       _scrollToBottom();
+      return true;
     } catch (e, st) {
       debugPrint('[nitido_CHAT_CARDS] dispatch failed: $e\n$st');
+      return false;
     }
   }
 
@@ -412,41 +326,34 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
 
     final messages = List<Map<String, dynamic>>.from(result.messages);
 
+    var hasSaved = false;
+    var hasFailed = false;
+
     for (final pending in result.pendingApprovals) {
-      if (!mounted) return;
-      // Resolve human labels for account/category ids before rendering the
-      // sheet so the user sees "Cuenta principal" instead of raw UUIDs.
-      final resolvedArgs = await _resolveToolArgLabels(
-        pending.toolName,
-        pending.arguments,
-      );
       if (!mounted) return;
       final approved = await showToolApprovalSheet(
         context,
-        toolName: pending.toolName,
-        arguments: resolvedArgs,
+        draft: pending.draft,
       );
-      if (!mounted) return;
 
+      final String content;
       if (approved == true) {
-        final dispatchResult = await _agent.profile.toolRegistry.dispatch(
+        final saved = await _agent.profile.toolRegistry.commit(
           pending.toolName,
-          pending.arguments,
+          pending.draft,
         );
-        messages.add(<String, dynamic>{
-          'role': 'tool',
-          'tool_call_id': pending.toolCallId,
-          'name': pending.toolName,
-          'content': dispatchResult.toModelJson(),
-        });
+        saved is AiToolResultOk ? hasSaved = true : hasFailed = true;
+        content = saved.toModelJson();
       } else {
-        messages.add(<String, dynamic>{
-          'role': 'tool',
-          'tool_call_id': pending.toolCallId,
-          'name': pending.toolName,
-          'content': jsonEncode(<String, dynamic>{'error': 'user_rejected'}),
-        });
+        content = jsonEncode({'error': 'user_rejected'});
       }
+
+      messages.add(<String, dynamic>{
+        'role': 'tool',
+        'tool_call_id': pending.toolCallId,
+        'name': pending.toolName,
+        'content': content,
+      });
     }
 
     if (!mounted) return;
@@ -461,63 +368,66 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
         _messages.add(const _ChatMessage(role: 'assistant', text: ''));
       });
     }
-    final resumed = await _agent.resume(
-      messages: messages,
-      onTextChunk: _appendChunkToLastAssistant,
-    );
-    await _handleAgentResult(resumed);
+    AgentRunResult? resumed;
+    try {
+      resumed = await _agent.resume(
+        messages: messages,
+        onTextChunk: _appendChunkToLastAssistant,
+      );
+    } catch (e) {
+      debugPrint('[nitido_CHAT] resume failed: $e');
+    }
+
+    if (resumed != null && resumed.status != AgentRunStatus.error) {
+      return _handleAgentResult(resumed);
+    }
+
+    // The answer failed, not what the user approved. An error here would make
+    // them repeat it.
+    if (!mounted) return;
+    final t = Translations.of(context).nitido_ai;
+    if (hasFailed) {
+      _addAssistant(t.chat_save_failed, isError: true);
+    } else if (hasSaved) {
+      _addAssistant(t.chat_saved);
+    } else {
+      _showError(resumed?.error);
+    }
   }
 
-  Future<Map<String, dynamic>> _resolveToolArgLabels(
-    String toolName,
-    Map<String, dynamic> args,
-  ) async {
-    final resolved = Map<String, dynamic>.from(args);
-
-    Future<String?> accountName(Object? id) async {
-      if (id == null) return null;
-      final acc = await AccountService.instance
-          .getAccountById(id.toString())
-          .first;
-      return acc?.name;
-    }
-
-    Future<String?> categoryName(Object? id) async {
-      if (id == null) return null;
-      final cat = await CategoryService.instance
-          .getCategoryById(id.toString())
-          .first;
-      return cat?.name;
-    }
-
-    if (toolName == 'create_transaction') {
-      final accName = await accountName(args['accountId']);
-      if (accName != null) resolved['__accountLabel'] = accName;
-      final catName = await categoryName(args['categoryId']);
-      if (catName != null) resolved['__categoryLabel'] = catName;
-    } else if (toolName == 'create_transfer') {
-      final fromName = await accountName(args['fromAccountId']);
-      if (fromName != null) resolved['__fromAccountLabel'] = fromName;
-      final toName = await accountName(args['toAccountId']);
-      if (toName != null) resolved['__toAccountLabel'] = toName;
-    }
-    return resolved;
-  }
-
-  void _replaceLastAssistant(String text) {
+  void _replaceLastAssistant(String text, {bool isError = false}) {
     if (!mounted) return;
     setState(() {
       if (_messages.isNotEmpty && _messages.last.role == 'assistant') {
         _messages.removeLast();
       }
-      _messages.add(_ChatMessage(role: 'assistant', text: text));
+      _messages.add(
+        _ChatMessage(role: 'assistant', text: text, isError: isError),
+      );
     });
   }
 
-  void _replaceLastAssistantWithError() {
+  /// Fills the empty bubble that waits for the answer, or adds other one if
+  /// some text has already arrived.
+  void _addAssistant(String text, {bool isError = false}) {
     if (!mounted) return;
-    final t = Translations.of(context).nitido_ai;
-    _replaceLastAssistant(t.chat_error_generic);
+    if (_messages.isNotEmpty && _messages.last.text.isEmpty) {
+      return _replaceLastAssistant(text, isError: isError);
+    }
+    setState(() {
+      _messages.add(
+        _ChatMessage(role: 'assistant', text: text, isError: isError),
+      );
+    });
+    _scrollToBottom();
+  }
+
+  void _showError(String? code) {
+    if (!mounted) return;
+    _addAssistant(
+      aiErrorMessage(Translations.of(context).nitido_ai, code),
+      isError: true,
+    );
   }
 
   void _scrollToBottom() {
@@ -544,20 +454,17 @@ class _NitidoChatPageState extends State<NitidoChatPage> {
     final voiceAffordance = nexusAiEnabled && aiVoiceEnabled;
     final avatarId = appStateSettings[SettingKey.avatar] ?? 'man';
 
-    if (_isBooting) {
+    if (!nexusAiEnabled || appStateSettings[SettingKey.aiChatEnabled] != '1') {
       return Scaffold(
         appBar: _buildAppBar(t),
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 16,
-            children: [
-              CircularProgressIndicator(color: cs.primary),
-              Text(
-                t.chat_boot_loading,
-                style: TextStyle(color: cs.onSurfaceVariant),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              t.chat_disabled,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: cs.onSurfaceVariant),
+            ),
           ),
         ),
       );
@@ -714,139 +621,94 @@ class _ChatMessage {
   final ChatMessageKind kind;
   final ChatCardPayload? card;
 
+  /// It was written by the app, not by the model, which must not read it
+  final bool isError;
+
   const _ChatMessage({
     required this.role,
     required this.text,
     this.kind = ChatMessageKind.text,
     this.card,
+    this.isError = false,
   });
 }
 
-/// Bottom sheet asking the user to approve a mutating tool call emitted by the
-/// chat agent. Returns `true` on approve, `false` on reject, `null` if the
-/// sheet was dismissed (treated as reject upstream).
-///
-/// [arguments] may contain the following synthetic keys injected by the chat
-/// page, which take precedence over raw ids in the summary rows:
-///  - `__accountLabel`, `__categoryLabel`
-///  - `__fromAccountLabel`, `__toAccountLabel`
+/// Bottom sheet asking the user to approve what the chat agent wants to save.
+/// Returns `true` on approve, `false` on reject, `null` if the sheet was
+/// dismissed (treated as reject upstream).
 Future<bool?> showToolApprovalSheet(
   BuildContext context, {
-  required String toolName,
-  required Map<String, dynamic> arguments,
+  required TransactionDraft draft,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (ctx) =>
-        _ToolApprovalSheet(toolName: toolName, arguments: arguments),
+    builder: (ctx) => _ToolApprovalSheet(draft),
   );
 }
 
 class _ToolApprovalSheet extends StatelessWidget {
-  const _ToolApprovalSheet({required this.toolName, required this.arguments});
+  const _ToolApprovalSheet(this.draft);
 
-  final String toolName;
-  final Map<String, dynamic> arguments;
+  final TransactionDraft draft;
 
-  String _titleFor(TranslationsNitidoAiEn t) {
-    switch (toolName) {
-      case 'create_transaction':
-        final type = arguments['type'] as String?;
-        return type == 'income'
-            ? t.chat_tool_create_transaction_income
-            : t.chat_tool_create_transaction_expense;
-      case 'create_transfer':
-        return t.chat_tool_create_transfer;
-      default:
-        return t.chat_tool_generic_confirm;
-    }
-  }
+  String _titleFor(TranslationsNitidoAiEn t) =>
+      switch (draft.transaction.type) {
+        TransactionType.income => t.chat_tool_create_transaction_income,
+        TransactionType.expense => t.chat_tool_create_transaction_expense,
+        TransactionType.transfer => t.chat_tool_create_transfer,
+      };
 
-  IconData get _icon {
-    switch (toolName) {
-      case 'create_transaction':
-        final type = arguments['type'] as String?;
-        return type == 'income'
-            ? Icons.trending_up_rounded
-            : Icons.shopping_bag_rounded;
-      case 'create_transfer':
-        return Icons.swap_horiz_rounded;
-      default:
-        return Icons.auto_awesome_rounded;
-    }
-  }
+  IconData get _icon => switch (draft.transaction.type) {
+    TransactionType.income => Icons.trending_up_rounded,
+    TransactionType.expense => Icons.shopping_bag_rounded,
+    TransactionType.transfer => Icons.swap_horiz_rounded,
+  };
 
+  /// Everything that will be saved
   List<_Summary> _summaryLines(TranslationsNitidoAiEn t) {
-    switch (toolName) {
-      case 'create_transaction':
-        final categoryLabel =
-            arguments['__categoryLabel']?.toString() ??
-            arguments['categoryId']?.toString();
-        final accountLabel =
-            arguments['__accountLabel']?.toString() ??
-            arguments['accountId']?.toString();
-        return [
-          if (arguments['amount'] != null)
-            _Summary(t.chat_tool_field_amount, _fmtAmount(arguments['amount'])),
-          if (arguments['type'] != null)
-            _Summary(
-              t.chat_tool_field_type,
-              arguments['type'] == 'income'
-                  ? t.chat_tool_field_type_income
-                  : t.chat_tool_field_type_expense,
-            ),
-          if (arguments['title'] != null &&
-              (arguments['title'] as String).isNotEmpty)
-            _Summary(
-              t.chat_tool_field_description,
-              arguments['title'].toString(),
-            ),
-          if (categoryLabel != null)
-            _Summary(t.chat_tool_field_category, categoryLabel),
-          if (accountLabel != null)
-            _Summary(t.chat_tool_field_account, accountLabel),
-          if (arguments['date'] != null)
-            _Summary(t.chat_tool_field_date, arguments['date'].toString()),
-        ];
-      case 'create_transfer':
-        final fromLabel =
-            arguments['__fromAccountLabel']?.toString() ??
-            arguments['fromAccountId']?.toString();
-        final toLabel =
-            arguments['__toAccountLabel']?.toString() ??
-            arguments['toAccountId']?.toString();
-        return [
-          if (arguments['amount'] != null)
-            _Summary(t.chat_tool_field_amount, _fmtAmount(arguments['amount'])),
-          if (fromLabel != null)
-            _Summary(t.chat_tool_field_from_account, fromLabel),
-          if (toLabel != null) _Summary(t.chat_tool_field_to_account, toLabel),
-          if (arguments['valueInDestiny'] != null)
-            _Summary(
-              t.chat_tool_field_value_in_destiny,
-              _fmtAmount(arguments['valueInDestiny']),
-            ),
-          if (arguments['title'] != null &&
-              (arguments['title'] as String).isNotEmpty)
-            _Summary(
-              t.chat_tool_field_description,
-              arguments['title'].toString(),
-            ),
-        ];
-      default:
-        return arguments.entries
-            .where((e) => !e.key.startsWith('__'))
-            .map((e) => _Summary(e.key, e.value.toString()))
-            .toList();
-    }
+    final transaction = draft.transaction;
+    final receiving = draft.receivingAccount;
+
+    return [
+      if (draft.isConverted)
+        _Summary(
+          t.chat_tool_field_said_amount,
+          '${NumberFormat.decimalPattern().format(draft.saidAmount)} '
+          '${draft.saidCurrency}',
+        ),
+      _Summary(
+        t.chat_tool_field_amount,
+        _fmtAmount(transaction.value.abs(), draft.account.currency),
+      ),
+      if (receiving != null) ...[
+        _Summary(t.chat_tool_field_from_account, draft.account.name),
+        _Summary(t.chat_tool_field_to_account, receiving.name),
+        _Summary(
+          t.chat_tool_field_value_in_destiny,
+          _fmtAmount(transaction.valueInDestiny!, receiving.currency),
+        ),
+      ] else ...[
+        _Summary(t.chat_tool_field_account, draft.account.name),
+        if (draft.category case final category?)
+          _Summary(t.chat_tool_field_category, category.name),
+      ],
+      _Summary(
+        t.chat_tool_field_date,
+        DateFormat.yMMMd().add_Hm().format(transaction.date),
+      ),
+      if (transaction.title case final title?)
+        _Summary(t.chat_tool_field_description, title),
+      if (transaction.notes case final notes?)
+        _Summary(t.chat_tool_field_notes, notes),
+    ];
   }
 
-  static String _fmtAmount(Object? raw) {
-    if (raw is num) return raw.toStringAsFixed(2);
-    return raw?.toString() ?? '';
-  }
+  // The code is there because many currencies use the symbol of the dollar
+  static String _fmtAmount(double amount, CurrencyInDB currency) =>
+      '${UINumberFormatter.currency(amountToConvert: amount, currency: currency).getFormattedAmount()}'
+      ' (${currency.code})';
 
   @override
   Widget build(BuildContext context) {
@@ -902,45 +764,38 @@ class _ToolApprovalSheet extends StatelessWidget {
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: lines.isEmpty
-                    ? [
-                        Text(
-                          t.chat_tool_no_details,
-                          style: TextStyle(color: cs.onSurfaceVariant),
-                        ),
-                      ]
-                    : lines
-                          .map(
-                            (l) => Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  SizedBox(
-                                    width: 110,
-                                    child: Text(
-                                      l.label,
-                                      style: TextStyle(
-                                        color: cs.onSurfaceVariant,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      l.value,
-                                      style: TextStyle(
-                                        color: cs.onSurface,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                children: lines
+                    .map(
+                      (l) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: 110,
+                              child: Text(
+                                l.label,
+                                style: TextStyle(
+                                  color: cs.onSurfaceVariant,
+                                  fontSize: 13,
+                                ),
                               ),
                             ),
-                          )
-                          .toList(),
+                            Expanded(
+                              child: Text(
+                                l.value,
+                                style: TextStyle(
+                                  color: cs.onSurface,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
               ),
             ),
             const SizedBox(height: 20),

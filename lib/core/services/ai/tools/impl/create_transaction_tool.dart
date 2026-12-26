@@ -1,7 +1,10 @@
-import 'package:flutter/foundation.dart';
+import 'package:collection/collection.dart';
+import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
+import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
@@ -9,12 +12,8 @@ import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/utils/uuid.dart';
 
 import '../ai_tool.dart';
-
-/// Deterministic fallback category assigned to expense proposals when
-/// neither the AI nor the regex profile resolves one. Without this the
-/// `transactions` XOR CHECK constraint (`categoryID` vs `receivingAccountID`)
-/// fails on INSERT. Matches `personal_ve_seeders.dart` "Otros Gastos".
-const String _kFallbackExpenseCategoryId = 'pve_e12';
+import '../ai_tool_data.dart';
+import '../transaction_draft.dart';
 
 /// Tool that creates a single income or expense transaction.
 ///
@@ -24,7 +23,11 @@ const String _kFallbackExpenseCategoryId = 'pve_e12';
 ///
 /// In [AiToolExecMode.commit] mode (used by the chat agent after explicit
 /// approval), the tool writes directly via `TransactionService.insertTransaction`.
-class CreateTransactionTool implements AiTool {
+///
+/// The user can still correct a proposal, so a wrong category or date is
+/// replaced there. What is approved in the chat can not be corrected: there it
+/// is an error, and the model has to ask.
+class CreateTransactionTool implements AiWriteTool {
   final AiToolExecMode execMode;
   final CaptureChannel captureChannel;
   final AccountService _accountService;
@@ -66,12 +69,14 @@ class CreateTransactionTool implements AiTool {
       'accountId': {
         'type': 'string',
         'description':
-            'ID de la cuenta. Si se omite, se usa la primera cuenta abierta.',
+            'ID de la cuenta. Omitelo si el usuario no menciona una cuenta: la '
+            'app elige una en la divisa dicha.',
       },
       'categoryId': {
         'type': 'string',
         'description':
-            'ID de la categoria. Recomendado para gastos; opcional para ingresos.',
+            'ID exacto de una categoria de la lista, del mismo tipo que la '
+            'transaccion. Si se omite, se usa "Otros".',
       },
       'title': {
         'type': 'string',
@@ -88,183 +93,205 @@ class CreateTransactionTool implements AiTool {
             'Codigo ISO 4217 en mayusculas (USD, VES, EUR, COP). '
             'Completalo SOLO si el usuario menciona la divisa explicitamente '
             '(dolares, bolivares, euros...). Si se omite, se asume la divisa '
-            'de la cuenta.',
+            'de la cuenta. Si es distinta a la de la cuenta, la app convierte '
+            'el monto con su tasa: no lo conviertas tu.',
       },
     },
     'required': ['amount', 'type'],
     'additionalProperties': false,
   };
 
+  bool get _isProposal => execMode == AiToolExecMode.propose;
+
   @override
   Future<AiToolResult> execute(Map<String, dynamic> args) async {
-    final rawAmount = (args['amount'] as num?)?.toDouble();
-    if (rawAmount == null || rawAmount <= 0) {
+    final resolved = await resolve(args);
+
+    return resolved is AiToolResultDraft && !_isProposal
+        ? commit(resolved.draft)
+        : resolved;
+  }
+
+  /// In [AiToolExecMode.propose] mode returns a [AiToolResultProposal], with the
+  /// amount as it was said: the review sheet converts it.
+  @override
+  Future<AiToolResult> resolve(Map<String, dynamic> args) async {
+    final saidAmount = (args['amount'] as num?)?.toDouble();
+    if (saidAmount == null || saidAmount <= 0) {
       return AiToolResult.error(
         'amount is required and must be > 0.',
         code: 'invalid_amount',
       );
     }
 
-    final typeArg = args['type'] as String?;
-    TransactionType txType;
-    switch (typeArg) {
-      case 'income':
-        txType = TransactionType.income;
-        break;
-      case 'expense':
-        txType = TransactionType.expense;
-        break;
-      default:
-        return AiToolResult.error(
-          'type is required: income|expense.',
-          code: 'invalid_type',
-        );
+    final type = switch (args['type']) {
+      'income' => TransactionType.income,
+      'expense' => TransactionType.expense,
+      _ => null,
+    };
+    if (type == null) {
+      return AiToolResult.error(
+        'type is required: income|expense.',
+        code: 'invalid_type',
+      );
     }
 
-    final accountId = args['accountId'] as String?;
-    final accounts = await _accountService.getAccounts().first;
-    final openAccounts = accounts.where((a) => a.closingDate == null).toList();
-    if (openAccounts.isEmpty) {
+    final accounts = (await readAccountsForAi(_accountService)).visible.where(
+      (a) => a.closingDate == null && a.type != AccountType.saving,
+    );
+    if (accounts.isEmpty) {
       return AiToolResult.error(
         'No open account available.',
         code: 'no_account',
       );
     }
-    final matchedById = accountId != null
-        ? openAccounts.where((a) => a.id == accountId).toList()
-        : const [];
 
-    if (accountId != null && matchedById.isEmpty) {
+    final accountId = _textOf(args['accountId']);
+    final currencyArg = _textOf(args['currency'])?.toUpperCase();
+
+    final account = accountId != null
+        ? accounts.firstWhereOrNull((a) => a.id == accountId)
+        : accounts.firstWhereOrNull(
+                (a) => a.currency.code.toUpperCase() == currencyArg,
+              ) ??
+              accounts.first;
+    if (account == null) {
       return AiToolResult.error(
-        'Account not found or closed: $accountId',
+        'Account not found, closed, or a savings one, which only accepts '
+        'transfers: $accountId',
         code: 'account_not_found',
       );
     }
 
-    final rawCurrencyArg = args['currency'];
-    final voicedCurrencyCode =
-        (rawCurrencyArg is String && rawCurrencyArg.trim().isNotEmpty)
-        ? rawCurrencyArg.trim().toUpperCase()
-        : null;
-
-    // Currency-aware account fallback: when the LLM didn't pick an account
-    // (or picked one whose currency doesn't match the voiced currency), find
-    // the first open account whose currency matches what the user said.
-    var resolved = matchedById.isNotEmpty
-        ? matchedById.first
-        : openAccounts.first;
-    if (voicedCurrencyCode != null) {
-      final currentCode = resolved.currency.code.toUpperCase();
-      if (currentCode != voicedCurrencyCode) {
-        final match = openAccounts.where(
-          (a) => a.currency.code.toUpperCase() == voicedCurrencyCode,
-        );
-        if (match.isNotEmpty) {
-          resolved = match.first;
-        } else {
-          debugPrint(
-            'CreateTransactionTool: no open account in currency '
-            '"$voicedCurrencyCode"; falling back to "${resolved.name}" '
-            '(${resolved.currency.code}).',
-          );
-        }
-      }
-    }
-
-    // Date sanitization: LLMs sometimes hallucinate dates from their training
-    // data (e.g. 2024-06-07) when the user didn't mention one. We treat any
-    // missing / empty / unparseable value as "use now", and if the parsed
-    // value is suspiciously far in the past (>7 days old) we also fall back
-    // to now — voice capture is always about "right now" expenses.
     final now = DateTime.now();
-    DateTime date = now;
-    final rawDate = args['date'];
-    final dateArg = (rawDate is String && rawDate.trim().isNotEmpty)
-        ? rawDate.trim()
-        : null;
-    DateTime? parsed;
-    if (dateArg != null) {
-      parsed = DateTime.tryParse(dateArg);
-      if (parsed != null) {
-        final lowerBound = now.subtract(const Duration(days: 7));
-        if (parsed.isBefore(lowerBound)) {
-          debugPrint(
-            'CreateTransactionTool: rejecting stale LLM date '
-            '"$dateArg" -> $parsed (older than $lowerBound); using now.',
-          );
-          parsed = null;
-        }
-      } else {
-        debugPrint(
-          'CreateTransactionTool: unparseable LLM date "$dateArg"; using now.',
-        );
-      }
+    final dateArg = _textOf(args['date']);
+    var date = dateArg == null ? now : parseAiDate(dateArg);
+
+    if (_isProposal &&
+        (date == null ||
+            date.isBefore(now.subtract(const Duration(days: 7))))) {
+      // The models make up dates of their training data. What is dictated just
+      // happened.
+      date = now;
     }
-    debugPrint(
-      'CreateTransactionTool date arg: $rawDate -> parsed: $parsed '
-      '(final: ${parsed ?? now})',
-    );
-    if (parsed != null) date = parsed;
-
-    final categoryId = args['categoryId'] as String?;
-    final title = args['title'] as String?;
-    final notes = args['notes'] as String?;
-
-    if (execMode == AiToolExecMode.propose) {
-      final proposal = TransactionProposal.newProposal(
-        accountId: resolved.id,
-        amount: rawAmount,
-        currencyId: voicedCurrencyCode ?? resolved.currency.code,
-        date: date,
-        type: txType,
-        counterpartyName: title,
-        rawText: [title, notes].whereType<String>().join(' - '),
-        channel: captureChannel,
-        confidence: 0.9,
-        proposedCategoryId:
-            categoryId ??
-            (txType == TransactionType.expense
-                ? _kFallbackExpenseCategoryId
-                : null),
+    if (date == null) {
+      return AiToolResult.error('Invalid date: $dateArg', code: 'invalid_date');
+    }
+    date =
+        resolveTransactionDate(date, [account]) ?? (_isProposal ? now : null);
+    if (date == null) {
+      return AiToolResult.error(
+        'The account "${account.name}" was opened on ${account.date}, after '
+        'that date. Ask the user.',
+        code: 'date_before_account',
       );
-      return AiToolResult.proposal(proposal);
     }
 
-    final newId = generateUUID();
-    final signedValue = txType == TransactionType.expense
-        ? -rawAmount
-        : rawAmount;
-
-    final transactionToInsert = TransactionInDB(
-      id: newId,
-      date: date,
-      value: signedValue,
-      isHidden: false,
-      type: txType,
-      accountID: resolved.id,
-      categoryID:
-          categoryId ??
-          (txType == TransactionType.expense
-              ? _kFallbackExpenseCategoryId
-              : null),
-      status: date.isAfter(DateTime.now())
-          ? TransactionStatus.pending
-          : TransactionStatus.reconciled,
-      title: (title != null && title.isNotEmpty) ? title : null,
-      notes: (notes != null && notes.isNotEmpty) ? notes : null,
-      createdAt: DateTime.now(),
+    final categories = await CategoryService.instance.getCategories().first;
+    final categoryId = _textOf(args['categoryId']);
+    final saidCategory = categories.firstWhereOrNull(
+      (c) => c.id == categoryId && c.type.matchWithTransactionType(type),
     );
+    if (categoryId != null && saidCategory == null && !_isProposal) {
+      return AiToolResult.error(
+        'There is no ${type.name} category with the id $categoryId. Use one of '
+        'the list, or omit it.',
+        code: 'invalid_category',
+      );
+    }
+    final category =
+        saidCategory ?? resolveFallbackCategorySync(type, categories);
+    if (category == null && !_isProposal) {
+      return AiToolResult.error(
+        'The user has no ${type.name} categories.',
+        code: 'no_category',
+      );
+    }
 
-    await _transactionService.insertTransaction(transactionToInsert);
+    final title = _textOf(args['title']);
+    final notes = _textOf(args['notes']);
+    final saidCurrency = currencyArg ?? account.currency.code;
+
+    if (_isProposal) {
+      return AiToolResult.proposal(
+        TransactionProposal.newProposal(
+          accountId: account.id,
+          amount: saidAmount,
+          currencyId: saidCurrency,
+          date: date,
+          type: type,
+          counterpartyName: title,
+          rawText: [title, notes].nonNulls.join(' - '),
+          channel: captureChannel,
+          confidence: 0.9,
+          proposedCategoryId: category?.id,
+        ),
+      );
+    }
+
+    final amount = await convertToAccountCurrency(
+      saidAmount,
+      from: saidCurrency,
+      to: account.currency,
+      date: date,
+    );
+    if (amount == null) {
+      return AiToolResult.error(
+        'The app has no rate from $saidCurrency to ${account.currency.code}. '
+        'Ask the user for the amount in ${account.currency.code}. Never use '
+        'the same number.',
+        code: 'missing_rate',
+      );
+    }
+    if (amount == 0) {
+      return AiToolResult.error(
+        '$saidAmount $saidCurrency is 0 in ${account.currency.code}.',
+        code: 'invalid_amount',
+      );
+    }
+
+    return AiToolResultDraft(
+      TransactionDraft(
+        transaction: TransactionInDB(
+          id: generateUUID(),
+          date: date,
+          value: type == TransactionType.expense ? -amount : amount,
+          isHidden: false,
+          type: type,
+          accountID: account.id,
+          categoryID: category!.id,
+          status: date.isAfter(now)
+              ? TransactionStatus.pending
+              : TransactionStatus.reconciled,
+          title: title,
+          notes: notes,
+          createdAt: now,
+        ),
+        account: account,
+        category: category,
+        saidAmount: saidAmount,
+        saidCurrency: saidCurrency,
+      ),
+    );
+  }
+
+  @override
+  Future<AiToolResult> commit(TransactionDraft draft) async {
+    final transaction = draft.transaction;
+    await _transactionService.insertTransaction(transaction);
 
     return AiToolResult.ok({
-      'id': newId,
-      'accountId': resolved.id,
-      'amount': rawAmount,
-      'type': txType.databaseValue,
-      'categoryId': categoryId,
-      'date': date.toIso8601String(),
+      'id': transaction.id,
+      'accountId': draft.account.id,
+      'amount': transaction.value.abs(),
+      'currency': draft.account.currency.code,
+      'type': transaction.type.databaseValue,
+      'categoryId': transaction.categoryID,
+      'date': transaction.date.toIso8601String(),
       'committed': true,
     });
   }
 }
+
+String? _textOf(Object? arg) =>
+    arg is String && arg.trim().isNotEmpty ? arg.trim() : null;

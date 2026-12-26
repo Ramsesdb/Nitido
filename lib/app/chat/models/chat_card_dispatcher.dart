@@ -1,11 +1,15 @@
 import 'dart:convert';
+import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/chat/models/chat_card_payload.dart';
 import 'package:nitido/app/chat/theme/nitido_ai_tokens.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
+import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/extensions/color.extensions.dart';
+import 'package:nitido/core/models/currency/currency.dart';
 
 // Maps read-only data-tool results to inline ChatCardPayloads.
 // Only read-only tools become cards; mutating tools (create_transaction,
@@ -40,55 +44,59 @@ class ChatCardDispatcher {
     }
   }
 
+  /// Only the answers about all the accounts have a total, and a card.
   Future<BalancePayload?> _balanceFromData(Map<String, dynamic> data) async {
     final total = _asDouble(data['total']);
-    if (total == null) return null;
+    final totalCurrency = await _currencyOf(data['totalCurrency']);
+    final accounts = data['accounts'];
+    if (total == null || totalCurrency == null || accounts is! List) {
+      return null;
+    }
 
-    final accountsRaw = data['accounts'];
-    if (accountsRaw is! List) {
-      final currency = (data['currency'] as String?) ?? 'USD';
-      return BalancePayload(
-        kickerLabel: 'Saldo total',
-        total: total,
-        currencyCode: currency,
+    final byCurrency = <String, ({double native, double? converted})>{};
+    for (final entry in accounts) {
+      if (entry is! Map) continue;
+      final code = entry['currency'] as String;
+      final sum = byCurrency[code] ?? (native: 0, converted: 0);
+      final converted = _asDouble(entry['convertedBalance']);
+      byCurrency[code] = (
+        native: sum.native + (_asDouble(entry['balance']) ?? 0),
+        converted: converted == null ? null : (sum.converted ?? 0) + converted,
       );
     }
 
-    final byCurrency = <String, double>{};
-    for (final entry in accountsRaw) {
-      if (entry is! Map) continue;
-      final code = (entry['currency'] as String?) ?? 'USD';
-      final bal = _asDouble(entry['balance']) ?? 0.0;
-      byCurrency[code] = (byCurrency[code] ?? 0.0) + bal;
-    }
+    final sorted = byCurrency.entries.sortedBy<num>(
+      (e) => -(e.value.converted?.abs() ?? 0),
+    );
 
     final rows = <BalanceBreakdownRow>[];
-    if (byCurrency.isNotEmpty && total != 0) {
-      final sortedEntries = byCurrency.entries.toList()
-        ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
-      for (final e in sortedEntries) {
-        rows.add(
-          BalanceBreakdownRow(
-            currencyCode: e.key,
-            amount: e.value,
-            percent: total == 0 ? 0.0 : e.value.abs() / total.abs(),
-          ),
-        );
-      }
+    for (final MapEntry(key: code, value: sum) in sorted) {
+      final currency = await _currencyOf(code);
+      if (currency == null) continue;
+      final converted = sum.converted;
+      rows.add(
+        BalanceBreakdownRow(
+          currency: currency,
+          amount: sum.native,
+          percent: converted == null
+              ? null
+              : total == 0
+              ? 0
+              : converted.abs() / total.abs(),
+        ),
+      );
     }
 
-    final preferred = byCurrency.isNotEmpty
-        ? (byCurrency.entries.toList()
-                ..sort((a, b) => b.value.abs().compareTo(a.value.abs())))
-              .first
-              .key
-        : 'USD';
+    // The total alone is enough when all the accounts have its currency
+    final isOnlyTotal = rows.every(
+      (row) => row.currency.code == totalCurrency.code,
+    );
 
     return BalancePayload(
       kickerLabel: 'Saldo total',
       total: total,
-      currencyCode: preferred,
-      breakdown: rows.length > 1 ? rows : null,
+      currency: totalCurrency,
+      breakdown: isOnlyTotal ? null : rows,
     );
   }
 
@@ -96,11 +104,18 @@ class ChatCardDispatcher {
     final total = _asDouble(data['total']);
     if (total == null || total == 0) return null;
 
-    final catsRaw = data['categories'];
-    if (catsRaw is! List || catsRaw.isEmpty) return null;
+    final currency = await _currencyOf(data['currency']);
+    final categories = data['categories'];
+    if (currency == null || categories is! List) return null;
+
+    // More was given back than spent in the negative ones. They are not a part
+    // of the total.
+    final sumOfPositives = categories
+        .map((entry) => max(0.0, _asDouble((entry as Map)['amount']) ?? 0))
+        .sum;
 
     final rows = <ExpenseCategoryRow>[];
-    for (final entry in catsRaw) {
+    for (final entry in categories) {
       if (entry is! Map) continue;
       final id = entry['categoryId']?.toString();
       final name = (entry['categoryName'] as String?) ?? '—';
@@ -121,23 +136,24 @@ class ChatCardDispatcher {
           label: name,
           dotColor: dotColor,
           amount: amount,
-          percent: total == 0 ? 0.0 : amount / total,
+          percent: amount <= 0 ? 0.0 : amount / sumOfPositives,
         ),
       );
     }
 
     if (rows.isEmpty) return null;
 
-    final type = (data['type'] as String?) ?? 'expense';
-    final kicker = type == 'income' ? 'Ingresos' : 'Gastos';
-
     return ExpensePayload(
-      kickerLabel: kicker,
+      kickerLabel: data['type'] == 'income' ? 'Ingresos' : 'Gastos',
       total: total,
-      currencyCode: 'USD',
+      currency: currency,
       categories: rows,
     );
   }
+
+  Future<Currency?> _currencyOf(Object? code) async => code is String
+      ? await CurrencyService.instance.getCurrencyByCode(code).first
+      : null;
 
   static double? _asDouble(Object? raw) {
     if (raw is num) return raw.toDouble();
