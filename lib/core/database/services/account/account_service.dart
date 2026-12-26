@@ -13,6 +13,7 @@ import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_
 import 'package:rxdart/rxdart.dart';
 
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/core/services/firebase_sync_service.dart';
 
 enum AccountDataFilter { income, expense, balance }
@@ -40,6 +41,7 @@ class AccountService {
       db.accounts,
     )..where((tbl) => tbl.id.equals(accountId))).go();
     unawaited(FirebaseSyncService.instance.deleteAccount(accountId));
+    await AttachmentsService.instance.cleanUpDeletedOwners();
     return toReturn;
   }
 

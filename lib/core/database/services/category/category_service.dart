@@ -9,6 +9,7 @@ import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/utils/uuid.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
+import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/core/services/firebase_sync_service.dart';
 
 class CategoryService {
@@ -34,6 +35,7 @@ class CategoryService {
       db.categories,
     )..where((tbl) => tbl.id.equals(categoryId))).go();
     unawaited(FirebaseSyncService.instance.deleteCategory(categoryId));
+    await AttachmentsService.instance.cleanUpDeletedOwners();
     return toReturn;
   }
 

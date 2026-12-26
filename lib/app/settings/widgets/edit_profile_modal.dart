@@ -9,6 +9,7 @@ import 'package:nitido/core/database/services/user-setting/user_setting_service.
 import 'package:nitido/core/services/attachments/attachment_model.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/core/services/receipt_ocr/receipt_image_service.dart';
+import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/utils/text_field_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -45,6 +46,11 @@ class _EditProfileModalState extends State<EditProfileModal> {
   String? _selectedPreset;
   bool _uploadedPhotoSelected = false;
   File? _customAvatarFile;
+
+  /// Photo chosen now, in a temporary file. The saved one is not replaced until
+  /// the user saves the changes.
+  File? _pendingPhoto;
+
   bool _uploading = false;
   int _customAvatarVersion = 0;
 
@@ -66,6 +72,7 @@ class _EditProfileModalState extends State<EditProfileModal> {
   @override
   void dispose() {
     _nameController.dispose();
+    _deletePendingPhoto();
     super.dispose();
   }
 
@@ -126,48 +133,46 @@ class _EditProfileModalState extends State<EditProfileModal> {
     final source = await _askImageSource();
     if (source == null) return;
 
-    final picked = await ReceiptImageService().pickAndCompress(source: source);
-    if (picked == null) return;
-
-    if (!mounted) return;
     setState(() => _uploading = true);
 
     try {
-      final old = await AttachmentsService.instance.firstByOwner(
-        ownerType: AttachmentOwnerType.userProfile,
-        ownerId: 'current',
-        role: 'avatar',
+      final picked = await ReceiptImageService().pickAndCompress(
+        source: source,
       );
-      if (old != null) {
-        await AttachmentsService.instance.deleteById(old.id);
-      }
-      await AttachmentsService.instance.attach(
-        ownerType: AttachmentOwnerType.userProfile,
-        ownerId: 'current',
-        sourceFile: picked,
-        role: 'avatar',
-      );
-      if (picked.existsSync()) picked.deleteSync();
+      if (picked == null) return;
 
-      final saved = await AttachmentsService.instance.firstByOwner(
-        ownerType: AttachmentOwnerType.userProfile,
-        ownerId: 'current',
-        role: 'avatar',
-      );
-      final resolved = saved == null
-          ? null
-          : await AttachmentsService.instance.resolveFile(saved);
-      if (!mounted) return;
+      if (!mounted) {
+        picked.deleteSync();
+        return;
+      }
+
+      _deletePendingPhoto();
       setState(() {
-        _customAvatarFile = (resolved != null && resolved.existsSync())
-            ? resolved
-            : null;
-        _uploadedPhotoSelected = _customAvatarFile != null;
+        _pendingPhoto = picked;
+        _customAvatarFile = picked;
+        _uploadedPhotoSelected = true;
         _customAvatarVersion++;
       });
+    } on FormatException {
+      if (!mounted) return;
+      NitidoSnackbar.error(
+        SnackbarParams(
+          Translations.of(
+            context,
+          ).transaction.receipt_import.error.image_corrupt,
+        ),
+      );
+    } catch (e) {
+      NitidoSnackbar.error(SnackbarParams.fromError(e));
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
+  }
+
+  void _deletePendingPhoto() {
+    final photo = _pendingPhoto;
+    _pendingPhoto = null;
+    if (photo != null && photo.existsSync()) photo.deleteSync();
   }
 
   void _selectPreset(String name) {
@@ -196,28 +201,36 @@ class _EditProfileModalState extends State<EditProfileModal> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final svc = UserSettingService.instance;
 
-    if (_uploadedPhotoSelected) {
-      // Custom photo wins. Clear the preset key so other surfaces fall back
-      // to the attachment-based avatar.
-      await svc.setItem(SettingKey.userName, _nameController.text);
-      await svc.setItem(SettingKey.avatar, '', updateGlobalState: true);
-    } else {
-      // Preset wins. Drop any uploaded attachment so the preset shows.
-      final existing = await AttachmentsService.instance.firstByOwner(
+    final attachments = AttachmentsService.instance;
+    final previous = await attachments.listByOwner(
+      ownerType: AttachmentOwnerType.userProfile,
+      ownerId: 'current',
+    );
+    final pending = _pendingPhoto;
+
+    if (_uploadedPhotoSelected && pending != null) {
+      await attachments.attach(
         ownerType: AttachmentOwnerType.userProfile,
         ownerId: 'current',
+        sourceFile: pending,
         role: 'avatar',
       );
-      if (existing != null) {
-        await AttachmentsService.instance.deleteById(existing.id);
-      }
-      await svc.setItem(SettingKey.userName, _nameController.text);
-      await svc.setItem(
-        SettingKey.avatar,
-        _selectedPreset!,
-        updateGlobalState: true,
-      );
     }
+
+    if (!_uploadedPhotoSelected || pending != null) {
+      // Replaced by the new photo or by a preset
+      for (final photo in previous) {
+        await attachments.deleteById(photo.id);
+      }
+    }
+
+    await svc.setItem(SettingKey.userName, _nameController.text);
+    // Without a preset, the other screens display the photo
+    await svc.setItem(
+      SettingKey.avatar,
+      _uploadedPhotoSelected ? '' : _selectedPreset!,
+      updateGlobalState: true,
+    );
 
     if (!mounted) return;
     RouteUtils.popRoute();

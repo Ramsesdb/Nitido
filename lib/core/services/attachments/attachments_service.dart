@@ -1,11 +1,12 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart';
-import 'package:image/image.dart' as img;
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/services/attachments/attachment_model.dart';
+import 'package:nitido/core/utils/image_compression.dart';
 import 'package:nitido/core/utils/uuid.dart';
 
 class AttachmentsService {
@@ -32,16 +33,19 @@ class AttachmentsService {
     await ownerFolder.create(recursive: true);
 
     final attachmentId = generateUUID();
-    final extension = await _targetExtensionFor(sourceFile);
-    final targetAbsolutePath = p.join(
-      ownerFolder.path,
-      '$attachmentId$extension',
-    );
+    final jpg = await compressImage(await sourceFile.readAsBytes());
+    final sourceExtension = p.extension(sourceFile.path).toLowerCase();
+    final extension = jpg != null
+        ? '.jpg'
+        : sourceExtension.isEmpty
+        ? '.bin'
+        : sourceExtension;
+    final targetPath = p.join(ownerFolder.path, '$attachmentId$extension');
 
-    final persistedFile = await _persistWithCompression(
-      sourceFile,
-      targetAbsolutePath,
-    );
+    // The files that are not images are copied as they are
+    final persistedFile = jpg == null
+        ? await sourceFile.copy(targetPath)
+        : await File(targetPath).writeAsBytes(jpg, flush: true);
 
     final localPath = p.relative(persistedFile.path, from: docsDir.path);
     final mimeType = _guessMimeType(persistedFile.path);
@@ -149,14 +153,49 @@ class AttachmentsService {
         .go();
   }
 
+  /// Deletes the attachments whose transaction, account or budget no longer
+  /// exists: when an account is deleted, the database deletes its transactions
+  /// too, but it knows nothing about their files.
+  ///
+  /// The ones of the user profile do not have an owner in the database.
+  Future<int> purgeDeletedOwners() async {
+    final orphans = await db.customSelect('''
+      SELECT id FROM attachments a
+      WHERE (a.ownerType = 'transaction'
+          AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.id = a.ownerId))
+        OR (a.ownerType = 'account'
+          AND NOT EXISTS (SELECT 1 FROM accounts c WHERE c.id = a.ownerId))
+        OR (a.ownerType = 'budget'
+          AND NOT EXISTS (SELECT 1 FROM budgets b WHERE b.id = a.ownerId))
+      ''').get();
+
+    for (final row in orphans) {
+      await deleteById(row.read<String>('id'));
+    }
+
+    return orphans.length;
+  }
+
+  /// To be called after deleting something that can delete transactions with
+  /// it. A file that can not be deleted now must not make that fail: it will be
+  /// tried again the next time.
+  Future<void> cleanUpDeletedOwners() async {
+    try {
+      await purgeDeletedOwners();
+    } catch (e) {
+      debugPrint('AttachmentsService.cleanUpDeletedOwners failed: $e');
+    }
+  }
+
   Future<int> purgeOrphans() async {
+    var removedItems = await purgeDeletedOwners();
+
     final docsDir = await getApplicationDocumentsDirectory();
     final rootPath = p.join(docsDir.path, 'attachments');
     final rootDir = Directory(rootPath);
 
     final rows = await db.select(db.attachments).get();
     final expectedFiles = <String>{};
-    var removedItems = 0;
 
     for (final row in rows) {
       final absolutePath = p.normalize(p.join(docsDir.path, row.localPath));
@@ -205,41 +244,6 @@ class AttachmentsService {
       role: row.role,
       createdAt: row.createdAt,
     );
-  }
-
-  Future<File> _persistWithCompression(
-    File sourceFile,
-    String targetPath,
-  ) async {
-    final sourceBytes = await sourceFile.readAsBytes();
-    final decoded = img.decodeImage(sourceBytes);
-
-    // Non-image files are copied as-is.
-    if (decoded == null) {
-      return sourceFile.copy(targetPath);
-    }
-
-    final resized = img.copyResize(
-      decoded,
-      width: decoded.width >= decoded.height ? 1600 : null,
-      height: decoded.height > decoded.width ? 1600 : null,
-      interpolation: img.Interpolation.cubic,
-    );
-
-    final jpg = img.encodeJpg(resized, quality: 82);
-    final targetFile = File(targetPath);
-    await targetFile.writeAsBytes(jpg, flush: true);
-    return targetFile;
-  }
-
-  Future<String> _targetExtensionFor(File sourceFile) async {
-    final bytes = await sourceFile.readAsBytes();
-    final decoded = img.decodeImage(bytes);
-    if (decoded != null) return '.jpg';
-
-    final ext = p.extension(sourceFile.path).toLowerCase();
-    if (ext.isEmpty) return '.bin';
-    return ext;
   }
 
   String _guessMimeType(String filePath) {
