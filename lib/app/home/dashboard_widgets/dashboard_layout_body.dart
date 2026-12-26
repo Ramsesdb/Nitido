@@ -78,7 +78,7 @@ class DashboardLayoutBody extends StatelessWidget {
     if (slots.isEmpty) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: LayoutBuilder(
         builder: (context, constraints) {
           // `Wrap` resuelve el caso fullWidth + medium adyacentes sin

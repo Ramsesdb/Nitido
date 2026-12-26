@@ -21,6 +21,7 @@ class ConvertedAmountText extends StatefulWidget {
     required this.currencyCode,
     required this.integerStyle,
     this.currencyStyle,
+    this.decimalsStyle,
     this.prefix,
     this.compactView = false,
     this.showDecimals = true,
@@ -31,6 +32,7 @@ class ConvertedAmountText extends StatefulWidget {
 
   final TextStyle integerStyle;
   final TextStyle? currencyStyle;
+  final TextStyle? decimalsStyle;
 
   /// Text before the amount, with the [integerStyle].
   final String? prefix;
@@ -98,6 +100,7 @@ class _ConvertedAmountTextState extends State<ConvertedAmountText> {
                       showDecimals: widget.showDecimals,
                       integerStyle: widget.integerStyle,
                       currencyStyle: widget.currencyStyle,
+                      decimalsStyle: widget.decimalsStyle,
                     );
                   },
                 ),

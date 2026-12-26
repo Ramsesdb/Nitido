@@ -6,7 +6,7 @@ import 'package:nitido/core/database/backup/auto_backup_service.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
-import 'package:nitido/core/presentation/theme.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:rxdart/rxdart.dart';
@@ -77,19 +77,14 @@ class _BackupReminderCardState extends State<BackupReminderCard> {
   Widget _card(BuildContext context, AutoBackupError? error) {
     final t = Translations.of(context).backup.reminder;
     final theme = Theme.of(context);
-    final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-    );
 
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(getCardBorderRadius()),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      decoration: cardSurfaceDecoration(context),
+      // The buttons paint their splash on it
+      child: Material(
+        type: MaterialType.transparency,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
@@ -120,10 +115,6 @@ class _BackupReminderCardState extends State<BackupReminderCard> {
                     spacing: 8,
                     children: [
                       FilledButton.tonal(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 42),
-                          shape: buttonShape,
-                        ),
                         onPressed: () => RouteUtils.pushRoute(
                           error == null
                               ? const ExportDataPage()
@@ -131,14 +122,7 @@ class _BackupReminderCardState extends State<BackupReminderCard> {
                         ),
                         child: Text(error == null ? t.action : t.review),
                       ),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(0, 42),
-                          shape: buttonShape,
-                        ),
-                        onPressed: _snooze,
-                        child: Text(t.later),
-                      ),
+                      TextButton(onPressed: _snooze, child: Text(t.later)),
                     ],
                   ),
                 ],

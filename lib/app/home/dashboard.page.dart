@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +16,7 @@ import 'package:nitido/app/home/dashboard_widgets/registry.dart';
 import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/total_balance_summary_widget.dart';
 import 'package:nitido/app/home/widgets/backup_reminder_card.dart';
+import 'package:nitido/app/home/widgets/dashboard_period_selector.dart';
 import 'package:nitido/app/home/widgets/income_or_expense_card.dart';
 import 'package:nitido/app/home/widgets/new_transaction_fl_button.dart';
 
@@ -25,29 +24,20 @@ import 'package:nitido/app/layout/page_context.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/app/settings/widgets/edit_profile_modal.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
-import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/currency/currency_display_policy.dart';
 import 'package:nitido/core/models/currency/currency_display_policy_resolver.dart';
 import 'package:nitido/core/models/date-utils/date_period.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
-import 'package:nitido/core/models/date-utils/period_type.dart';
 import 'package:nitido/core/services/rate_providers/rate_refresh_service.dart';
-import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/debug_page.dart';
-import 'package:nitido/core/presentation/responsive/breakpoints.dart';
-import 'package:nitido/core/presentation/theme.dart';
-import 'package:nitido/core/presentation/widgets/dates/date_period_modal.dart';
 import 'package:nitido/core/presentation/widgets/tappable.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/presentation/widgets/user_profile_builder.dart';
 import 'package:nitido/core/routes/route_utils.dart';
-import 'package:nitido/core/utils/app_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
-import 'package:skeletonizer/skeletonizer.dart';
-
-import '../../core/models/transaction/transaction_type.enum.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -60,7 +50,6 @@ class _DashboardPageState extends State<DashboardPage>
     with WidgetsBindingObserver {
   DatePeriodState dateRangeService = const DatePeriodState();
   final ScrollController _scrollController = ScrollController();
-  bool _glassReady = false;
 
   /// Toggle local de edit mode. Cuando es `true`, el body se reemplaza por
   /// un `ReorderableListView` con los widgets envueltos en
@@ -83,6 +72,9 @@ class _DashboardPageState extends State<DashboardPage>
   /// and [IncomeOrExpenseCard] (single vs dual layout).
   StreamSubscription<CurrencyDisplayPolicy>? _policySubscription;
 
+  /// Locking Hidden Mode limits the periods that can be shown
+  StreamSubscription<bool>? _lockSubscription;
+
   /// Counter incremented on pull-to-refresh so descendant widgets that cache
   /// streams in `initState` (`TotalBalanceSummaryWidget`, etc.) see a changed
   /// prop in `didUpdateWidget` and re-subscribe.
@@ -92,8 +84,15 @@ class _DashboardPageState extends State<DashboardPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _glassReady = true);
+
+    // The last period that the user chose
+    final saved = DatePeriod.tryFromJson(
+      appStateData[AppDataKey.lastDashboardDatePeriod],
+    );
+    if (saved != null) dateRangeService = DatePeriodState(datePeriod: saved);
+
+    _lockSubscription = HiddenModeService.instance.isLockedStream.listen((_) {
+      if (mounted) setState(() {});
     });
 
     // Initialize the rate source from the persisted setting so multiple
@@ -148,6 +147,7 @@ class _DashboardPageState extends State<DashboardPage>
     unawaited(DashboardLayoutService.instance.flush());
     unawaited(_rateSourceSubscription?.cancel());
     unawaited(_policySubscription?.cancel());
+    unawaited(_lockSubscription?.cancel());
     WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
     super.dispose();
@@ -254,10 +254,6 @@ class _DashboardPageState extends State<DashboardPage>
     );
   }
 
-  bool _isIncomeExpenseAtSameLevel(BuildContext context) {
-    return BreakPoint.of(context).isLargerOrEqualTo(BreakpointID.sm);
-  }
-
   /// Refresh streams downstream when the user pulls the dashboard.
   Future<void> _refreshData() async {
     setState(() {
@@ -280,10 +276,31 @@ class _DashboardPageState extends State<DashboardPage>
     setState(() => _rateSource = source);
   }
 
+  /// The chosen period, or this month while Hidden Mode is locked and the chosen
+  /// one is not allowed.
+  DatePeriodState get _period {
+    final allowed = allowedPeriodTypes(
+      isLocked: HiddenModeService.instance.isLocked,
+    );
+
+    return allowed == null ||
+            allowed.contains(dateRangeService.datePeriod.periodType)
+        ? dateRangeService
+        : const DatePeriodState();
+  }
+
+  void _onPeriodChanged(DatePeriod period) {
+    unawaited(
+      AppDataService.instance.setItem(
+        AppDataKey.lastDashboardDatePeriod,
+        period.toJson(),
+      ),
+    );
+    setState(() => dateRangeService = DatePeriodState(datePeriod: period));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final accountService = AccountService.instance;
-
     return PageFramework(
       title: t.home.title,
       enableAppBar: false,
@@ -304,8 +321,10 @@ class _DashboardPageState extends State<DashboardPage>
           stream: HiddenModeService.instance.visibleAccountIdsStream,
           builder: (context, snapshot) {
             final visibleIds = snapshot.data;
+            final period = _period;
+
             return DashboardScope(
-              dateRangeService: dateRangeService,
+              dateRangeService: period,
               rateSource: _rateSource,
               onRateSourceChanged: _onRateSourceChanged,
               refreshTick: _refreshTick,
@@ -313,11 +332,47 @@ class _DashboardPageState extends State<DashboardPage>
               child: SingleChildScrollView(
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(bottom: 80),
+                // To scroll the last widget above the + button
+                padding: const EdgeInsets.only(bottom: 88),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // ── Big header (scrolls away naturally) ──
-                    buildDashboadHeader(context, accountService, visibleIds),
+                    _buildHeader(context),
+                    TotalBalanceSummaryWidget(
+                      dateRangeService: period,
+                      rateSource: _rateSource,
+                      onRateSourceChanged: _onRateSourceChanged,
+                      refreshTick: _refreshTick,
+                      showChart: true,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                    ),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: DashboardPeriodSelector(
+                        period: period.datePeriod,
+                        isLocked: HiddenModeService.instance.isLocked,
+                        onChanged: _onPeriodChanged,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      // Without the hidden accounts. Nothing is shown until
+                      // they are known.
+                      child: IncomeExpenseCards(
+                        periodState: period,
+                        filters: visibleIds == null
+                            ? null
+                            : TransactionFilterSet(accountsIDs: visibleIds),
+                        isLoading: visibleIds == null,
+                        refreshTick: _refreshTick,
+                      ),
+                    ),
+
+                    // Notices about the app, between the figures and the
+                    // widgets of the user
+                    const BackupReminderCard(),
 
                     // ── Edit mode banner (instrucciones cortas) ──
                     // Spec Wave 4 task 4.4: smooth fade for the banner so it
@@ -335,8 +390,7 @@ class _DashboardPageState extends State<DashboardPage>
                               key: ValueKey<String>('edit-banner-empty'),
                             ),
                     ),
-
-                    const BackupReminderCard(),
+                    const SizedBox(height: 8),
 
                     // ── Body dinámico desde DashboardLayoutService ──
                     StreamBuilder<DashboardLayout>(
@@ -391,302 +445,22 @@ class _DashboardPageState extends State<DashboardPage>
     );
   }
 
-  /// Wraps [child] in a glass container. On the first frame, renders a solid
-  /// fallback (no BackdropFilter) to avoid the expensive blur during cold
-  /// start. After the first frame, [_glassReady] flips to true and the real
-  /// BackdropFilter is used.
-  Widget _headerContainer({
-    required BorderRadius borderRadius,
-    required Widget child,
-  }) {
-    return Builder(
-      builder: (context) {
-        final glassTint = Theme.of(
-          context,
-        ).colorScheme.primary.withValues(alpha: 0.15);
-        final glassBorder = Theme.of(
-          context,
-        ).colorScheme.primary.withValues(alpha: 0.1);
+  Widget _buildHeader(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+    child: Row(
+      children: [
+        Expanded(child: _buildWelcome(context)),
+        const SizedBox(width: 8),
+        _buildOptionsButton(context),
+      ],
+    ),
+  );
 
-        final container = DecoratedBox(
-          decoration: BoxDecoration(
-            color: glassTint,
-            borderRadius: borderRadius,
-            border: Border.all(color: glassBorder, width: 1),
-          ),
-          child: child,
-        );
+  /// Tap it to edit the profile. A long press on the avatar unlocks Hidden
+  /// Mode.
+  Widget _buildWelcome(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
 
-        if (_glassReady) {
-          return ClipRRect(
-            borderRadius: borderRadius,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-              child: container,
-            ),
-          );
-        }
-
-        return container;
-      },
-    );
-  }
-
-  Widget buildDashboadHeader(
-    BuildContext context,
-    AccountService accountService,
-    List<String>? visibleIds,
-  ) {
-    final shouldHavePadding =
-        !AppUtils.isDesktop && !AppUtils.isMobileLayout(context);
-
-    final headerBorderRadius = BorderRadius.vertical(
-      bottom: Radius.circular(getCardBorderRadius()),
-      top: Radius.circular(shouldHavePadding ? getCardBorderRadius() : 0),
-    );
-
-    return SkeletonizerConfig(
-      data: _getSkeletonizerConfig(context),
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: 0,
-          top: shouldHavePadding ? 8 : 0,
-          left: shouldHavePadding ? 12 : 0,
-          right: shouldHavePadding ? 12 : 0,
-        ),
-        child: _headerContainer(
-          borderRadius: headerBorderRadius,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              _isIncomeExpenseAtSameLevel(context) ? 24 : 16,
-              16,
-              _isIncomeExpenseAtSameLevel(context) ? 24 : 16,
-              _isIncomeExpenseAtSameLevel(context) ? 24 : 14,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(child: buildWelcomeMsgAndAvatar(context)),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Leaves space for the avatar in narrow screens
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: math.max(
-                              0,
-                              math.min(
-                                MediaQuery.sizeOf(context).width * 0.32,
-                                MediaQuery.sizeOf(context).width - 234,
-                              ),
-                            ),
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: buildDatePeriodSelector(context),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        IconButton(
-                          tooltip: _editing
-                              ? Translations.of(
-                                  context,
-                                ).home.dashboard_widgets.exit_edit_mode
-                              : Translations.of(
-                                  context,
-                                ).home.dashboard_widgets.edit_dashboard,
-                          icon: Icon(
-                            _editing
-                                ? Icons.check_rounded
-                                : Icons.edit_outlined,
-                            color: AppColors.of(context).onHeaderMuted,
-                            size: 20,
-                          ),
-                          onPressed: () => unawaited(_toggleEditing()),
-                        ),
-                        // Overflow menu — solo en modo view.
-                        if (!_editing)
-                          PopupMenuButton<String>(
-                            tooltip: '',
-                            icon: Icon(
-                              Icons.more_vert_rounded,
-                              color: AppColors.of(context).onHeaderMuted,
-                              size: 20,
-                            ),
-                            onSelected: (value) {
-                              if (value == 'reset_to_goals') {
-                                unawaited(_confirmAndResetLayout(context));
-                              }
-                            },
-                            itemBuilder: (ctx) {
-                              final t = Translations.of(
-                                ctx,
-                              ).home.dashboard_widgets;
-                              return <PopupMenuEntry<String>>[
-                                PopupMenuItem<String>(
-                                  value: 'reset_to_goals',
-                                  child: Text(t.reset_to_goals_action),
-                                ),
-                              ];
-                            },
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-                Divider(
-                  height: 16,
-                  color: AppColors.of(context).onHeaderSubtle,
-                ),
-                const SizedBox(height: 8),
-                Builder(
-                  builder: (context) {
-                    final labelStyle = Theme.of(context).textTheme.labelMedium!
-                        .copyWith(color: AppColors.of(context).onHeaderMuted);
-
-                    // `visibleIds` is pushed down from the single top-level
-                    // StreamBuilder on HiddenModeService.visibleAccountIdsStream
-                    // in `build()`. While Hidden Mode is locked the list
-                    // excludes savings account ids, so the income/expense
-                    // totals are computed without their transactions. When
-                    // null (first frame before the stream emits) nothing is
-                    // shown yet.
-                    final accountFilter = visibleIds == null
-                        ? null
-                        : TransactionFilterSet(accountsIDs: visibleIds);
-
-                    final incomeAndExpenseCards = [
-                      IncomeOrExpenseCard(
-                        type: TransactionType.expense,
-                        periodState: dateRangeService,
-                        labelStyle: labelStyle,
-                        filters: accountFilter,
-                        isLoading: visibleIds == null,
-                        refreshTick: _refreshTick,
-                      ),
-                      IncomeOrExpenseCard(
-                        type: TransactionType.income,
-                        periodState: dateRangeService,
-                        labelStyle: labelStyle,
-                        filters: accountFilter,
-                        isLoading: visibleIds == null,
-                        refreshTick: _refreshTick,
-                      ),
-                    ];
-
-                    final totalBalance = TotalBalanceSummaryWidget(
-                      dateRangeService: dateRangeService,
-                      rateSource: _rateSource,
-                      refreshTick: _refreshTick,
-                      alignStart: _isIncomeExpenseAtSameLevel(context),
-                      onRateSourceChanged: _onRateSourceChanged,
-                    );
-
-                    if (_isIncomeExpenseAtSameLevel(context)) {
-                      return Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        spacing: 16,
-                        children: [
-                          Flexible(child: totalBalance),
-                          Flexible(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: incomeAndExpenseCards,
-                            ),
-                          ),
-                        ],
-                      );
-                    }
-
-                    return Column(
-                      spacing: 24,
-                      children: [
-                        totalBalance,
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (final card in incomeAndExpenseCards)
-                              Flexible(child: card),
-                          ],
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  ActionChip buildDatePeriodSelector(BuildContext context) {
-    return ActionChip(
-      label: Text(
-        dateRangeService.getText(
-          context,
-          showLongMonth: MediaQuery.of(context).size.width > 360,
-        ),
-        style: TextStyle(color: AppColors.of(context).onHeaderMuted),
-      ),
-      backgroundColor: AppColors.of(context).onHeader.withValues(alpha: 0.08),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8.0),
-        side: BorderSide(
-          color: AppColors.of(context).onHeader.withValues(alpha: 0.2),
-        ),
-      ),
-      onPressed: () {
-        // Hidden Mode restricts the period picker to bounded ranges so the
-        // user cannot peek at savings-era data through an "all time" query
-        // while the app is locked. See HiddenModeService.
-        final isLocked = HiddenModeService.instance.isLocked;
-        final allowedTypes = isLocked
-            ? const [PeriodType.cycle, PeriodType.lastDays]
-            : null;
-
-        // Edge case: if the current state holds a PeriodType that is no
-        // longer allowed (because the mode was just locked), coerce it to
-        // `cycle` before opening the modal so the sheet doesn't highlight
-        // a hidden option.
-        final currentType = dateRangeService.datePeriod.periodType;
-        if (isLocked &&
-            (currentType == PeriodType.allTime ||
-                currentType == PeriodType.dateRange)) {
-          setState(() {
-            dateRangeService = dateRangeService.copyWith(
-              periodModifier: 0,
-              datePeriod: const DatePeriod(periodType: PeriodType.cycle),
-            );
-          });
-        }
-
-        openDatePeriodModal(
-          context,
-          DatePeriodModal(
-            initialDatePeriod: dateRangeService.datePeriod,
-            allowedTypes: allowedTypes,
-          ),
-        ).then((value) {
-          if (value == null) return;
-
-          setState(() {
-            dateRangeService = dateRangeService.copyWith(
-              periodModifier: 0,
-              datePeriod: value,
-            );
-          });
-        });
-      },
-    );
-  }
-
-  Tappable buildWelcomeMsgAndAvatar(BuildContext context) {
     return Tappable(
       onTap: () {
         showModalBottomSheet(
@@ -704,55 +478,43 @@ class _DashboardPageState extends State<DashboardPage>
       bgColor: Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
         child: UserProfileBuilder(
           builder: (context, userName, avatar) => Row(
-            mainAxisSize: MainAxisSize.min,
             spacing: 12,
             children: [
-              // Long-press on the avatar opens the unlock PIN modal when
-              // Hidden Mode is enabled and currently locked. Short taps
-              // propagate to the surrounding Tappable (edit-profile sheet).
+              // Short taps go to the surrounding Tappable
               GestureDetector(
                 behavior: HitTestBehavior.translucent,
                 onLongPress: _handleSecretTap,
                 child: UserAvatarDisplay(
                   avatar: avatar,
-                  backgroundColor: AppColors.of(
-                    context,
-                  ).onHeader.withValues(alpha: 0.15),
-                  border: Border.all(
-                    width: 2,
-                    color: AppColors.of(
-                      context,
-                    ).onHeader.withValues(alpha: 0.5),
-                  ),
+                  size: 44,
+                  backgroundColor: colors.primary.withValues(alpha: 0.16),
                 ),
               ),
-              Flexible(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       _greeting(context),
-                      softWrap: false,
-                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                        overflow: TextOverflow.fade,
-                        color: AppColors.of(context).onHeaderMuted,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
+                    // Never cut: it takes the lines that it needs
                     Text(
                       userName ?? 'User',
-                      softWrap: false,
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      style: TextStyle(
                         fontSize: 18,
-                        overflow: TextOverflow.fade,
-                        color: AppColors.of(context).onHeader,
+                        fontWeight: FontWeight.w700,
+                        height: 1.25,
+                        color: colors.onSurface,
                       ),
                     ),
-
-                    const SizedBox(width: 8),
                   ],
                 ),
               ),
@@ -760,6 +522,42 @@ class _DashboardPageState extends State<DashboardPage>
           ),
         ),
       ),
+    );
+  }
+
+  /// The only button of the header: the options of the dashboard, or to finish
+  /// editing it.
+  Widget _buildOptionsButton(BuildContext context) {
+    final t = Translations.of(context).home.dashboard_widgets;
+    final style = IconButton.styleFrom(
+      backgroundColor: Theme.of(
+        context,
+      ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+    );
+
+    if (_editing) {
+      return IconButton(
+        tooltip: t.exit_edit_mode,
+        style: style,
+        icon: const Icon(Icons.check_rounded),
+        onPressed: () => unawaited(_toggleEditing()),
+      );
+    }
+
+    return PopupMenuButton<VoidCallback>(
+      style: style,
+      icon: const Icon(Icons.more_horiz_rounded),
+      onSelected: (action) => action(),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: () => unawaited(_toggleEditing()),
+          child: Text(t.edit_dashboard),
+        ),
+        PopupMenuItem(
+          value: () => unawaited(_confirmAndResetLayout(context)),
+          child: Text(t.reset_to_goals_action),
+        ),
+      ],
     );
   }
 
@@ -791,22 +589,12 @@ class _DashboardPageState extends State<DashboardPage>
     }
   }
 
-  SkeletonizerConfigData _getSkeletonizerConfig(BuildContext context) {
-    return SkeletonizerConfigData(
-      effect: ShimmerEffect(
-        baseColor: Colors.white.withValues(alpha: 0.08),
-        highlightColor: Colors.white.withValues(alpha: 0.2),
-        duration: const Duration(seconds: 1),
-      ),
-    );
-  }
-
   /// Banner de instrucciones que aparece debajo del header solo en edit
-  /// mode. Texto en español; Wave 4 lo migra a slang.
+  /// mode.
   Widget _buildEditBanner(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
@@ -836,9 +624,6 @@ class _DashboardPageState extends State<DashboardPage>
     );
   }
 }
-
-Color onHeaderSmallTextColor(BuildContext context) =>
-    AppColors.of(context).onHeaderMuted;
 
 /// Renderer del body cuando `_editing == true`. Spec
 /// `dashboard-edit-mode`. Forza todos los items a `fullWidth` (ADR-5),

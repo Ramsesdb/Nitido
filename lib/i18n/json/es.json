@@ -251,7 +251,17 @@
       "open-exchange-rates": "Tasas de cambio",
       "go-to-calculator": "Calculadora"
     },
-    "thanks-for-trusting": "Gracias por confiar en nosotros ❤️"
+    "thanks-for-trusting": "Gracias por confiar en nosotros ❤️",
+    "periods": {
+      "week": "1S",
+      "month": "1M",
+      "half-year": "6M",
+      "year": "1A",
+      "max": "MAX",
+      "other": "Otro periodo"
+    },
+    "vs-previous": "vs ant.",
+    "balance-history": "Historial del saldo"
   },
   "CALCULATOR": {
     "title": "Calculadora",

@@ -11,6 +11,7 @@ import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart'
 import 'package:nitido/app/home/dashboard_widgets/registry_bootstrap.dart';
 import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/app/home/widgets/horizontal_scrollable_account_list.dart';
+import 'package:nitido/app/home/widgets/income_or_expense_card.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 
@@ -101,7 +102,8 @@ void main() {
           await unmount(tester);
 
           expect(errors, isEmpty);
-          expect(text, contains(money == 1500 ? r'$1.5K' : r'$1.50M'));
+          // Only the millions are shortened
+          expect(text, contains(money == 1500 ? r'$1,500' : r'$1.50M'));
           expect(text, isNot(contains('Welcome')));
         });
       }
@@ -150,7 +152,7 @@ void main() {
       // ignore: invalid_use_of_protected_member
       page.setState(() {});
       await settle(tester);
-      final december = textOf(tester);
+      final december = textOf(tester, find.byType(IncomeOrExpenseCard));
 
       _MonthOfClock.now = DateTime(2026, 1, 2, 9);
       if (comesBack) {
@@ -171,7 +173,7 @@ void main() {
         );
       }
       await settle(tester, 20);
-      final january = textOf(tester);
+      final january = textOf(tester, find.byType(IncomeOrExpenseCard));
       await unmount(tester);
 
       // In the header and in the widget

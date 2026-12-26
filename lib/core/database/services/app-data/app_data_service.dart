@@ -60,6 +60,10 @@ enum AppDataKey {
   /// What the user asked the auto-import to stop proposing. See
   /// `LearnedChoices`.
   forgottenChoices,
+
+  /// The period shown in the dashboard, see `DatePeriod.toJson`. It is not
+  /// synchronized.
+  lastDashboardDatePeriod,
 }
 
 final Map<AppDataKey, String?> appStateData = {};

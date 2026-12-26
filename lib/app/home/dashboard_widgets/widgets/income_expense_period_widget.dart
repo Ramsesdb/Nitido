@@ -26,13 +26,8 @@ enum IncomeExpensePeriodMode {
   }
 }
 
-/// Wrapper público que reúne los `IncomeOrExpenseCard` del header — ambos,
-/// solo gasto, o solo ingreso — y los renderiza con el periodo y el
-/// filtro de cuentas activos.
-///
-/// Wave 1B sólo registra el spec; el dashboard sigue usando
-/// [IncomeOrExpenseCard] inline en su header. Wave 2 cambia la composición
-/// para delegar aquí.
+/// Las tarjetas `IncomeOrExpenseCard` — ambas, solo gasto, o solo ingreso —
+/// con el periodo y el filtro de cuentas activos.
 class IncomeExpensePeriodWidget extends StatelessWidget {
   const IncomeExpensePeriodWidget({
     super.key,
@@ -40,7 +35,6 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
     required this.mode,
     this.accountIds,
     this.categoryIds,
-    this.labelStyle,
     this.isLoading = false,
     this.refreshTick = 0,
   });
@@ -54,10 +48,6 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
 
   /// Categorías filtradas. `null` = sin filtro.
   final List<String>? categoryIds;
-
-  /// Estilo del label "Ingreso" / "Gasto" — se hereda de la tipografía del
-  /// header del dashboard.
-  final TextStyle? labelStyle;
 
   /// Whether the accounts that can be shown are still unknown.
   final bool isLoading;
@@ -83,7 +73,6 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
     return IncomeOrExpenseCard(
       type: type,
       periodState: dateRangeService,
-      labelStyle: labelStyle,
       filters: _buildFilterSet(),
       isLoading: isLoading,
       refreshTick: refreshTick,
@@ -98,13 +87,11 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
       case IncomeExpensePeriodMode.expense:
         return _buildCard(TransactionType.expense);
       case IncomeExpensePeriodMode.both:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildCard(TransactionType.expense),
-            _buildCard(TransactionType.income),
-          ],
+        return IncomeExpenseCards(
+          periodState: dateRangeService,
+          filters: _buildFilterSet(),
+          isLoading: isLoading,
+          refreshTick: refreshTick,
         );
     }
   }

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/total_balance_summary_widget.dart';
-import 'package:nitido/app/home/widgets/balance_delta_pill.dart';
+import 'package:nitido/app/home/widgets/converted_amount.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/date-utils/date_period.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/models/date-utils/period_type.dart';
+import 'package:nitido/core/presentation/widgets/trending_value.dart';
 
 import '../../support/app_database.dart';
 import '../../support/hidden_mode.dart';
@@ -36,8 +37,14 @@ Widget _total({
   ),
 );
 
+/// The warnings about money that is not in a total
 List<String> _hints(WidgetTester tester) => tester
-    .widgetList<Tooltip>(find.byType(Tooltip))
+    .widgetList<Tooltip>(
+      find.descendant(
+        of: find.byType(MissingRateHint),
+        matching: find.byType(Tooltip),
+      ),
+    )
     .map((tooltip) => tooltip.message!)
     .toList();
 
@@ -68,8 +75,10 @@ void main() {
         await tester.pumpWidget(_total(source: source));
         await settle(tester);
 
+        // The total and its equivalence, not the change of the period
         final amounts = textOf(
           tester,
+          find.byType(ConvertedAmountText),
         ).split('|').where((text) => text.contains(RegExp('[€S\$]\\d')));
         final hints = _hints(tester);
         await unmount(tester);
@@ -159,9 +168,8 @@ void main() {
         date: DateTime(2026, 1, 2),
       );
     });
-    double variation() => tester
-        .widget<BalanceDeltaPill>(find.byType(BalanceDeltaPill))
-        .percentage;
+    double variation() =>
+        tester.widget<TrendingValue>(find.byType(TrendingValue)).percentage!;
 
     _MonthOfClock.now = DateTime(2025, 12, 31);
     await tester.pumpWidget(_total(period: const _MonthOfClock()));

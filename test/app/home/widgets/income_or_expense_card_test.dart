@@ -51,7 +51,7 @@ void main() {
     final text = await show(tester);
 
     expect(text, contains(r'$200'));
-    expect(text, contains('Bs.S97.0K'));
+    expect(text, contains('Bs.S97,000'));
   });
 
   testWidgets('uses the currency of the mode', (tester) async {

@@ -10,6 +10,14 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 
 part 'date_period_state.g.dart';
 
+/// See [DatePeriodState.getComparisonDates].
+typedef ComparisonDates = ({
+  DateTime start,
+  DateTime end,
+  DateTime previousStart,
+  DateTime previousEnd,
+});
+
 @CopyWith()
 class DatePeriodState {
   final DatePeriod datePeriod;
@@ -71,13 +79,7 @@ class DatePeriodState {
   ///
   /// It is null when there is nothing to compare with, like with the whole
   /// history or with a period that has not started.
-  ({
-    DateTime start,
-    DateTime end,
-    DateTime previousStart,
-    DateTime previousEnd,
-  })?
-  getComparisonDates() {
+  ComparisonDates? getComparisonDates() {
     final (start, end) = getDates();
     final (previousStart, previousEnd) = getPrevDates();
 

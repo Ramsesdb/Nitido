@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/home/dashboard.page.dart';
@@ -54,7 +53,7 @@ void main() {
     await showDashboard(tester);
     expect(expenseCard(tester), contains(r'$100'));
 
-    await tester.tap(find.text('Par'));
+    await tester.tap(find.text('Paralelo'));
     await settle(tester);
 
     expect(expenseCard(tester), contains(r'$50'));

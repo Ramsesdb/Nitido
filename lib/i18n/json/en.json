@@ -251,7 +251,17 @@
       "open-exchange-rates": "Exchange rates",
       "go-to-calculator": "Calculator"
     },
-    "thanks-for-trusting": "Thanks for trusting us ❤️"
+    "thanks-for-trusting": "Thanks for trusting us ❤️",
+    "periods": {
+      "week": "1W",
+      "month": "1M",
+      "half-year": "6M",
+      "year": "1Y",
+      "max": "MAX",
+      "other": "Other period"
+    },
+    "vs-previous": "vs prev.",
+    "balance-history": "Balance history"
   },
   "CALCULATOR": {
     "title": "Calculator",

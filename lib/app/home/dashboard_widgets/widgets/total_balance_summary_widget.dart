@@ -6,39 +6,46 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'package:nitido/app/home/dashboard_widgets/dashboard_scope.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
-import 'package:nitido/app/home/widgets/balance_delta_pill.dart';
+import 'package:nitido/app/home/widgets/balance_history_chart.dart';
 import 'package:nitido/app/home/widgets/click_tracker.dart';
 import 'package:nitido/app/home/widgets/converted_amount.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/account/balance_evolution.dart';
+import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/extensions/date.extensions.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/currency/currency_display_policy.dart';
 import 'package:nitido/core/models/currency/currency_display_policy_resolver.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
+import 'package:nitido/core/models/date-utils/date_range_buckets.dart';
 import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
-import 'package:nitido/core/presentation/app_colors.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
-import 'package:nitido/core/presentation/responsive/breakpoints.dart';
-import 'package:nitido/core/presentation/widgets/tappable.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
+import 'package:nitido/core/presentation/widgets/choice_pills.dart';
+import 'package:nitido/core/presentation/widgets/trending_value.dart';
+import 'package:nitido/core/services/rate_providers/rate_source.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
-/// Phase 6 of `currency-modes-rework`: the widget now derives its layout
-/// from the [CurrencyDisplayPolicy] stream — for [SingleMode] it renders a
-/// single primary line in `policy.code`; for [DualMode] it renders the
-/// primary line in `policy.primary` plus a secondary equivalence line in
-/// `policy.secondary`.
+/// The money by currency at each moment of the chart and of the pill
+typedef _History = ({
+  List<DateTime?> dates,
+  List<Map<String, double>> balances,
+});
+
+/// The total balance of the visible accounts: in the currency of the
+/// [CurrencyDisplayPolicy] with its equivalence in the dual mode, the change
+/// along the period and, in the header of the dashboard, its chart.
 ///
-/// The BCV/Paralelo chip is gated by `policy.showsRateSourceChip` (true
-/// only for the unordered `{USD, VES}` dual pair) so changing modes in
-/// Settings hides/reveals the chip without an app reload.
+/// The BCV/Paralelo selector is only shown when the policy says so, which is for
+/// the pair of dollars and bolivars.
 ///
-/// `displayCurrency` constructor param is preserved for layout overrides
-/// (the dashboard registry still wires it through `descriptor.config`),
-/// but in practice the policy stream takes precedence — when null the
-/// widget reads `policy.primary` (or `policy.code`).
+/// The pill, the chart and the total come from the same money, so the chart ends
+/// at the total and the pill is the change between both ends of the chart.
 class TotalBalanceSummaryWidget extends StatefulWidget {
   const TotalBalanceSummaryWidget({
     super.key,
@@ -47,7 +54,8 @@ class TotalBalanceSummaryWidget extends StatefulWidget {
     required this.onRateSourceChanged,
     this.displayCurrency,
     this.showDeltaPill = true,
-    this.alignStart = true,
+    this.showChart = false,
+    this.padding = EdgeInsets.zero,
     this.refreshTick = 0,
   });
 
@@ -69,7 +77,11 @@ class TotalBalanceSummaryWidget extends StatefulWidget {
 
   final bool showDeltaPill;
 
-  final bool alignStart;
+  /// The chart of the balance, from side to side below the texts.
+  final bool showChart;
+
+  /// Around the texts, not around the chart.
+  final EdgeInsets padding;
 
   final int refreshTick;
 
@@ -79,17 +91,23 @@ class TotalBalanceSummaryWidget extends StatefulWidget {
 }
 
 class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
+  late final Stream<CurrencyDisplayPolicy> _policy =
+      CurrencyDisplayPolicyResolver.instance.watch();
+
   /// The money that there is now in each currency, and the rates to convert it.
   /// Every total comes from here, so another currency or another market do not
   /// need more queries.
   late Stream<({Map<String, double> balance, ExchangeRateTable rates})>
   _balance = _getBalance();
 
-  /// The dates of [_balanceVariation]. A period like "this month" has other
-  /// dates when the month changes, even if the [DatePeriodState] is the same.
-  late (DateTime?, DateTime?) _dates = widget.dateRangeService.getDates();
+  /// The dates of [_history]. A period like "this month" has other dates when
+  /// the month changes, even if the [DatePeriodState] is the same.
+  late ((DateTime?, DateTime?), DateTime) _period = _getPeriod();
 
-  late Stream<double> _balanceVariation = _getBalanceVariation();
+  late Stream<_History?> _history = _getHistory();
+
+  /// The primary currency, to not ask it again in each frame
+  (String, Stream<CurrencyInDB?>)? _currency;
 
   @override
   void didUpdateWidget(covariant TotalBalanceSummaryWidget oldWidget) {
@@ -99,13 +117,19 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
 
     if (isRefresh) _balance = _getBalance();
 
-    final dates = widget.dateRangeService.getDates();
+    final period = _getPeriod();
 
-    if (isRefresh || dates != _dates) {
-      _dates = dates;
-      _balanceVariation = _getBalanceVariation();
+    if (isRefresh ||
+        period != _period ||
+        oldWidget.showChart != widget.showChart ||
+        oldWidget.showDeltaPill != widget.showDeltaPill) {
+      _period = period;
+      _history = _getHistory();
     }
   }
+
+  ((DateTime?, DateTime?), DateTime) _getPeriod() =>
+      (widget.dateRangeService.getDates(), DateTime.now().justDay());
 
   Stream<List<Account>> _visibleAccountsStream() {
     return Rx.combineLatest2<List<Account>, List<String>, List<Account>>(
@@ -121,9 +145,15 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
       },
     ).distinct(
       // Every transaction makes the accounts emit again
-      (a, b) => const ListEquality<(String, DateTime)>().equals(
-        [for (final account in a) (account.id, account.date)],
-        [for (final account in b) (account.id, account.date)],
+      (a, b) => const ListEquality<(String, DateTime, String, double)>().equals(
+        [
+          for (final account in a)
+            (account.id, account.date, account.currencyId, account.iniValue),
+        ],
+        [
+          for (final account in b)
+            (account.id, account.date, account.currencyId, account.iniValue),
+        ],
       ),
     );
   }
@@ -139,14 +169,39 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
     (balance, rates) => (balance: balance, rates: rates),
   );
 
-  Stream<double> _getBalanceVariation() => _visibleAccountsStream().switchMap(
-    (accounts) => AccountService.instance.getAccountsMoneyVariation(
-      accounts: accounts,
-      startDate: _dates.$1,
-      endDate: _dates.$2,
-      convertToPreferredCurrency: true,
-    ),
-  );
+  Stream<_History?> _getHistory() {
+    if (!widget.showDeltaPill && !widget.showChart) return Stream.value(null);
+
+    final (start, end) = _period.$1;
+
+    return _visibleAccountsStream().switchMap((accounts) {
+      final dates = _historyDates(accounts, start, end);
+      if (dates == null) return Stream.value(null);
+
+      return watchNativeBalanceEvolution(
+        accounts: accounts,
+        dates: dates,
+      ).map((balances) => (dates: dates, balances: balances));
+    });
+  }
+
+  /// From the start of the period to now, or to its end when it is over. The
+  /// last one is null when it is now, to have the same money as the total.
+  static List<DateTime?>? _historyDates(
+    List<Account> accounts,
+    DateTime? start,
+    DateTime? end,
+  ) {
+    final now = DateTime.now();
+    final from = start ?? accounts.map((account) => account.date).minOrNull;
+    if (accounts.isEmpty || from == null || !from.isBefore(now)) return null;
+
+    final until = end != null && !end.isAfter(now) ? end : null;
+    final dates = List<DateTime?>.of(evolutionDates(from, until ?? now))
+      ..last = until;
+
+    return dates.length < 2 ? null : dates;
+  }
 
   Future<void> _togglePrivateModeValue({bool showSnackbar = false}) async {
     final privateMode =
@@ -169,224 +224,275 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
     }
   }
 
-  Widget _buildRateChip(BuildContext context, String source, String label) {
-    final isSelected = widget.rateSource == source;
-    final colors = AppColors.of(context);
-    return GestureDetector(
-      onTap: () {
-        if (widget.rateSource == source) return;
-        widget.onRateSourceChanged(source);
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<CurrencyDisplayPolicy>(
+      stream: _policy,
+      builder: (context, policySnap) {
+        final policy = policySnap.data;
+
+        // Resolve the primary / secondary currencies. The constructor
+        // override (`displayCurrency`) wins for backward-compat with
+        // the dashboard registry config.
+        final String primary =
+            widget.displayCurrency ??
+            switch (policy) {
+              SingleMode(:final code) => code,
+              DualMode(:final primary) => primary,
+              null => appStateSettings[SettingKey.preferredCurrency] ?? 'USD',
+            };
+
+        if (_currency?.$1 != primary) {
+          _currency = (
+            primary,
+            CurrencyService.instance.getCurrencyByCode(primary),
+          );
+        }
+
+        return StreamBuilder(
+          stream: _balance,
+          builder: (context, balanceSnap) => StreamBuilder(
+            stream: _history,
+            builder: (context, historySnap) => StreamBuilder(
+              stream: _currency!.$2,
+              builder: (context, currencySnap) => _buildContent(
+                context,
+                policy: policy,
+                primary: primary,
+                currency: currencySnap.data?.code == primary
+                    ? currencySnap.data
+                    : null,
+                data: balanceSnap.data,
+                history: historySnap.data,
+                isLoadingHistory:
+                    historySnap.connectionState == ConnectionState.waiting,
+              ),
+            ),
+          ),
+        );
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? colors.onHeader.withValues(alpha: 0.15)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: colors.onHeader.withValues(alpha: isSelected ? 0.4 : 0.15),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: colors.onHeader.withValues(alpha: isSelected ? 0.9 : 0.5),
-          ),
-        ),
-      ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final crossAxis = widget.alignStart
-        ? CrossAxisAlignment.start
-        : CrossAxisAlignment.center;
-    final mainAxis = widget.alignStart
-        ? MainAxisAlignment.start
-        : MainAxisAlignment.center;
+  Widget _buildContent(
+    BuildContext context, {
+    required CurrencyDisplayPolicy? policy,
+    required String primary,
+    required CurrencyInDB? currency,
+    required ({Map<String, double> balance, ExchangeRateTable rates})? data,
+    required _History? history,
+    required bool isLoadingHistory,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final secondary = switch (policy) {
+      DualMode(:final secondary) => secondary,
+      _ => null,
+    };
 
-    return SuccessiveTapDetector(
-      delayTrackingAfterGoal: 4000,
-      onClickGoalReached: () => _togglePrivateModeValue(showSnackbar: true),
-      child: StreamBuilder<CurrencyDisplayPolicy>(
-        stream: CurrencyDisplayPolicyResolver.instance.watch(),
-        builder: (context, policySnap) {
-          final policy = policySnap.data;
+    ({double total, Set<String> missingCurrencies}) convert(
+      Map<String, double> balance, {
+      required String to,
+      DateTime? date,
+    }) => data!.rates.convertAll(
+      balance,
+      to: to,
+      source: widget.rateSource,
+      date: date,
+      oldestIfMissing: date != null,
+    );
 
-          // Resolve the primary / secondary currencies. The constructor
-          // override (`displayCurrency`) wins for backward-compat with
-          // the dashboard registry config.
-          final String primary =
-              widget.displayCurrency ??
-              switch (policy) {
-                SingleMode(:final code) => code,
-                DualMode(:final primary) => primary,
-                null => appStateSettings[SettingKey.preferredCurrency] ?? 'USD',
-              };
-          final String? secondary = switch (policy) {
-            DualMode(:final secondary) => secondary,
-            _ => null,
-          };
-          final showsChip = policy is DualMode && policy.showsRateSourceChip;
+    // Each point of the history with the rate of its moment
+    final points = data == null || history == null
+        ? null
+        : [
+            for (final (index, balance) in history.balances.indexed)
+              convert(balance, to: primary, date: history.dates[index]),
+          ];
 
-          return Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: crossAxis,
-            spacing: 2,
+    final amountStyle = TextStyle(
+      fontSize: 40,
+      fontWeight: FontWeight.w700,
+      height: 1.2,
+      color: colors.onSurface,
+    );
+    final smallerAmountStyle = amountStyle.copyWith(
+      fontSize: 28,
+      color: colors.onSurfaceVariant,
+    );
+
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
-              Row(
-                mainAxisAlignment: mainAxis,
-                spacing: 4,
-                children: [
-                  Text(
-                    t.home.total_balance,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.of(context).onHeaderMuted,
-                    ),
-                  ),
-                  Tappable(
-                    bgColor: Colors.transparent,
-                    shape: const CircleBorder(),
-                    onTap: () => _togglePrivateModeValue(),
-                    child: Padding(
-                      padding: const EdgeInsets.all(2),
-                      child: StreamBuilder(
-                        stream: PrivateModeService.instance.privateModeStream,
-                        initialData: false,
-                        builder: (context, snapshot) {
-                          return Icon(
-                            snapshot.data!
-                                ? Icons.visibility_off_rounded
-                                : Icons.visibility_rounded,
-                            size: 16,
-                            color: AppColors.of(context).onHeaderMuted,
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-              // ----- RATE SOURCE SELECTOR (BCV / Paralelo) -----
-              // Phase 6.5/6.7: only render when the policy says so. This
-              // covers the unordered USD+VES dual case AND removes the
-              // chip from any single mode / non-VES dual mode.
-              if (showsChip) ...[
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisAlignment: mainAxis,
-                  children: [
-                    _buildRateChip(context, 'bcv', 'BCV'),
-                    const SizedBox(width: 4),
-                    _buildRateChip(context, 'paralelo', 'Par'),
+              _buildLabel(context),
+              // Only for the pair of dollars and bolivars
+              if (policy is DualMode && policy.showsRateSourceChip)
+                ChoicePills<String>(
+                  framed: true,
+                  options: [
+                    for (final source in [RateSource.bcv, RateSource.paralelo])
+                      ChoicePill(source.dbValue, source.displayName),
                   ],
-                ),
-              ],
-
-              // ----- PRIMARY BALANCE -----
-              const SizedBox(height: 2),
-              StreamBuilder(
-                key: const ValueKey('balance'),
-                stream: _balance,
-                builder: (context, snapshot) {
-                  final data = snapshot.data;
-
-                  if (data == null || policy == null) {
-                    return const Skeletonizer(
-                      child: Bone(width: 90, height: 40),
-                    );
-                  }
-
-                  ConvertedAmount totalIn(String currency) =>
-                      data.rates.convertAll(
-                        data.balance,
-                        to: currency,
-                        source: widget.rateSource,
-                      );
-
-                  final colors = AppColors.of(context);
-                  final total = totalIn(primary);
-
-                  final double integerFontSize =
-                      total.total >= 100000000 &&
-                          BreakPoint.of(
-                            context,
-                          ).isSmallerOrEqualTo(BreakpointID.xs)
-                      ? 32
-                      : 42;
-
-                  return Column(
-                    crossAxisAlignment: crossAxis,
-                    spacing: 2,
-                    children: [
-                      ConvertedAmountText(
-                        amount: total,
-                        currencyCode: primary,
-                        integerStyle: TextStyle(
-                          fontSize: integerFontSize,
-                          fontWeight: FontWeight.w200,
-                          letterSpacing: -0.5,
-                          color: colors.onHeader,
-                        ),
-                        currencyStyle: TextStyle(
-                          fontSize: integerFontSize,
-                          fontWeight: FontWeight.w600,
-                          color: colors.onHeader,
-                          letterSpacing: 4,
-                        ),
-                      ),
-
-                      // ----- SECONDARY EQUIVALENCE -----
-                      // Phase 6.2: only for DualMode. Single modes never show
-                      // a secondary equivalence (the chip is also hidden).
-                      if (secondary != null)
-                        ConvertedAmountText(
-                          amount: totalIn(secondary),
-                          currencyCode: secondary,
-                          prefix: '= ',
-                          integerStyle: TextStyle(
-                            color: colors.onHeaderSubtle,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w300,
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-
-              //  ----- BALANCE TRENDING VALUE DURING THE SELECTED PERIOD -----
-              if (widget.showDeltaPill &&
-                  widget.dateRangeService.startDate != null &&
-                  widget.dateRangeService.endDate != null)
-                StreamBuilder(
-                  key: const ValueKey('balance-variation'),
-                  stream: _balanceVariation,
-                  builder: (context, snapshot) {
-                    // There was no money before to compare with
-                    if (snapshot.data?.isNaN ?? false) {
-                      return const SizedBox.shrink();
+                  selected: widget.rateSource,
+                  onSelected: (source) {
+                    if (source != widget.rateSource) {
+                      widget.onRateSourceChanged(source);
                     }
-
-                    return Skeletonizer(
-                      enabled: !snapshot.hasData,
-                      child: BalanceDeltaPill(percentage: snapshot.data ?? 0),
-                    );
                   },
                 ),
             ],
-          );
-        },
+          ),
+        ),
+        if (data == null || policy == null)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Skeletonizer(child: Bone(width: 160, height: 40)),
+          )
+        else ...[
+          ConvertedAmountText(
+            amount: convert(data.balance, to: primary),
+            currencyCode: primary,
+            integerStyle: amountStyle,
+            currencyStyle: smallerAmountStyle,
+            decimalsStyle: smallerAmountStyle,
+          ),
+          // Single modes never show an equivalence
+          if (secondary != null)
+            ConvertedAmountText(
+              amount: convert(data.balance, to: secondary),
+              currencyCode: secondary,
+              prefix: '= ',
+              integerStyle: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+        ],
+        if (widget.showDeltaPill && points != null)
+          _buildChange(context, history!, points, currency),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SuccessiveTapDetector(
+          delayTrackingAfterGoal: 4000,
+          onClickGoalReached: () => _togglePrivateModeValue(showSnackbar: true),
+          child: Padding(padding: widget.padding, child: texts),
+        ),
+        if (widget.showChart) ...[
+          const SizedBox(height: 12),
+          if (points != null)
+            BalanceHistoryChart(
+              values: [for (final point in points) point.total],
+              dates: history!.dates,
+              currency: currency,
+            )
+          else if (data == null || isLoadingHistory)
+            const SizedBox(height: BalanceHistoryChart.defaultHeight),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildLabel(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            Translations.of(context).home.total_balance.toUpperCase(),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+              color: color,
+            ),
+          ),
+        ),
+        StreamBuilder(
+          stream: PrivateModeService.instance.privateModeStream,
+          initialData: false,
+          builder: (context, snapshot) => IconButton(
+            tooltip: Translations.of(context).settings.security.private_mode,
+            visualDensity: VisualDensity.compact,
+            color: color,
+            iconSize: 16,
+            icon: Icon(
+              snapshot.data!
+                  ? Icons.visibility_off_rounded
+                  : Icons.visibility_rounded,
+            ),
+            onPressed: _togglePrivateModeValue,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The change along the period, and its name.
+  Widget _buildChange(
+    BuildContext context,
+    _History history,
+    List<({double total, Set<String> missingCurrencies})> points,
+    CurrencyInDB? currency,
+  ) {
+    final (start, end) = _period.$1;
+    // The whole history has no beginning to compare with
+    if (start == null || end == null) return _periodText(context);
+
+    final first = points.first;
+    final last = points.last;
+    final canCompare =
+        first.missingCurrencies.isEmpty && last.missingCurrencies.isEmpty;
+    // There was no money before to compare with
+    final fromNothing = first.total.abs() < 1e-8;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (canCompare && !(fromNothing && last.total.abs() >= 1e-8))
+            TrendingValue(
+              value: last.total - first.total,
+              valueCurrency: currency,
+              percentage: fromNothing
+                  ? 0
+                  : (last.total - first.total) / first.total.abs(),
+            ),
+          _periodName(context),
+        ],
       ),
     );
   }
+
+  Widget _periodText(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: _periodName(context),
+  );
+
+  Widget _periodName(BuildContext context) => Text(
+    widget.dateRangeService.getText(context),
+    style: TextStyle(
+      fontSize: 13,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+  );
 }
 
 /// Registra el spec del widget `totalBalanceSummary`.
@@ -419,14 +525,20 @@ void registerTotalBalanceSummaryWidget() {
         final cfgShowDelta = descriptor.config['showDeltaPill'];
         return KeyedSubtree(
           key: ValueKey('${descriptor.type.name}-${descriptor.instanceId}'),
-          child: TotalBalanceSummaryWidget(
-            dateRangeService: scope.dateRangeService,
-            rateSource: scope.rateSource,
-            onRateSourceChanged: scope.onRateSourceChanged,
-            refreshTick: scope.refreshTick,
-            displayCurrency: cfgCurrency is String ? cfgCurrency : null,
-            showDeltaPill: cfgShowDelta is bool ? cfgShowDelta : true,
-            alignStart: false,
+          child: DecoratedBox(
+            decoration: cardSurfaceDecoration(context),
+            child: Material(
+              type: MaterialType.transparency,
+              child: TotalBalanceSummaryWidget(
+                dateRangeService: scope.dateRangeService,
+                rateSource: scope.rateSource,
+                onRateSourceChanged: scope.onRateSourceChanged,
+                refreshTick: scope.refreshTick,
+                displayCurrency: cfgCurrency is String ? cfgCurrency : null,
+                showDeltaPill: cfgShowDelta is bool ? cfgShowDelta : true,
+                padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
+              ),
+            ),
           ),
         );
       },

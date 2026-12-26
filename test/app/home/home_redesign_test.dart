@@ -1,0 +1,224 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nitido/app/home/dashboard.page.dart';
+import 'package:nitido/app/home/dashboard_widgets/registry_bootstrap.dart';
+import 'package:nitido/app/home/dashboard_widgets/widgets/total_balance_summary_widget.dart';
+import 'package:nitido/app/home/widgets/balance_history_chart.dart';
+import 'package:nitido/app/home/widgets/converted_amount.dart';
+import 'package:nitido/app/home/widgets/income_or_expense_card.dart';
+import 'package:nitido/core/database/services/app-data/app_data_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
+import 'package:nitido/core/models/account/account.dart';
+import 'package:nitido/core/models/date-utils/date_period.dart';
+import 'package:nitido/core/models/date-utils/date_period_state.dart';
+import 'package:nitido/core/presentation/widgets/choice_pills.dart';
+import 'package:nitido/core/presentation/widgets/trending_value.dart';
+
+import '../../support/app_database.dart';
+import '../../support/hidden_mode.dart';
+import '../../support/widgets.dart';
+
+/// The label of the chosen period of the dashboard
+String _chosenPeriod(WidgetTester tester) {
+  final pills = tester.widget<ChoicePills<int>>(find.byType(ChoicePills<int>));
+
+  return pills.options
+      .firstWhere((option) => option.value == pills.selected)
+      .label;
+}
+
+BalanceHistoryChart _chart(WidgetTester tester) =>
+    tester.widget(find.byType(BalanceHistoryChart));
+
+void main() {
+  useAppDatabaseInWidgets();
+
+  setUpAll(() async {
+    registerDashboardWidgets();
+
+    // With the font of the tests everything is wider
+    final loader = FontLoader('Nunito');
+    for (final file in Directory('assets/fonts/Nunito').listSync()) {
+      if (file is! File || !file.path.endsWith('.ttf')) continue;
+      loader.addFont(file.readAsBytes().then(ByteData.sublistView));
+    }
+    await loader.load();
+  });
+
+  setUp(
+    () => AppDataService.instance.setItem(
+      AppDataKey.lastDashboardDatePeriod,
+      null,
+    ),
+  );
+
+  Future<void> showDashboard(WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(wrapWithApp(const DashboardPage()));
+    await settle(tester);
+  }
+
+  testWidgets('the dashboard remembers the chosen period', (tester) async {
+    await tester.runAsync(() => addAccount('usd', iniValue: 100));
+    await showDashboard(tester);
+    final first = _chosenPeriod(tester);
+
+    await tester.tap(find.text('6M'));
+    await settle(tester);
+    await unmount(tester);
+    await showDashboard(tester);
+    final again = _chosenPeriod(tester);
+    await unmount(tester);
+
+    expect(first, '1M');
+    expect(again, '6M');
+  });
+
+  testWidgets('the chart ends at the total, and the pill is its change', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await addAccount('usd', iniValue: 100);
+      await addAccount('ves', currency: 'VES', iniValue: 48500);
+      await addRate(485, date: DateTime(2025));
+      await addRate(970, date: DateTime(2025), source: 'paralelo');
+      await addTransaction('spent', -40, account: 'usd', date: DateTime.now());
+    });
+    await tester.pumpWidget(
+      wrapWithApp(
+        TotalBalanceSummaryWidget(
+          dateRangeService: const DatePeriodState(),
+          rateSource: 'paralelo',
+          onRateSourceChanged: (_) {},
+          showChart: true,
+        ),
+      ),
+    );
+    await settle(tester);
+    final chart = _chart(tester);
+    final pill = tester.widget<TrendingValue>(find.byType(TrendingValue));
+    final total = textOf(tester, find.byType(ConvertedAmountText).first);
+    await unmount(tester);
+
+    // 100 dollars and 48,500 bolivars at 970, and 40 dollars spent
+    expect(chart.values.first, closeTo(150, 1e-6));
+    expect(chart.values.last, closeTo(110, 1e-6));
+    expect(total, contains(r'$110'));
+    expect(pill.value, closeTo(-40, 1e-6));
+    expect(pill.percentage, closeTo(-40 / 150, 1e-6));
+  });
+
+  testWidgets('each period is compared with the rate of its last day', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final before = DateTime(now.year, now.month - 2);
+    final shown = DateTime(now.year, now.month - 1);
+
+    await tester.runAsync(() async {
+      await addAccount('ves', currency: 'VES');
+      // The rate changes the first day of the month that is shown
+      await addRate(400, date: before);
+      await addRate(500, date: shown);
+      await addTransaction(
+        'before',
+        -4000,
+        account: 'ves',
+        date: before.add(const Duration(days: 9)),
+      );
+      await addTransaction(
+        'shown',
+        -2500,
+        account: 'ves',
+        date: shown.add(const Duration(days: 9)),
+      );
+    });
+    await tester.pumpWidget(
+      wrapWithApp(
+        const IncomeExpenseCards(
+          periodState: DatePeriodState(periodModifier: -1),
+        ),
+      ),
+    );
+    await settle(tester);
+    final pills = tester.widgetList<TrendingValue>(find.byType(TrendingValue));
+    final changes = [
+      for (final pill in pills) (pill.percentage!, pill.inverse),
+    ];
+    await unmount(tester);
+
+    // From 10 to 5 dollars spent, and nothing to compare the incomes with
+    expect(changes, hasLength(1));
+    expect(changes.single.$1, closeTo(-0.5, 1e-6));
+    expect(changes.single.$2, isTrue);
+  });
+
+  testWidgets('there is no change of money without a rate', (tester) async {
+    final now = DateTime.now();
+
+    await tester.runAsync(() async {
+      await addAccount('eur', currency: 'EUR');
+      await addTransaction(
+        'before',
+        -20,
+        account: 'eur',
+        date: DateTime(now.year, now.month - 1),
+      );
+      await addTransaction(
+        'now',
+        -10,
+        account: 'eur',
+        date: DateTime(now.year, now.month),
+      );
+    });
+    await tester.pumpWidget(
+      wrapWithApp(const IncomeExpenseCards(periodState: DatePeriodState())),
+    );
+    await settle(tester);
+    final pills = tester.widgetList(find.byType(TrendingValue)).length;
+    final warnings = tester.widgetList(find.byType(MissingRateHint)).length;
+    await unmount(tester);
+
+    expect(pills, 0);
+    expect(warnings, greaterThan(0));
+  });
+
+  testWidgets('Hidden Mode keeps the whole history and the savings out', (
+    tester,
+  ) async {
+    final hiddenMode = HiddenModeService.instance;
+    await tester.runAsync(() async {
+      await addAccount('normal', iniValue: 100);
+      await addAccount('saving', iniValue: 900, type: AccountType.saving);
+      await AppDataService.instance.setItem(
+        AppDataKey.lastDashboardDatePeriod,
+        const DatePeriod.allTime().toJson(),
+      );
+      await enableHiddenMode();
+    });
+    addTearDown(hiddenMode.unlockWithBiometric);
+
+    await showDashboard(tester);
+    final offersEverything = find.text('MAX').evaluate().isNotEmpty;
+    final lockedPeriod = _chosenPeriod(tester);
+    final locked = _chart(tester).values.last;
+
+    hiddenMode.unlockWithBiometric();
+    await settle(tester);
+    final unlockedPeriod = _chosenPeriod(tester);
+    final unlocked = _chart(tester).values.last;
+    await unmount(tester);
+
+    expect(offersEverything, isFalse);
+    expect(lockedPeriod, '1M');
+    expect(locked, 100);
+    // The chosen period comes back
+    expect(unlockedPeriod, 'MAX');
+    expect(unlocked, 1000);
+  });
+}
