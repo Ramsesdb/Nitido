@@ -23,6 +23,7 @@ Stream<List<double>> watchBalanceEvolution({
     accounts: accounts,
     dates: dates,
     filters: filters,
+    withClosed: true,
   ),
   ExchangeRateService.instance.watchRates(),
   (balances, rates) => [
@@ -44,11 +45,13 @@ Stream<List<double>> watchBalanceEvolution({
 
 /// Money of [accounts] on each of the [dates] by currency, without converting
 /// anything. An account does not count after it is closed, and now only the open
-/// ones do. See [watchBalanceEvolution].
+/// ones do, as in the total of the dashboard. With [withClosed] they always
+/// count, as in [AccountService.getAccountsMoney].
 Stream<List<Map<String, double>>> watchNativeBalanceEvolution({
   required List<Account> accounts,
   required List<DateTime?> dates,
   TransactionFilterSet filters = const TransactionFilterSet(),
+  bool withClosed = false,
 }) {
   final openings = accounts.sortedBy((account) => account.date);
 
@@ -85,7 +88,7 @@ Stream<List<Map<String, double>>> watchNativeBalanceEvolution({
         final isClosed = date == null
             ? account.isClosed
             : account.closingDate?.isBefore(date) ?? false;
-        if (isClosed) continue;
+        if (isClosed && !withClosed) continue;
         balance.addAmount(account.currencyId, money[account.id] ?? 0);
       }
 

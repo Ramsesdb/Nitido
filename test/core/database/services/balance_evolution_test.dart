@@ -135,6 +135,28 @@ void main() {
     ]);
   });
 
+  test('converted, a closed account counts as in getAccountsMoney', () async {
+    // The header of the statistics is that, and their chart has to end at it
+    await addAccount('closed', iniValue: 400);
+    await (db.update(db.accounts)..where((a) => a.id.equals('closed'))).write(
+      AccountsCompanion(closingDate: Value(DateTime(2025, 6, 15))),
+    );
+    final accounts = (await AccountService.instance.getAccounts().first)
+        .where((account) => account.id == 'closed')
+        .toList();
+
+    final evolution = await watchBalanceEvolution(
+      accounts: accounts,
+      dates: [DateTime(2025, 7), null],
+    ).first;
+
+    final money = await AccountService.instance
+        .getAccountsMoney(accountIds: ['closed'])
+        .first;
+    expect(money, 400);
+    expect(evolution, [money, money]);
+  });
+
   test('now only counts the open accounts', () async {
     await addAccount('closed', iniValue: 400);
     // Its time is chosen by hand, and can be later today
