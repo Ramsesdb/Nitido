@@ -5,6 +5,7 @@ import 'package:nitido/app/settings/pages/backup/sync_result_message.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/database/utils/app_reset.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/widgets/loading_overlay.dart';
@@ -58,18 +59,34 @@ Future<bool> _replaceData(
   );
   if (confirmed != true || !context.mounted) return false;
 
+  var isClean = true;
+  var isReplaced = false;
+
   final loadingOverlay = LoadingOverlay.of(context)..show();
   try {
-    if (!await action()) {
+    // A reset may have left something to delete. It goes now: later it would
+    // take with it what the backup brings
+    isClean = await finishReset(isLastTry: true);
+
+    isReplaced = await action();
+    if (!isReplaced) {
       NitidoSnackbar.info(SnackbarParams(t.no_file_selected));
-      return false;
     }
   } catch (e) {
     NitidoSnackbar.error(SnackbarParams.fromError(e));
-    return false;
   } finally {
     loadingOverlay.hide();
   }
+
+  if (!isClean && context.mounted) {
+    final data = Translations.of(context).more.data;
+    await confirmDialog(
+      context,
+      dialogTitle: data.delete_all_incomplete_title,
+      contentParagraphs: [Text(data.delete_all_incomplete)],
+    );
+  }
+  if (!isReplaced) return false;
 
   bool isHiddenModeOn() =>
       appStateSettings[SettingKey.hiddenModeEnabled] == '1';

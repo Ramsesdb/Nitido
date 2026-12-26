@@ -2,7 +2,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_secure_storage/test/test_flutter_secure_storage_platform.dart';
+import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 // ignore: implementation_imports
 import 'package:google_fonts/src/google_fonts_base.dart' as fonts;
@@ -18,6 +21,8 @@ import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/app_reset.dart';
+import 'package:nitido/core/services/attachments/attachment_model.dart';
+import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
@@ -272,6 +277,58 @@ void main() {
       await closePage(tester);
     });
 
+    testWidgets('a pending deletion does not take what the backup brings', (
+      tester,
+    ) async {
+      final platform = FlutterSecureStoragePlatform.instance;
+      addTearDown(() => FlutterSecureStoragePlatform.instance = platform);
+
+      late File receipt;
+      late File undoCopy;
+      await tester.runAsync(() async {
+        await addAccount('mine');
+        await addTransaction('t', -1, account: 'mine');
+
+        final folder = await Directory.systemTemp.createTemp('receipt_');
+        final source = File('${folder.path}/factura.pdf')
+          ..writeAsStringSync('factura de prueba');
+        final attachment = await AttachmentsService.instance.attach(
+          ownerType: AttachmentOwnerType.transaction,
+          ownerId: 't',
+          sourceFile: source,
+        );
+        receipt = await AttachmentsService.instance.resolveFile(attachment);
+        undoCopy = File(await db.preRestoreBackupPath);
+        final backup = await BackupDatabaseService().exportDatabaseFile(
+          folder.path,
+        );
+        selectFile(backup.path);
+
+        // The keys can not be deleted, so the deletion stays pending
+        FlutterSecureStoragePlatform.instance = _BrokenStorage({'key': 'v'});
+        expect(await resetApp(sync: device.sync), isFalse);
+      });
+      expect(receipt.existsSync(), isFalse);
+
+      await pumpPage(tester, const WelcomeScreen());
+      final t = data.buildSync();
+
+      await tap(tester, t.backup.import.restore_backup);
+      await tap(tester, t.general.understood);
+      await waitFor(tester, find.text(t.more.data.delete_all_incomplete_title));
+      await tester.runAsync(() => tester.tap(find.text(t.general.understood)));
+      // Without painting the app, the rest happens in real time
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 1)),
+      );
+
+      expect(appStateData[AppDataKey.onboarded], '1');
+      expect(await tester.runAsync(device.accounts), hasLength(1));
+      expect(receipt.existsSync(), isTrue);
+      expect(undoCopy.existsSync(), isTrue);
+      await closePage(tester);
+    });
+
     testWidgets('restores a backup in a new phone', (tester) async {
       await tester.runAsync(() async {
         await UserSettingService.instance.setItem(
@@ -403,4 +460,12 @@ void main() {
       await closePage(tester);
     });
   });
+}
+
+class _BrokenStorage extends TestFlutterSecureStoragePlatform {
+  _BrokenStorage(super.data);
+
+  @override
+  Future<void> deleteAll({required Map<String, String> options}) =>
+      throw PlatformException(code: 'keystore');
 }
