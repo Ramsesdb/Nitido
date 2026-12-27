@@ -503,6 +503,31 @@ void main() {
       expect(cloud.ids('balanceCorrections'), isEmpty);
     });
 
+    test(
+      'remove the corrections of an account that an old phone deleted',
+      () async {
+        await correct(a, '1', 100);
+        await syncAll([a, b]);
+
+        // Without this collection, it only deletes what it knows of the account
+        await cloud.write([
+          for (final (collection, id) in [
+            ('accounts', 'account'),
+            ('transactions', 't'),
+          ])
+            (
+              collection: collection,
+              id: id,
+              data: {'id': id, 'deleted': true, 'device': 'old'},
+            ),
+        ]);
+        await syncAll([a, b]);
+
+        expect(await a.accounts(), isEmpty);
+        expect(cloud.ids('balanceCorrections'), isEmpty);
+      },
+    );
+
     test('keep a deleted account if its balance was corrected', () async {
       await a.delete(a.db.accounts, 'account');
       await a.sync.syncNow();
