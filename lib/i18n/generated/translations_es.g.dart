@@ -851,7 +851,7 @@ class _TranslationsPendingImportsEs extends TranslationsPendingImportsEn {
 	@override String transfer_tile({required Object sent, required Object received}) => 'Transferencia ${sent} → ${received}';
 	@override String transfer_tile_unknown({required Object sent}) => 'Transferencia ${sent}';
 	@override String batch_categories({required Object list}) => 'Categorías: ${list}';
-	@override String before_opening({required Object account, required Object date}) => '${account} se abrió el ${date}. Cambia la fecha o la cuenta.';
+	@override String before_opening({required Object account, required Object date}) => '${account} se abrió el ${date}. Si su saldo ya incluye este movimiento, recházalo. Si no, pon la fecha de apertura de la cuenta antes del movimiento.';
 }
 
 // Path: ai_paste
@@ -2044,6 +2044,8 @@ class _TranslationsBackupImportEs extends TranslationsBackupImportEn {
 	@override String get undo_restore => 'Deshacer la última restauración';
 	@override String get undo_restore_descr => 'Vuelve a los datos que tenías antes de restaurar una copia';
 	@override String get undo_restore_warn => 'Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer.';
+	@override String get incomplete_title => 'Puede faltar lo último';
+	@override String get incomplete_message => 'Este archivo puede venir de una versión anterior de Nitido, que a veces dejaba fuera lo último que habías anotado. Si todavía tienes esos datos en otro teléfono, actualiza la app allí y haz una copia nueva. Si restauras este, revisa tus movimientos: puedes volver atrás con "Deshacer la última restauración".';
 	@override String get copy_failed => 'No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.';
 	@override String get hidden_mode_lost => 'Esta copia tenía activado el modo oculto, pero su PIN no se guarda en ella. Ahora está desactivado, así que las cuentas ocultas se pueden ver.';
 	@override String get rollback_failed => 'No se pudo restaurar la copia ni dejar tus datos como estaban. Se guardó una copia de ellos: usa "Deshacer la última restauración" para recuperarlos.';
@@ -2097,7 +2099,7 @@ class _TranslationsBackupSyncEs extends TranslationsBackupSyncEn {
 	@override String get upload_confirm => 'Se subirá lo que hay en este teléfono y no está en la nube. Si algo cambió en los dos, queda el cambio más reciente.';
 	@override String get download => 'Descargar de la nube';
 	@override String get download_descr => 'Trae aquí lo que hay en la nube';
-	@override String get download_confirm => 'Lo que hay en la nube reemplazará lo que sea distinto en este teléfono, y lo que se borró allí se borrará también aquí. Los cambios que aún no has subido se conservan, salvo si acabas de restaurar una copia.';
+	@override String get download_confirm => 'Lo que hay en la nube reemplazará lo que sea distinto en este teléfono, y lo que se borró allí se borrará también aquí. Los cambios que aún no has subido se conservan.';
 	@override String last({required Object date}) => 'Última sincronización: ${date}';
 	@override String get never => 'Todavía no se ha sincronizado';
 	@override String pending({required Object n}) => '${n} cambios por subir';
@@ -2107,9 +2109,12 @@ class _TranslationsBackupSyncEs extends TranslationsBackupSyncEn {
 	@override String get turn_on => 'Activar la sincronización';
 	@override String get turn_on_descr => 'Está desactivada: tus cambios no se están subiendo';
 	@override String get restored_title => '¿Qué hacemos con la nube?';
-	@override String get restored_message => 'Has restaurado una copia, y en la nube hay otros datos. Si te quedas con la copia, lo que no esté en ella se borrará también de la nube y de tus otros dispositivos. Si usas la nube, lo que se borró allí volverá a borrarse de este teléfono, y lo que allí sea distinto reemplazará a lo de la copia.';
+	@override String get restored_message => 'Has restaurado una copia, y en la nube hay otros datos. Si te quedas con la copia, lo que no esté en ella se borrará también de la nube y de tus otros dispositivos. Si usas la nube, lo que se borró allí volverá a borrarse de este teléfono, y lo que allí sea distinto reemplazará a lo de la copia. Lo que hayas cambiado después de restaurar se conserva.';
 	@override String restored_other_owner({required Object email}) => 'La copia no era de esta cuenta. Si te quedas con ella, la nube de ${email} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.';
 	@override String get keep_backup => 'Quedarme con la copia';
+	@override String get keep_confirm_title => '¿Borrar de la nube lo que no está en la copia?';
+	@override String get keep_confirm_message => 'La nube quedará igual que este teléfono: lo que no esté en la copia se borrará de ella y de tus otros dispositivos. No se puede deshacer.';
+	@override String get keep_confirm => 'Borrar de la nube';
 	@override String get use_cloud => 'Usar la nube';
 	@override String get not_now => 'Ahora no';
 	@override String restored_unknown_owner({required Object email}) => 'No sabemos de qué cuenta es esta copia. Si te quedas con ella, la nube de ${email} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.';
@@ -4665,6 +4670,8 @@ extension on TranslationsEs {
 			'backup.import.undo_restore' => 'Deshacer la última restauración',
 			'backup.import.undo_restore_descr' => 'Vuelve a los datos que tenías antes de restaurar una copia',
 			'backup.import.undo_restore_warn' => 'Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer.',
+			'backup.import.incomplete_title' => 'Puede faltar lo último',
+			'backup.import.incomplete_message' => 'Este archivo puede venir de una versión anterior de Nitido, que a veces dejaba fuera lo último que habías anotado. Si todavía tienes esos datos en otro teléfono, actualiza la app allí y haz una copia nueva. Si restauras este, revisa tus movimientos: puedes volver atrás con "Deshacer la última restauración".',
 			'backup.import.copy_failed' => 'No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.',
 			'backup.import.hidden_mode_lost' => 'Esta copia tenía activado el modo oculto, pero su PIN no se guarda en ella. Ahora está desactivado, así que las cuentas ocultas se pueden ver.',
 			'backup.import.rollback_failed' => 'No se pudo restaurar la copia ni dejar tus datos como estaban. Se guardó una copia de ellos: usa "Deshacer la última restauración" para recuperarlos.',
@@ -4692,7 +4699,7 @@ extension on TranslationsEs {
 			'backup.sync.upload_confirm' => 'Se subirá lo que hay en este teléfono y no está en la nube. Si algo cambió en los dos, queda el cambio más reciente.',
 			'backup.sync.download' => 'Descargar de la nube',
 			'backup.sync.download_descr' => 'Trae aquí lo que hay en la nube',
-			'backup.sync.download_confirm' => 'Lo que hay en la nube reemplazará lo que sea distinto en este teléfono, y lo que se borró allí se borrará también aquí. Los cambios que aún no has subido se conservan, salvo si acabas de restaurar una copia.',
+			'backup.sync.download_confirm' => 'Lo que hay en la nube reemplazará lo que sea distinto en este teléfono, y lo que se borró allí se borrará también aquí. Los cambios que aún no has subido se conservan.',
 			'backup.sync.last' => ({required Object date}) => 'Última sincronización: ${date}',
 			'backup.sync.never' => 'Todavía no se ha sincronizado',
 			'backup.sync.pending' => ({required Object n}) => '${n} cambios por subir',
@@ -4702,9 +4709,12 @@ extension on TranslationsEs {
 			'backup.sync.turn_on' => 'Activar la sincronización',
 			'backup.sync.turn_on_descr' => 'Está desactivada: tus cambios no se están subiendo',
 			'backup.sync.restored_title' => '¿Qué hacemos con la nube?',
-			'backup.sync.restored_message' => 'Has restaurado una copia, y en la nube hay otros datos. Si te quedas con la copia, lo que no esté en ella se borrará también de la nube y de tus otros dispositivos. Si usas la nube, lo que se borró allí volverá a borrarse de este teléfono, y lo que allí sea distinto reemplazará a lo de la copia.',
+			'backup.sync.restored_message' => 'Has restaurado una copia, y en la nube hay otros datos. Si te quedas con la copia, lo que no esté en ella se borrará también de la nube y de tus otros dispositivos. Si usas la nube, lo que se borró allí volverá a borrarse de este teléfono, y lo que allí sea distinto reemplazará a lo de la copia. Lo que hayas cambiado después de restaurar se conserva.',
 			'backup.sync.restored_other_owner' => ({required Object email}) => 'La copia no era de esta cuenta. Si te quedas con ella, la nube de ${email} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.',
 			'backup.sync.keep_backup' => 'Quedarme con la copia',
+			'backup.sync.keep_confirm_title' => '¿Borrar de la nube lo que no está en la copia?',
+			'backup.sync.keep_confirm_message' => 'La nube quedará igual que este teléfono: lo que no esté en la copia se borrará de ella y de tus otros dispositivos. No se puede deshacer.',
+			'backup.sync.keep_confirm' => 'Borrar de la nube',
 			'backup.sync.use_cloud' => 'Usar la nube',
 			'backup.sync.not_now' => 'Ahora no',
 			'backup.sync.restored_unknown_owner' => ({required Object email}) => 'No sabemos de qué cuenta es esta copia. Si te quedas con ella, la nube de ${email} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.',
@@ -4727,13 +4737,13 @@ extension on TranslationsEs {
 			'backup.auto.channel' => 'Copias de seguridad',
 			'backup.auto.notification_title' => 'No se hizo la copia automática',
 			'backup.auto.notification_body' => 'Abre Nitido para revisar la carpeta',
+			_ => null,
+		} ?? switch (path) {
 			'backup.auto.deletion_notice' => 'Al borrar los datos del teléfono se apagan las copias automáticas. Las que ya están en tu carpeta no se borran.',
 			'backup.auto.off_after_restore' => 'Las copias automáticas quedaron apagadas. Puedes activarlas de nuevo en Datos > Copias automáticas.',
 			'backup.auto.errors.folder_unavailable' => 'La carpeta ya no existe o Nitido ya no puede usarla. Elígela de nuevo.',
 			'backup.auto.errors.incomplete' => 'La copia no se guardó completa. Revisa el espacio libre del teléfono.',
 			'backup.auto.errors.failed' => 'No se pudo guardar la copia. Prueba con otra carpeta.',
-			_ => null,
-		} ?? switch (path) {
 			'backup.auto.errors.missing_files' => 'Faltan fotos de recibos en el teléfono, así que la última copia no las tiene. Se conserva la última copia que las tenía todas.',
 			'backup.reminder.title' => 'Haz una copia de seguridad',
 			'backup.reminder.descr' => ({required Object x}) => 'Tienes ${x} cambios o más sin copia de seguridad.',
@@ -5150,7 +5160,7 @@ extension on TranslationsEs {
 			'pending_imports.transfer_tile' => ({required Object sent, required Object received}) => 'Transferencia ${sent} → ${received}',
 			'pending_imports.transfer_tile_unknown' => ({required Object sent}) => 'Transferencia ${sent}',
 			'pending_imports.batch_categories' => ({required Object list}) => 'Categorías: ${list}',
-			'pending_imports.before_opening' => ({required Object account, required Object date}) => '${account} se abrió el ${date}. Cambia la fecha o la cuenta.',
+			'pending_imports.before_opening' => ({required Object account, required Object date}) => '${account} se abrió el ${date}. Si su saldo ya incluye este movimiento, recházalo. Si no, pon la fecha de apertura de la cuenta antes del movimiento.',
 			'ai_paste.added_by_ai' => 'Añadido por IA',
 			'ai_paste.unknown_origin' => 'Otro origen',
 			'ai_paste.currency_mismatch' => ({required Object account, required Object currency, required Object amountCurrency}) => 'La IA nombró ${account}, que está en ${currency}, pero el monto está en ${amountCurrency}. Revisa la moneda y el monto.',
@@ -5241,13 +5251,13 @@ extension on TranslationsEs {
 			'ai_mailbox.sharing.savings_hidden' => 'Con el Modo Oculto activado, las cuentas de ahorro no se comparten.',
 			'ai_mailbox.sharing.share' => 'Compartir con Claude',
 			'ai_mailbox.sharing.shared' => 'Listo. Claude ya ve esto.',
+			_ => null,
+		} ?? switch (path) {
 			'ai_mailbox.sharing.not_sent' => 'Guardado. Se enviará cuando se pueda llegar al buzón.',
 			'ai_mailbox.claude.title' => 'Conecta Claude (una sola vez)',
 			'ai_mailbox.claude.help' => 'En claude.ai/customize/connectors, toca «Add custom connector», ponle de nombre Nitido y usa esto:',
 			'ai_mailbox.claude.api_key_help' => 'Envíala como Authorization: Bearer.',
 			'ai_mailbox.claude.no_sign_in' => 'Si no aparece «API key»: elige «No sign-in» y añade el request header authorization con este valor.',
-			_ => null,
-		} ?? switch (path) {
 			'ai_mailbox.claude.notes' => 'El teléfono, la web y Claude Code usan el mismo conector y la misma clave: no se puede desconectar solo uno. La clave no se puede editar: para cambiarla hay que quitar el conector y añadirlo otra vez. En el modo Research desactiva el conector: ahí Claude usa las herramientas sin preguntar.',
 			'ai_mailbox.keys_title' => 'Claves del buzón',
 			'ai_mailbox.show' => 'Mostrar',

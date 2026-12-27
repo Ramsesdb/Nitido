@@ -1657,8 +1657,8 @@ class TranslationsPendingImportsEn {
 	/// en: 'Categories: {{list}}'
 	String batch_categories({required Object list}) => 'Categories: ${list}';
 
-	/// en: '{{account}} was opened on {{date}}. Change the date or the account.'
-	String before_opening({required Object account, required Object date}) => '${account} was opened on ${date}. Change the date or the account.';
+	/// en: '{{account}} was opened on {{date}}. If its balance already has this movement, reject it. If not, move the opening date of the account before the movement.'
+	String before_opening({required Object account, required Object date}) => '${account} was opened on ${date}. If its balance already has this movement, reject it. If not, move the opening date of the account before the movement.';
 }
 
 // Path: ai_paste
@@ -3764,6 +3764,12 @@ class TranslationsBackupImportEn {
 	/// en: 'The current data will be replaced by the data you had before the last restore. You can undo this too.'
 	String get undo_restore_warn => 'The current data will be replaced by the data you had before the last restore. You can undo this too.';
 
+	/// en: 'The latest may be missing'
+	String get incomplete_title => 'The latest may be missing';
+
+	/// en: 'This file may come from a previous version of Nitido, which sometimes left out the last things that you had added. If you still have that data on another phone, update the app there and make a new backup. If you restore this one, check your transactions: you can go back with "Undo the last restore".'
+	String get incomplete_message => 'This file may come from a previous version of Nitido, which sometimes left out the last things that you had added. If you still have that data on another phone, update the app there and make a new backup. If you restore this one, check your transactions: you can go back with "Undo the last restore".';
+
 	/// en: 'We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.'
 	String get copy_failed => 'We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.';
 
@@ -3867,8 +3873,8 @@ class TranslationsBackupSyncEn {
 	/// en: 'Brings here what the cloud has'
 	String get download_descr => 'Brings here what the cloud has';
 
-	/// en: 'What the cloud has will replace what is different in this device, and what was deleted there will be deleted here too. The changes that you have not uploaded yet are kept, unless you have just restored a backup.'
-	String get download_confirm => 'What the cloud has will replace what is different in this device, and what was deleted there will be deleted here too. The changes that you have not uploaded yet are kept, unless you have just restored a backup.';
+	/// en: 'What the cloud has will replace what is different in this device, and what was deleted there will be deleted here too. The changes that you have not uploaded yet are kept.'
+	String get download_confirm => 'What the cloud has will replace what is different in this device, and what was deleted there will be deleted here too. The changes that you have not uploaded yet are kept.';
 
 	/// en: 'Last synchronization: {{date}}'
 	String last({required Object date}) => 'Last synchronization: ${date}';
@@ -3897,14 +3903,23 @@ class TranslationsBackupSyncEn {
 	/// en: 'What do we do with the cloud?'
 	String get restored_title => 'What do we do with the cloud?';
 
-	/// en: 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices. If you use the cloud, what was deleted there will be deleted from this device again, and what is different there will replace what the backup has.'
-	String get restored_message => 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices. If you use the cloud, what was deleted there will be deleted from this device again, and what is different there will replace what the backup has.';
+	/// en: 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices. If you use the cloud, what was deleted there will be deleted from this device again, and what is different there will replace what the backup has. What you have changed since restoring is kept.'
+	String get restored_message => 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices. If you use the cloud, what was deleted there will be deleted from this device again, and what is different there will replace what the backup has. What you have changed since restoring is kept.';
 
 	/// en: 'The backup was not from this account. If you keep it, the cloud of {{email}} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.'
 	String restored_other_owner({required Object email}) => 'The backup was not from this account. If you keep it, the cloud of ${email} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.';
 
 	/// en: 'Keep the backup'
 	String get keep_backup => 'Keep the backup';
+
+	/// en: 'Delete from the cloud what the backup does not have?'
+	String get keep_confirm_title => 'Delete from the cloud what the backup does not have?';
+
+	/// en: 'The cloud will be the same as this device: what is not in the backup will be deleted from it and from your other devices. This can not be undone.'
+	String get keep_confirm_message => 'The cloud will be the same as this device: what is not in the backup will be deleted from it and from your other devices. This can not be undone.';
+
+	/// en: 'Delete from the cloud'
+	String get keep_confirm => 'Delete from the cloud';
 
 	/// en: 'Use the cloud'
 	String get use_cloud => 'Use the cloud';
@@ -7814,6 +7829,8 @@ extension on Translations {
 			'backup.import.undo_restore' => 'Undo the last restore',
 			'backup.import.undo_restore_descr' => 'Go back to the data you had before restoring a backup',
 			'backup.import.undo_restore_warn' => 'The current data will be replaced by the data you had before the last restore. You can undo this too.',
+			'backup.import.incomplete_title' => 'The latest may be missing',
+			'backup.import.incomplete_message' => 'This file may come from a previous version of Nitido, which sometimes left out the last things that you had added. If you still have that data on another phone, update the app there and make a new backup. If you restore this one, check your transactions: you can go back with "Undo the last restore".',
 			'backup.import.copy_failed' => 'We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.',
 			'backup.import.hidden_mode_lost' => 'The hidden mode was on in this backup, but its PIN is not saved in it. It is off now, so the hidden accounts can be seen.',
 			'backup.import.rollback_failed' => 'The backup could not be restored, and your data could not be put back. A copy of it was saved: use "Undo the last restore" to get it back.',
@@ -7841,7 +7858,7 @@ extension on Translations {
 			'backup.sync.upload_confirm' => 'What this device has and the cloud does not will be uploaded. If something changed in both, the most recent change stays.',
 			'backup.sync.download' => 'Download from the cloud',
 			'backup.sync.download_descr' => 'Brings here what the cloud has',
-			'backup.sync.download_confirm' => 'What the cloud has will replace what is different in this device, and what was deleted there will be deleted here too. The changes that you have not uploaded yet are kept, unless you have just restored a backup.',
+			'backup.sync.download_confirm' => 'What the cloud has will replace what is different in this device, and what was deleted there will be deleted here too. The changes that you have not uploaded yet are kept.',
 			'backup.sync.last' => ({required Object date}) => 'Last synchronization: ${date}',
 			'backup.sync.never' => 'Not synchronized yet',
 			'backup.sync.pending' => ({required Object n}) => '${n} changes to upload',
@@ -7851,9 +7868,12 @@ extension on Translations {
 			'backup.sync.turn_on' => 'Turn on the synchronization',
 			'backup.sync.turn_on_descr' => 'It is off: your changes are not being uploaded',
 			'backup.sync.restored_title' => 'What do we do with the cloud?',
-			'backup.sync.restored_message' => 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices. If you use the cloud, what was deleted there will be deleted from this device again, and what is different there will replace what the backup has.',
+			'backup.sync.restored_message' => 'You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices. If you use the cloud, what was deleted there will be deleted from this device again, and what is different there will replace what the backup has. What you have changed since restoring is kept.',
 			'backup.sync.restored_other_owner' => ({required Object email}) => 'The backup was not from this account. If you keep it, the cloud of ${email} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.',
 			'backup.sync.keep_backup' => 'Keep the backup',
+			'backup.sync.keep_confirm_title' => 'Delete from the cloud what the backup does not have?',
+			'backup.sync.keep_confirm_message' => 'The cloud will be the same as this device: what is not in the backup will be deleted from it and from your other devices. This can not be undone.',
+			'backup.sync.keep_confirm' => 'Delete from the cloud',
 			'backup.sync.use_cloud' => 'Use the cloud',
 			'backup.sync.not_now' => 'Not now',
 			'backup.sync.restored_unknown_owner' => ({required Object email}) => 'We do not know which account this backup is from. If you keep it, the cloud of ${email} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.',
@@ -7876,13 +7896,13 @@ extension on Translations {
 			'backup.auto.channel' => 'Backups',
 			'backup.auto.notification_title' => 'The automatic backup failed',
 			'backup.auto.notification_body' => 'Open Nitido to check the folder',
+			_ => null,
+		} ?? switch (path) {
 			'backup.auto.deletion_notice' => 'Deleting the data of the phone turns the automatic backups off. The copies already in your folder are not deleted.',
 			'backup.auto.off_after_restore' => 'Automatic backups were turned off. You can turn them on again in Data > Automatic backups.',
 			'backup.auto.errors.folder_unavailable' => 'The folder no longer exists or Nitido can not use it anymore. Choose it again.',
 			'backup.auto.errors.incomplete' => 'The copy was not saved completely. Check the free space of your phone.',
 			'backup.auto.errors.failed' => 'The copy could not be saved. Try with another folder.',
-			_ => null,
-		} ?? switch (path) {
 			'backup.auto.errors.missing_files' => 'Some receipt photos are missing on this phone, so the last copy does not have them. The last copy that had them all is kept.',
 			'backup.reminder.title' => 'Back up your data',
 			'backup.reminder.descr' => ({required Object x}) => 'You have ${x} or more changes without a backup.',
@@ -8299,7 +8319,7 @@ extension on Translations {
 			'pending_imports.transfer_tile' => ({required Object sent, required Object received}) => 'Transfer ${sent} → ${received}',
 			'pending_imports.transfer_tile_unknown' => ({required Object sent}) => 'Transfer ${sent}',
 			'pending_imports.batch_categories' => ({required Object list}) => 'Categories: ${list}',
-			'pending_imports.before_opening' => ({required Object account, required Object date}) => '${account} was opened on ${date}. Change the date or the account.',
+			'pending_imports.before_opening' => ({required Object account, required Object date}) => '${account} was opened on ${date}. If its balance already has this movement, reject it. If not, move the opening date of the account before the movement.',
 			'ai_paste.added_by_ai' => 'Added by AI',
 			'ai_paste.unknown_origin' => 'Other source',
 			'ai_paste.currency_mismatch' => ({required Object account, required Object currency, required Object amountCurrency}) => 'The AI named ${account}, which is in ${currency}, but the amount is in ${amountCurrency}. Check the currency and the amount.',
@@ -8390,13 +8410,13 @@ extension on Translations {
 			'ai_mailbox.sharing.savings_hidden' => 'While Hidden Mode is on, saving accounts are not shared.',
 			'ai_mailbox.sharing.share' => 'Share with Claude',
 			'ai_mailbox.sharing.shared' => 'Done. Claude can see this now.',
+			_ => null,
+		} ?? switch (path) {
 			'ai_mailbox.sharing.not_sent' => 'Saved. It will be sent when the mailbox can be reached.',
 			'ai_mailbox.claude.title' => 'Connect Claude (only once)',
 			'ai_mailbox.claude.help' => 'In claude.ai/customize/connectors, tap “Add custom connector”, name it Nitido and use this:',
 			'ai_mailbox.claude.api_key_help' => 'Send it as Authorization: Bearer.',
 			'ai_mailbox.claude.no_sign_in' => 'If “API key” is not there: choose “No sign-in” and add the request header authorization with this value.',
-			_ => null,
-		} ?? switch (path) {
 			'ai_mailbox.claude.notes' => 'The phone, the web and Claude Code use the same connector and key: one cannot be disconnected alone. The key cannot be edited: to change it, remove the connector and add it again. In Research mode turn the connector off: there Claude uses the tools without asking.',
 			'ai_mailbox.keys_title' => 'Keys of the mailbox',
 			'ai_mailbox.show' => 'Show',
