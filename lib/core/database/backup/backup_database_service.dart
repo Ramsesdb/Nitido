@@ -331,7 +331,7 @@ class BackupDatabaseService {
 
       await _withTempFolder((folder) async {
         if (!await _isZip(selected)) {
-          return _restore(selected, isBackup: true);
+          return _restore(selected, folder: folder, isBackup: true);
         }
 
         try {
@@ -345,6 +345,7 @@ class BackupDatabaseService {
 
         await _restore(
           path.join(folder, _databaseInZip),
+          folder: folder,
           attachmentsFolder: folder,
           isBackup: true,
         );
@@ -411,7 +412,7 @@ class BackupDatabaseService {
       final autoBackup = AutoBackupService.instance;
       final location = autoBackup.isEnabled ? autoBackup.folder : null;
 
-      await _restore(copy.path);
+      await _restore(copy.path, folder: folder);
 
       if (location != null) await autoBackup.keepOn(location);
     }),
@@ -479,6 +480,7 @@ class BackupDatabaseService {
   /// older than the cloud. Undoing keeps them.
   Future<void> _restore(
     String selectedPath, {
+    required String folder,
     String? attachmentsFolder,
     bool isBackup = false,
   }) async {
@@ -495,8 +497,9 @@ class BackupDatabaseService {
         await db.exclusively(
           () => _replaceData(
             selectedPath,
+            folder: folder,
             attachmentsFolder: attachmentsFolder,
-            outdated: isBackup ? sync : null,
+            backupSync: isBackup ? sync : null,
           ),
         );
       } finally {
@@ -514,8 +517,9 @@ class BackupDatabaseService {
   /// that a screen already has gives the old data, or never ends.
   Future<void> _replaceData(
     String selectedPath, {
+    required String folder,
     String? attachmentsFolder,
-    required FirebaseSyncService? outdated,
+    required FirebaseSyncService? backupSync,
   }) async {
     final dbPath = await db.databasePath;
     final previousPath = await db.preRestoreBackupPath;
@@ -547,8 +551,14 @@ class BackupDatabaseService {
 
     var isCopied = false;
     try {
+      // The new data is made ready apart and gets in all at once, so closing
+      // the app does not leave it without what this phone keeps
+      final restored = await File(path.join(folder, 'restored.db')).create();
+      await replaceDatabase(restored.path, selectedPath);
+      final isOutdated = await _prepare(restored.path, kept, backupSync);
+
       db.dataGeneration++;
-      await replaceDatabase(dbPath, selectedPath);
+      await replaceDatabase(dbPath, restored.path);
       isCopied = true;
 
       await AppDataService.instance.initializeGlobalStateMap();
@@ -556,19 +566,13 @@ class BackupDatabaseService {
 
       if (dbVersion < db.schemaVersion) {
         await db.migrateDB(dbVersion, db.schemaVersion);
-      }
-
-      await _reloadCachedState();
-      for (final MapEntry(:key, :value) in kept.entries) {
-        await UserSettingService.instance.setItem(key, value);
+        // The migrations note down as changed what is as old as the rest
+        if (isOutdated) await db.customStatement('DELETE FROM syncPending');
       }
 
       if (attachmentsFolder != null) {
         await _restoreAttachments(attachmentsFolder);
       }
-
-      // From now on, a download keeps what changes in this phone
-      await outdated?.forgetOutdatedChanges();
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Restoring a backup failed');
 
@@ -591,6 +595,50 @@ class BackupDatabaseService {
     await previous.rename(previousPath);
   }
 
+  /// Writes the [kept] settings in the database of [filePath], that is going to
+  /// replace the current one. If it is a backup older than what [backupSync]
+  /// has synchronized, its changes that were not uploaded are forgotten: a
+  /// download would send them over the cloud. Returns whether it is older.
+  Future<bool> _prepare(
+    String filePath,
+    Map<SettingKey, String?> kept,
+    FirebaseSyncService? backupSync,
+  ) => _withDatabaseFile(filePath, (database) async {
+    for (final MapEntry(:key, :value) in kept.entries) {
+      final current = database.select(
+        'SELECT settingValue FROM userSettings WHERE settingKey = ?',
+        [key.name],
+      );
+      // As `setItem`: what does not change is not noted down to be uploaded
+      if (current.singleOrNull?['settingValue'] == value) continue;
+
+      database.execute(
+        'INSERT OR REPLACE INTO userSettings (settingKey, settingValue) '
+        'VALUES (?, ?)',
+        [key.name, value],
+      );
+    }
+
+    final isOutdated =
+        backupSync != null &&
+        await backupSync.isFromBackup(
+          _readAppData(database, AppDataKey.syncSerial),
+        );
+    // The databases of the previous versions have nothing to forget
+    final hasPending = database
+        .select("SELECT 1 FROM sqlite_master WHERE name = 'syncPending'")
+        .isNotEmpty;
+    if (isOutdated && hasPending) database.execute('DELETE FROM syncPending');
+
+    return isOutdated;
+  });
+
+  static String? _readAppData(sqlite.Database database, AppDataKey key) =>
+      database.select('SELECT appDataValue FROM appData WHERE appDataKey = ?', [
+            key.name,
+          ]).singleOrNull?['appDataValue']
+          as String?;
+
   /// Throws if the file is not a database that this version can read. This has
   /// to be known before changing anything.
   Future<void> _checkBackup(String filePath) async {
@@ -601,11 +649,7 @@ class BackupDatabaseService {
         final check = database.select('PRAGMA quick_check(1)');
         if (check.single.values.single != 'ok') return null;
 
-        final rows = database.select(
-          'SELECT appDataValue FROM appData WHERE appDataKey = ?',
-          [AppDataKey.dbVersion.name],
-        );
-        return int.tryParse('${rows.singleOrNull?.values.single}');
+        return int.tryParse(_readAppData(database, AppDataKey.dbVersion) ?? '');
       });
     } on sqlite.SqliteException catch (e) {
       Logger.printDebug('Invalid backup: $e');
@@ -658,7 +702,7 @@ class BackupDatabaseService {
   Future<void> _copy(sqlite.Database from, sqlite.Database to) =>
       from.backup(to, nPage: -1).drain<void>();
 
-  Future<T> _withDatabaseFile<T>(
+  static Future<T> _withDatabaseFile<T>(
     String filePath,
     Future<T> Function(sqlite.Database database) action,
   ) async {

@@ -215,8 +215,10 @@ class SyncStore {
   }
 
   /// See [AppDataKey.syncSerial].
-  Future<({String device, int number})?> readSerial() async {
-    final value = await read(AppDataKey.syncSerial);
+  Future<({String device, int number})?> readSerial() async =>
+      parseSerial(await read(AppDataKey.syncSerial));
+
+  static ({String device, int number})? parseSerial(String? value) {
     if (value == null) return null;
 
     final separator = value.lastIndexOf(':');

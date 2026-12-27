@@ -198,16 +198,6 @@ class FirebaseSyncService with WidgetsBindingObserver {
   /// for the old data would be applied to the new one.
   Future<T> withoutSyncing<T>(Future<T> Function() action) => _enqueue(action);
 
-  /// What a restored backup had not uploaded is older than what was
-  /// synchronized since it was made: it is forgotten, so a download keeps only
-  /// what changes from now on. Call it inside of [withoutSyncing], after
-  /// replacing the data.
-  Future<void> forgetOutdatedChanges() async {
-    if (await _isRestoredBackup()) {
-      await _db.customStatement('DELETE FROM syncPending');
-    }
-  }
-
   /// Whether nothing is synchronized until the user chooses between the data of
   /// this device and the one of the cloud, that may replace it.
   Future<bool> isWaitingForChoice() async {
@@ -499,15 +489,18 @@ class FirebaseSyncService with WidgetsBindingObserver {
 
   Future<void> _forgetSerial() async => (await _preferences).remove(_serialKey);
 
-  /// Whether the database is not the one of the last synchronization, but an
-  /// older one or one of another device.
-  Future<bool> _isRestoredBackup() async {
-    final serial = await _store.readSerial();
+  /// Whether the database with this [AppDataKey.syncSerial] is not the one of
+  /// the last synchronization, but an older one or one of another device.
+  Future<bool> isFromBackup(String? syncSerial) async {
+    final serial = SyncStore.parseSerial(syncSerial);
     final last = await _lastSerial;
 
     if (serial == null) return last != null;
     return serial.device != await _deviceId || serial.number < (last ?? 0);
   }
+
+  Future<bool> _isRestoredBackup() async =>
+      isFromBackup(await _store.read(AppDataKey.syncSerial));
 
   // -------------------------------- Automatic --------------------------------
 

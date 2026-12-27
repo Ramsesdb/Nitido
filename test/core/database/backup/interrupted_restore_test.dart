@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -24,26 +25,29 @@ class _ClosedWhileRestoring extends BackupDatabaseService {
   }
 }
 
-List<String> _accounts(String file) {
+List<Object?> _read(String file, String sql) {
   final database = sqlite3.open(file);
-  final names = [
-    for (final row in database.select('SELECT name FROM accounts'))
-      row['name'] as String,
-  ];
+  final values = [for (final row in database.select(sql)) row.values.single];
   database.dispose();
-  return names;
+  return values;
 }
+
+List<Object?> _accounts(String file) =>
+    _read(file, 'SELECT name FROM accounts');
 
 void main() {
   useAppDatabase();
 
   // The restore never ends, so this is the only test of the file
   test('the data of before a restore cut in the middle can be undone at the '
-      'next start', () async {
+      'next start, and the phone keeps its settings', () async {
+    final settings = UserSettingService.instance;
     final folder = (await getApplicationDocumentsDirectory()).path;
     final old = '$folder/old.db';
     await addAccount('old');
+    await settings.setItem(SettingKey.genericLlmParserEnabled, '1');
     await db.customStatement('VACUUM INTO ?', [old]);
+    await settings.setItem(SettingKey.genericLlmParserEnabled, '0');
     await db.customStatement('DELETE FROM accounts');
     await addAccount('today');
     // Of an earlier restore
@@ -60,5 +64,14 @@ void main() {
     final previous = await BackupDatabaseService().getPreviousDatabase();
     expect(_accounts(previous!.path), ['today']);
     expect(File(await db.completeRestoreCopyPath).existsSync(), isFalse);
+    expect(_accounts(await db.databasePath), ['old']);
+    expect(
+      _read(
+        await db.databasePath,
+        'SELECT settingValue FROM userSettings '
+        "WHERE settingKey = 'genericLlmParserEnabled'",
+      ),
+      ['0'],
+    );
   });
 }
