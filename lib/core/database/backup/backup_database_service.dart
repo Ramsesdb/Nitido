@@ -62,8 +62,6 @@ class BackupDatabaseService {
     SettingKey.aiChatEnabled,
     SettingKey.aiInsightsEnabled,
     SettingKey.aiBudgetPredictionEnabled,
-    SettingKey.receiptAiEnabled,
-    SettingKey.aiVoiceEnabled,
     SettingKey.activeAiProvider,
   ];
 
@@ -73,6 +71,9 @@ class BackupDatabaseService {
     SettingKey.biometricEnabled: '1',
     SettingKey.hiddenModeEnabled: '1',
     SettingKey.firebaseSyncEnabled: '0',
+    // These are on unless turned off: a new phone has them on
+    SettingKey.receiptAiEnabled: '0',
+    SettingKey.aiVoiceEnabled: '0',
   };
 
   AppDB db = AppDB.instance;

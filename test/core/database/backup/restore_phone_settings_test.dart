@@ -106,6 +106,24 @@ void main() {
     expect(setting(SettingKey.activeAiProvider), 'nexus');
   });
 
+  test('a new phone does not turn on the photos and voice for the AI that the '
+      'backup had off', () async {
+    await restore(
+      backup: {
+        SettingKey.receiptAiEnabled: '0',
+        SettingKey.aiVoiceEnabled: '0',
+      },
+      // As installed: both on
+      phone: {
+        SettingKey.receiptAiEnabled: '1',
+        SettingKey.aiVoiceEnabled: null,
+      },
+    );
+
+    expect(setting(SettingKey.receiptAiEnabled), '0');
+    expect(setting(SettingKey.aiVoiceEnabled), '0');
+  });
+
   test('a phone without any AI setting does not take the ones of the backup, '
       'and keeps its own data', () async {
     await addAccount('in the backup');
