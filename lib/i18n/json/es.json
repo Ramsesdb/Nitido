@@ -877,7 +877,7 @@
         "one": "{{n}} no cambia el saldo: ya está incluido en el que corregiste.",
         "other": "{{n}} no cambian el saldo: ya están incluidos en el que corregiste."
       },
-      "accept_today": "Este pago vencía antes de que corrigieras el saldo. Si ya lo habías pagado, está incluido, y aceptarlo con la fecha de hoy lo contaría dos veces."
+      "accept_today": "Este pago vencía antes de que corrigieras el saldo. Si ya lo habías pagado, está incluido: acéptalo con su fecha prevista, porque con la de hoy se contaría dos veces."
     }
   },
   "CURRENCIES": {

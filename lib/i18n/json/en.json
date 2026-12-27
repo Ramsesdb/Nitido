@@ -875,7 +875,7 @@
         "one": "{{n}} of them does not change the balance: it is already in the corrected one.",
         "other": "{{n}} of them do not change the balance: they are already in the corrected one."
       },
-      "accept_today": "This payment was due before you corrected the balance. If you had already paid it, it is included, and accepting it with today's date would count it twice."
+      "accept_today": "This payment was due before you corrected the balance. If you had already paid it, it is included: accept it with its due date, as with today's it would count twice."
     }
   },
   "CURRENCIES": {
