@@ -2,11 +2,13 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:nitido/core/database/app_db.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/app_database.dart';
 import 'support/fake_binance.dart';
+import 'support/fake_listener.dart';
 
 void main() {
   useAppDatabase();
@@ -103,6 +105,41 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys(), isEmpty);
+  });
+
+  group('the balance written by an old version, not read again yet', () {
+    // It has everything that it had seen until an hour ago
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({
+        'binance_lastsync_pay': now
+            .subtract(const Duration(hours: 1))
+            .millisecondsSinceEpoch,
+      });
+      await (db.update(db.accounts)..where((a) => a.id.equals('Binance')))
+          .write(const AccountsCompanion(iniValue: Value(70)));
+    });
+
+    test('is not changed by what was seen then', () async {
+      final date = now.subtract(const Duration(days: 2));
+      await BinanceBalance(db).addMovement(
+        accountIds: {'Binance'},
+        date: date,
+        save: () => addTransaction('old', -30, account: 'Binance', date: date),
+      );
+      expect(await balance(), 70);
+
+      await poll();
+      expect(await balance(), 100);
+    });
+
+    test('is still followed after something written by hand', () async {
+      FakeListener();
+      addTearDown(AutoImportController.instance.dispose);
+      await AutoImportController.instance.start();
+      await addTransaction('hand', -5, account: 'Binance');
+      await poll();
+      expect(await balance(), 100);
+    });
   });
 
   test('movements that do not count yet are not subtracted', () async {

@@ -74,6 +74,40 @@ class BinanceBalance {
     return true;
   }
 
+  /// Whether the balance of [accountId] already had a movement that Binance
+  /// reports at [date].
+  Future<bool> hasCounted(String accountId, DateTime date) async {
+    final balanceDate = await _state.getBalanceDate(accountId);
+    return balanceDate != null && !date.isAfter(balanceDate);
+  }
+
+  /// The versions that kept the cursors in the preferences also wrote the balance
+  /// of the account without transactions: it has everything until the last one.
+  /// Without this date, what is saved before the first reading would be taken off
+  /// twice, and the balance would not be followed anymore.
+  Future<void> adoptOldBalance() async {
+    final prefs = await SharedPreferences.getInstance();
+    final last = [
+      for (final key in prefs.getKeys())
+        if (key.startsWith(BinanceSyncState.oldCursorsPrefix))
+          ?prefs.getInt(key),
+    ].maxOrNull;
+    if (last == null) return;
+
+    await db.transaction(() async {
+      final account = await _findAccount();
+      if (account == null ||
+          await _state.getBalanceDate(account.id) != null ||
+          await _hasTransactions(account.id)) {
+        return;
+      }
+      await _state.setBalanceDate(
+        account.id,
+        DateTime.fromMillisecondsSinceEpoch(last),
+      );
+    });
+  }
+
   /// Runs [save], which adds a movement reported by Binance to [accountIds],
   /// without changing the balances that had already counted that movement.
   Future<void> addMovement({
@@ -81,10 +115,10 @@ class BinanceBalance {
     required DateTime date,
     required Future<void> Function() save,
   }) => db.transaction(() async {
+    await adoptOldBalance();
     final alreadyCounted = <String, double>{};
     for (final id in accountIds) {
-      final balanceDate = await _state.getBalanceDate(id);
-      if (balanceDate != null && !date.isAfter(balanceDate)) {
+      if (await hasCounted(id, date)) {
         alreadyCounted[id] = await _shownBalance(id);
       }
     }

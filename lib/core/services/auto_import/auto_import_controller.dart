@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/services/auto_import/allowed_packages.dart';
 import 'package:nitido/core/services/auto_import/background/local_notification_service.dart';
+import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
 import 'package:nitido/core/services/auto_import/capture/capture_event_log.dart';
 import 'package:nitido/core/services/auto_import/capture/native_capture.dart';
 import 'package:nitido/core/services/auto_import/dedupe/fingerprint_registry.dart';
@@ -57,6 +59,12 @@ class AutoImportController with WidgetsBindingObserver {
 
     // Before adding new events to it
     await CaptureEventLog.instance.hydrate();
+    // Before the user can write something by hand in the Binance account
+    try {
+      await BinanceBalance(AppDB.instance).adoptOldBalance();
+    } catch (e) {
+      debugPrint('AutoImportController: error reading the old balance: $e');
+    }
     await refresh();
     await _forgetOldThings();
   }
