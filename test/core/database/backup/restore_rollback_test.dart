@@ -85,6 +85,15 @@ void main() {
         ),
       ),
     );
+    // Nothing left to finish at the next start
+    expect(
+      await db
+          .customSelect(
+            "SELECT * FROM appData WHERE appDataKey = 'unfinishedRestore'",
+          )
+          .get(),
+      isEmpty,
+    );
 
     await BackupDatabaseService().undoLastRestore();
 

@@ -619,6 +619,8 @@ class BackupDatabaseService {
           Logger.recordError(e, stack, reason: 'Going back failed too');
           // It may be all that is left of the data: "undo" brings it back
           await previous.rename(previousPath);
+          // The app goes on: the next start must not forget what changes now
+          await _endRestore().catchError((_) {});
           throw InvalidBackupException(t.backup.import.rollback_failed);
         }
       }
@@ -628,11 +630,13 @@ class BackupDatabaseService {
     }
 
     await previous.rename(previousPath);
-    // The restore ended
-    await db.customStatement('DELETE FROM appData WHERE appDataKey = ?', [
-      AppDataKey.unfinishedRestore.name,
-    ]);
+    await _endRestore();
   }
+
+  Future<void> _endRestore() => db.customStatement(
+    'DELETE FROM appData WHERE appDataKey = ?',
+    [AppDataKey.unfinishedRestore.name],
+  );
 
   /// Writes the [kept] settings and [AppDataKey.unfinishedRestore] in the
   /// database of [filePath], that is going to replace the current one. If it is
