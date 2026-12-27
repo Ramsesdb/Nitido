@@ -6,6 +6,7 @@ import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
+import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'binance_api_client.dart';
@@ -18,10 +19,15 @@ import 'binance_sync_state.dart';
 /// initial value is what is left: the real balance minus the transactions that
 /// are already in the app.
 class BinanceBalance {
-  BinanceBalance(this.db) : _state = BinanceSyncState(db);
+  BinanceBalance(this.db, {FirebaseSyncService? sync})
+    : _state = BinanceSyncState(db),
+      _sync = sync;
 
   final AppDB db;
   final BinanceSyncState _state;
+
+  /// The one of the app unless the tests set another.
+  final FirebaseSyncService? _sync;
 
   static const _accountName = 'binance';
   static const _dollars = {'USD', 'USDT', 'USDC', 'BUSD', 'FDUSD'};
@@ -63,6 +69,12 @@ class BinanceBalance {
     final isSaved = await db.transaction(() async {
       // The account was checked before all the data was replaced
       if (generation != db.dataGeneration) return false;
+      // While the user chooses between a restored backup and the cloud, what is
+      // written would win over the cloud
+      if (!force &&
+          await (_sync ?? FirebaseSyncService.instance).isWaitingForChoice()) {
+        return false;
+      }
 
       final difference = realBalance - await _shownBalance(account.id);
       if (difference.abs() >= 0.01) {

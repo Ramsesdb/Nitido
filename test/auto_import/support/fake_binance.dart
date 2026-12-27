@@ -8,6 +8,7 @@ import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_api_client.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_credentials_store.dart';
 import 'package:nitido/core/services/auto_import/capture/binance_api_capture_source.dart';
+import 'package:nitido/core/services/firebase_sync_service.dart';
 
 /// A Binance whose balances and movements are written by the test.
 ///
@@ -46,7 +47,10 @@ class FakeBinance {
   Iterable<Uri> requestsTo(String path) =>
       requests.where((r) => r.path.contains(path));
 
-  Future<BinanceApiCaptureSource> createSource([AppDB? db]) async {
+  Future<BinanceApiCaptureSource> createSource([
+    AppDB? db,
+    FirebaseSyncService? sync,
+  ]) async {
     FlutterSecureStorage.setMockInitialValues({});
     final store = BinanceCredentialsStore.forTesting(
       const FlutterSecureStorage(),
@@ -55,6 +59,7 @@ class FakeBinance {
 
     return BinanceApiCaptureSource(
       db: db,
+      sync: sync,
       client: BinanceApiClient(
         credentialsStore: store,
         httpClient: MockClient(_answer),

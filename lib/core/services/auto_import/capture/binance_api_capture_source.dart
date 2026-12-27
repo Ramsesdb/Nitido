@@ -11,6 +11,7 @@ import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_dates.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_sync_state.dart';
 import 'package:nitido/core/services/auto_import/capture/capture_source.dart';
+import 'package:nitido/core/services/firebase_sync_service.dart';
 
 typedef _Item = Map<String, dynamic>;
 
@@ -85,11 +86,21 @@ class BinanceApiCaptureSource implements CaptureSource {
     AppDB? db,
     BinanceApiClient? client,
     Duration pollInterval = const Duration(minutes: 15),
-  }) : this._(db ?? AppDB.instance, client ?? BinanceApiClient(), pollInterval);
+    FirebaseSyncService? sync,
+  }) : this._(
+         db ?? AppDB.instance,
+         client ?? BinanceApiClient(),
+         pollInterval,
+         sync,
+       );
 
-  BinanceApiCaptureSource._(AppDB db, this._client, this.pollInterval)
-    : _state = BinanceSyncState(db),
-      _balance = BinanceBalance(db);
+  BinanceApiCaptureSource._(
+    AppDB db,
+    this._client,
+    this.pollInterval,
+    FirebaseSyncService? sync,
+  ) : _state = BinanceSyncState(db),
+      _balance = BinanceBalance(db, sync: sync);
 
   late final List<_Endpoint> _endpoints = [
     _Endpoint(
