@@ -74,6 +74,30 @@ void main() {
     expect(setting(SettingKey.firebaseSyncEnabled), '0');
   });
 
+  test('undoing brings back the synchronization that the restore turned '
+      'off', () async {
+    await restore(
+      backup: {SettingKey.firebaseSyncEnabled: '0'},
+      phone: {SettingKey.firebaseSyncEnabled: '1'},
+    );
+    expect(setting(SettingKey.firebaseSyncEnabled), '0');
+
+    await BackupDatabaseService().undoLastRestore();
+
+    expect(setting(SettingKey.firebaseSyncEnabled), '1');
+  });
+
+  test('undoing does not turn on a synchronization that was off', () async {
+    await restore(
+      backup: {SettingKey.firebaseSyncEnabled: '1'},
+      phone: {SettingKey.firebaseSyncEnabled: '0'},
+    );
+
+    await BackupDatabaseService().undoLastRestore();
+
+    expect(setting(SettingKey.firebaseSyncEnabled), '0');
+  });
+
   test('what is sent to the AI is what this phone sent', () async {
     const sent = [
       SettingKey.nexusAiEnabled,

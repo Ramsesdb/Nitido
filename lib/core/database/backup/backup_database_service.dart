@@ -577,7 +577,11 @@ class BackupDatabaseService {
     final kept = {
       for (final key in _keptSettings) key: appStateSettings[key],
       for (final MapEntry(:key, :value) in _keptProtections.entries)
-        if (appStateSettings[key] == value) key: value,
+        // Undoing brings back the synchronization of before: restoring a backup
+        // made with it off turned it off
+        if (appStateSettings[key] == value &&
+            (backupSync != null || key != SettingKey.firebaseSyncEnabled))
+          key: value,
     };
 
     var isCopied = false;
