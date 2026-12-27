@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/accounts/account_form.dart';
 import 'package:nitido/app/accounts/details/account_details.dart';
@@ -119,6 +120,41 @@ void main() {
     await settle(tester);
 
     expect(saveButton().hitTestable(), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('a big amount with big text does not split the labels', (
+    tester,
+  ) async {
+    await real(
+      tester,
+      () => addAccount('account', currency: 'VES', iniValue: 1250000),
+    );
+    await openSheet(tester);
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.enterText(find.byType(TextField), '1.300.000');
+    await settle(tester);
+
+    final texts = t.account.balance_correction;
+    for (final label in [
+      find.text(texts.app_balance),
+      // Also the one of the field, above
+      find.text(texts.real_balance).last,
+      find.text(texts.difference),
+    ]) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: label, matching: find.byType(RichText)),
+      );
+      // As wide as its longest word, at least
+      expect(
+        paragraph.size.width + 0.5,
+        greaterThanOrEqualTo(paragraph.getMinIntrinsicWidth(double.infinity)),
+        reason: paragraph.text.toPlainText(),
+      );
+    }
     await closeApp(tester);
   });
 

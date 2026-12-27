@@ -14,6 +14,7 @@ import 'package:nitido/core/presentation/widgets/bottom_sheet_footer.dart';
 import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
 import 'package:nitido/core/presentation/widgets/modal_container.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
+import 'package:nitido/core/presentation/widgets/title_and_amount.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
 import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrator.dart';
@@ -312,18 +313,19 @@ class _AmountRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      spacing: 12,
-      children: [
-        Expanded(child: Text(label)),
-        if (amount != null)
-          CurrencyDisplayer(
-            amountToConvert: amount!,
-            currency: account.currency,
-            followPrivateMode: followPrivateMode,
-            integerStyle: Theme.of(context).textTheme.titleMedium!,
+    child: amount == null
+        ? Text(label)
+        // A big amount goes below its label
+        : TitleAndAmount(
+            spacing: 12,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            title: Text(label),
+            amount: CurrencyDisplayer(
+              amountToConvert: amount!,
+              currency: account.currency,
+              followPrivateMode: followPrivateMode,
+              integerStyle: Theme.of(context).textTheme.titleMedium!,
+            ),
           ),
-      ],
-    ),
   );
 }
