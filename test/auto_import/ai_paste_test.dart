@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
@@ -687,6 +688,86 @@ void main() {
       final plan = await batch.plan(result.added);
 
       expect(plan.skipped, {SkipReason.possibleDuplicate: 1});
+    });
+  });
+
+  group('with a corrected balance', () {
+    Future<DateTime> correct(String account, DateTime date) async =>
+        (await BalanceCorrectionService.instance.add(
+          account,
+          80,
+          date: date,
+        )).date;
+
+    /// Confirms what was pasted, and the balances of the accounts after it
+    Future<Map<String, double>> confirm(
+      AiPasteResult result, [
+      List<String> accounts = const ['Efectivo'],
+    ]) async {
+      final plan = await batch.plan(result.added);
+      expect(plan.ready, hasLength(result.added.length));
+      await batch.confirm(plan.ready);
+
+      return {
+        for (final account in accounts) account: await balanceOf(account),
+      };
+    }
+
+    test('what has no time and is of its day is already in it', () async {
+      final now = DateTime.now();
+      await correct('Efectivo', now);
+      final result = await paste([
+        row(fecha: day(0)),
+        row(fecha: day(1)),
+        // A time that has not come yet is made up
+        row(fecha: '${day(0)} 23:59', importe: 2),
+      ]);
+
+      expect(await confirm(result), {'Efectivo': 80});
+    });
+
+    test('also when it was corrected earlier in the day of the row', () async {
+      final yesterday = DateTime.now().subtract(const Duration(days: 1));
+      final at = await correct(
+        'Efectivo',
+        DateTime(yesterday.year, yesterday.month, yesterday.day, 8),
+      );
+
+      final pending = await pasteOne(row(fecha: day(1)));
+
+      expect(pending.date.isAfter(at), isFalse);
+      expect(
+        await confirm(
+          AiPasteResult(
+            found: 1,
+            added: [pending.id],
+            alreadyThere: 0,
+            repeated: [],
+            rejected: [],
+          ),
+        ),
+        {'Efectivo': 80},
+      );
+    });
+
+    test('any account can be the one that was not said', () async {
+      final at = await correct('Efectivo', DateTime.now());
+
+      final pending = await pasteOne(row(fecha: day(0), cuenta: null));
+
+      expect(pending.accountId, isNull);
+      expect(pending.date.isAfter(at), isFalse);
+    });
+
+    test('a later time or a later day counts', () async {
+      final now = DateTime.now();
+      await correct('Efectivo', now.subtract(const Duration(days: 2)));
+      final result = await paste([
+        row(fecha: day(0), importe: 5),
+        row(fecha: day(1), importe: 3),
+      ]);
+
+      expect(await confirm(result), {'Efectivo': 72});
     });
   });
 

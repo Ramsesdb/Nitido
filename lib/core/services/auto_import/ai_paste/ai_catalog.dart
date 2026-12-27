@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' show DateUtils, StringCharacters;
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
@@ -58,6 +59,7 @@ class AiCatalog {
     required this.categories,
     required this.currencies,
     this.choices = const AiChoices(),
+    this.correctedAt = const {},
   });
 
   final List<Account> accounts;
@@ -67,6 +69,9 @@ class AiCatalog {
 
   /// What the user chose to tell the AI.
   final AiChoices choices;
+
+  /// The date of the last balance correction of each account.
+  final Map<String, DateTime> correctedAt;
 
   static Future<AiCatalog> load() async {
     final visible = (await readAccountsForAi()).visible;
@@ -80,6 +85,11 @@ class AiCatalog {
         for (final c in await db.select(db.currencies).get()) c.code,
       },
       choices: await AiChoices.load(),
+      correctedAt: {
+        // Sorted by date: the last one of each account stays
+        for (final c in await BalanceCorrectionService.instance.watch().first)
+          c.accountID: c.date,
+      },
     );
   }
 
@@ -123,10 +133,10 @@ class AiCatalog {
     if (DateUtils.dateOnly(date).isAfter(DateUtils.dateOnly(now))) {
       return reject(AiRowError.futureDate);
     }
-    // The models do not know the time: what is of today has just happened
-    if (DateUtils.isSameDay(date, now) && (!hasTime || date.isAfter(now))) {
-      date = now;
-    }
+    // The models do not know the time: what is of today has just happened. One
+    // that has not come yet is made up
+    final isTimeKnown = hasTime && !date.isAfter(now);
+    if (DateUtils.isSameDay(date, now) && !isTimeKnown) date = now;
 
     final isTransfer = type == TransactionType.transfer;
     var (account, isClosed) = _accountOf(_textOf(row['cuenta']));
@@ -166,6 +176,9 @@ class AiCatalog {
     date =
         resolveTransactionDate(date, [?account, ?destination], now: now) ??
         date;
+    if (!isTimeKnown) {
+      date = _withinCorrections(date, [account, if (isTransfer) destination]);
+    }
 
     final category = isTransfer
         ? null
@@ -189,6 +202,25 @@ class AiCatalog {
         valueInDestiny: received,
       ),
     );
+  }
+
+  /// Without a time, what is of the day of a balance correction is taken as
+  /// part of it: counting it again would be worse. An account of [involved]
+  /// that is not known can be any of them.
+  DateTime _withinCorrections(DateTime date, List<Account?> involved) {
+    final ids = involved.contains(null)
+        ? accounts.map((a) => a.id)
+        : involved.nonNulls.map((a) => a.id);
+
+    return ids
+        .map((id) => correctedAt[id])
+        .nonNulls
+        .where((correction) => DateUtils.isSameDay(correction.toLocal(), date))
+        .fold(
+          date,
+          (first, correction) =>
+              correction.isBefore(first) ? correction : first,
+        );
   }
 
   static String? _textOf(Object? value, {int maxLength = 100}) {
