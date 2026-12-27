@@ -3,13 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/accounts/account_form.dart';
 import 'package:nitido/app/accounts/details/account_details.dart';
 import 'package:nitido/app/accounts/details/balance_correction_modal.dart';
+import 'package:nitido/app/transactions/form/transaction_form.page.dart';
+import 'package:nitido/app/transactions/utils/transaction_details.utils.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/account/balance_correction_service.dart';
+import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
+import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/presentation/widgets/bottom_sheet_footer.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_sync_state.dart';
 import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrator.dart';
@@ -204,6 +208,75 @@ void main() {
 
     expect(find.text(texts.last), findsNothing);
     expect(await balance(tester), 100);
+    await closeApp(tester);
+  });
+
+  testWidgets('the form says when the date is already in the balance', (
+    tester,
+  ) async {
+    await real(tester, () async {
+      await addAccount('account', iniValue: 100);
+      await addTransaction(
+        't',
+        -10,
+        account: 'account',
+        date: DateTime.now().subtract(const Duration(days: 2)),
+      );
+      await corrections.add('account', 250);
+    });
+    final transaction = await real(
+      tester,
+      () async =>
+          (await TransactionService.instance.getTransactionById('t').first)!,
+    );
+
+    await pumpApp(tester, TransactionFormPage(transactionToEdit: transaction));
+
+    expect(
+      shows(t.account.balance_correction.included(accounts: 'account')),
+      isTrue,
+    );
+    await closeApp(tester);
+  });
+
+  testWidgets('accepting today what was due before asks to look', (
+    tester,
+  ) async {
+    await real(tester, () async {
+      await addAccount('account', iniValue: 100);
+      await addTransaction(
+        't',
+        -10,
+        account: 'account',
+        date: DateTime.now().subtract(const Duration(days: 2)),
+        status: TransactionStatus.pending,
+      );
+      await corrections.add('account', 250);
+    });
+    final transaction = await real(
+      tester,
+      () async =>
+          (await TransactionService.instance.getTransactionById('t').first)!,
+    );
+    await pumpApp(
+      tester,
+      Builder(
+        builder: (context) => Column(
+          children: [
+            for (final action in getPayActions(context, transaction))
+              TextButton(onPressed: action.onClick, child: Text(action.label)),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text(t.transaction.next_payments.accept_today));
+    await settle(tester);
+
+    expect(shows(t.account.balance_correction.accept_today), isTrue);
+    await tester.tap(find.text(t.ui_actions.cancel));
+    await settle(tester);
+    expect(await balance(tester), 250);
     await closeApp(tester);
   });
 

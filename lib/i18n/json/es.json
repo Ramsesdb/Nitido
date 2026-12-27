@@ -871,7 +871,13 @@
       "remove_descr": "El saldo volverá a calcularse sin ella, con lo que hay anotado en la app.",
       "currency_locked": "Una cuenta con saldos corregidos no puede cambiar de moneda. Quita antes las correcciones.",
       "opening_after": "La fecha de apertura no puede ser posterior a una corrección de saldo.",
-      "closing_before": "La fecha de cierre no puede ser anterior a la última corrección de saldo."
+      "closing_before": "La fecha de cierre no puede ser anterior a la última corrección de saldo.",
+      "included": "Ya está incluido en el saldo corregido de {{accounts}}: no lo cambiará.",
+      "batch_included": {
+        "one": "{{n}} no cambia el saldo: ya está incluido en el que corregiste.",
+        "other": "{{n}} no cambian el saldo: ya están incluidos en el que corregiste."
+      },
+      "accept_today": "Este pago vencía antes de que corrigieras el saldo. Si ya lo habías pagado, está incluido, y aceptarlo con la fecha de hoy lo contaría dos veces."
     }
   },
   "CURRENCIES": {

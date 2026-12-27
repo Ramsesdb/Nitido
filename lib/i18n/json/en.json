@@ -869,7 +869,13 @@
       "remove_descr": "The balance will be worked out again without it, with what is written in the app.",
       "currency_locked": "An account with corrected balances cannot change its currency. Remove the corrections first.",
       "opening_after": "The opening date cannot be after a balance correction.",
-      "closing_before": "The closing date cannot be before the last balance correction."
+      "closing_before": "The closing date cannot be before the last balance correction.",
+      "included": "Already in the corrected balance of {{accounts}}: it will not change it.",
+      "batch_included": {
+        "one": "{{n}} of them does not change the balance: it is already in the corrected one.",
+        "other": "{{n}} of them do not change the balance: they are already in the corrected one."
+      },
+      "accept_today": "This payment was due before you corrected the balance. If you had already paid it, it is included, and accepting it with today's date would count it twice."
     }
   },
   "CURRENCIES": {

@@ -73,6 +73,14 @@ class BalanceCorrectionService {
   );
 }
 
+/// Whether a correction of [accountId] already has what happened at [date]:
+/// saving it does not change its balance.
+bool isInCorrectedBalance(
+  Iterable<BalanceCorrectionInDB> corrections,
+  String accountId,
+  DateTime date,
+) => corrections.any((c) => c.accountID == accountId && !date.isAfter(c.date));
+
 /// Until when the corrections count for the balance at [date]: all of them from
 /// now on, also the ones of a phone whose clock is ahead.
 DateTime? correctionsUntil(DateTime? date) =>

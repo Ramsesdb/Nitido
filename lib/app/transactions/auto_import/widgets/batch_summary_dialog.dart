@@ -135,6 +135,10 @@ class BatchSummaryDialog extends StatelessWidget {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
+              if (plan.included > 0)
+                Text(
+                  t.account.balance_correction.batch_included(n: plan.included),
+                ),
             ],
             if (left > 0) ...[
               const SizedBox(height: 16),

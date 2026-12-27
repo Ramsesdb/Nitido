@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
@@ -8,6 +9,30 @@ import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/core/utils/list_tile_action_item.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
+/// What to know about the corrections of the balance before accepting it at
+/// [date].
+Future<String?> _correctionNotice(
+  Translations t,
+  MoneyTransaction transaction,
+  DateTime date,
+) async {
+  final corrections = await BalanceCorrectionService.instance.watch().first;
+  final accounts = [transaction.account, ?transaction.receivingAccount];
+  final included = [
+    for (final account in accounts)
+      if (isInCorrectedBalance(corrections, account.id, date)) account.name,
+  ];
+  if (included.isNotEmpty) {
+    return t.account.balance_correction.included(accounts: included.join(', '));
+  }
+  // It can have been paid before the correction
+  return accounts.any(
+        (a) => isInCorrectedBalance(corrections, a.id, transaction.date),
+      )
+      ? t.account.balance_correction.accept_today
+      : null;
+}
+
 List<ListTileActionItem> getPayActions(
   BuildContext context,
   MoneyTransaction transaction,
@@ -15,6 +40,9 @@ List<ListTileActionItem> getPayActions(
   final t = Translations.of(context);
 
   payTransaction(DateTime datetime) async {
+    final notice = await _correctionNotice(t, transaction, datetime);
+    if (!context.mounted) return;
+
     final payConfirmed = await confirmDialog(
       context,
       dialogTitle: t.transaction.next_payments.accept_dialog_title,
@@ -26,7 +54,9 @@ List<ListTileActionItem> getPayActions(
                 )
               : t.transaction.next_payments.accept_dialog_msg_single,
         ),
+        if (notice != null) ...[const SizedBox(height: 12), Text(notice)],
       ],
+      showCancelButton: notice != null,
     );
 
     if (payConfirmed != true) {

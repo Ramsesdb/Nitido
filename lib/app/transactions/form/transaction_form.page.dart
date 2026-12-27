@@ -42,6 +42,7 @@ import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/responsive/breakpoint_container.dart';
 import 'package:nitido/core/presentation/responsive/breakpoints.dart';
 import 'package:nitido/core/presentation/styles/card_surface.dart';
+import 'package:nitido/core/presentation/widgets/corrected_balance_notice.dart';
 import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
 import 'package:nitido/core/presentation/widgets/persistent_footer_button.dart';
 import 'package:nitido/core/routes/route_utils.dart';
@@ -1096,6 +1097,16 @@ class _TransactionFormPageState extends State<TransactionFormPage>
           ),
         ],
       ]),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: CorrectedBalanceNotice(
+          accounts: [
+            fromAccount,
+            if (transactionType.isTransfer) transferAccount,
+          ],
+          date: date,
+        ),
+      ),
       if ((_rates, _rateCurrencies) case (_?, final currencies?))
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

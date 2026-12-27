@@ -67,6 +67,8 @@ void main() {
 
     final plan = await BatchReview.instance.plan(ids);
     expect(plan.ready, hasLength(3));
+    // Said before saving them
+    expect(plan.included, 2);
     await BatchReview.instance.confirm(plan.ready);
 
     expect(await balanceOf(bank), 990);

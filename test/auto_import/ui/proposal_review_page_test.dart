@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/transactions/auto_import/proposal_review.page.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
@@ -58,6 +59,29 @@ void main() {
       }),
     );
   }
+
+  testWidgets('says that a movement before a correction changes nothing', (
+    tester,
+  ) async {
+    await onDb(tester, () async {
+      await db.delete(db.balanceCorrections).go();
+      await addAccount('Dollars', iniValue: 100);
+    });
+    final item = await addProposal(tester, account: 'Dollars');
+
+    await openPages(tester, [ProposalReviewPage(pendingImport: item)]);
+    final before = find.textContaining('corrected balance').evaluate().length;
+    await onDb(
+      tester,
+      () => BalanceCorrectionService.instance.add('Dollars', 500),
+    );
+    await settle(tester);
+    final after = find.textContaining('balance of Dollars').evaluate().length;
+    await closeApp(tester);
+
+    expect(before, 0);
+    expect(after, 1);
+  });
 
   testWidgets('a P2P sale as a transfer uses its price in bolivars', (
     tester,

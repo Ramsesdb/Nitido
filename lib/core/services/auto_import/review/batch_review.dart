@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
@@ -66,9 +67,13 @@ class PlannedImport {
 }
 
 class BatchPlan {
-  BatchPlan(this.ready, this.skipped);
+  BatchPlan(this.ready, this.skipped, {this.included = 0});
 
   final List<PlannedImport> ready;
+
+  /// How many of [ready] do not change any balance: the accounts were
+  /// corrected after them.
+  final int included;
 
   /// How many are left out for each reason.
   final Map<SkipReason, int> skipped;
@@ -232,7 +237,16 @@ class BatchReview {
       if (reason != null) skipped[reason] = (skipped[reason] ?? 0) + 1;
     }
 
-    return BatchPlan(ready, skipped);
+    final corrections = await BalanceCorrectionService.instance.watch().first;
+    final included = ready
+        .where(
+          (item) => [item.account, ?item.destination].every(
+            (a) => isInCorrectedBalance(corrections, a.id, item.pending.date),
+          ),
+        )
+        .length;
+
+    return BatchPlan(ready, skipped, included: included);
   }
 
   /// Whether the parser of the bank reads the message of [p] as it was kept, and

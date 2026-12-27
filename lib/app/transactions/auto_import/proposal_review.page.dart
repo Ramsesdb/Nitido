@@ -16,6 +16,7 @@ import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/presentation/widgets/corrected_balance_notice.dart';
 import 'package:nitido/core/services/auto_import/review/captured_currency.dart';
 import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
 import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
@@ -658,6 +659,15 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
               ),
             ),
             const SizedBox(height: 16),
+            if (isReviewable)
+              CorrectedBalanceNotice(
+                accounts: [
+                  _selectedAccount,
+                  if (_type == TransactionType.transfer)
+                    _selectedTransferAccount,
+                ],
+                date: _date,
+              ),
 
             // Transfer destination account (only shown for transfers)
             if (_type == TransactionType.transfer) ...[
