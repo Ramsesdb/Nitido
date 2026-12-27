@@ -64,13 +64,19 @@ class BalanceCorrectionService {
     Iterable<String> accountIds,
     DateTime? start,
     DateTime? end,
-  ) => watch(accountIds).map(
-    (corrections) => corrections.any(
-      (c) =>
-          (start == null || c.date.isAfter(start)) &&
-          (end == null || !c.date.isAfter(end)),
-    ),
-  );
+  ) {
+    final ids = accountIds.toSet();
+
+    // All of them: the same query for every account
+    return watch().map(
+      (corrections) => corrections.any(
+        (c) =>
+            ids.contains(c.accountID) &&
+            (start == null || c.date.isAfter(start)) &&
+            (end == null || !c.date.isAfter(end)),
+      ),
+    );
+  }
 }
 
 /// Whether a correction of [accountId] already has what happened at [date]:
