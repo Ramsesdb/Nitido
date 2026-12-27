@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/settings/pages/backup/backup_settings.page.dart';
 import 'package:nitido/app/settings/pages/backup/import_csv.page.dart';
+import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/presentation/theme.dart';
@@ -16,11 +18,15 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 
 import '../support/app_database.dart';
 import '../support/file_picker.dart';
+import '../support/hidden_mode.dart';
 
 void main() {
   useAppDatabase();
 
   final settings = UserSettingService.instance;
+
+  // As when the app starts: unlocked unless the Hidden Mode is on
+  setUp(HiddenModeService.instance.init);
 
   /// Lets the real async work (the files and the database) finish.
   Future<void> settle(WidgetTester tester) async {
@@ -152,6 +158,58 @@ void main() {
     await tap(tester, t.general.understood);
     expect(appStateSettings[SettingKey.accentColor], 'before');
     await closeSnackbar(tester);
+  });
+
+  testWidgets('with the Hidden Mode locked, restoring and undoing ask for the '
+      'PIN', (tester) async {
+    await tester.runAsync(() async {
+      await settings.setItem(SettingKey.accentColor, 'backup');
+      final folder = File(await db.databasePath).parent;
+      final backup = await BackupDatabaseService().exportDatabaseFile(
+        folder.path,
+      );
+      await settings.setItem(SettingKey.accentColor, 'before');
+      selectFile(backup.path);
+      // Turned on after the backup
+      await enableHiddenMode();
+    });
+    addTearDown(
+      () => tester.runAsync(
+        () => HiddenModeService.instance.disableHiddenMode('123456'),
+      ),
+    );
+
+    Future<void> cancelPin() async {
+      expect(find.byType(PinModal), findsOneWidget);
+      Navigator.of(tester.element(find.byType(PinModal))).pop(false);
+      await settle(tester);
+    }
+
+    await open(tester, const BackupSettingsPage());
+    await tap(tester, t.backup.import.restore_backup);
+    await tap(tester, t.general.understood);
+    await cancelPin();
+    expect(appStateSettings[SettingKey.accentColor], 'before');
+
+    await tap(tester, t.backup.import.restore_backup);
+    await tap(tester, t.general.understood);
+    for (final digit in '123456'.split('')) {
+      await tester.tap(
+        find.descendant(of: find.byType(PinModal), matching: find.text(digit)),
+      );
+      await tester.pump();
+    }
+    await settle(tester);
+    expect(appStateSettings[SettingKey.accentColor], 'backup');
+    // Still on, and locked again
+    expect(HiddenModeService.instance.isLocked, isTrue);
+    await closeSnackbar(tester);
+
+    await open(tester, const BackupSettingsPage());
+    await tap(tester, t.backup.import.undo_restore);
+    await tap(tester, t.general.understood);
+    await cancelPin();
+    expect(appStateSettings[SettingKey.accentColor], 'backup');
   });
 
   testWidgets('a restore says that the automatic copies are off', (

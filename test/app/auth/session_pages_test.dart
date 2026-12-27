@@ -20,6 +20,7 @@ import 'package:nitido/app/settings/more_actions.page.dart';
 import 'package:nitido/app/settings/pages/backup/backup_settings.page.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/app_reset.dart';
 import 'package:nitido/core/services/attachments/attachment_model.dart';
@@ -59,6 +60,8 @@ void main() {
     for (final key in [AppDataKey.onboarded, AppDataKey.introSeen]) {
       await AppDataService.instance.setItem(key, null);
     }
+    // As when the app starts: unlocked unless the Hidden Mode is on
+    await HiddenModeService.instance.init();
 
     cloud = MemoryCloud();
     device = await Device.main(cloud);

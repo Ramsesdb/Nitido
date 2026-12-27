@@ -58,6 +58,8 @@ void main() {
     await addAccount('Efectivo', iniValue: 100);
     await addAccount('Ahorro', type: AccountType.saving);
     await addCategory('Comida', type: CategoryType.E);
+    // As when the app starts: unlocked unless the Hidden Mode is on
+    await HiddenModeService.instance.init();
   });
 
   tearDown(mailbox.dispose);

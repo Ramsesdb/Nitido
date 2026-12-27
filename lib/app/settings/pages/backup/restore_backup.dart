@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nitido/app/auth/session_dialogs.dart';
 import 'package:nitido/app/auth/session_service.dart';
 import 'package:nitido/app/settings/pages/backup/sync_result_message.dart';
+import 'package:nitido/app/settings/widgets/pin_modal.dart';
 import 'package:nitido/core/database/backup/auto_backup_service.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
@@ -78,6 +79,14 @@ Future<bool> _replaceData(
     showCancelButton: true,
   );
   if (confirmed != true || !context.mounted) return false;
+
+  // It can show what the Hidden Mode hides, or turn it off: it asks for the
+  // PIN, as the export does
+  if (HiddenModeService.instance.isLocked &&
+      !await showUnlockPinModal(context)) {
+    return false;
+  }
+  if (!context.mounted) return false;
 
   final autoBackup = AutoBackupService.instance;
   autoBackup.turnedOffByRestore = false;
