@@ -497,6 +497,7 @@ class _TranslationsAccountEs extends TranslationsAccountEn {
 	@override late final _TranslationsAccountDeleteEs delete = _TranslationsAccountDeleteEs._(_root);
 	@override late final _TranslationsAccountCloseEs close = _TranslationsAccountCloseEs._(_root);
 	@override late final _TranslationsAccountSelectEs select = _TranslationsAccountSelectEs._(_root);
+	@override late final _TranslationsAccountBalanceCorrectionEs balance_correction = _TranslationsAccountBalanceCorrectionEs._(_root);
 }
 
 // Path: currencies
@@ -1032,6 +1033,8 @@ class _TranslationsGeneralValidationsEs extends TranslationsGeneralValidationsEn
 	@override String get positive => 'Debe ser positivo';
 	@override String min_number({required Object x}) => 'Debe ser mayor que ${x}';
 	@override String max_number({required Object x}) => 'Debe ser menor que ${x}';
+	@override String get invalid_number => 'Escribe un número válido';
+	@override String max_decimals({required Object x}) => 'Máximo ${x} decimales';
 }
 
 // Path: home.dashboard_widgets
@@ -1567,6 +1570,7 @@ class _TranslationsAccountFormEs extends TranslationsAccountFormEn {
 	@override String get tracked_since_hint => 'Opcional';
 	@override String get tracked_since_info => 'Las transacciones anteriores a esta fecha aparecerán en el historial pero no afectarán el balance.';
 	@override String get tracked_since_validation_after_closing => 'La fecha de seguimiento no puede ser posterior a la fecha de cierre de la cuenta.';
+	@override String get gone => 'Esta cuenta ya no existe';
 }
 
 // Path: account.badge
@@ -1634,6 +1638,44 @@ class _TranslationsAccountSelectEs extends TranslationsAccountSelectEn {
 	@override String get one => 'Selecciona una cuenta';
 	@override String get all => 'Todas las cuentas';
 	@override String get multiple => 'Selecciona cuentas';
+}
+
+// Path: account.balance_correction
+class _TranslationsAccountBalanceCorrectionEs extends TranslationsAccountBalanceCorrectionEn {
+	_TranslationsAccountBalanceCorrectionEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get binance_title => 'Ajustar al saldo de Binance';
+	@override String get binance_body => 'El saldo de hoy de tu cuenta Binance será el que dice Binance, guardado como una corrección de saldo. Los saldos anteriores y tus movimientos no cambian.';
+	@override String get binance_confirm => 'Ajustar';
+	@override String get binance_done => 'Saldo de Binance ajustado';
+	@override String get binance_failed => 'No se pudo ajustar. Revisa la conexión y que tengas una cuenta llamada Binance en USD.';
+	@override String get title => 'Corregir saldo';
+	@override String get app_balance => 'Saldo en la app';
+	@override String get real_balance => 'Saldo real ahora';
+	@override String get difference => 'Diferencia';
+	@override String get info => 'Todo lo anterior a este momento queda incluido: confirmarlo después no cambiará el saldo.';
+	@override String pending({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: 'Esta cuenta tiene ${n} movimiento por confirmar.',
+		other: 'Esta cuenta tiene ${n} movimientos por confirmar.',
+	);
+	@override String get saved => 'Saldo corregido';
+	@override String get followed => 'El saldo de esta cuenta lo sigue Binance.';
+	@override String get update_from_binance => 'Actualizar desde Binance';
+	@override String get last => 'Última corrección de saldo';
+	@override String get remove => 'Quitar la corrección';
+	@override String get remove_descr => 'El saldo volverá a calcularse sin ella, con lo que hay anotado en la app.';
+	@override String get currency_locked => 'Una cuenta con saldos corregidos no puede cambiar de moneda. Quita antes las correcciones.';
+	@override String get opening_after => 'La fecha de apertura no puede ser posterior a una corrección de saldo.';
+	@override String get closing_before => 'La fecha de cierre no puede ser anterior a la última corrección de saldo.';
+	@override String included({required Object accounts}) => 'Ya está incluido en el saldo corregido de ${accounts}: no lo cambiará.';
+	@override String batch_included({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: '${n} no cambia el saldo: ya está incluido en el que corregiste.',
+		other: '${n} no cambian el saldo: ya están incluidos en el que corregiste.',
+	);
+	@override String get accept_today => 'Este pago vencía antes de que corrigieras el saldo. Si ya lo habías pagado, está incluido: acéptalo con su fecha prevista, porque con la de hoy se contaría dos veces.';
 }
 
 // Path: currencies.exchange_rate_form
@@ -3833,6 +3875,8 @@ extension on TranslationsEs {
 			'general.validations.positive' => 'Debe ser positivo',
 			'general.validations.min_number' => ({required Object x}) => 'Debe ser mayor que ${x}',
 			'general.validations.max_number' => ({required Object x}) => 'Debe ser menor que ${x}',
+			'general.validations.invalid_number' => 'Escribe un número válido',
+			'general.validations.max_decimals' => ({required Object x}) => 'Máximo ${x} decimales',
 			'general.trend_up' => 'Subió',
 			'general.trend_down' => 'Bajó',
 			'general.trend_flat' => 'Sin cambios',
@@ -4226,10 +4270,10 @@ extension on TranslationsEs {
 			'nitido_ai.chat_tool_field_to_account' => 'Hacia',
 			'nitido_ai.chat_tool_field_value_in_destiny' => 'Monto destino',
 			'nitido_ai.chat_header' => 'Niti',
-			'nitido_ai.chat_disabled' => 'El chat de IA está deshabilitado en configuración.',
-			'nitido_ai.chat_welcome_message' => '¡Hola! Soy Niti 🎯, claridad total para tus finanzas. ¿En qué te ayudo hoy?',
 			_ => null,
 		} ?? switch (path) {
+			'nitido_ai.chat_disabled' => 'El chat de IA está deshabilitado en configuración.',
+			'nitido_ai.chat_welcome_message' => '¡Hola! Soy Niti 🎯, claridad total para tus finanzas. ¿En qué te ayudo hoy?',
 			'nitido_ai.ai_error_missing_key' => 'El proveedor de IA activo no tiene API key. Agrégala en Ajustes > IA.',
 			'nitido_ai.ai_error_wrong_key' => 'El proveedor de IA rechazó la API key: es inválida o no tiene permiso. Revísala en Ajustes > IA.',
 			'nitido_ai.ai_error_quota' => 'Se agotó la cuota de tu proveedor de IA, o hubo demasiadas peticiones. Inténtalo más tarde.',
@@ -4319,6 +4363,7 @@ extension on TranslationsEs {
 			'account.form.tracked_since_hint' => 'Opcional',
 			'account.form.tracked_since_info' => 'Las transacciones anteriores a esta fecha aparecerán en el historial pero no afectarán el balance.',
 			'account.form.tracked_since_validation_after_closing' => 'La fecha de seguimiento no puede ser posterior a la fecha de cierre de la cuenta.',
+			'account.form.gone' => 'Esta cuenta ya no existe',
 			'account.badge.pre_tracking' => 'Histórico',
 			'account.badge.pre_tracking_tooltip' => 'No afecta el balance actual',
 			'account.retroactive.preview_title' => 'Impacto en el balance',
@@ -4341,6 +4386,29 @@ extension on TranslationsEs {
 			'account.select.one' => 'Selecciona una cuenta',
 			'account.select.all' => 'Todas las cuentas',
 			'account.select.multiple' => 'Selecciona cuentas',
+			'account.balance_correction.binance_title' => 'Ajustar al saldo de Binance',
+			'account.balance_correction.binance_body' => 'El saldo de hoy de tu cuenta Binance será el que dice Binance, guardado como una corrección de saldo. Los saldos anteriores y tus movimientos no cambian.',
+			'account.balance_correction.binance_confirm' => 'Ajustar',
+			'account.balance_correction.binance_done' => 'Saldo de Binance ajustado',
+			'account.balance_correction.binance_failed' => 'No se pudo ajustar. Revisa la conexión y que tengas una cuenta llamada Binance en USD.',
+			'account.balance_correction.title' => 'Corregir saldo',
+			'account.balance_correction.app_balance' => 'Saldo en la app',
+			'account.balance_correction.real_balance' => 'Saldo real ahora',
+			'account.balance_correction.difference' => 'Diferencia',
+			'account.balance_correction.info' => 'Todo lo anterior a este momento queda incluido: confirmarlo después no cambiará el saldo.',
+			'account.balance_correction.pending' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Esta cuenta tiene ${n} movimiento por confirmar.', other: 'Esta cuenta tiene ${n} movimientos por confirmar.', ), 
+			'account.balance_correction.saved' => 'Saldo corregido',
+			'account.balance_correction.followed' => 'El saldo de esta cuenta lo sigue Binance.',
+			'account.balance_correction.update_from_binance' => 'Actualizar desde Binance',
+			'account.balance_correction.last' => 'Última corrección de saldo',
+			'account.balance_correction.remove' => 'Quitar la corrección',
+			'account.balance_correction.remove_descr' => 'El saldo volverá a calcularse sin ella, con lo que hay anotado en la app.',
+			'account.balance_correction.currency_locked' => 'Una cuenta con saldos corregidos no puede cambiar de moneda. Quita antes las correcciones.',
+			'account.balance_correction.opening_after' => 'La fecha de apertura no puede ser posterior a una corrección de saldo.',
+			'account.balance_correction.closing_before' => 'La fecha de cierre no puede ser anterior a la última corrección de saldo.',
+			'account.balance_correction.included' => ({required Object accounts}) => 'Ya está incluido en el saldo corregido de ${accounts}: no lo cambiará.',
+			'account.balance_correction.batch_included' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} no cambia el saldo: ya está incluido en el que corregiste.', other: '${n} no cambian el saldo: ya están incluidos en el que corregiste.', ), 
+			'account.balance_correction.accept_today' => 'Este pago vencía antes de que corrigieras el saldo. Si ya lo habías pagado, está incluido: acéptalo con su fecha prevista, porque con la de hoy se contaría dos veces.',
 			'currencies.currency_converter' => 'Conversor de divisas',
 			'currencies.currency' => 'Divisa',
 			'currencies.currency_settings' => 'Configuración de la divisa',
@@ -4716,6 +4784,8 @@ extension on TranslationsEs {
 			'backup.sync.running' => 'Sincronizando...',
 			'backup.sync.sign_in' => 'Iniciar sesión',
 			'backup.sync.sign_in_descr' => 'Sin una cuenta, tus datos solo están en este teléfono. Inicia sesión para tener una copia en la nube.',
+			_ => null,
+		} ?? switch (path) {
 			'backup.sync.turn_on' => 'Activar la sincronización',
 			'backup.sync.turn_on_descr' => 'Está desactivada: tus cambios no se están subiendo',
 			'backup.sync.restored_title' => '¿Qué hacemos con la nube?',
@@ -4742,8 +4812,6 @@ extension on TranslationsEs {
 			'backup.auto.keep_descr' => 'Se borran las más antiguas. Nunca las de otro teléfono ni las de antes de restaurar o borrar los datos.',
 			'backup.auto.last' => 'Última copia',
 			'backup.auto.never' => 'Todavía ninguna',
-			_ => null,
-		} ?? switch (path) {
 			'backup.auto.back_up_now' => 'Hacer copia ahora',
 			'backup.auto.done' => 'Copia guardada',
 			'backup.auto.channel' => 'Copias de seguridad',
@@ -5230,6 +5298,8 @@ extension on TranslationsEs {
 			'ai_paste.closed_account' => 'Cuenta cerrada',
 			'ai_paste.add_again' => 'Son otros movimientos: añadirlos',
 			'ai_paste.added_again' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} queda en «Por revisar», como posible duplicado.', other: '${n} quedan en «Por revisar», como posibles duplicados.', ), 
+			_ => null,
+		} ?? switch (path) {
 			'ai_mailbox.title' => 'Conectar con Claude',
 			'ai_mailbox.intro' => 'Claude puede proponer movimientos desde su app, su web o Claude Code. Quedan en «Por revisar», con la etiqueta «Añadido por IA», hasta que tú los confirmes. Claude no puede borrar, editar ni confirmar nada.',
 			'ai_mailbox.intro_server' => 'Necesita un buzón en tu cuenta de Cloudflare (el plan gratis alcanza). Allí solo van los nombres que elijas compartir y lo que Claude propone, hasta que la app lo recoja.',
@@ -5256,8 +5326,6 @@ extension on TranslationsEs {
 			'ai_mailbox.sharing.title' => 'Qué ve Claude',
 			'ai_mailbox.sharing.none' => 'Claude todavía no ve tus cuentas ni tus categorías.',
 			'ai_mailbox.sharing.summary' => ({required Object accounts, required Object categories}) => 'Cuentas compartidas: ${accounts}. Categorías: ${categories}.',
-			_ => null,
-		} ?? switch (path) {
 			'ai_mailbox.sharing.choose' => 'Elegir qué compartir',
 			'ai_mailbox.sharing.help' => 'Claude solo ve los nombres marcados y la moneda de cada cuenta: nunca saldos ni movimientos. Las cuentas y categorías nuevas no se comparten hasta que vuelvas aquí.',
 			'ai_mailbox.sharing.savings_hidden' => 'Con el Modo Oculto activado, las cuentas de ahorro no se comparten.',

@@ -1026,6 +1026,7 @@ class TranslationsAccountEn {
 	late final TranslationsAccountDeleteEn delete = TranslationsAccountDeleteEn.internal(_root);
 	late final TranslationsAccountCloseEn close = TranslationsAccountCloseEn.internal(_root);
 	late final TranslationsAccountSelectEn select = TranslationsAccountSelectEn.internal(_root);
+	late final TranslationsAccountBalanceCorrectionEn balance_correction = TranslationsAccountBalanceCorrectionEn.internal(_root);
 }
 
 // Path: currencies
@@ -2005,6 +2006,12 @@ class TranslationsGeneralValidationsEn {
 
 	/// en: 'Should be less than {{x}}'
 	String max_number({required Object x}) => 'Should be less than ${x}';
+
+	/// en: 'Enter a valid number'
+	String get invalid_number => 'Enter a valid number';
+
+	/// en: 'At most {{x}} decimals'
+	String max_decimals({required Object x}) => 'At most ${x} decimals';
 }
 
 // Path: home.dashboard_widgets
@@ -2925,6 +2932,9 @@ class TranslationsAccountFormEn {
 
 	/// en: 'Track-since date cannot be later than the account closing date.'
 	String get tracked_since_validation_after_closing => 'Track-since date cannot be later than the account closing date.';
+
+	/// en: 'This account no longer exists'
+	String get gone => 'This account no longer exists';
 }
 
 // Path: account.badge
@@ -3036,6 +3046,90 @@ class TranslationsAccountSelectEn {
 
 	/// en: 'Select accounts'
 	String get multiple => 'Select accounts';
+}
+
+// Path: account.balance_correction
+class TranslationsAccountBalanceCorrectionEn {
+	TranslationsAccountBalanceCorrectionEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Adjust to the Binance balance'
+	String get binance_title => 'Adjust to the Binance balance';
+
+	/// en: 'Today's balance of your Binance account will be the one that Binance says, saved as a balance correction. The balances of before and your transactions do not change.'
+	String get binance_body => 'Today\'s balance of your Binance account will be the one that Binance says, saved as a balance correction. The balances of before and your transactions do not change.';
+
+	/// en: 'Adjust'
+	String get binance_confirm => 'Adjust';
+
+	/// en: 'Binance balance adjusted'
+	String get binance_done => 'Binance balance adjusted';
+
+	/// en: 'It could not be adjusted. Check the connection and that you have an account called Binance in USD.'
+	String get binance_failed => 'It could not be adjusted. Check the connection and that you have an account called Binance in USD.';
+
+	/// en: 'Correct balance'
+	String get title => 'Correct balance';
+
+	/// en: 'Balance in the app'
+	String get app_balance => 'Balance in the app';
+
+	/// en: 'Real balance now'
+	String get real_balance => 'Real balance now';
+
+	/// en: 'Difference'
+	String get difference => 'Difference';
+
+	/// en: 'Everything before this moment is included in it: confirming it later will not change the balance.'
+	String get info => 'Everything before this moment is included in it: confirming it later will not change the balance.';
+
+	/// en: '(one) {This account has {{n}} movement to confirm.} (other) {This account has {{n}} movements to confirm.}'
+	String pending({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'This account has ${n} movement to confirm.',
+		other: 'This account has ${n} movements to confirm.',
+	);
+
+	/// en: 'Balance corrected'
+	String get saved => 'Balance corrected';
+
+	/// en: 'Binance keeps the balance of this account.'
+	String get followed => 'Binance keeps the balance of this account.';
+
+	/// en: 'Update from Binance'
+	String get update_from_binance => 'Update from Binance';
+
+	/// en: 'Last balance correction'
+	String get last => 'Last balance correction';
+
+	/// en: 'Remove the correction'
+	String get remove => 'Remove the correction';
+
+	/// en: 'The balance will be worked out again without it, with what is written in the app.'
+	String get remove_descr => 'The balance will be worked out again without it, with what is written in the app.';
+
+	/// en: 'An account with corrected balances cannot change its currency. Remove the corrections first.'
+	String get currency_locked => 'An account with corrected balances cannot change its currency. Remove the corrections first.';
+
+	/// en: 'The opening date cannot be after a balance correction.'
+	String get opening_after => 'The opening date cannot be after a balance correction.';
+
+	/// en: 'The closing date cannot be before the last balance correction.'
+	String get closing_before => 'The closing date cannot be before the last balance correction.';
+
+	/// en: 'Already in the corrected balance of {{accounts}}: it will not change it.'
+	String included({required Object accounts}) => 'Already in the corrected balance of ${accounts}: it will not change it.';
+
+	/// en: '(one) {{{n}} of them does not change the balance: it is already in the corrected one.} (other) {{{n}} of them do not change the balance: they are already in the corrected one.}'
+	String batch_included({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} of them does not change the balance: it is already in the corrected one.',
+		other: '${n} of them do not change the balance: they are already in the corrected one.',
+	);
+
+	/// en: 'This payment was due before you corrected the balance. If you had already paid it, it is included: accept it with its due date, as with today's it would count twice.'
+	String get accept_today => 'This payment was due before you corrected the balance. If you had already paid it, it is included: accept it with its due date, as with today\'s it would count twice.';
 }
 
 // Path: currencies.exchange_rate_form
@@ -7002,6 +7096,8 @@ extension on Translations {
 			'general.validations.positive' => 'Should be positive',
 			'general.validations.min_number' => ({required Object x}) => 'Should be greater than ${x}',
 			'general.validations.max_number' => ({required Object x}) => 'Should be less than ${x}',
+			'general.validations.invalid_number' => 'Enter a valid number',
+			'general.validations.max_decimals' => ({required Object x}) => 'At most ${x} decimals',
 			'general.trend_up' => 'Up',
 			'general.trend_down' => 'Down',
 			'general.trend_flat' => 'No change',
@@ -7395,10 +7491,10 @@ extension on Translations {
 			'nitido_ai.chat_tool_field_to_account' => 'To',
 			'nitido_ai.chat_tool_field_value_in_destiny' => 'Destination amount',
 			'nitido_ai.chat_header' => 'Niti',
-			'nitido_ai.chat_disabled' => 'AI chat is disabled in settings.',
-			'nitido_ai.chat_welcome_message' => 'Hi! I\'m Niti 🎯, total clarity for your finances. How can I help today?',
 			_ => null,
 		} ?? switch (path) {
+			'nitido_ai.chat_disabled' => 'AI chat is disabled in settings.',
+			'nitido_ai.chat_welcome_message' => 'Hi! I\'m Niti 🎯, total clarity for your finances. How can I help today?',
 			'nitido_ai.ai_error_missing_key' => 'There is no API key for the active AI provider. Add it in Settings > AI.',
 			'nitido_ai.ai_error_wrong_key' => 'The AI provider rejected the API key: it is invalid or does not have permission. Check it in Settings > AI.',
 			'nitido_ai.ai_error_quota' => 'The quota of your AI provider is used up, or there were too many requests. Try again later.',
@@ -7488,6 +7584,7 @@ extension on Translations {
 			'account.form.tracked_since_hint' => 'Optional',
 			'account.form.tracked_since_info' => 'Transactions before this date will appear in history but will not affect balance.',
 			'account.form.tracked_since_validation_after_closing' => 'Track-since date cannot be later than the account closing date.',
+			'account.form.gone' => 'This account no longer exists',
 			'account.badge.pre_tracking' => 'Historical',
 			'account.badge.pre_tracking_tooltip' => 'Does not affect current balance',
 			'account.retroactive.preview_title' => 'Balance impact',
@@ -7510,6 +7607,29 @@ extension on Translations {
 			'account.select.one' => 'Select an account',
 			'account.select.all' => 'All accounts',
 			'account.select.multiple' => 'Select accounts',
+			'account.balance_correction.binance_title' => 'Adjust to the Binance balance',
+			'account.balance_correction.binance_body' => 'Today\'s balance of your Binance account will be the one that Binance says, saved as a balance correction. The balances of before and your transactions do not change.',
+			'account.balance_correction.binance_confirm' => 'Adjust',
+			'account.balance_correction.binance_done' => 'Binance balance adjusted',
+			'account.balance_correction.binance_failed' => 'It could not be adjusted. Check the connection and that you have an account called Binance in USD.',
+			'account.balance_correction.title' => 'Correct balance',
+			'account.balance_correction.app_balance' => 'Balance in the app',
+			'account.balance_correction.real_balance' => 'Real balance now',
+			'account.balance_correction.difference' => 'Difference',
+			'account.balance_correction.info' => 'Everything before this moment is included in it: confirming it later will not change the balance.',
+			'account.balance_correction.pending' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'This account has ${n} movement to confirm.', other: 'This account has ${n} movements to confirm.', ), 
+			'account.balance_correction.saved' => 'Balance corrected',
+			'account.balance_correction.followed' => 'Binance keeps the balance of this account.',
+			'account.balance_correction.update_from_binance' => 'Update from Binance',
+			'account.balance_correction.last' => 'Last balance correction',
+			'account.balance_correction.remove' => 'Remove the correction',
+			'account.balance_correction.remove_descr' => 'The balance will be worked out again without it, with what is written in the app.',
+			'account.balance_correction.currency_locked' => 'An account with corrected balances cannot change its currency. Remove the corrections first.',
+			'account.balance_correction.opening_after' => 'The opening date cannot be after a balance correction.',
+			'account.balance_correction.closing_before' => 'The closing date cannot be before the last balance correction.',
+			'account.balance_correction.included' => ({required Object accounts}) => 'Already in the corrected balance of ${accounts}: it will not change it.',
+			'account.balance_correction.batch_included' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} of them does not change the balance: it is already in the corrected one.', other: '${n} of them do not change the balance: they are already in the corrected one.', ), 
+			'account.balance_correction.accept_today' => 'This payment was due before you corrected the balance. If you had already paid it, it is included: accept it with its due date, as with today\'s it would count twice.',
 			'currencies.currency_converter' => 'Currency converter',
 			'currencies.currency' => 'Currency',
 			'currencies.currency_settings' => 'Currency settings',
@@ -7885,6 +8005,8 @@ extension on Translations {
 			'backup.sync.running' => 'Synchronizing...',
 			'backup.sync.sign_in' => 'Sign in',
 			'backup.sync.sign_in_descr' => 'Without an account, your data is only in this device. Sign in to have a copy in the cloud.',
+			_ => null,
+		} ?? switch (path) {
 			'backup.sync.turn_on' => 'Turn on the synchronization',
 			'backup.sync.turn_on_descr' => 'It is off: your changes are not being uploaded',
 			'backup.sync.restored_title' => 'What do we do with the cloud?',
@@ -7911,8 +8033,6 @@ extension on Translations {
 			'backup.auto.keep_descr' => 'The oldest ones are deleted, never those of another phone or from before restoring or deleting the data.',
 			'backup.auto.last' => 'Last copy',
 			'backup.auto.never' => 'None yet',
-			_ => null,
-		} ?? switch (path) {
 			'backup.auto.back_up_now' => 'Back up now',
 			'backup.auto.done' => 'Copy saved',
 			'backup.auto.channel' => 'Backups',
@@ -8399,6 +8519,8 @@ extension on Translations {
 			'ai_paste.closed_account' => 'Closed account',
 			'ai_paste.add_again' => 'They are other movements: add them',
 			'ai_paste.added_again' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} is in To review, as a possible duplicate.', other: '${n} are in To review, as possible duplicates.', ), 
+			_ => null,
+		} ?? switch (path) {
 			'ai_mailbox.title' => 'Connect with Claude',
 			'ai_mailbox.intro' => 'Claude can propose movements from its app, its website or Claude Code. They wait in “To review”, tagged “Added by AI”, until you confirm them. Claude cannot delete, edit or confirm anything.',
 			'ai_mailbox.intro_server' => 'It needs a mailbox in your Cloudflare account (the free plan is enough). Only the names that you choose to share and what Claude proposes go there, until the app collects it.',
@@ -8425,8 +8547,6 @@ extension on Translations {
 			'ai_mailbox.sharing.title' => 'What Claude sees',
 			'ai_mailbox.sharing.none' => 'Claude does not see your accounts or categories yet.',
 			'ai_mailbox.sharing.summary' => ({required Object accounts, required Object categories}) => 'Shared accounts: ${accounts}. Categories: ${categories}.',
-			_ => null,
-		} ?? switch (path) {
 			'ai_mailbox.sharing.choose' => 'Choose what to share',
 			'ai_mailbox.sharing.help' => 'Claude only sees the checked names and the currency of each account: never balances or transactions. New accounts and categories are not shared until you come back here.',
 			'ai_mailbox.sharing.savings_hidden' => 'While Hidden Mode is on, saving accounts are not shared.',
