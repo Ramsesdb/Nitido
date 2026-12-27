@@ -460,6 +460,23 @@ class P2pUnion {
     );
   }
 
+  /// The account where uniting [c] would add money from before it was opened.
+  Future<AccountInDB?> openedAfter(
+    P2pCandidate c, {
+    required String cryptoAccountId,
+    required String bankAccountId,
+  }) async {
+    final accounts = await _openAccounts();
+    // The money of [P2pCandidate.saved] is in its accounts already
+    final added = {
+      cryptoAccountId,
+      bankAccountId,
+    }.difference({c.saved?.accountID, c.saved?.receivingAccountID});
+    return accountOpenedAfter(c.order, c.date, [
+      for (final id in added) ?accounts[id],
+    ]);
+  }
+
   /// The transfer that uniting [c] would leave.
   Future<TransactionInDB> preview(
     P2pCandidate c, {

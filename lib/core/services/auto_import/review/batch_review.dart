@@ -1,5 +1,4 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart' show DateUtils;
 import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
@@ -192,10 +191,9 @@ class BatchReview {
             return SkipReason.noCategory;
           }
         }
-        // An AI can be told of movements of any time. The captured ones are of
-        // the days of the app, and Binance counts the older ones in its balance
-        if (isFromAi &&
-            [account, ?destination].any((a) => isBeforeOpening(p.date, a))) {
+        // What moved before the account was opened is already in its balance
+        if (await accountOpenedAfter(p, p.date, [account, ?destination]) !=
+            null) {
           return SkipReason.beforeOpening;
         }
 
@@ -232,11 +230,6 @@ class BatchReview {
 
     return BatchPlan(ready, skipped);
   }
-
-  /// Whether [date] is of a day when [account] did not exist yet: nothing can be
-  /// saved in it then.
-  static bool isBeforeOpening(DateTime date, AccountInDB account) =>
-      date.toLocal().isBefore(DateUtils.dateOnly(account.date.toLocal()));
 
   /// The neutral category means that nobody chose one.
   static String? _chosen(String? categoryId) =>

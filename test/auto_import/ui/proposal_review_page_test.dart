@@ -340,6 +340,77 @@ void main() {
     expect(proposal.status, TransactionProposalStatus.confirmed.dbValue);
   });
 
+  group('an account created after the movement gets nothing', () {
+    /// Half of a sale: the order of Binance and the message of the bank, whose
+    /// account was created now
+    Future<({PendingImportInDB order, PendingImportInDB message})> sale(
+      WidgetTester tester,
+    ) async {
+      await onDb(tester, () async {
+        await addAccount('Binance', iniValue: 1000);
+        await addAccount(
+          _bank,
+          currency: 'VES',
+          iniValue: 100000,
+          date: DateTime.now(),
+        );
+      });
+      final order = await addProposal(
+        tester,
+        amount: 100,
+        sender: 'binance:c2c_p2p',
+        account: 'Binance',
+        raw: jsonEncode({
+          'tradeType': 'SELL',
+          'asset': 'USDT',
+          'fiat': 'VES',
+          'amount': '100',
+          'totalPrice': '40000',
+        }),
+      );
+      final message = await addProposal(
+        tester,
+        amount: 40000,
+        currency: 'VES',
+        type: TransactionType.income,
+        sender: '2661',
+        channel: CaptureChannel.sms,
+        account: _bank,
+        ref: '000000000001',
+      );
+      return (order: order, message: message);
+    }
+
+    final explanation = find.textContaining('was opened on');
+
+    testWidgets('from the message of the bank', (tester) async {
+      final (order: _, :message) = await sale(tester);
+      await openPages(tester, [ProposalReviewPage(pendingImport: message)]);
+      await confirm(tester);
+      final isExplained = explanation.evaluate().isNotEmpty;
+      final saved = await transactions(tester);
+      await closeApp(tester);
+
+      expect(isExplained, isTrue);
+      expect(saved, isEmpty);
+    });
+
+    testWidgets('by uniting the two', (tester) async {
+      final (:order, message: _) = await sale(tester);
+      await openPages(tester, [ProposalReviewPage(pendingImport: order)]);
+      await tap(tester, 'Unite');
+      await tap(tester, 'Unite');
+      // The union has to finish before the database is read
+      await settle(tester, 30);
+      final isExplained = explanation.evaluate().isNotEmpty;
+      final saved = await transactions(tester);
+      await closeApp(tester);
+
+      expect(isExplained, isTrue);
+      expect(saved, isEmpty);
+    });
+  });
+
   testWidgets('a movement of a synced Binance account is saved once', (
     tester,
   ) async {

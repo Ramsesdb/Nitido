@@ -16,7 +16,6 @@ import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
-import 'package:nitido/core/services/auto_import/review/batch_review.dart';
 import 'package:nitido/core/services/auto_import/review/captured_currency.dart';
 import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
 import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
@@ -1011,20 +1010,15 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     if (transferAccount?.id == account.id) {
       return _showMessage('Las cuentas tienen que ser distintas');
     }
-    for (final used in [account, ?transferAccount]) {
-      if (_isFromAi && BatchReview.isBeforeOpening(_date, used)) {
-        return _showMessage(
-          t.pending_imports.before_opening(
-            account: used.name,
-            date: DateFormat('dd/MM/yyyy').format(used.date),
-          ),
-        );
-      }
-    }
-
     setState(() => _isSaving = true);
 
     try {
+      final older = await accountOpenedAfter(widget.pendingImport, _date, [
+        account,
+        ?transferAccount,
+      ]);
+      if (older != null) return _refuseBeforeOpening(older);
+
       await _unionsLoaded;
       if (_unions.isNotEmpty && !await _askToSaveSeparately()) {
         if (mounted) setState(() => _isSaving = false);
@@ -1077,6 +1071,19 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     }
   }
 
+  /// Nothing can be saved in an account before it was opened.
+  void _refuseBeforeOpening(AccountInDB account) {
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    _showMessage(
+      t.pending_imports.before_opening(
+        account: account.name,
+        // The time too: it can be of the same day
+        date: DateFormat('dd/MM/yyyy HH:mm').format(account.date),
+      ),
+    );
+  }
+
   /// Saved on its own, the same money would count twice.
   Future<bool> _askToSaveSeparately() async {
     if (!mounted) return false;
@@ -1121,6 +1128,13 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
         if (mounted) setState(() => _isSaving = false);
         return;
       }
+
+      final older = await P2pUnion.instance.openedAfter(
+        candidate,
+        cryptoAccountId: chosen.crypto,
+        bankAccountId: chosen.bank,
+      );
+      if (older != null) return _refuseBeforeOpening(older);
 
       final join = await P2pUnion.instance.join(
         candidate,

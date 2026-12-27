@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/widgets.dart' show StringCharacters;
+import 'package:flutter/material.dart' show DateUtils, StringCharacters;
 import 'package:intl/intl.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
@@ -137,6 +137,32 @@ Future<void> keepingBinanceBalance(
         AppDB.instance,
       ).addMovement(accountIds: accountIds, date: pending.date, save: change)
     : change();
+
+/// The first of [accounts] that did not exist yet at [date], when the movement
+/// of [pending] would be saved in it: its initial balance already has that
+/// money. Not where Binance keeps the balance and had counted it.
+Future<AccountInDB?> accountOpenedAfter(
+  PendingImportInDB pending,
+  DateTime date,
+  Iterable<AccountInDB> accounts,
+) async {
+  final moment = date.toLocal();
+  // An AI only has the day right, and a date at midnight has no time
+  final isDayOnly =
+      pending.channel == CaptureChannel.ai.dbValue ||
+      moment == DateUtils.dateOnly(moment);
+  final balance = BinanceBalance(AppDB.instance);
+
+  for (final account in accounts) {
+    final opening = account.date.toLocal();
+    if (moment.isBefore(isDayOnly ? DateUtils.dateOnly(opening) : opening) &&
+        (pending.channel != CaptureChannel.api.dbValue ||
+            !await balance.hasCounted(account.id, pending.date))) {
+      return account;
+    }
+  }
+  return null;
+}
 
 /// Saves [transaction] as what [pending] was confirmed into.
 ///
