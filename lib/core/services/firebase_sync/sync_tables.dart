@@ -84,6 +84,7 @@ class SyncTable {
       aliasedReferences: const {'parentCategoryID': 'categories'},
     ),
     SyncTable(db.accounts, AccountInDB.fromJson, sameName: SameName.rename),
+    SyncTable(db.balanceCorrections, BalanceCorrectionInDB.fromJson),
     SyncTable(db.tags, TagInDB.fromJson, sameName: SameName.associate),
     SyncTable(db.debts, DebtInDB.fromJson, sameName: SameName.rename),
     SyncTable(db.exchangeRates, ExchangeRateInDB.fromJson),

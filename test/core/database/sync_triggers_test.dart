@@ -39,6 +39,23 @@ void main() {
     await db
         .into(db.transactionTags)
         .insert(const TransactionTag(transactionID: 'expense', tagID: 'tag'));
+    await db
+        .into(db.balanceCorrections)
+        .insert(
+          BalanceCorrectionInDB(
+            id: 'correction',
+            accountID: 'a',
+            date: DateTime(2026),
+            balance: 10,
+          ),
+        );
+    expect(await pending(), contains('balanceCorrections/correction'));
+    await uploadEverything();
+
+    await db
+        .update(db.balanceCorrections)
+        .write(const BalanceCorrectionsCompanion(balance: Value(20)));
+    expect(await pending(), {'balanceCorrections/correction'});
     await uploadEverything();
 
     await (db.delete(db.accounts)..where((a) => a.id.equals('a'))).go();
@@ -48,6 +65,7 @@ void main() {
       'transactions/expense',
       'transactions/received',
       'transactionTags/expense_tag',
+      'balanceCorrections/correction',
     });
   });
 

@@ -501,6 +501,22 @@ CREATE INDEX IF NOT EXISTS idx_sib_account
 CREATE INDEX IF NOT EXISTS idx_sib_created
   ON statementImportBatches(createdAt);
 
+-- A balance that the user has checked, written by hand or read from Binance. The
+-- balance of the account from that date on is this one plus what moved after it:
+-- what is dated at or before it, confirmed or imported whenever it is, only
+-- completes the history.
+CREATE TABLE IF NOT EXISTS balanceCorrections (
+  id TEXT NOT NULL PRIMARY KEY,
+  accountID TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  date DATETIME NOT NULL,
+
+  -- In the currency of the account
+  balance REAL NOT NULL
+) AS BalanceCorrectionInDB;
+
+CREATE INDEX IF NOT EXISTS idx_balance_corrections_account
+  ON balanceCorrections(accountID, date);
+
 -- ------------------------------ Synchronization ------------------------------
 
 -- What has changed in this device and is not in the cloud yet. The triggers
@@ -649,6 +665,30 @@ WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = 'syncApplying')
 BEGIN
   DELETE FROM syncPending WHERE collection = 'debts' AND docId = OLD.id;
   INSERT INTO syncPending (collection, docId) VALUES ('debts', OLD.id);
+END;
+
+CREATE TRIGGER IF NOT EXISTS sync_balanceCorrections_insert
+AFTER INSERT ON balanceCorrections
+WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = 'syncApplying')
+BEGIN
+  DELETE FROM syncPending WHERE collection = 'balanceCorrections' AND docId = NEW.id;
+  INSERT INTO syncPending (collection, docId) VALUES ('balanceCorrections', NEW.id);
+END;
+
+CREATE TRIGGER IF NOT EXISTS sync_balanceCorrections_update
+AFTER UPDATE ON balanceCorrections
+WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = 'syncApplying')
+BEGIN
+  DELETE FROM syncPending WHERE collection = 'balanceCorrections' AND docId = NEW.id;
+  INSERT INTO syncPending (collection, docId) VALUES ('balanceCorrections', NEW.id);
+END;
+
+CREATE TRIGGER IF NOT EXISTS sync_balanceCorrections_delete
+AFTER DELETE ON balanceCorrections
+WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = 'syncApplying')
+BEGIN
+  DELETE FROM syncPending WHERE collection = 'balanceCorrections' AND docId = OLD.id;
+  INSERT INTO syncPending (collection, docId) VALUES ('balanceCorrections', OLD.id);
 END;
 
 CREATE TRIGGER IF NOT EXISTS sync_transactions_insert

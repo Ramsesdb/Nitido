@@ -9856,6 +9856,322 @@ class StatementImportBatchesCompanion
   }
 }
 
+class BalanceCorrections extends Table
+    with TableInfo<BalanceCorrections, BalanceCorrectionInDB> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  BalanceCorrections(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _accountIDMeta = const VerificationMeta(
+    'accountID',
+  );
+  late final GeneratedColumn<String> accountID = GeneratedColumn<String>(
+    'accountID',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL REFERENCES accounts(id)ON UPDATE CASCADE ON DELETE CASCADE',
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _balanceMeta = const VerificationMeta(
+    'balance',
+  );
+  late final GeneratedColumn<double> balance = GeneratedColumn<double>(
+    'balance',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, accountID, date, balance];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'balanceCorrections';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BalanceCorrectionInDB> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('accountID')) {
+      context.handle(
+        _accountIDMeta,
+        accountID.isAcceptableOrUnknown(data['accountID']!, _accountIDMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIDMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('balance')) {
+      context.handle(
+        _balanceMeta,
+        balance.isAcceptableOrUnknown(data['balance']!, _balanceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_balanceMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BalanceCorrectionInDB map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BalanceCorrectionInDB(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      accountID: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}accountID'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      balance: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}balance'],
+      )!,
+    );
+  }
+
+  @override
+  BalanceCorrections createAlias(String alias) {
+    return BalanceCorrections(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class BalanceCorrectionInDB extends DataClass
+    implements Insertable<BalanceCorrectionInDB> {
+  final String id;
+  final String accountID;
+  final DateTime date;
+
+  /// In the currency of the account
+  final double balance;
+  const BalanceCorrectionInDB({
+    required this.id,
+    required this.accountID,
+    required this.date,
+    required this.balance,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['accountID'] = Variable<String>(accountID);
+    map['date'] = Variable<DateTime>(date);
+    map['balance'] = Variable<double>(balance);
+    return map;
+  }
+
+  BalanceCorrectionsCompanion toCompanion(bool nullToAbsent) {
+    return BalanceCorrectionsCompanion(
+      id: Value(id),
+      accountID: Value(accountID),
+      date: Value(date),
+      balance: Value(balance),
+    );
+  }
+
+  factory BalanceCorrectionInDB.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BalanceCorrectionInDB(
+      id: serializer.fromJson<String>(json['id']),
+      accountID: serializer.fromJson<String>(json['accountID']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      balance: serializer.fromJson<double>(json['balance']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'accountID': serializer.toJson<String>(accountID),
+      'date': serializer.toJson<DateTime>(date),
+      'balance': serializer.toJson<double>(balance),
+    };
+  }
+
+  BalanceCorrectionInDB copyWith({
+    String? id,
+    String? accountID,
+    DateTime? date,
+    double? balance,
+  }) => BalanceCorrectionInDB(
+    id: id ?? this.id,
+    accountID: accountID ?? this.accountID,
+    date: date ?? this.date,
+    balance: balance ?? this.balance,
+  );
+  BalanceCorrectionInDB copyWithCompanion(BalanceCorrectionsCompanion data) {
+    return BalanceCorrectionInDB(
+      id: data.id.present ? data.id.value : this.id,
+      accountID: data.accountID.present ? data.accountID.value : this.accountID,
+      date: data.date.present ? data.date.value : this.date,
+      balance: data.balance.present ? data.balance.value : this.balance,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BalanceCorrectionInDB(')
+          ..write('id: $id, ')
+          ..write('accountID: $accountID, ')
+          ..write('date: $date, ')
+          ..write('balance: $balance')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, accountID, date, balance);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BalanceCorrectionInDB &&
+          other.id == this.id &&
+          other.accountID == this.accountID &&
+          other.date == this.date &&
+          other.balance == this.balance);
+}
+
+class BalanceCorrectionsCompanion
+    extends UpdateCompanion<BalanceCorrectionInDB> {
+  final Value<String> id;
+  final Value<String> accountID;
+  final Value<DateTime> date;
+  final Value<double> balance;
+  final Value<int> rowid;
+  const BalanceCorrectionsCompanion({
+    this.id = const Value.absent(),
+    this.accountID = const Value.absent(),
+    this.date = const Value.absent(),
+    this.balance = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BalanceCorrectionsCompanion.insert({
+    required String id,
+    required String accountID,
+    required DateTime date,
+    required double balance,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       accountID = Value(accountID),
+       date = Value(date),
+       balance = Value(balance);
+  static Insertable<BalanceCorrectionInDB> custom({
+    Expression<String>? id,
+    Expression<String>? accountID,
+    Expression<DateTime>? date,
+    Expression<double>? balance,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (accountID != null) 'accountID': accountID,
+      if (date != null) 'date': date,
+      if (balance != null) 'balance': balance,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BalanceCorrectionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? accountID,
+    Value<DateTime>? date,
+    Value<double>? balance,
+    Value<int>? rowid,
+  }) {
+    return BalanceCorrectionsCompanion(
+      id: id ?? this.id,
+      accountID: accountID ?? this.accountID,
+      date: date ?? this.date,
+      balance: balance ?? this.balance,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (accountID.present) {
+      map['accountID'] = Variable<String>(accountID.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (balance.present) {
+      map['balance'] = Variable<double>(balance.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BalanceCorrectionsCompanion(')
+          ..write('id: $id, ')
+          ..write('accountID: $accountID, ')
+          ..write('date: $date, ')
+          ..write('balance: $balance, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class SyncPending extends Table with TableInfo<SyncPending, SyncPendingInDB> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -10840,6 +11156,11 @@ abstract class _$AppDB extends GeneratedDatabase {
     'idx_sib_created',
     'CREATE INDEX IF NOT EXISTS idx_sib_created ON statementImportBatches (createdAt)',
   );
+  late final BalanceCorrections balanceCorrections = BalanceCorrections(this);
+  late final Index idxBalanceCorrectionsAccount = Index(
+    'idx_balance_corrections_account',
+    'CREATE INDEX IF NOT EXISTS idx_balance_corrections_account ON balanceCorrections (accountID, date)',
+  );
   late final SyncPending syncPending = SyncPending(this);
   late final SyncAliases syncAliases = SyncAliases(this);
   late final SyncSkipped syncSkipped = SyncSkipped(this);
@@ -10890,6 +11211,18 @@ abstract class _$AppDB extends GeneratedDatabase {
   late final Trigger syncDebtsDelete = Trigger(
     'CREATE TRIGGER IF NOT EXISTS sync_debts_delete AFTER DELETE ON debts WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'debts\' AND docId = OLD.id;INSERT INTO syncPending (collection, docId) VALUES (\'debts\', OLD.id);END',
     'sync_debts_delete',
+  );
+  late final Trigger syncBalanceCorrectionsInsert = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_balanceCorrections_insert AFTER INSERT ON balanceCorrections WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'balanceCorrections\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'balanceCorrections\', NEW.id);END',
+    'sync_balanceCorrections_insert',
+  );
+  late final Trigger syncBalanceCorrectionsUpdate = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_balanceCorrections_update AFTER UPDATE ON balanceCorrections WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'balanceCorrections\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'balanceCorrections\', NEW.id);END',
+    'sync_balanceCorrections_update',
+  );
+  late final Trigger syncBalanceCorrectionsDelete = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS sync_balanceCorrections_delete AFTER DELETE ON balanceCorrections WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'balanceCorrections\' AND docId = OLD.id;INSERT INTO syncPending (collection, docId) VALUES (\'balanceCorrections\', OLD.id);END',
+    'sync_balanceCorrections_delete',
   );
   late final Trigger syncTransactionsInsert = Trigger(
     'CREATE TRIGGER IF NOT EXISTS sync_transactions_insert AFTER INSERT ON transactions WHEN NOT EXISTS (SELECT 1 FROM appData WHERE appDataKey = \'syncApplying\') BEGIN DELETE FROM syncPending WHERE collection = \'transactions\' AND docId = NEW.id;INSERT INTO syncPending (collection, docId) VALUES (\'transactions\', NEW.id);END',
@@ -11625,6 +11958,8 @@ abstract class _$AppDB extends GeneratedDatabase {
     statementImportBatches,
     idxSibAccount,
     idxSibCreated,
+    balanceCorrections,
+    idxBalanceCorrectionsAccount,
     syncPending,
     syncAliases,
     syncSkipped,
@@ -11640,6 +11975,9 @@ abstract class _$AppDB extends GeneratedDatabase {
     syncDebtsInsert,
     syncDebtsUpdate,
     syncDebtsDelete,
+    syncBalanceCorrectionsInsert,
+    syncBalanceCorrectionsUpdate,
+    syncBalanceCorrectionsDelete,
     syncTransactionsInsert,
     syncTransactionsUpdate,
     syncTransactionsDelete,
@@ -11905,6 +12243,20 @@ abstract class _$AppDB extends GeneratedDatabase {
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'accounts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('balanceCorrections', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'accounts',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [TableUpdate('balanceCorrections', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'accounts',
         limitUpdateKind: UpdateKind.insert,
       ),
       result: [
@@ -12015,6 +12367,36 @@ abstract class _$AppDB extends GeneratedDatabase {
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'debts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'balanceCorrections',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'balanceCorrections',
+        limitUpdateKind: UpdateKind.update,
+      ),
+      result: [
+        TableUpdate('syncPending', kind: UpdateKind.delete),
+        TableUpdate('syncPending', kind: UpdateKind.insert),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'balanceCorrections',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [
@@ -12901,6 +13283,29 @@ final class $AccountsReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<BalanceCorrections, List<BalanceCorrectionInDB>>
+  _balanceCorrectionsRefsTable(_$AppDB db) => MultiTypedResultKey.fromTable(
+    db.balanceCorrections,
+    aliasName: $_aliasNameGenerator(
+      db.accounts.id,
+      db.balanceCorrections.accountID,
+    ),
+  );
+
+  $BalanceCorrectionsProcessedTableManager get balanceCorrectionsRefs {
+    final manager = $BalanceCorrectionsTableManager(
+      $_db,
+      $_db.balanceCorrections,
+    ).filter((f) => f.accountID.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _balanceCorrectionsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $AccountsFilterComposer extends Composer<_$AppDB, Accounts> {
@@ -13016,6 +13421,31 @@ class $AccountsFilterComposer extends Composer<_$AppDB, Accounts> {
           }) => $StatementImportBatchesFilterComposer(
             $db: $db,
             $table: $db.statementImportBatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> balanceCorrectionsRefs(
+    Expression<bool> Function($BalanceCorrectionsFilterComposer f) f,
+  ) {
+    final $BalanceCorrectionsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.balanceCorrections,
+      getReferencedColumn: (t) => t.accountID,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $BalanceCorrectionsFilterComposer(
+            $db: $db,
+            $table: $db.balanceCorrections,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13225,6 +13655,31 @@ class $AccountsAnnotationComposer extends Composer<_$AppDB, Accounts> {
     );
     return f(composer);
   }
+
+  Expression<T> balanceCorrectionsRefs<T extends Object>(
+    Expression<T> Function($BalanceCorrectionsAnnotationComposer a) f,
+  ) {
+    final $BalanceCorrectionsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.balanceCorrections,
+      getReferencedColumn: (t) => t.accountID,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $BalanceCorrectionsAnnotationComposer(
+            $db: $db,
+            $table: $db.balanceCorrections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $AccountsTableManager
@@ -13243,6 +13698,7 @@ class $AccountsTableManager
           PrefetchHooks Function({
             bool currencyId,
             bool statementImportBatchesRefs,
+            bool balanceCorrectionsRefs,
           })
         > {
   $AccountsTableManager(_$AppDB db, Accounts table)
@@ -13330,11 +13786,16 @@ class $AccountsTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({currencyId = false, statementImportBatchesRefs = false}) {
+              ({
+                currencyId = false,
+                statementImportBatchesRefs = false,
+                balanceCorrectionsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (statementImportBatchesRefs) db.statementImportBatches,
+                    if (balanceCorrectionsRefs) db.balanceCorrections,
                   ],
                   addJoins:
                       <
@@ -13390,6 +13851,26 @@ class $AccountsTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (balanceCorrectionsRefs)
+                        await $_getPrefetchedData<
+                          AccountInDB,
+                          Accounts,
+                          BalanceCorrectionInDB
+                        >(
+                          currentTable: table,
+                          referencedTable: $AccountsReferences
+                              ._balanceCorrectionsRefsTable(db),
+                          managerFromTypedResult: (p0) => $AccountsReferences(
+                            db,
+                            table,
+                            p0,
+                          ).balanceCorrectionsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.accountID == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -13410,7 +13891,11 @@ typedef $AccountsProcessedTableManager =
       $AccountsUpdateCompanionBuilder,
       (AccountInDB, $AccountsReferences),
       AccountInDB,
-      PrefetchHooks Function({bool currencyId, bool statementImportBatchesRefs})
+      PrefetchHooks Function({
+        bool currencyId,
+        bool statementImportBatchesRefs,
+        bool balanceCorrectionsRefs,
+      })
     >;
 typedef $DebtsCreateCompanionBuilder =
     DebtsCompanion Function({
@@ -20332,6 +20817,305 @@ typedef $StatementImportBatchesProcessedTableManager =
       StatementImportBatchInDB,
       PrefetchHooks Function({bool accountId})
     >;
+typedef $BalanceCorrectionsCreateCompanionBuilder =
+    BalanceCorrectionsCompanion Function({
+      required String id,
+      required String accountID,
+      required DateTime date,
+      required double balance,
+      Value<int> rowid,
+    });
+typedef $BalanceCorrectionsUpdateCompanionBuilder =
+    BalanceCorrectionsCompanion Function({
+      Value<String> id,
+      Value<String> accountID,
+      Value<DateTime> date,
+      Value<double> balance,
+      Value<int> rowid,
+    });
+
+final class $BalanceCorrectionsReferences
+    extends BaseReferences<_$AppDB, BalanceCorrections, BalanceCorrectionInDB> {
+  $BalanceCorrectionsReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static Accounts _accountIDTable(_$AppDB db) => db.accounts.createAlias(
+    $_aliasNameGenerator(db.balanceCorrections.accountID, db.accounts.id),
+  );
+
+  $AccountsProcessedTableManager get accountID {
+    final $_column = $_itemColumn<String>('accountID')!;
+
+    final manager = $AccountsTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIDTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $BalanceCorrectionsFilterComposer
+    extends Composer<_$AppDB, BalanceCorrections> {
+  $BalanceCorrectionsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get balance => $composableBuilder(
+    column: $table.balance,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $AccountsFilterComposer get accountID {
+    final $AccountsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountID,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $AccountsFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $BalanceCorrectionsOrderingComposer
+    extends Composer<_$AppDB, BalanceCorrections> {
+  $BalanceCorrectionsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get balance => $composableBuilder(
+    column: $table.balance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $AccountsOrderingComposer get accountID {
+    final $AccountsOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountID,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $AccountsOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $BalanceCorrectionsAnnotationComposer
+    extends Composer<_$AppDB, BalanceCorrections> {
+  $BalanceCorrectionsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<double> get balance =>
+      $composableBuilder(column: $table.balance, builder: (column) => column);
+
+  $AccountsAnnotationComposer get accountID {
+    final $AccountsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountID,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $AccountsAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $BalanceCorrectionsTableManager
+    extends
+        RootTableManager<
+          _$AppDB,
+          BalanceCorrections,
+          BalanceCorrectionInDB,
+          $BalanceCorrectionsFilterComposer,
+          $BalanceCorrectionsOrderingComposer,
+          $BalanceCorrectionsAnnotationComposer,
+          $BalanceCorrectionsCreateCompanionBuilder,
+          $BalanceCorrectionsUpdateCompanionBuilder,
+          (BalanceCorrectionInDB, $BalanceCorrectionsReferences),
+          BalanceCorrectionInDB,
+          PrefetchHooks Function({bool accountID})
+        > {
+  $BalanceCorrectionsTableManager(_$AppDB db, BalanceCorrections table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $BalanceCorrectionsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $BalanceCorrectionsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $BalanceCorrectionsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> accountID = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<double> balance = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BalanceCorrectionsCompanion(
+                id: id,
+                accountID: accountID,
+                date: date,
+                balance: balance,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String accountID,
+                required DateTime date,
+                required double balance,
+                Value<int> rowid = const Value.absent(),
+              }) => BalanceCorrectionsCompanion.insert(
+                id: id,
+                accountID: accountID,
+                date: date,
+                balance: balance,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $BalanceCorrectionsReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({accountID = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (accountID) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.accountID,
+                                referencedTable: $BalanceCorrectionsReferences
+                                    ._accountIDTable(db),
+                                referencedColumn: $BalanceCorrectionsReferences
+                                    ._accountIDTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $BalanceCorrectionsProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDB,
+      BalanceCorrections,
+      BalanceCorrectionInDB,
+      $BalanceCorrectionsFilterComposer,
+      $BalanceCorrectionsOrderingComposer,
+      $BalanceCorrectionsAnnotationComposer,
+      $BalanceCorrectionsCreateCompanionBuilder,
+      $BalanceCorrectionsUpdateCompanionBuilder,
+      (BalanceCorrectionInDB, $BalanceCorrectionsReferences),
+      BalanceCorrectionInDB,
+      PrefetchHooks Function({bool accountID})
+    >;
 typedef $SyncPendingCreateCompanionBuilder =
     SyncPendingCompanion Function({
       Value<int> seq,
@@ -20869,6 +21653,8 @@ class $AppDBManager {
       $AttachmentsTableManager(_db, _db.attachments);
   $StatementImportBatchesTableManager get statementImportBatches =>
       $StatementImportBatchesTableManager(_db, _db.statementImportBatches);
+  $BalanceCorrectionsTableManager get balanceCorrections =>
+      $BalanceCorrectionsTableManager(_db, _db.balanceCorrections);
   $SyncPendingTableManager get syncPending =>
       $SyncPendingTableManager(_db, _db.syncPending);
   $SyncAliasesTableManager get syncAliases =>

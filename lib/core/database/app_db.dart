@@ -94,7 +94,7 @@ class AppDB extends _$AppDB {
   /// The gap is **intentional and permanent**. Users skip from v9 → v11
   /// without issue because Nitido never shipped v10.
   ///
-  /// IMPORTANT: Any future migration must renumber from v34+ to avoid
+  /// IMPORTANT: Any future migration must renumber from v35+ to avoid
   /// accidentally filling this gap and corrupting existing installs.
   static const _kSkippedMigrations = {10};
 
@@ -300,7 +300,7 @@ class AppDB extends _$AppDB {
   }
 
   @override
-  int get schemaVersion => 33;
+  int get schemaVersion => 34;
 
   @override
   MigrationStrategy get migration {

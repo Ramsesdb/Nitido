@@ -344,6 +344,7 @@ class SyncDownloader {
       ('transactions', 'categoryID', 'categories'),
       ('transactions', 'accountID', 'accounts'),
       ('transactions', 'receivingAccountID', 'accounts'),
+      ('balanceCorrections', 'accountID', 'accounts'),
       ('categories', 'parentCategoryID', 'categories'),
       ('accounts', 'currencyId', 'currencies'),
       ('debts', 'currencyId', 'currencies'),
@@ -374,11 +375,14 @@ class SyncDownloader {
       'SELECT DISTINCT parentCategoryID FROM categories '
           'WHERE id IN ${pending('categories')}',
     );
-    for (final column in ['accountID', 'receivingAccountID']) {
+    for (final (table, column) in [
+      ('transactions', 'accountID'),
+      ('transactions', 'receivingAccountID'),
+      ('balanceCorrections', 'accountID'),
+    ]) {
       await keep(
         'accounts',
-        'SELECT DISTINCT $column FROM transactions '
-            'WHERE id IN ${pending('transactions')}',
+        'SELECT DISTINCT $column FROM $table WHERE id IN ${pending(table)}',
       );
     }
     for (final collection in ['accounts', 'debts']) {
@@ -959,6 +963,8 @@ class SyncDownloader {
           '  WHERE accountId = ?1 OR receivingAccountId = ?1) '
           'OR EXISTS (SELECT 1 FROM statementImportBatches '
           '  WHERE accountId = ?1) '
+          'OR EXISTS (SELECT 1 FROM balanceCorrections '
+          '  WHERE accountID = ?1) '
           'OR EXISTS (SELECT 1 FROM transactionFilterSets '
           '  WHERE INSTR(accountsIDs, ?1) > 0) '
           'OR EXISTS (SELECT 1 FROM userSettings '

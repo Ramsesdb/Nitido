@@ -85,7 +85,7 @@ class SyncEngine {
   static const _readingOrder = [
     [_credentials, 'userSettings', SyncAvatar.collection, 'currencies'],
     ['categories', 'accounts', 'tags', 'debts', 'exchangeRates'],
-    ['transactions'],
+    ['balanceCorrections', 'transactions'],
     ['transactionTags', 'savedFilters', 'budgets', 'goals'],
   ];
 

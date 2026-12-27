@@ -352,6 +352,37 @@ void main() {
     );
   });
 
+  test('only adds the table of the balance corrections', () async {
+    // A real database of the v33, with money in its accounts
+    final backup = await sample(
+      from: 8,
+      to: 33,
+      changes: {
+        16: auditData,
+        // The app adds them before running the v30
+        29: [
+          for (final table in ['exchangeRates', 'transactions'])
+            'ALTER TABLE $table ADD COLUMN exchangeRateCurrency TEXT',
+        ],
+      },
+    );
+
+    const balances =
+        'SELECT a.id, a.iniValue + COALESCE((SELECT SUM(t.value) FROM '
+        'transactions t WHERE t.accountID = a.id), 0) AS balance '
+        'FROM accounts a ORDER BY a.id';
+    final original = sqlite3.open(backup.path);
+    final before = original.select(balances).map(Map.of).toList();
+    original.dispose();
+    expect(before, isNotEmpty);
+
+    await restore(backup);
+
+    expect(await select(balances), before);
+    expect(await select('SELECT * FROM balanceCorrections'), isEmpty);
+    expect(await select('PRAGMA foreign_key_check'), isEmpty);
+  });
+
   group('guesses the currency mode', () {
     Future<Map<Object?, Object?>> migrate(Map<String, String> settings) async {
       await restore(

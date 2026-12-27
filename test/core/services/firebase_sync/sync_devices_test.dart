@@ -94,6 +94,16 @@ void main() {
             ),
           );
       await db
+          .into(db.balanceCorrections)
+          .insert(
+            BalanceCorrectionInDB(
+              id: 'correction',
+              accountID: 'account',
+              date: DateTime(2026, 6, 2, 3),
+              balance: 123.5,
+            ),
+          );
+      await db
           .into(db.debts)
           .insert(
             DebtInDB(
@@ -444,6 +454,68 @@ void main() {
       }
     });
 
+    Future<void> correct(Device device, String id, double balance) => device.db
+        .into(device.db.balanceCorrections)
+        .insert(
+          BalanceCorrectionInDB(
+            id: id,
+            accountID: 'account',
+            date: DateTime(2026, 2, int.parse(id)),
+            balance: balance,
+          ),
+        );
+
+    Future<Map<String, double>> corrections(Device device) async => {
+      for (final row
+          in await device.db.select(device.db.balanceCorrections).get())
+        row.id: row.balance,
+    };
+
+    test('keep every balance correction, and remove them', () async {
+      await correct(a, '1', 100);
+      await correct(b, '2', 200);
+      await syncAll([a, b, a]);
+
+      for (final device in [a, b]) {
+        expect(await corrections(device), {'1': 100, '2': 200});
+      }
+
+      await b.delete(b.db.balanceCorrections, '2');
+      await syncAll([b, a]);
+      for (final device in [a, b, await newDevice()]) {
+        await device.sync.syncNow();
+        expect(await corrections(device), {'1': 100});
+      }
+    });
+
+    test('delete an account with its balance corrections', () async {
+      await correct(a, '1', 100);
+      await syncAll([a, b]);
+
+      await a.delete(a.db.accounts, 'account');
+      await syncAll([a, b, a]);
+
+      for (final device in [a, b, await newDevice()]) {
+        await device.sync.syncNow();
+        expect(await device.accounts(), isEmpty);
+        expect(await corrections(device), isEmpty);
+      }
+      expect(cloud.ids('balanceCorrections'), isEmpty);
+    });
+
+    test('keep a deleted account if its balance was corrected', () async {
+      await a.delete(a.db.accounts, 'account');
+      await a.sync.syncNow();
+
+      await correct(b, '1', 100);
+      await syncAll([b, a]);
+
+      for (final device in [a, b]) {
+        expect(await device.accounts(), {'account': 'account USD'});
+        expect(await corrections(device), {'1': 100});
+      }
+    });
+
     test('move the transactions of a deleted category', () async {
       await a.addCategory('old');
       await a.addTag('tag');
@@ -694,6 +766,32 @@ void main() {
       expect(await b.accounts(), {'a1': 'Cash USD'});
       expect(await a.accounts(), {'a1': 'Cash USD'});
       expect(cloud.ids('accounts'), {'a1'});
+    });
+
+    test('an account with a corrected balance is not replaced', () async {
+      final a = await newDevice();
+      await a.addAccount('a1', name: 'Cash', iniValue: 50);
+      await a.sync.syncNow();
+
+      final b = await newDevice();
+      await b.addAccount('b1', name: 'Cash');
+      await b.db
+          .into(b.db.balanceCorrections)
+          .insert(
+            BalanceCorrectionInDB(
+              id: 'correction',
+              accountID: 'b1',
+              date: DateTime(2026, 2),
+              balance: 30,
+            ),
+          );
+      await syncAll([b, a]);
+
+      expect((await b.accounts()).keys, unorderedEquals(['a1', 'b1']));
+      expect(
+        (await a.db.select(a.db.balanceCorrections).getSingle()).accountID,
+        'b1',
+      );
     });
 
     test('a category is the same one', () async {
