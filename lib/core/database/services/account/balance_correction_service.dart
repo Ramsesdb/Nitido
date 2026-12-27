@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/utils/uuid.dart';
 
@@ -36,6 +37,14 @@ class BalanceCorrectionService {
 
   Future<void> delete(String id) =>
       (db.delete(db.balanceCorrections)..where((c) => c.id.equals(id))).go();
+
+  /// Adds [value] to the balance of the correction [id].
+  Future<void> shift(String id, double value) =>
+      (db.update(db.balanceCorrections)..where((c) => c.id.equals(id))).write(
+        BalanceCorrectionsCompanion.custom(
+          balance: db.balanceCorrections.balance + Variable(value),
+        ),
+      );
 
   /// The corrections of [accountIds], of all the accounts by default, from the
   /// oldest to the newest.

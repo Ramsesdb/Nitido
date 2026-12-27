@@ -225,11 +225,7 @@ class BinanceBalance {
   Future<void> _shift(String accountId, double value) async {
     final correction = await _corrections.watchLatest(accountId).first;
     if (correction != null) {
-      await (db.update(
-        db.balanceCorrections,
-      )..where((c) => c.id.equals(correction.id))).write(
-        BalanceCorrectionsCompanion(balance: Value(correction.balance + value)),
-      );
+      await _corrections.shift(correction.id, value);
       return;
     }
 

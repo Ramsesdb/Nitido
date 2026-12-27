@@ -29,6 +29,20 @@ void main() {
     await addRate(500, date: DateTime(2020));
   });
 
+  /// Unites the message of the bank with the P2P order.
+  Future<P2pJoin> uniteTheBankMessage() async {
+    final bankRow = (await proposals()).singleWhere(
+      (p) => p.sender != 'binance:c2c_p2p',
+    );
+    final candidate = (await P2pUnion.instance.candidatesFor(bankRow)).single;
+    final accounts = await P2pUnion.instance.accountsFor(candidate);
+    return (await P2pUnion.instance.join(
+      candidate,
+      cryptoAccountId: accounts.crypto!,
+      bankAccountId: accounts.bank!,
+    ))!;
+  }
+
   test('a captured movement confirmed later', () async {
     await correct(bank, 1000, const Duration(hours: 1));
     final older = await addCaptured(
@@ -89,22 +103,71 @@ void main() {
         await correct(coins, 90, const Duration(minutes: 10));
       }
 
-      final bankRow = (await proposals()).singleWhere(
-        (p) => p.sender != 'binance:c2c_p2p',
-      );
-      final candidate = (await P2pUnion.instance.candidatesFor(bankRow)).single;
-      final accounts = await P2pUnion.instance.accountsFor(candidate);
-      expect(
-        await P2pUnion.instance.join(
-          candidate,
-          cryptoAccountId: accounts.crypto!,
-          bankAccountId: accounts.bank!,
-        ),
-        isNotNull,
-      );
+      await uniteTheBankMessage();
 
       expect(await balanceOf(bank), 5000);
       expect(await balanceOf(coins), 90);
+    });
+  }
+
+  // The transfer must not take either side out of the correction that has it
+  for (final isOrderConfirmed in [false, true]) {
+    test('a P2P sale corrected before its payment, '
+        'order confirmed: $isOrderConfirmed', () async {
+      final capture = catchUpCapture();
+      await captureP2pOrder(capture, 'O1', at: ago(const Duration(hours: 3)));
+      if (isOrderConfirmed) {
+        final plan = await BatchReview.instance.plan([
+          (await proposals()).single.id,
+        ]);
+        await BatchReview.instance.confirm(plan.ready);
+        expect(await balanceOf(coins), 90);
+      }
+      // What Binance shows after the sale
+      await correct(coins, 90, const Duration(hours: 2));
+      await captureBankIncome(
+        capture,
+        '100000000001',
+        at: ago(const Duration(hours: 1)),
+      );
+      await uniteTheBankMessage();
+
+      expect(await balanceOf(coins), 90);
+      expect(await balanceOf(bank), 5000);
+    });
+  }
+
+  // No date of the transfer serves both accounts
+  for (final isSale in [true, false]) {
+    test('a P2P ${isSale ? 'sale' : 'purchase'} with both balances corrected '
+        'before its payment', () async {
+      final capture = catchUpCapture();
+      await captureP2pOrder(
+        capture,
+        'O1',
+        at: ago(const Duration(hours: 3)),
+        isSale: isSale,
+      );
+      final coinsAfter = isSale ? 90.0 : 110.0;
+      await correct(coins, coinsAfter, const Duration(hours: 2));
+      await correct(bank, 6000, const Duration(minutes: 90));
+      final paid = ago(const Duration(hours: 1));
+      isSale
+          ? await captureBankIncome(capture, '100000000001', at: paid)
+          : await captureBankPayment(capture, '100000000001', at: paid);
+      final join = await uniteTheBankMessage();
+
+      expect(await balanceOf(coins), coinsAfter);
+      expect(await balanceOf(bank), isSale ? 11000 : 1000);
+
+      expect(await P2pUnion.instance.undo(join), isTrue);
+      expect(await balanceOf(coins), coinsAfter);
+      expect(await balanceOf(bank), 6000);
+      final corrections = await db.select(db.balanceCorrections).get();
+      expect(
+        corrections.map((c) => c.balance),
+        unorderedEquals([coinsAfter, 6000]),
+      );
     });
   }
 

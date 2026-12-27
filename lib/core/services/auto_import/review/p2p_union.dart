@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
@@ -69,13 +70,22 @@ class P2pCandidate {
 
 /// What [P2pUnion.join] did, to undo it.
 class P2pJoin {
-  P2pJoin._(this.transfer, this._order, this._bankProposal, this._savedBefore);
+  P2pJoin._(
+    this.transfer,
+    this._order,
+    this._bankProposal,
+    this._savedBefore,
+    this._shifted,
+  );
 
   /// The transfer as it was left.
   final TransactionInDB transfer;
   final PendingImportInDB _order;
   final PendingImportInDB? _bankProposal;
   final TransactionInDB? _savedBefore;
+
+  /// What was added to corrections of the balance, by their id.
+  final Map<String, double> _shifted;
 }
 
 /// Unites the sales and purchases of Binance P2P with the money of the bank,
@@ -477,12 +487,77 @@ class P2pUnion {
     ]);
   }
 
-  /// The transfer that uniting [c] would leave.
-  Future<TransactionInDB> preview(
+  /// The date of the transfer of [c] and, if no date serves both accounts, what
+  /// to add to their corrections of the balance so that uniting changes neither.
+  ///
+  /// It is the date of the bank money, unless the last correction of an account
+  /// would then add, or stop adding, the money of its side.
+  Future<({DateTime date, Map<String, double> shifts})> _dated(
     P2pCandidate c, {
     required String cryptoAccountId,
     required String bankAccountId,
   }) async {
+    final isSale = c.details.isSale;
+    final saved = c.saved;
+    final isWhole = saved?.type == TransactionType.transfer;
+    // What each account gets, and when it moved: what is saved has its date
+    final sides = [
+      (
+        account: cryptoAccountId,
+        date: saved != null && (c.isOrderSaved || isWhole)
+            ? saved.date
+            : c.order.date,
+        money: isSale ? -c.cryptoAmount : c.cryptoAmount,
+      ),
+      (
+        account: bankAccountId,
+        date: c.isOrderSaved && isWhole ? saved!.date : c.date,
+        money: isSale ? c.fiatAmount : -c.fiatAmount,
+      ),
+    ];
+
+    // From the oldest to the newest: the last one of each account is left
+    final last = {
+      for (final k in await BalanceCorrectionService.instance.watch([
+        cryptoAccountId,
+        bankAccountId,
+      ]).first)
+        k.accountID: k,
+    };
+    bool isIn(String account, DateTime date) =>
+        last[account] != null && !date.isAfter(last[account]!.date);
+    bool keeps(DateTime date) =>
+        sides.every((s) => isIn(s.account, date) == isIn(s.account, s.date));
+
+    final date =
+        [
+          c.date,
+          sides.first.date,
+          // The latest that keeps in a correction what is in it
+          ?[
+            for (final s in sides)
+              if (isIn(s.account, s.date)) last[s.account]!.date,
+          ].minOrNull,
+        ].firstWhereOrNull(keeps) ??
+        c.date;
+
+    return (
+      date: date,
+      shifts: {
+        for (final s in sides)
+          if (isIn(s.account, date) != isIn(s.account, s.date))
+            last[s.account]!.id: isIn(s.account, date) ? s.money : -s.money,
+      },
+    );
+  }
+
+  /// The transfer that uniting [c] leaves.
+  TransactionInDB _transfer(
+    P2pCandidate c, {
+    required String cryptoAccountId,
+    required String bankAccountId,
+    required DateTime date,
+  }) {
     final isSale = c.details.isSale;
     final saved = c.saved;
     final source = isSale ? cryptoAccountId : bankAccountId;
@@ -510,7 +585,7 @@ class P2pUnion {
         type: TransactionType.transfer,
         accountId: source,
         amount: amount,
-        date: c.date,
+        date: date,
         title: title,
         notes: notes,
         receivingAccountId: destination,
@@ -520,7 +595,7 @@ class P2pUnion {
 
     return saved.copyWith(
       type: TransactionType.transfer,
-      date: c.date,
+      date: date,
       accountID: source,
       receivingAccountID: Value(destination),
       value: amount,
@@ -556,10 +631,16 @@ class P2pUnion {
       return null;
     }
 
-    final transfer = await preview(
+    final (:date, :shifts) = await _dated(
       c,
       cryptoAccountId: cryptoAccountId,
       bankAccountId: bankAccountId,
+    );
+    final transfer = _transfer(
+      c,
+      cryptoAccountId: cryptoAccountId,
+      bankAccountId: bankAccountId,
+      date: date,
     );
     await keepingBinanceBalance(
       order,
@@ -569,6 +650,9 @@ class P2pUnion {
         saved == null
             ? await service.insertTransaction(transfer)
             : await service.updateTransaction(transfer);
+        for (final MapEntry(:key, :value) in shifts.entries) {
+          await BalanceCorrectionService.instance.shift(key, value);
+        }
       },
     );
 
@@ -582,7 +666,13 @@ class P2pUnion {
       );
     }
 
-    return P2pJoin._((await _transaction(transfer.id))!, order, bank, saved);
+    return P2pJoin._(
+      (await _transaction(transfer.id))!,
+      order,
+      bank,
+      saved,
+      shifts,
+    );
   });
 
   /// Leaves everything as before [join]. Returns false, without changes, if the
@@ -611,6 +701,9 @@ class P2pUnion {
         before == null
             ? await service.deleteTransaction(transfer.id)
             : await service.updateTransaction(before);
+        for (final MapEntry(:key, :value) in join._shifted.entries) {
+          await BalanceCorrectionService.instance.shift(key, -value);
+        }
       },
     );
     return true;
