@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/total_balance_summary_widget.dart';
 import 'package:nitido/app/home/widgets/converted_amount.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/date-utils/date_period.dart';
@@ -184,6 +185,41 @@ void main() {
 
     expect(december, isPositive);
     expect(january, isNegative);
+  });
+
+  testWidgets('does not compare a month with a corrected balance in it', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await addAccount('usd', iniValue: 100, date: DateTime(2025));
+      await BalanceCorrectionService.instance.add(
+        'usd',
+        500,
+        date: DateTime(2025, 12, 20),
+      );
+      await addTransaction(
+        'january',
+        -50,
+        account: 'usd',
+        date: DateTime(2026, 1, 2),
+      );
+    });
+
+    _MonthOfClock.now = DateTime(2025, 12, 31);
+    await tester.pumpWidget(_total(period: const _MonthOfClock()));
+    await settle(tester);
+    final december = find.byType(TrendingValue).evaluate().length;
+
+    _MonthOfClock.now = DateTime(2026, 1, 3);
+    await tester.pumpWidget(_total(period: const _MonthOfClock()));
+    await settle(tester);
+    final january = tester
+        .widget<TrendingValue>(find.byType(TrendingValue))
+        .percentage!;
+    await unmount(tester);
+
+    expect(december, 0);
+    expect(january, closeTo(-0.1, 1e-9));
   });
 
   testWidgets('does not leave queries behind', (tester) async {

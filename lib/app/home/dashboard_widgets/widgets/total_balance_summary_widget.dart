@@ -11,6 +11,7 @@ import 'package:nitido/app/home/widgets/click_tracker.dart';
 import 'package:nitido/app/home/widgets/converted_amount.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/account/balance_evolution.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
@@ -31,10 +32,12 @@ import 'package:nitido/core/presentation/widgets/trending_value.dart';
 import 'package:nitido/core/services/rate_providers/rate_source.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
-/// The money by currency at each moment of the chart and of the pill
+/// The money by currency at each moment of the chart and of the pill, and
+/// whether a balance was corrected along the period
 typedef _History = ({
   List<DateTime?> dates,
   List<Map<String, double>> balances,
+  bool isCorrected,
 });
 
 /// The total balance of the visible accounts: in the currency of the
@@ -189,10 +192,16 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
       final dates = _historyDates(accounts, start, end);
       if (dates == null) return Stream.value(null);
 
-      return watchNativeBalanceEvolution(
-        accounts: accounts,
-        dates: dates,
-      ).map((balances) => (dates: dates, balances: balances));
+      return Rx.combineLatest2(
+        watchNativeBalanceEvolution(accounts: accounts, dates: dates),
+        BalanceCorrectionService.instance.watchAnyBetween(
+          accounts.map((account) => account.id),
+          start,
+          end,
+        ),
+        (balances, isCorrected) =>
+            (dates: dates, balances: balances, isCorrected: isCorrected),
+      );
     });
   }
 
@@ -453,7 +462,8 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
     );
   }
 
-  /// The change along the period, and its name.
+  /// The change along the period, and its name. With a correction of a balance
+  /// in it, the difference is not money that was earned or spent: only the name.
   Widget _buildChange(
     BuildContext context,
     _History history,
@@ -478,7 +488,7 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (canCompare && !fromNothing)
+          if (canCompare && !fromNothing && !history.isCorrected)
             TrendingValue(
               value: last.total - first.total,
               valueCurrency: currency,
