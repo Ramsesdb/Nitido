@@ -39,6 +39,7 @@ void main() {
     String? ref,
     DateTime? date,
     CaptureChannel channel = CaptureChannel.notification,
+    String sender = 'com.bancodevenezuela.bdvdigital',
   }) async => (await addCaptured(
     amount: amount,
     account: account,
@@ -48,6 +49,7 @@ void main() {
     ref: ref,
     date: date,
     channel: channel,
+    sender: sender,
   )).id;
 
   test(
@@ -77,7 +79,8 @@ void main() {
       // The same payment by SMS and by notification
       final first = await expense(107, ref: 'A1', channel: CaptureChannel.sms);
       final second = await expense(107, ref: 'B2');
-      final noRate = await expense(108, currency: 'EUR');
+      // Of a bank without its own parser, which only the AI reads
+      final noRate = await expense(108, currency: 'EUR', sender: 'bank.eur');
 
       final plan = await planAll();
 
@@ -291,6 +294,29 @@ void main() {
     final rows = await proposals();
     expect(rows, hasLength(3));
     expect(rows.every((p) => p.status == 'rejected'), isTrue);
+  });
+
+  test('what the parser reads otherwise now is left for review', () async {
+    Future<String> old(double amount, String text) async => (await addCaptured(
+      amount: amount,
+      account: 'bank',
+      currency: 'VES',
+      raw: 'BDV\n$text',
+    )).id;
+    // As older versions read them: an income as an expense, a payment that did
+    // not happen and the balance as the amount
+    await old(500, 'Se acreditó en tu cuenta Bs. 500,00 Ref: 100000000011');
+    await old(300, 'Tu pago realizado por Bs. 300,00 fue RECHAZADO');
+    await old(
+      9000,
+      'Saldo disponible Bs. 9.000,00. Pago realizado por Bs. 100,00',
+    );
+    final right = await old(40, 'Realizaste un consumo por Bs. 40,00');
+
+    final plan = await planAll();
+
+    expect(plan.ready.map((i) => i.pending.id), [right]);
+    expect(plan.skipped, {SkipReason.lowConfidence: 3});
   });
 
   test('a transfer goes to its destination with what arrives', () async {

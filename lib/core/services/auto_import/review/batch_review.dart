@@ -8,9 +8,11 @@ import 'package:nitido/core/database/services/user-setting/hidden_mode_service.d
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
+import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/dedupe/dedupe_checker.dart';
+import 'package:nitido/core/services/auto_import/profiles/bank_profiles_registry.dart';
 import 'package:nitido/core/services/auto_import/review/captured_currency.dart';
 import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
 import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
@@ -138,7 +140,9 @@ class BatchReview {
           return SkipReason.p2p;
         }
         if (!(p.amount > 0) || !p.amount.isFinite) return SkipReason.noAmount;
-        if (p.confidence < _minConfidence) return SkipReason.lowConfidence;
+        if (p.confidence < _minConfidence || !await _isStillRead(p)) {
+          return SkipReason.lowConfidence;
+        }
 
         final choice = learned.forPending(p);
         final account = accounts[choice?.accountId ?? p.accountId];
@@ -229,6 +233,35 @@ class BatchReview {
     }
 
     return BatchPlan(ready, skipped);
+  }
+
+  /// Whether the parser of the bank reads the message of [p] as it was kept, and
+  /// is sure of it. The older versions were as sure of what they guessed: an
+  /// income as an expense, a rejected payment or the balance as the amount.
+  static Future<bool> _isStillRead(PendingImportInDB p) async {
+    final profile = bankProfilesRegistry.firstWhereOrNull(
+      (profile) =>
+          profile.channel != CaptureChannel.api &&
+          profile.channel.dbValue == p.channel &&
+          profile.knownSenders.contains(p.sender),
+    );
+    if (profile == null) return true;
+
+    final read = (await profile.tryParseWithDetails(
+      RawCaptureEvent(
+        rawText: p.rawText,
+        sender: p.sender!,
+        receivedAt: p.date,
+        channel: profile.channel,
+      ),
+      accountId: null,
+    )).transaction;
+
+    return read != null &&
+        read.confidence >= _minConfidence &&
+        read.type.databaseValue == p.type &&
+        read.currencyId == p.currencyId &&
+        (read.amount - p.amount).abs() < 0.01;
   }
 
   /// The neutral category means that nobody chose one.

@@ -125,6 +125,16 @@ Future<bool> captureBankPayment(
   ),
 );
 
+/// The notification of BDV for such a movement, which its parser reads the same:
+/// the batch reads the messages again.
+String _bankNotice(TransactionType type, String currency, double amount) {
+  final money = '${currency == 'VES' ? 'Bs.' : r'$.'} ${_bs(amount)}';
+  // Not a mobile payment: what is learned treats those as sent to a person
+  return type == TransactionType.income
+      ? 'BDV\nRecibiste un abono por $money'
+      : 'BDV\nRealizaste un consumo por $money';
+}
+
 /// A proposal that is already in the inbox.
 Future<PendingImportInDB> addCaptured({
   double amount = 25,
@@ -136,7 +146,7 @@ Future<PendingImportInDB> addCaptured({
   String? ref,
   String sender = 'com.bancodevenezuela.bdvdigital',
   CaptureChannel channel = CaptureChannel.notification,
-  String raw = 'Compra',
+  String? raw,
   DateTime? date,
   TransactionProposalStatus status = TransactionProposalStatus.pending,
 }) async {
@@ -148,7 +158,7 @@ Future<PendingImportInDB> addCaptured({
     type: type,
     counterpartyName: counterparty,
     bankRef: ref,
-    rawText: raw,
+    rawText: raw ?? _bankNotice(type, currency, amount),
     channel: channel,
     sender: sender,
     confidence: 0.9,
