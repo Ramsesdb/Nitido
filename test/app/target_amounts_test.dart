@@ -5,9 +5,12 @@ import 'package:nitido/app/goals/goal_form_page.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/budget/budget_service.dart';
 import 'package:nitido/core/database/services/goal/goal_service.dart';
+import 'package:nitido/core/models/budget/budget.dart';
+import 'package:nitido/core/models/date-utils/periodicity.dart';
 import 'package:nitido/core/models/goal/goal.dart';
 import 'package:nitido/core/models/goal/goal_type.enum.dart';
 
+import '../support/app_database.dart' show setPreferences;
 import '../support/app_pages_widgets.dart';
 import '../support/widgets.dart' show useAppDatabaseInWidgets;
 
@@ -18,6 +21,30 @@ void main() {
   Future<void> save(WidgetTester tester) async {
     await tester.tap(find.byType(FilledButton).last);
     await settle(tester);
+  }
+
+  Goal goalOf(String id, double amount, double initialAmount) => Goal(
+    id: id,
+    name: id,
+    amount: amount,
+    initialAmount: initialAmount,
+    startDate: DateTime(2026),
+    type: GoalType.income,
+    trFilters: TransactionFilterSetInDB(id: '$id-filter'),
+  );
+
+  /// Saves the goal form of [goal] as it opens, and returns what was saved.
+  Future<Goal> saveUntouched(WidgetTester tester, Goal goal) async {
+    await real(tester, () => GoalService.instance.insertGoal(goal));
+    await pumpApp(tester, GoalFormPage(goalToEdit: goal));
+    await save(tester);
+    final saved = await real(
+      tester,
+      () => GoalService.instance.getGoals().first,
+    );
+    await closeApp(tester);
+
+    return saved.singleWhere((g) => g.id == goal.id);
   }
 
   testWidgets('a goal amount typed with thousands', (tester) async {
@@ -56,27 +83,57 @@ void main() {
     tester,
   ) async {
     // Older versions saved what was typed with any number of decimals
-    final goal = Goal(
-      id: 'edited',
-      name: 'edited',
-      amount: 100.125,
-      initialAmount: 0,
-      startDate: DateTime(2026),
-      type: GoalType.income,
-      trFilters: const TransactionFilterSetInDB(id: 'edited-filter'),
+    final saved = await saveUntouched(tester, goalOf('old', 100.125, 0));
+
+    expect(saved.amount, 100.125);
+  });
+
+  testWidgets('a goal keeps the decimals of its currency', (tester) async {
+    await real(tester, () => setPreferences(currency: 'BTC'));
+
+    final saved = await saveUntouched(tester, goalOf('btc', 0.015, 0.004));
+
+    expect((saved.amount, saved.initialAmount), (0.015, 0.004));
+  });
+
+  testWidgets('a budget keeps the decimals of its currency', (tester) async {
+    await real(tester, () => setPreferences(currency: 'BTC'));
+    final budget = Budget(
+      id: 'btc-budget',
+      name: 'btc',
+      limitAmount: 0.015,
+      intervalPeriod: Periodicity.month,
+      trFilters: const TransactionFilterSetInDB(id: 'btc-budget-filter'),
     );
-    await real(tester, () => GoalService.instance.insertGoal(goal));
-    await pumpApp(tester, GoalFormPage(goalToEdit: goal));
-    await save(tester);
-    final saved = await real(
+    await real(tester, () => BudgetServive.instance.insertBudget(budget));
+
+    await pumpApp(
       tester,
-      () => GoalService.instance.getGoals().first,
+      BudgetFormPage(budgetToEdit: budget, prevPage: const SizedBox()),
+    );
+    await save(tester);
+    final budgets = await real(
+      tester,
+      () => BudgetServive.instance.getBudgets().first,
     );
     await closeApp(tester);
 
-    expect(
-      saved.singleWhere((g) => g.id == 'edited').amount,
-      closeTo(100.125, 0.01),
+    expect(budgets.singleWhere((b) => b.id == budget.id).limitAmount, 0.015);
+  });
+
+  testWidgets('a KWD budget of a dinar and a quarter', (tester) async {
+    await real(tester, () => setPreferences(currency: 'KWD'));
+    await pumpApp(tester, const BudgetFormPage(prevPage: SizedBox()));
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'kwd');
+    await tester.enterText(fields.at(1), '1.250');
+    await save(tester);
+    final budgets = await real(
+      tester,
+      () => BudgetServive.instance.getBudgets().first,
     );
+    await closeApp(tester);
+
+    expect(budgets.singleWhere((b) => b.name == 'kwd').limitAmount, 1.25);
   });
 }

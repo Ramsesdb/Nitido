@@ -39,9 +39,16 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
 
   bool get isEditMode => widget.budgetToEdit != null;
 
+  /// The decimals of the preferred currency, the one of the budgets.
+  int _decimals = 2;
+
   TextEditingController valueController = TextEditingController();
-  double? get valueToNumber =>
-      parseTypedAmount(valueController.text, allowNegative: true);
+  double? get valueToNumber => parseEditedAmount(
+    valueController.text,
+    widget.budgetToEdit?.limitAmount.abs(),
+    decimalPlaces: _decimals,
+    allowNegative: true,
+  );
 
   TextEditingController nameController = TextEditingController();
 
@@ -117,11 +124,27 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
     if (isEditMode) {
       fillForm(widget.budgetToEdit!);
     }
+    _loadDecimals();
+  }
+
+  /// Also writes the saved amount with them.
+  Future<void> _loadDecimals() async {
+    final currency = await CurrencyService.instance
+        .ensureAndGetPreferredCurrency()
+        .first;
+    if (!mounted) return;
+    _decimals = currency.decimalPlaces;
+
+    if (widget.budgetToEdit case final budget?) {
+      valueController.text = formatDecimalsForField(
+        budget.limitAmount.abs(),
+        _decimals,
+      );
+    }
   }
 
   Future<void> fillForm(Budget budget) async {
     nameController.text = budget.name;
-    valueController.text = formatDecimalsForField(budget.limitAmount.abs(), 2);
 
     if (budget.intervalPeriod == null) {
       startDate = budget.startDate!;
@@ -204,6 +227,7 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
                     amountValidator(
                       value,
                       isRequired: true,
+                      decimalPlaces: _decimals,
                       allowNegative: true,
                     ) ??
                     (valueToNumber == 0

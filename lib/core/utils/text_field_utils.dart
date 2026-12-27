@@ -33,6 +33,21 @@ double? parseTypedAmount(
   return isNegative ? -amount : amount;
 }
 
+/// [parseTypedAmount] of a field filled with [saved]: left as it was written, it
+/// is kept exactly, even with more decimals than the currency.
+double? parseEditedAmount(
+  String text,
+  double? saved, {
+  required int decimalPlaces,
+  bool allowNegative = false,
+}) => saved != null && text == formatDecimalsForField(saved, decimalPlaces)
+    ? saved
+    : parseTypedAmount(
+        text,
+        decimalPlaces: decimalPlaces,
+        allowNegative: allowNegative,
+      );
+
 /// Validator of the fields read with [parseTypedAmount].
 String? amountValidator(
   String? value, {

@@ -40,13 +40,24 @@ class _GoalFormPageState extends State<GoalFormPage> {
 
   TextEditingController nameController = TextEditingController();
 
+  /// The decimals of the preferred currency, the one of the goals.
+  int _decimals = 2;
+
+  double? _readAmount(TextEditingController field, double? saved) =>
+      parseEditedAmount(
+        field.text,
+        saved,
+        decimalPlaces: _decimals,
+        allowNegative: true,
+      );
+
   TextEditingController amountController = TextEditingController();
   double? get amountToNumber =>
-      parseTypedAmount(amountController.text, allowNegative: true);
+      _readAmount(amountController, widget.goalToEdit?.amount);
 
   TextEditingController initialAmountController = TextEditingController();
   double? get initialAmountToNumber =>
-      parseTypedAmount(initialAmountController.text, allowNegative: true);
+      _readAmount(initialAmountController, widget.goalToEdit?.initialAmount);
 
   GoalType goalType = GoalType.income;
 
@@ -64,15 +75,28 @@ class _GoalFormPageState extends State<GoalFormPage> {
     } else {
       initialAmountController.text = '0';
     }
+    _loadDecimals();
+  }
+
+  /// Also writes the saved amounts with them.
+  Future<void> _loadDecimals() async {
+    final currency = await CurrencyService.instance
+        .ensureAndGetPreferredCurrency()
+        .first;
+    if (!mounted) return;
+    _decimals = currency.decimalPlaces;
+
+    if (widget.goalToEdit case final goal?) {
+      amountController.text = formatDecimalsForField(goal.amount, _decimals);
+      initialAmountController.text = formatDecimalsForField(
+        goal.initialAmount,
+        _decimals,
+      );
+    }
   }
 
   Future<void> fillForm(Goal goal) async {
     nameController.text = goal.name;
-    amountController.text = formatDecimalsForField(goal.amount, 2);
-    initialAmountController.text = formatDecimalsForField(
-      goal.initialAmount,
-      2,
-    );
     goalType = goal.type;
     startDate = goal.startDate;
     endDate = goal.endDate;
@@ -184,6 +208,7 @@ class _GoalFormPageState extends State<GoalFormPage> {
                   validator: (value) => amountValidator(
                     value,
                     isRequired: true,
+                    decimalPlaces: _decimals,
                     allowNegative: true,
                   ),
                 ),
@@ -196,8 +221,11 @@ class _GoalFormPageState extends State<GoalFormPage> {
                     labelText: t.goals.form.initial_amount,
                     suffix: _buildCurrencySuffix(),
                   ),
-                  validator: (value) =>
-                      amountValidator(value, allowNegative: true),
+                  validator: (value) => amountValidator(
+                    value,
+                    decimalPlaces: _decimals,
+                    allowNegative: true,
+                  ),
                 ),
               ),
 
