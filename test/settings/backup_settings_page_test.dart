@@ -179,6 +179,43 @@ void main() {
     await closeSnackbar(tester);
   });
 
+  testWidgets('warns before restoring a file that may lack the last changes', (
+    tester,
+  ) async {
+    Future<Set<String>> accounts() async => {
+      for (final account in (await tester.runAsync(
+        () => db.select(db.accounts).get(),
+      ))!)
+        account.id,
+    };
+    await tester.runAsync(() async {
+      await addAccount('mine');
+      // As the previous versions exported it
+      await db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
+      final file = await db.databasePath;
+      final old = await File(file).copy('$file.old.db');
+      await addAccount('added later');
+      selectFile(old.path);
+    });
+
+    await open(tester, const BackupSettingsPage());
+    await tap(tester, t.backup.import.restore_backup);
+    await tap(tester, t.general.understood);
+    expect(find.text(t.backup.import.incomplete_message), findsOneWidget);
+    await tap(tester, 'Cancel');
+
+    expect(await accounts(), {'mine', 'added later'});
+    expect(find.text(t.backup.no_file_selected), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(BackupSettingsPage), findsOneWidget);
+
+    await tap(tester, t.backup.import.restore_backup);
+    await tap(tester, t.general.understood);
+    await tap(tester, t.ui_actions.continue_text);
+    expect(await accounts(), {'mine'});
+    await closeSnackbar(tester);
+  });
+
   testWidgets('a wrong file is explained to the user', (tester) async {
     await tester.runAsync(() async {
       final folder = File(await db.databasePath).parent;

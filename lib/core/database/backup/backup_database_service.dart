@@ -295,12 +295,18 @@ class BackupDatabaseService {
     );
   }
 
-  /// Asks for a backup and restores it. Returns false if no file is selected.
-  Future<bool> importDatabase() =>
+  /// Asks for a backup and restores it. Returns false if no file is selected,
+  /// and null if it may lack the last changes and [confirmIncomplete] says not
+  /// to restore it.
+  Future<bool?> importDatabase({Future<bool> Function()? confirmIncomplete}) =>
       // From before the picker: coming back from it collects from the mailbox
-      AiMailbox.instance.withoutCollecting(_importDatabase);
+      AiMailbox.instance.withoutCollecting(
+        () => _importDatabase(confirmIncomplete),
+      );
 
-  Future<bool> _importDatabase() async {
+  Future<bool?> _importDatabase(
+    Future<bool> Function()? confirmIncomplete,
+  ) async {
     final result = await FilePicker.platform.pickFiles(
       type: Platform.isWindows ? FileType.custom : FileType.any,
       allowedExtensions: Platform.isWindows ? ['zip', 'db'] : null,
@@ -309,6 +315,14 @@ class BackupDatabaseService {
     if (result == null) return false;
 
     final selected = result.files.single.path!;
+
+    // The previous versions exported the database file alone, without the last
+    // changes that SQLite had not moved into it yet
+    if (confirmIncomplete != null && await _isWal(selected)) {
+      await _checkBackup(selected);
+      if (!await confirmIncomplete()) return null;
+    }
+
     final autoBackup = AutoBackupService.instance;
 
     // No automatic copies while the data is being replaced
@@ -406,6 +420,15 @@ class BackupDatabaseService {
   static Future<bool> _isZip(String filePath) async {
     final start = await File(filePath).openRead(0, 4).expand((e) => e).toList();
     return String.fromCharCodes(start) == 'PK\x03\x04';
+  }
+
+  /// Whether the database is written through a WAL, so its file alone may lack
+  /// the last changes. The copies that this version makes are not.
+  static Future<bool> _isWal(String filePath) async {
+    if (await _isZip(filePath)) return false;
+
+    // The write and read versions of the header of SQLite: 2 is WAL
+    return File(filePath).openRead(18, 20).expand((e) => e).contains(2);
   }
 
   /// Extracts the database and the attachments to [folder], ignoring anything

@@ -22,8 +22,26 @@ Future<bool> restoreBackup(BuildContext context) {
     context,
     title: t.restore_backup_warn_title,
     warning: t.restore_backup_warn_description,
-    action: BackupDatabaseService().importDatabase,
+    action: () => BackupDatabaseService().importDatabase(
+      confirmIncomplete: () => _confirmIncomplete(context),
+    ),
   );
+}
+
+/// Asks before restoring a file that may lack the last changes.
+Future<bool> _confirmIncomplete(BuildContext context) async {
+  if (!context.mounted) return false;
+
+  final t = Translations.of(context);
+  final confirmed = await confirmDialog(
+    context,
+    icon: Icons.warning_rounded,
+    dialogTitle: t.backup.import.incomplete_title,
+    contentParagraphs: [Text(t.backup.import.incomplete_message)],
+    confirmationText: t.ui_actions.continue_text,
+    showCancelButton: true,
+  );
+  return confirmed == true;
 }
 
 /// Goes back to the data that the app had before the last restore. Returns
@@ -42,12 +60,13 @@ Future<bool> undoLastRestore(BuildContext context) {
   );
 }
 
-/// The [action] returns `false` if the user did not pick any file.
+/// The [action] returns `false` if the user did not pick any file, and `null`
+/// if the user does not want to restore the one picked.
 Future<bool> _replaceData(
   BuildContext context, {
   required String title,
   required String warning,
-  required Future<bool> Function() action,
+  required Future<bool?> Function() action,
 }) async {
   final t = Translations.of(context).backup;
 
@@ -71,8 +90,9 @@ Future<bool> _replaceData(
     // take with it what the backup brings
     isClean = await finishReset(isLastTry: true);
 
-    isReplaced = await action();
-    if (!isReplaced) {
+    final result = await action();
+    isReplaced = result == true;
+    if (result == false) {
       NitidoSnackbar.info(SnackbarParams(t.no_file_selected));
     }
   } catch (e) {
