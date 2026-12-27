@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'binance_api_client.dart';
@@ -25,6 +26,9 @@ class BinanceBalance {
 
   /// Binance answers this when the API key has no access to something.
   static const _notAllowed = -2015;
+
+  /// The versions before this one left it in the preferences when they started.
+  static const _oldVersionKey = 'migration_invert_exchange_rates_v1';
 
   /// Reads the real balance and saves it. It throws if any part of it could not
   /// be read, so an incomplete balance is never saved.
@@ -85,27 +89,36 @@ class BinanceBalance {
   /// of the account without transactions: it has everything until the last one.
   /// Without this date, what is saved before the first reading would be taken off
   /// twice, and the balance would not be followed anymore.
+  ///
+  /// Binance Pay and the withdrawals never left a cursor. For them it is enough
+  /// that such a version was reading Binance, which is only asked once: what is
+  /// written later is of the user.
   Future<void> adoptOldBalance() async {
     final prefs = await SharedPreferences.getInstance();
-    final last = [
+    var last = [
       for (final key in prefs.getKeys())
         if (key.startsWith(BinanceSyncState.oldCursorsPrefix))
           ?prefs.getInt(key),
     ].maxOrNull;
-    if (last == null) return;
+    if (prefs.getBool(_oldVersionKey) == true &&
+        appStateSettings[SettingKey.autoImportEnabled] == '1' &&
+        appStateSettings[SettingKey.binanceApiEnabled] == '1') {
+      last ??= DateTime.now().millisecondsSinceEpoch;
+    }
 
-    await db.transaction(() async {
-      final account = await _findAccount();
-      if (account == null ||
-          await _state.getBalanceDate(account.id) != null ||
-          await _hasTransactions(account.id)) {
-        return;
-      }
-      await _state.setBalanceDate(
-        account.id,
-        DateTime.fromMillisecondsSinceEpoch(last),
-      );
-    });
+    if (last != null) {
+      final date = DateTime.fromMillisecondsSinceEpoch(last);
+      await db.transaction(() async {
+        final account = await _findAccount();
+        if (account == null ||
+            await _state.getBalanceDate(account.id) != null ||
+            await _hasTransactions(account.id)) {
+          return;
+        }
+        await _state.setBalanceDate(account.id, date);
+      });
+    }
+    await prefs.remove(_oldVersionKey);
   }
 
   /// Runs [save], which adds a movement reported by Binance to [accountIds],

@@ -1,12 +1,17 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:nitido/core/database/app_db.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
+import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/app_database.dart';
+import 'support/catch_up.dart';
 import 'support/fake_binance.dart';
 import 'support/fake_listener.dart';
 
@@ -140,6 +145,102 @@ void main() {
       await poll();
       expect(await balance(), 100);
     });
+  });
+
+  // Binance Pay never left a cursor: that version was reading Binance, and it
+  // is told apart by what it always left in the preferences
+  group('an old version that left no cursor', () {
+    Future<void> turnOn(String? value) async {
+      for (final key in [
+        SettingKey.autoImportEnabled,
+        SettingKey.binanceApiEnabled,
+      ]) {
+        await UserSettingService.instance.setItem(
+          key,
+          value,
+          updateGlobalState: true,
+        );
+      }
+    }
+
+    Future<void> writeValue(double value) =>
+        (db.update(db.accounts)..where((a) => a.id.equals('Binance'))).write(
+          AccountsCompanion(iniValue: Value(value)),
+        );
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({
+        'migration_invert_exchange_rates_v1': true,
+      });
+      await db.delete(db.pendingImports).go();
+      await turnOn('1');
+    });
+    tearDown(() => turnOn(null));
+
+    test(
+      'keeps following the balance and does not take off what it had',
+      () async {
+        // What it wrote after a payment of 10
+        await writeValue(90);
+        binance.spotUsdt = 90;
+        binance.pay.add({
+          'orderType': 'PAY',
+          'transactionId': 'P-1',
+          'transactionTime': now
+              .subtract(const Duration(days: 2))
+              .millisecondsSinceEpoch,
+          'amount': '-10',
+          'currency': 'USDT',
+        });
+        // Without a key, the app starts without reading Binance
+        FlutterSecureStorage.setMockInitialValues({});
+        FakeListener();
+        addTearDown(AutoImportController.instance.dispose);
+        await AutoImportController.instance.start();
+
+        final source = await binance.createSource();
+        source.onEvent = catchUpCapture().handleEvent;
+        expect(await source.poll(), isNull);
+        final pending = (await db.select(db.pendingImports).get()).single;
+        await saveImported(
+          pending,
+          importedTransaction(
+            type: TransactionType.expense,
+            accountId: 'Binance',
+            amount: pending.amount,
+            date: pending.date,
+            categoryId: 'category',
+          ),
+        );
+        expect(await balance(), 90);
+
+        binance.spotUsdt = 70;
+        await poll();
+        expect(await balance(), 70);
+      },
+    );
+
+    test('that was not reading Binance leaves the value of the user', () async {
+      await turnOn('0');
+      await writeValue(70);
+      await BinanceBalance(db).adoptOldBalance();
+      await poll();
+      expect(await balance(), 70);
+    });
+
+    test(
+      'is only looked at once: what is written later is of the user',
+      () async {
+        await (db.delete(
+          db.accounts,
+        )..where((a) => a.id.equals('Binance'))).go();
+        await BinanceBalance(db).adoptOldBalance();
+        await addAccount('Binance', iniValue: 50);
+        await BinanceBalance(db).adoptOldBalance();
+        await poll();
+        expect(await balance(), 50);
+      },
+    );
   });
 
   test('movements that do not count yet are not subtracted', () async {
