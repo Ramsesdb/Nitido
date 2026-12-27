@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/accounts/account_type_selector.dart';
+import 'package:nitido/app/accounts/details/balance_correction_modal.dart';
 import 'package:nitido/app/categories/form/icon_and_color_selector.dart';
 import 'package:nitido/app/layout/page_framework.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
@@ -107,6 +109,8 @@ class _AccountFormPageState extends State<AccountFormPage> {
       );
       return;
     }
+
+    if (stored != null && !await _fitsCorrections(stored)) return;
 
     if (!await _confirmChangeToSaving()) return;
 
@@ -243,6 +247,35 @@ class _AccountFormPageState extends State<AccountFormPage> {
     RouteUtils.popRoute();
   }
 
+  /// The corrections of the balance are in the currency of the account, and of
+  /// while it was open.
+  Future<bool> _fitsCorrections(Account stored) async {
+    final isSameCurrency = stored.currency.code == _currency!.code;
+    if (isSameCurrency &&
+        stored.date == _openingDate &&
+        stored.closingDate == _closeDate) {
+      return true;
+    }
+
+    final corrections = await BalanceCorrectionService.instance.watch([
+      stored.id,
+    ]).first;
+    if (corrections.isEmpty) return true;
+
+    final texts = t.account.balance_correction;
+    final problem = !isSameCurrency
+        ? texts.currency_locked
+        : _openingDate.isAfter(corrections.first.date)
+        ? texts.opening_after
+        : (_closeDate?.isBefore(corrections.last.date) ?? false)
+        ? texts.closing_before
+        : null;
+    if (problem == null) return true;
+
+    NitidoSnackbar.warning(SnackbarParams(problem));
+    return false;
+  }
+
   /// Asks before turning an account with incomes or expenses into a savings
   /// one, because it changes where the account is displayed.
   Future<bool> _confirmChangeToSaving() async {
@@ -276,17 +309,29 @@ class _AccountFormPageState extends State<AccountFormPage> {
     return isConfirmed == true && mounted;
   }
 
-  Widget _buildBalance(Account account) => InputDecorator(
-    decoration: InputDecoration(labelText: t.account.form.current_balance),
-    child: StreamBuilder(
-      stream: _balance,
-      builder: (context, snapshot) => snapshot.hasData
-          ? CurrencyDisplayer(
-              amountToConvert: snapshot.data!,
-              currency: account.currency,
-            )
-          : const Text(''),
-    ),
+  /// Read only: what is written is the real balance of today, as a correction.
+  Widget _buildBalance(Account account) => Column(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      InputDecorator(
+        decoration: InputDecoration(labelText: t.account.form.current_balance),
+        child: StreamBuilder(
+          stream: _balance,
+          builder: (context, snapshot) => snapshot.hasData
+              ? CurrencyDisplayer(
+                  amountToConvert: snapshot.data!,
+                  currency: account.currency,
+                )
+              : const Text(''),
+        ),
+      ),
+      if (canCorrectBalance(account))
+        TextButton.icon(
+          icon: const Icon(Icons.price_check_rounded),
+          label: Text(t.account.balance_correction.title),
+          onPressed: () => showBalanceCorrectionModal(context, account),
+        ),
+    ],
   );
 
   @override

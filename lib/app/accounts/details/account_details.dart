@@ -13,7 +13,9 @@ import 'package:nitido/app/transactions/label_value_info_list.dart';
 import 'package:nitido/app/transactions/transactions.page.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
@@ -23,6 +25,7 @@ import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/widgets/bottom_sheet_footer.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
+import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/widgets/form_fields/date_form_field.dart';
 import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
 import 'package:nitido/core/presentation/widgets/modal_container.dart';
@@ -52,6 +55,9 @@ class AccountDetailsPage extends StatefulWidget {
 }
 
 class _AccountDetailsPageState extends State<AccountDetailsPage> {
+  late final Stream<BalanceCorrectionInDB?> _correction =
+      BalanceCorrectionService.instance.watchLatest(widget.account.id);
+
   LabelValueInfoListItem buildCopyableTile(String title, String value) {
     return LabelValueInfoListItem(
       label: title,
@@ -72,6 +78,40 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
       ),
     );
   }
+
+  /// The last correction of the balance, that can be removed.
+  LabelValueInfoListItem _buildCorrection(
+    Account account,
+    BalanceCorrectionInDB correction,
+  ) => LabelValueInfoListItem(
+    label: t.account.balance_correction.last,
+    value: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CurrencyDisplayer(
+          amountToConvert: correction.balance,
+          currency: account.currency,
+        ),
+        Text(DateFormat.yMMMd().add_Hm().format(correction.date.toLocal())),
+      ],
+    ),
+    trailing: IconButton(
+      icon: const Icon(Icons.delete_outline_rounded),
+      tooltip: t.account.balance_correction.remove,
+      onPressed: () async {
+        final isConfirmed = await confirmDialog(
+          context,
+          dialogTitle: t.account.balance_correction.remove,
+          contentParagraphs: [Text(t.account.balance_correction.remove_descr)],
+          confirmationText: t.ui_actions.confirm,
+          showCancelButton: true,
+        );
+        if (isConfirmed == true) {
+          await BalanceCorrectionService.instance.delete(correction.id);
+        }
+      },
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -134,63 +174,68 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
                   ).withSafeBottom(context),
                   child: Column(
                     children: [
-                      CardWithHeader(
-                        title: 'Info',
-                        footer: CardFooterWithSingleButton(
-                          text: t.ui_actions.edit,
-                          icon: Icon(Icons.edit_rounded),
-                          onButtonClick: () => RouteUtils.pushRoute(
-                            AccountFormPage(account: account),
+                      StreamBuilder(
+                        stream: _correction,
+                        builder: (context, correction) => CardWithHeader(
+                          title: 'Info',
+                          footer: CardFooterWithSingleButton(
+                            text: t.ui_actions.edit,
+                            icon: Icon(Icons.edit_rounded),
+                            onButtonClick: () => RouteUtils.pushRoute(
+                              AccountFormPage(account: account),
+                            ),
                           ),
-                        ),
-                        body: LabelValueInfoList(
-                          items: [
-                            // The header cuts a long one, with big texts
-                            LabelValueInfoListItem(
-                              label: t.account.form.name,
-                              value: Text(account.name),
-                            ),
-                            LabelValueInfoListItem(
-                              value: Text(
-                                DateFormat.yMMMMEEEEd().add_Hm().format(
-                                  account.date,
-                                ),
-                              ),
-                              label: t.account.date,
-                            ),
-                            if (account.isClosed) ...[
+                          body: LabelValueInfoList(
+                            items: [
+                              if (correction.data case final data?)
+                                _buildCorrection(account, data),
+                              // The header cuts a long one, with big texts
                               LabelValueInfoListItem(
-                                label: t.account.close_date,
+                                label: t.account.form.name,
+                                value: Text(account.name),
+                              ),
+                              LabelValueInfoListItem(
                                 value: Text(
                                   DateFormat.yMMMMEEEEd().add_Hm().format(
-                                    account.closingDate!,
+                                    account.date,
                                   ),
                                 ),
+                                label: t.account.date,
                               ),
-                            ],
-                            LabelValueInfoListItem(
-                              label: t.account.types.title,
-                              value: Text(account.type.title(context)),
-                            ),
-                            if (account.iban != null) ...[
-                              buildCopyableTile(
-                                t.account.form.iban,
-                                account.iban!,
-                              ),
-                            ],
-                            if (account.swift != null) ...[
-                              buildCopyableTile(
-                                t.account.form.swift,
-                                account.swift!,
-                              ),
-                            ],
-                            if (account.description != null) ...[
+                              if (account.isClosed) ...[
+                                LabelValueInfoListItem(
+                                  label: t.account.close_date,
+                                  value: Text(
+                                    DateFormat.yMMMMEEEEd().add_Hm().format(
+                                      account.closingDate!,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               LabelValueInfoListItem(
-                                label: t.account.form.notes,
-                                value: Text(account.description!),
+                                label: t.account.types.title,
+                                value: Text(account.type.title(context)),
                               ),
+                              if (account.iban != null) ...[
+                                buildCopyableTile(
+                                  t.account.form.iban,
+                                  account.iban!,
+                                ),
+                              ],
+                              if (account.swift != null) ...[
+                                buildCopyableTile(
+                                  t.account.form.swift,
+                                  account.swift!,
+                                ),
+                              ],
+                              if (account.description != null) ...[
+                                LabelValueInfoListItem(
+                                  label: t.account.form.notes,
+                                  value: Text(account.description!),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -436,9 +481,13 @@ class ArchiveWarnDialog extends StatefulWidget {
 class _ArchiveWarnDialogState extends State<ArchiveWarnDialog> {
   DateTime date = DateTime.now();
 
+  late final Stream<BalanceCorrectionInDB?> _correction =
+      BalanceCorrectionService.instance.watchLatest(widget.account.id);
+
   @override
-  Widget build(BuildContext context) {
-    return StreamBuilder(
+  Widget build(BuildContext context) => StreamBuilder(
+    stream: _correction,
+    builder: (context, correction) => StreamBuilder(
       stream: TransactionService.instance.countTransactions(
         filters: TransactionFilterSet(
           accountsIDs: [widget.account.id],
@@ -447,13 +496,17 @@ class _ArchiveWarnDialogState extends State<ArchiveWarnDialog> {
       ),
       builder: (context, snapshot) {
         final hasNoTransactions = !snapshot.hasData || snapshot.data! == 0;
+        final isBeforeCorrection = correction.data?.date.isAfter(date) ?? false;
 
         return ModalContainer(
           title: t.account.close.title,
           footer: BottomSheetFooter(
             submitText: t.ui_actions.continue_text,
             submitIcon: Icons.check,
-            onSaved: !hasNoTransactions || widget.currentBalance != 0
+            onSaved:
+                !hasNoTransactions ||
+                    widget.currentBalance != 0 ||
+                    isBeforeCorrection
                 ? null
                 : () {
                     AccountService.instance
@@ -499,12 +552,16 @@ class _ArchiveWarnDialogState extends State<ArchiveWarnDialog> {
                   });
                 },
               ),
-              if (!hasNoTransactions || widget.currentBalance != 0) ...[
+              if (!hasNoTransactions ||
+                  widget.currentBalance != 0 ||
+                  isBeforeCorrection) ...[
                 const SizedBox(height: 12),
                 InlineInfoCard(
                   mode: InlineInfoCardMode.warn,
                   text: widget.currentBalance != 0
                       ? t.account.close.should_have_zero_balance
+                      : isBeforeCorrection
+                      ? t.account.balance_correction.closing_before
                       : t.account.close.should_have_no_transactions,
                 ),
               ],
@@ -513,6 +570,6 @@ class _ArchiveWarnDialogState extends State<ArchiveWarnDialog> {
           ),
         );
       },
-    );
-  }
+    ),
+  );
 }

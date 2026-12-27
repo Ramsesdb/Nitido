@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/accounts/account_form.dart';
 import 'package:nitido/app/accounts/details/account_details.dart';
+import 'package:nitido/app/accounts/details/balance_correction_modal.dart';
 import 'package:nitido/app/accounts/statement_import/statement_import_flow.dart';
 import 'package:nitido/app/transactions/form/transaction_form.page.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
@@ -23,6 +24,12 @@ abstract class AccountDetailsActions {
     final t = Translations.of(context);
 
     return [
+      if (canCorrectBalance(account))
+        ListTileActionItem(
+          label: t.account.balance_correction.title,
+          icon: Icons.price_check_rounded,
+          onClick: () => showBalanceCorrectionModal(context, account),
+        ),
       ListTileActionItem(
         label: t.ui_actions.edit,
         icon: Icons.edit,

@@ -851,7 +851,25 @@
       "binance_body": "Today's balance of your Binance account will be the one that Binance says, saved as a balance correction. The balances of before and your transactions do not change.",
       "binance_confirm": "Adjust",
       "binance_done": "Binance balance adjusted",
-      "binance_failed": "It could not be adjusted. Check the connection and that you have an account called Binance in USD."
+      "binance_failed": "It could not be adjusted. Check the connection and that you have an account called Binance in USD.",
+      "title": "Correct balance",
+      "app_balance": "Balance in the app",
+      "real_balance": "Real balance now",
+      "difference": "Difference",
+      "info": "Everything before this moment is included in it: confirming it later will not change the balance.",
+      "pending": {
+        "one": "This account has {{n}} movement to confirm.",
+        "other": "This account has {{n}} movements to confirm."
+      },
+      "saved": "Balance corrected",
+      "followed": "Binance keeps the balance of this account.",
+      "update_from_binance": "Update from Binance",
+      "last": "Last balance correction",
+      "remove": "Remove the correction",
+      "remove_descr": "The balance will be worked out again without it, with what is written in the app.",
+      "currency_locked": "An account with corrected balances cannot change its currency. Remove the corrections first.",
+      "opening_after": "The opening date cannot be after a balance correction.",
+      "closing_before": "The closing date cannot be before the last balance correction."
     }
   },
   "CURRENCIES": {

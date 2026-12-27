@@ -853,7 +853,25 @@
       "binance_body": "El saldo de hoy de tu cuenta Binance será el que dice Binance, guardado como una corrección de saldo. Los saldos anteriores y tus movimientos no cambian.",
       "binance_confirm": "Ajustar",
       "binance_done": "Saldo de Binance ajustado",
-      "binance_failed": "No se pudo ajustar. Revisa la conexión y que tengas una cuenta llamada Binance en USD."
+      "binance_failed": "No se pudo ajustar. Revisa la conexión y que tengas una cuenta llamada Binance en USD.",
+      "title": "Corregir saldo",
+      "app_balance": "Saldo en la app",
+      "real_balance": "Saldo real ahora",
+      "difference": "Diferencia",
+      "info": "Todo lo anterior a este momento queda incluido: confirmarlo después no cambiará el saldo.",
+      "pending": {
+        "one": "Esta cuenta tiene {{n}} movimiento por confirmar.",
+        "other": "Esta cuenta tiene {{n}} movimientos por confirmar."
+      },
+      "saved": "Saldo corregido",
+      "followed": "El saldo de esta cuenta lo sigue Binance.",
+      "update_from_binance": "Actualizar desde Binance",
+      "last": "Última corrección de saldo",
+      "remove": "Quitar la corrección",
+      "remove_descr": "El saldo volverá a calcularse sin ella, con lo que hay anotado en la app.",
+      "currency_locked": "Una cuenta con saldos corregidos no puede cambiar de moneda. Quita antes las correcciones.",
+      "opening_after": "La fecha de apertura no puede ser posterior a una corrección de saldo.",
+      "closing_before": "La fecha de cierre no puede ser anterior a la última corrección de saldo."
     }
   },
   "CURRENCIES": {
