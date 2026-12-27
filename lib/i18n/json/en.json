@@ -812,7 +812,8 @@
       "tracked-since": "Track since",
       "tracked-since.hint": "Optional",
       "tracked-since.info": "Transactions before this date will appear in history but will not affect balance.",
-      "tracked-since.validation-after-closing": "Track-since date cannot be later than the account closing date."
+      "tracked-since.validation-after-closing": "Track-since date cannot be later than the account closing date.",
+      "gone": "This account no longer exists"
     },
     "BADGE": {
       "pre-tracking": "Historical",

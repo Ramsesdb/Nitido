@@ -90,6 +90,12 @@ class _AccountFormPageState extends State<AccountFormPage> {
     final stored = _accountToEdit == null
         ? null
         : await accountService.getAccountById(_accountToEdit.id).first;
+    // The synchronization can delete it in the meantime
+    if (_accountToEdit != null && stored == null) {
+      NitidoSnackbar.warning(SnackbarParams(t.account.form.gone));
+      RouteUtils.popRoute();
+      return;
+    }
 
     // The initial balance is only written when the account is created: working
     // it out again from the balance would undo what arrived in the meantime

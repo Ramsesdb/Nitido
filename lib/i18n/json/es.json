@@ -814,7 +814,8 @@
       "tracked-since": "Rastrear desde",
       "tracked-since.hint": "Opcional",
       "tracked-since.info": "Las transacciones anteriores a esta fecha aparecerán en el historial pero no afectarán el balance.",
-      "tracked-since.validation-after-closing": "La fecha de seguimiento no puede ser posterior a la fecha de cierre de la cuenta."
+      "tracked-since.validation-after-closing": "La fecha de seguimiento no puede ser posterior a la fecha de cierre de la cuenta.",
+      "gone": "Esta cuenta ya no existe"
     },
     "BADGE": {
       "pre-tracking": "Histórico",

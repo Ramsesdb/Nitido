@@ -83,6 +83,24 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('saving an account deleted meanwhile says so and closes', (
+    tester,
+  ) async {
+    await real(tester, () => addAccount('account', iniValue: 100));
+    await pumpApp(tester, AccountFormPage(account: await getAccount(tester)));
+    // By the synchronization
+    await real(tester, () => AccountService.instance.deleteAccount('account'));
+
+    await tester.tap(find.text(t.account.form.edit).last);
+    await settle(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(t.account.form.gone), findsOneWidget);
+    expect(find.byType(AccountFormPage), findsNothing);
+    expect(await real(tester, () => db.select(db.accounts).get()), isEmpty);
+    await closeApp(tester);
+  });
+
   testWidgets('saving an account keeps what arrived while it was open', (
     tester,
   ) async {
