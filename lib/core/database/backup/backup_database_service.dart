@@ -370,6 +370,7 @@ class BackupDatabaseService {
   /// it, as the one of any restore; if not, the one of the restore before stays.
   /// Call it before the database is used.
   static Future<void> recoverInterruptedRestore() async {
+    var isOutdated = false;
     try {
       final db = AppDB.instance;
       final dbPath = await db.databasePath;
@@ -382,6 +383,7 @@ class BackupDatabaseService {
           _readAppData(database, AppDataKey.dbVersion),
         ),
       );
+      isOutdated = unfinished == '1';
 
       final copy = File(await db.completeRestoreCopyPath);
       if (await copy.exists()) {
@@ -393,7 +395,6 @@ class BackupDatabaseService {
 
       // Opening the database runs the pending migrations, that note down as
       // changed what is as old as the rest
-      final isOutdated = unfinished == '1';
       if (isOutdated && int.parse(version!) < db.schemaVersion) {
         await db.customSelect('SELECT 1').get();
       }
@@ -406,6 +407,9 @@ class BackupDatabaseService {
       });
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Recovering a restore');
+      // Going on, what is old could be uploaded over the cloud. The app does
+      // not start, and trying again recovers it
+      if (isOutdated) rethrow;
     }
   }
 

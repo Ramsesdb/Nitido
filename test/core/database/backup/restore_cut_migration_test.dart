@@ -25,9 +25,21 @@ void main() {
     ).copy(await db.databasePath);
     sqlite3.open(data.path)
       ..execute("INSERT INTO appData VALUES ('unfinishedRestore', '1')")
+      // v33 creates it: the first migration fails, as with the database busy
+      ..execute('CREATE TABLE pendingImports_new (id TEXT)')
       ..dispose();
     await File(await db.completeRestoreCopyPath).writeAsString('before');
 
+    // The app does not go on: a later query would migrate and leave all of it
+    // as not uploaded
+    await expectLater(
+      BackupDatabaseService.recoverInterruptedRestore(),
+      throwsA(anything),
+    );
+
+    sqlite3.open(data.path)
+      ..execute('DROP TABLE pendingImports_new')
+      ..dispose();
     await BackupDatabaseService.recoverInterruptedRestore();
 
     Future<Object?> read(String sql) async =>
