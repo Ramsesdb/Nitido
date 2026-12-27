@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
+import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -187,6 +188,26 @@ void main() {
 
     await BackupDatabaseService().undoLastRestore();
     expect(await accounts(), ['mine']);
+  });
+
+  test('undoing gives back the receipt of a movement deleted after the '
+      'restore', () async {
+    const receipt = 'attachments/transaction/coffee/r.jpg';
+    await addAccount('mine');
+    await addTransaction('coffee', -2, account: 'mine');
+    await addReceipt(receipt, 'coffee');
+    selectFile(await backUp('backup.db'));
+    expect(await BackupDatabaseService().importDatabase(), isTrue);
+
+    // The user tries the restored data, and then goes back
+    await TransactionService.instance.deleteTransaction('coffee');
+    await BackupDatabaseService().undoLastRestore();
+
+    final rows = await db
+        .customSelect("SELECT id FROM attachments WHERE ownerId = 'coffee'")
+        .get();
+    expect(rows, hasLength(1));
+    expect(File('$folder/$receipt').existsSync(), isTrue);
   });
 
   test('what changes after restoring an old backup is uploaded, although the '

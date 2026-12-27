@@ -148,10 +148,7 @@ class AttachmentsService {
 
     if (row == null) return;
 
-    final file = await resolveFile(_toModel(row));
-    if (await file.exists()) {
-      await file.delete();
-    }
+    await _deleteFiles([_toModel(row)]);
 
     await (db.delete(db.attachments)..where((tbl) => tbl.id.equals(id))).go();
   }
@@ -160,14 +157,9 @@ class AttachmentsService {
     required AttachmentOwnerType ownerType,
     required String ownerId,
   }) async {
-    final owned = await listByOwner(ownerType: ownerType, ownerId: ownerId);
-
-    for (final attachment in owned) {
-      final file = await resolveFile(attachment);
-      if (await file.exists()) {
-        await file.delete();
-      }
-    }
+    await _deleteFiles(
+      await listByOwner(ownerType: ownerType, ownerId: ownerId),
+    );
 
     await (db.delete(db.attachments)..where(
           (tbl) =>
@@ -175,6 +167,27 @@ class AttachmentsService {
               tbl.ownerId.equals(ownerId),
         ))
         .go();
+  }
+
+  /// Deletes the files of [attachments], except the ones that undoing the last
+  /// restore needs. `purgeOrphans` deletes them once it does not.
+  Future<void> _deleteFiles(List<Attachment> attachments) async {
+    if (attachments.isEmpty) return;
+
+    final Set<String> previous;
+    try {
+      previous = await BackupDatabaseService().getPreviousAttachmentPaths();
+    } catch (e) {
+      debugPrint('AttachmentsService keeps the files: $e');
+      return;
+    }
+
+    for (final attachment in attachments) {
+      if (previous.contains(attachment.localPath)) continue;
+
+      final file = await resolveFile(attachment);
+      if (await file.exists()) await file.delete();
+    }
   }
 
   /// Deletes the attachments whose transaction, account or budget no longer
