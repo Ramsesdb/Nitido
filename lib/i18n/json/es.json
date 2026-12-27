@@ -1362,6 +1362,9 @@
       "restored_message": "Has restaurado una copia, y en la nube hay otros datos. Si te quedas con la copia, lo que no esté en ella se borrará también de la nube y de tus otros dispositivos. Si usas la nube, lo que se borró allí volverá a borrarse de este teléfono, y lo que allí sea distinto reemplazará a lo de la copia. Lo que hayas cambiado después de restaurar se conserva.",
       "restored_other_owner": "La copia no era de esta cuenta. Si te quedas con ella, la nube de {{email}} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono.",
       "keep_backup": "Quedarme con la copia",
+      "keep_confirm_title": "¿Borrar de la nube lo que no está en la copia?",
+      "keep_confirm_message": "La nube quedará igual que este teléfono: lo que no esté en la copia se borrará de ella y de tus otros dispositivos. No se puede deshacer.",
+      "keep_confirm": "Borrar de la nube",
       "use_cloud": "Usar la nube",
       "not_now": "Ahora no",
       "restored_unknown_owner": "No sabemos de qué cuenta es esta copia. Si te quedas con ella, la nube de {{email}} quedará igual que este teléfono, y lo que no esté aquí se borrará. Si usas la nube, la copia se quitará de este teléfono."

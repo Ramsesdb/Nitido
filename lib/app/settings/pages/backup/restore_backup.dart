@@ -172,6 +172,8 @@ Future<void> askAboutCloudAfterRestoring(BuildContext context) async {
             email: sync.currentUserEmail ?? '',
           ),
     cancelText: t.backup.sync.not_now,
+    // It comes right after the notice that the restore worked
+    answersAfter: confirmationDelay,
     choices: [
       // Only the data of this account can be mixed with the one of the cloud
       if (isOwner)
@@ -198,6 +200,19 @@ Future<void> askAboutCloudAfterRestoring(BuildContext context) async {
   // It deletes the restored backup from this device
   if (choice == SessionService.instance.replaceBackupWithCloud &&
       !await confirmDiscardingData(context)) {
+    return;
+  }
+  if (!context.mounted) return;
+
+  // It deletes from the cloud, and from the other devices, what is not here
+  if (choice == sync.replaceCloudWithLocal &&
+      !await showDangerDialog(
+        context,
+        title: t.backup.sync.keep_confirm_title,
+        message: t.backup.sync.keep_confirm_message,
+        confirmText: t.backup.sync.keep_confirm,
+        confirmAfter: confirmationDelay,
+      )) {
     return;
   }
   if (!context.mounted) return;

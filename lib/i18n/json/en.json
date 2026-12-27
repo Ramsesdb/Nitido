@@ -1360,6 +1360,9 @@
       "restored_message": "You have restored a backup, and the cloud has other data. If you keep the backup, whatever is not in it will also be deleted from the cloud and from your other devices. If you use the cloud, what was deleted there will be deleted from this device again, and what is different there will replace what the backup has. What you have changed since restoring is kept.",
       "restored_other_owner": "The backup was not from this account. If you keep it, the cloud of {{email}} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device.",
       "keep_backup": "Keep the backup",
+      "keep_confirm_title": "Delete from the cloud what the backup does not have?",
+      "keep_confirm_message": "The cloud will be the same as this device: what is not in the backup will be deleted from it and from your other devices. This can not be undone.",
+      "keep_confirm": "Delete from the cloud",
       "use_cloud": "Use the cloud",
       "not_now": "Not now",
       "restored_unknown_owner": "We do not know which account this backup is from. If you keep it, the cloud of {{email}} will be the same as this device, and what is not here will be deleted. If you use the cloud, the backup will be removed from this device."

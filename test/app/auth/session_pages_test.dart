@@ -81,6 +81,13 @@ void main() {
     await settle(tester);
   }
 
+  /// Taps an answer of a question that may delete data, once it can be.
+  Future<void> answer(WidgetTester tester, String text) async {
+    await waitFor(tester, find.text(text));
+    await tester.pump(const Duration(seconds: 1));
+    await tap(tester, text);
+  }
+
   final data = AppLocale.es;
 
   group('deleting my data', () {
@@ -516,7 +523,14 @@ void main() {
       );
       expect(other.ids('accounts'), isEmpty);
 
-      await tap(tester, t.backup.sync.keep_backup);
+      // Keeping the backup takes a second yes
+      await answer(tester, t.backup.sync.keep_backup);
+      await tap(tester, t.ui_actions.cancel);
+      expect(other.ids('accounts'), isEmpty);
+
+      await tap(tester, t.backup.sync.upload);
+      await answer(tester, t.backup.sync.keep_backup);
+      await answer(tester, t.backup.sync.keep_confirm);
       await waitFor(tester, find.byType(SnackBar));
       expect(other.ids('accounts'), {'mine'});
       await closePage(tester);
@@ -540,8 +554,15 @@ void main() {
       final t = data.buildSync();
 
       await tap(tester, t.backup.import.restore_backup);
-      await tap(tester, t.general.understood);
+      await tester.runAsync(() => tester.tap(find.text(t.general.understood)));
       await waitFor(tester, find.text(t.backup.sync.restored_title));
+      // The second tap of a double one does not choose
+      for (final text in [t.backup.sync.use_cloud, t.backup.sync.keep_backup]) {
+        await tester.tap(find.text(text));
+        await tester.pump();
+      }
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(cloud.ids('transactions'), {'lunch'});
       expect(find.textContaining('volverá a borrarse'), findsOneWidget);
       await tap(tester, t.backup.sync.not_now);
       expect(await tester.runAsync(device.transactions), contains('mistake'));
@@ -562,7 +583,7 @@ void main() {
 
       // The same question from the settings
       await tap(tester, t.backup.sync.download);
-      await tap(tester, t.backup.sync.use_cloud);
+      await answer(tester, t.backup.sync.use_cloud);
       await waitFor(tester, find.byType(SnackBar));
       expect(await tester.runAsync(device.transactions), {'lunch': -7.0});
       await closePage(tester);
@@ -595,12 +616,12 @@ void main() {
       expect((await tester.runAsync(device.accounts))!.keys, ['old']);
 
       // The restored backup is only deleted after a second yes
-      await tap(tester, t.backup.sync.use_cloud);
+      await answer(tester, t.backup.sync.use_cloud);
       await tap(tester, t.ui_actions.cancel);
       expect((await tester.runAsync(device.accounts))!.keys, ['old']);
 
       await tap(tester, t.backup.sync.upload);
-      await tap(tester, t.backup.sync.use_cloud);
+      await answer(tester, t.backup.sync.use_cloud);
       await tap(tester, t.more.account.discard_confirm);
       await waitFor(tester, find.byType(SnackBar));
       expect((await tester.runAsync(device.accounts))!.keys, ['mine']);

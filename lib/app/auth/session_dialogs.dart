@@ -8,16 +8,20 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 
 typedef DialogChoice<T> = ({String label, T value, bool isDangerous});
 
+/// The wait of the answers that may delete data: they can appear where the last
+/// button was, and a double tap would reach them.
+const confirmationDelay = Duration(seconds: 1);
+
 /// Asks something that has more than one answer. It returns `null` if the user
-/// cancels it. The dangerous answers can not be tapped until [dangerousAfter]
-/// has passed.
+/// cancels it. The answers can not be tapped until [answersAfter] has passed,
+/// with a timer and not an animation: the phone can make those instant.
 Future<T?> showChoiceDialog<T>(
   BuildContext context, {
   required String title,
   required String message,
   required List<DialogChoice<T>> choices,
   String? cancelText,
-  Duration dangerousAfter = Duration.zero,
+  Duration answersAfter = Duration.zero,
 }) => showDialog<T>(
   context: context,
   builder: (context) => AlertDialog(
@@ -37,7 +41,7 @@ Future<T?> showChoiceDialog<T>(
       ),
       for (final (:label, :value, :isDangerous) in choices)
         _EnabledAfter(
-          delay: isDangerous ? dangerousAfter : Duration.zero,
+          delay: answersAfter,
           builder: (isEnabled) => FilledButton(
             style: isDangerous
                 ? FilledButton.styleFrom(
@@ -65,7 +69,7 @@ Future<bool> showDangerDialog(
       context,
       title: title,
       message: message,
-      dangerousAfter: confirmAfter,
+      answersAfter: confirmAfter,
       choices: [
         (
           label: confirmText ?? Translations.of(context).ui_actions.confirm,
@@ -86,9 +90,7 @@ Future<bool> confirmDiscardingData(BuildContext context) {
     title: t.discard_confirm_title,
     message: t.discard_confirm_message,
     confirmText: t.discard_confirm,
-    // It can appear where the first answer was, and a double tap would reach it.
-    // A timer, not an animation: the phone can make those instant
-    confirmAfter: const Duration(seconds: 1),
+    confirmAfter: confirmationDelay,
   );
 }
 
