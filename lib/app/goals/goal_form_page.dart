@@ -41,11 +41,12 @@ class _GoalFormPageState extends State<GoalFormPage> {
   TextEditingController nameController = TextEditingController();
 
   TextEditingController amountController = TextEditingController();
-  double? get amountToNumber => double.tryParse(amountController.text);
+  double? get amountToNumber =>
+      parseTypedAmount(amountController.text, allowNegative: true);
 
   TextEditingController initialAmountController = TextEditingController();
   double? get initialAmountToNumber =>
-      double.tryParse(initialAmountController.text);
+      parseTypedAmount(initialAmountController.text, allowNegative: true);
 
   GoalType goalType = GoalType.income;
 
@@ -67,8 +68,11 @@ class _GoalFormPageState extends State<GoalFormPage> {
 
   Future<void> fillForm(Goal goal) async {
     nameController.text = goal.name;
-    amountController.text = goal.amount.toString();
-    initialAmountController.text = goal.initialAmount.toString();
+    amountController.text = formatDecimalsForField(goal.amount, 2);
+    initialAmountController.text = formatDecimalsForField(
+      goal.initialAmount,
+      2,
+    );
     goalType = goal.type;
     startDate = goal.startDate;
     endDate = goal.endDate;
@@ -177,10 +181,10 @@ class _GoalFormPageState extends State<GoalFormPage> {
                     labelText: '${t.goals.form.target_amount} *',
                     suffix: _buildCurrencySuffix(),
                   ),
-                  validator: (value) => fieldValidator(
+                  validator: (value) => amountValidator(
                     value,
                     isRequired: true,
-                    validator: ValidatorType.double,
+                    allowNegative: true,
                   ),
                 ),
                 second: TextFormField(
@@ -192,11 +196,8 @@ class _GoalFormPageState extends State<GoalFormPage> {
                     labelText: t.goals.form.initial_amount,
                     suffix: _buildCurrencySuffix(),
                   ),
-                  validator: (value) => fieldValidator(
-                    value,
-                    isRequired: false,
-                    validator: ValidatorType.double,
-                  ),
+                  validator: (value) =>
+                      amountValidator(value, allowNegative: true),
                 ),
               ),
 

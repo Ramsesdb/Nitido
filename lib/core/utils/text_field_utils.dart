@@ -38,15 +38,19 @@ String? amountValidator(
   String? value, {
   bool isRequired = false,
   int decimalPlaces = 2,
+  bool allowNegative = false,
 }) {
   if (value == null || value.isEmpty) {
     return isRequired ? t.general.validations.required : null;
   }
-  if (parseTypedAmount(value, decimalPlaces: decimalPlaces) != null) {
-    return null;
-  }
+  double? parse(int decimals) => parseTypedAmount(
+    value,
+    decimalPlaces: decimals,
+    allowNegative: allowNegative,
+  );
+  if (parse(decimalPlaces) != null) return null;
 
-  return parseTypedAmount(value, decimalPlaces: 20) == null
+  return parse(20) == null
       ? t.general.validations.invalid_number
       : t.general.validations.max_decimals(x: decimalPlaces);
 }
@@ -58,13 +62,7 @@ String formatDecimalsForField(double value, int decimalPlaces) {
   return text.contains('.') ? text.replaceFirst(RegExp(r'\.?0+$'), '') : text;
 }
 
-enum ValidatorType {
-  text,
-  double,
-  int;
-
-  bool get isNumber => this == double || this == int;
-}
+enum ValidatorType { text, int }
 
 String? fieldValidator(
   String? value, {
@@ -78,7 +76,7 @@ String? fieldValidator(
     return t.general.validations.required;
   }
 
-  if (validator.isNumber && (double.tryParse(value) == null)) {
+  if (validator == ValidatorType.int && (double.tryParse(value) == null)) {
     if (value.contains(',')) {
       return 'Character "," is not valid. Split the decimal part by a "."';
     }

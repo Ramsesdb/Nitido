@@ -40,7 +40,8 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
   bool get isEditMode => widget.budgetToEdit != null;
 
   TextEditingController valueController = TextEditingController();
-  double? get valueToNumber => double.tryParse(valueController.text);
+  double? get valueToNumber =>
+      parseTypedAmount(valueController.text, allowNegative: true);
 
   TextEditingController nameController = TextEditingController();
 
@@ -120,7 +121,7 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
 
   Future<void> fillForm(Budget budget) async {
     nameController.text = budget.name;
-    valueController.text = budget.limitAmount.abs().toString();
+    valueController.text = formatDecimalsForField(budget.limitAmount.abs(), 2);
 
     if (budget.intervalPeriod == null) {
       startDate = budget.startDate!;
@@ -199,23 +200,15 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
                   ),
                 ),
                 keyboardType: TextInputType.number,
-                validator: (value) {
-                  final defaultNumberValidatorResult = fieldValidator(
-                    value,
-                    isRequired: true,
-                    validator: ValidatorType.double,
-                  );
-
-                  if (defaultNumberValidatorResult != null) {
-                    return defaultNumberValidatorResult;
-                  }
-
-                  if (valueToNumber! == 0) {
-                    return t.transaction.form.validators.zero;
-                  }
-
-                  return null;
-                },
+                validator: (value) =>
+                    amountValidator(
+                      value,
+                      isRequired: true,
+                      allowNegative: true,
+                    ) ??
+                    (valueToNumber == 0
+                        ? t.transaction.form.validators.zero
+                        : null),
                 autovalidateMode: AutovalidateMode.onUserInteraction,
                 textInputAction: TextInputAction.next,
                 onChanged: (value) {
