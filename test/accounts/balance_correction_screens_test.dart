@@ -103,6 +103,25 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('fits a small screen with the keyboard open', (tester) async {
+    await real(tester, () async {
+      await addAccount('account', iniValue: 100);
+      await addCaptured(account: 'account');
+    });
+    await openSheet(tester);
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.enterText(find.byType(TextField), '-1.234,56');
+    // An overflow fails the test by itself
+    await settle(tester);
+
+    expect(saveButton().hitTestable(), findsOneWidget);
+    await closeApp(tester);
+  });
+
   testWidgets('does not take what it cannot read', (tester) async {
     await real(tester, () => addAccount('account', iniValue: 100));
 
