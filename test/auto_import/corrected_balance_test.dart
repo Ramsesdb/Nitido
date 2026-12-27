@@ -137,6 +137,41 @@ void main() {
     });
   }
 
+  // The message of the bank tells when its money moved, not the order: the
+  // balance was checked between both
+  for (final isPaidFirst in [false, true]) {
+    test('a P2P sale confirmed and united with a message '
+        '${isPaidFirst ? 'older' : 'newer'} than the order', () async {
+      final capture = catchUpCapture();
+      await captureP2pOrder(capture, 'O1', at: ago(const Duration(hours: 3)));
+      final plan = await BatchReview.instance.plan([
+        (await proposals()).single.id,
+      ]);
+      await BatchReview.instance.confirm(plan.ready);
+      // Before or after the Bs. 5000 arrived
+      await correct(
+        bank,
+        isPaidFirst ? 5000 : 0,
+        Duration(minutes: isPaidFirst ? 195 : 120),
+      );
+      await captureBankIncome(
+        capture,
+        '100000000001',
+        at: ago(Duration(minutes: isPaidFirst ? 210 : 60)),
+      );
+      final before = await balanceOf(bank);
+
+      final join = await uniteTheBankMessage();
+
+      expect(await balanceOf(bank), 5000);
+      expect(await balanceOf(coins), 90);
+
+      expect(await P2pUnion.instance.undo(join), isTrue);
+      expect(await balanceOf(bank), before);
+      expect(await balanceOf(coins), 90);
+    });
+  }
+
   // No date of the transfer serves both accounts
   for (final isSale in [true, false]) {
     test('a P2P ${isSale ? 'sale' : 'purchase'} with both balances corrected '

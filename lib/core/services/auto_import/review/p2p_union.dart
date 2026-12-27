@@ -500,7 +500,8 @@ class P2pUnion {
     final isSale = c.details.isSale;
     final saved = c.saved;
     final isWhole = saved?.type == TransactionType.transfer;
-    // What each account gets, and when it moved: what is saved has its date
+    // What each account gets, and when it moved: what is saved has its date, but
+    // the money of the bank moved with its message, not with the order
     final sides = [
       (
         account: cryptoAccountId,
@@ -511,7 +512,7 @@ class P2pUnion {
       ),
       (
         account: bankAccountId,
-        date: c.isOrderSaved && isWhole ? saved!.date : c.date,
+        date: c.date,
         money: isSale ? c.fiatAmount : -c.fiatAmount,
       ),
     ];
