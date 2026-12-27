@@ -475,7 +475,7 @@ class BackupDatabaseService {
   });
 
   /// Replaces the current database with the one of [selectedPath]. With
-  /// [isBackup] its changes that were not uploaded are forgotten, as they are
+  /// [isBackup] its changes that were not uploaded are forgotten if they are
   /// older than the cloud. Undoing keeps them.
   Future<void> _restore(
     String selectedPath, {
@@ -489,13 +489,14 @@ class BackupDatabaseService {
     // meanwhile could not write anymore, and what was written could be lost or
     // land in a schema that is not migrated yet. A synchronization that had
     // already started ends first
-    await (_sync ?? FirebaseSyncService.instance).withoutSyncing(() async {
+    final sync = _sync ?? FirebaseSyncService.instance;
+    await sync.withoutSyncing(() async {
       try {
         await db.exclusively(
           () => _replaceData(
             selectedPath,
             attachmentsFolder: attachmentsFolder,
-            isBackup: isBackup,
+            outdated: isBackup ? sync : null,
           ),
         );
       } finally {
@@ -514,7 +515,7 @@ class BackupDatabaseService {
   Future<void> _replaceData(
     String selectedPath, {
     String? attachmentsFolder,
-    required bool isBackup,
+    required FirebaseSyncService? outdated,
   }) async {
     final dbPath = await db.databasePath;
     final previousPath = await db.preRestoreBackupPath;
@@ -566,9 +567,8 @@ class BackupDatabaseService {
         await _restoreAttachments(attachmentsFolder);
       }
 
-      // From now on the outbox only has what changes in this phone, and that
-      // is kept when downloading
-      if (isBackup) await db.customStatement('DELETE FROM syncPending');
+      // From now on, a download keeps what changes in this phone
+      await outdated?.forgetOutdatedChanges();
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Restoring a backup failed');
 

@@ -137,7 +137,7 @@ void main() {
   });
 
   test('a restore asked while the sync waits for the network', () async {
-    Future<bool>? restoring;
+    Future<bool?>? restoring;
     cloud.onRead = (collection) async {
       if (collection == 'goals' && restoring == null) {
         restoring = service.importDatabase();

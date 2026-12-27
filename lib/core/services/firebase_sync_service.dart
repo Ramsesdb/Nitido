@@ -198,6 +198,16 @@ class FirebaseSyncService with WidgetsBindingObserver {
   /// for the old data would be applied to the new one.
   Future<T> withoutSyncing<T>(Future<T> Function() action) => _enqueue(action);
 
+  /// What a restored backup had not uploaded is older than what was
+  /// synchronized since it was made: it is forgotten, so a download keeps only
+  /// what changes from now on. Call it inside of [withoutSyncing], after
+  /// replacing the data.
+  Future<void> forgetOutdatedChanges() async {
+    if (await _isRestoredBackup()) {
+      await _db.customStatement('DELETE FROM syncPending');
+    }
+  }
+
   /// Whether nothing is synchronized until the user chooses between the data of
   /// this device and the one of the cloud, that may replace it.
   Future<bool> isWaitingForChoice() async {
@@ -238,8 +248,8 @@ class FirebaseSyncService with WidgetsBindingObserver {
       _sync((engine) => engine.download(everything: true));
 
   /// Brings everything from the cloud again, over what this device has. Only
-  /// the changes that were not uploaded yet are kept: after restoring a backup,
-  /// the ones made since then.
+  /// the changes that were not uploaded yet are kept: after restoring an older
+  /// backup, the ones made since then.
   Future<SyncResult> downloadEverything() => _sync(
     (engine) =>
         engine.download(everything: true, preference: SyncPreference.cloud),

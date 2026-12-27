@@ -58,6 +58,18 @@ void main() {
     expect(cloud.ids('transactions'), {'bought', 'coffee'});
   });
 
+  test('a backup of the last synchronization keeps what it had not '
+      'uploaded', () async {
+    // Without connection when the backup is made
+    await setValue('coffee', -5);
+    selectFile(await export());
+
+    expect(await service.importDatabase(), isTrue);
+
+    expect((await device.sync.syncNow()).status, SyncStatus.done);
+    expect(cloud['transactions/coffee']!['value'], -5);
+  });
+
   test('undoing a restore keeps what was waiting to be uploaded', () async {
     selectFile(await export());
     await setValue('coffee', -6);

@@ -7,6 +7,7 @@ import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/services/debts/debt_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../support/file_picker.dart';
@@ -27,6 +28,8 @@ void main() {
 
   setUpAll(() async {
     tempRoot = await Directory.systemTemp.createTemp('nitido_migrations_test_');
+    // The restore asks the synchronization whether the backup is an older one
+    SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'),

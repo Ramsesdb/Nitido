@@ -10,6 +10,7 @@ import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_serv
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeFilePicker extends FilePicker {
   _FakeFilePicker(this.path);
@@ -51,6 +52,8 @@ void main() {
 
   setUpAll(() async {
     tempRoot = await Directory.systemTemp.createTemp('nitido_layout_test_');
+    // The restore asks the synchronization whether the backup is an older one
+    SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'),
