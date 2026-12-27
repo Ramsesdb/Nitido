@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/accounts/all_accounts_balance.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/presentation/widgets/animated_progress_bar.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -83,6 +84,28 @@ void main() {
 
     expect(textOf(tester), contains('≈ '));
     await unmount(tester);
+  });
+
+  testWidgets('a balance corrected while it is shown is updated', (
+    tester,
+  ) async {
+    await tester.runAsync(() => addAccount('a', iniValue: 100));
+    await tester.pumpWidget(
+      wrapWithApp(
+        SingleChildScrollView(
+          child: AllAccountBalancePage(date: DateTime.now()),
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.runAsync(
+      () => BalanceCorrectionService.instance.add('a', 555),
+    );
+    await settle(tester);
+    final shown = textOf(tester);
+    await unmount(tester);
+
+    expect(shown, contains(r'$555'));
   });
 
   testWidgets('without a rate, the money is not compared', (tester) async {

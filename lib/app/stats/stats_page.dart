@@ -272,7 +272,7 @@ class _StatsPageState extends State<StatsPage>
                       ),
                       const SizedBox(height: 16),
                       AllAccountBalancePage(
-                        date: dateRangeService.endDate ?? DateTime.now(),
+                        date: dateRangeService.endDate,
                         filters: effectiveFilters,
                       ),
                     ]),

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:nitido/app/accounts/account_form.dart';
@@ -17,6 +15,7 @@ import 'package:nitido/core/presentation/widgets/title_and_amount.dart';
 import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
+import 'package:rxdart/rxdart.dart';
 
 import '../../core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 
@@ -59,11 +58,12 @@ int _compareMoney(double? a, double? b) => a == null || b == null
 class AllAccountBalancePage extends StatefulWidget {
   const AllAccountBalancePage({
     super.key,
-    required this.date,
+    this.date,
     this.filters = const TransactionFilterSet(),
   });
 
-  final DateTime date;
+  /// The balances until then, or the ones of now.
+  final DateTime? date;
 
   final TransactionFilterSet filters;
 
@@ -72,48 +72,53 @@ class AllAccountBalancePage extends StatefulWidget {
 }
 
 class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
-  Future<List<AccountWithMoney>> getAccountsWithMoney(
-    DateTime date, {
+  Stream<List<AccountWithMoney>> getAccountsWithMoney(
+    DateTime? date, {
     TransactionFilterSet filters = const TransactionFilterSet(),
-  }) async {
-    final accounts = (await filters.accounts().first).where(
-      (element) =>
-          !element.isClosed || element.closingDate!.compareTo(date) >= 0,
-    );
+  }) => filters.accounts().switchMap((all) {
+    final accounts = all
+        .where(
+          (element) =>
+              !element.isClosed ||
+              element.closingDate!.compareTo(date ?? DateTime.now()) >= 0,
+        )
+        .toList();
+    if (accounts.isEmpty) return Stream.value(<AccountWithMoney>[]);
 
-    final rates = await ExchangeRateService.instance.watchRates().first;
     final preferredCurrency =
         appStateSettings[SettingKey.preferredCurrency] ??
         ExchangeRateTable.baseCurrency;
 
-    final toReturn = await Future.wait(
-      accounts.map((account) async {
-        final money = await AccountService.instance
-            .getAccountMoney(account: account, trFilters: filters, date: date)
-            .first;
-
-        return AccountWithMoney(
-          moneyNative: money,
-          // Without money, there is nothing to convert
-          moneyConverted: money == 0
-              ? 0
-              : rates.convert(
-                  money,
-                  from: account.currencyId,
-                  to: preferredCurrency,
-                  date: date,
-                  source: appStateSettings[SettingKey.preferredRateSource],
-                  oldestIfMissing: true,
-                ),
-          account: account,
-        );
-      }),
+    return Rx.combineLatest2(
+      ExchangeRateService.instance.watchRates(),
+      Rx.combineLatestList([
+        for (final account in accounts)
+          AccountService.instance.getAccountMoney(
+            account: account,
+            trFilters: filters,
+            date: date,
+          ),
+      ]),
+      (rates, money) => [
+        for (final (i, account) in accounts.indexed)
+          AccountWithMoney(
+            moneyNative: money[i],
+            // Without money, there is nothing to convert
+            moneyConverted: money[i] == 0
+                ? 0
+                : rates.convert(
+                    money[i],
+                    from: account.currencyId,
+                    to: preferredCurrency,
+                    date: date,
+                    source: appStateSettings[SettingKey.preferredRateSource],
+                    oldestIfMissing: true,
+                  ),
+            account: account,
+          ),
+      ].sorted((a, b) => _compareMoney(a.moneyConverted, b.moneyConverted)),
     );
-
-    return toReturn.sorted(
-      (a, b) => _compareMoney(a.moneyConverted, b.moneyConverted),
-    );
-  }
+  });
 
   List<CurrencyWithMoney> getCurrenciesWithMoney(
     List<AccountWithMoney> accountsWithMoney,
@@ -181,8 +186,8 @@ class _AllAccountBalancePageState extends State<AllAccountBalancePage> {
   Widget build(BuildContext context) {
     final t = Translations.of(context);
 
-    return FutureBuilder(
-      future: getAccountsWithMoney(widget.date, filters: widget.filters),
+    return StreamBuilder(
+      stream: getAccountsWithMoney(widget.date, filters: widget.filters),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return const LinearProgressIndicator();
