@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/debts/debt_details_page.dart';
 import 'package:nitido/core/database/services/debts/debt_service.dart';
+import 'package:nitido/core/extensions/date.extensions.dart';
 import 'package:nitido/core/models/debt/debt.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
@@ -42,7 +43,8 @@ class DebtList extends StatelessWidget {
         if (debt.endDate != null) {
           final now = DateTime.now();
           if (showOverdueWarning && debt.endDate!.isBefore(now)) {
-            final daysOverdue = now.difference(debt.endDate!).inDays;
+            // By calendar days, as in its details
+            final daysOverdue = now.dayDifference(debt.endDate!.toLocal());
             dateInfo = _DateInfo(
               icon: Icons.warning_amber_rounded,
               color: AppColors.of(context).dangerText,

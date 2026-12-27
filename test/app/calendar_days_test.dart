@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nitido/app/debts/components/debt_list.dart';
 import 'package:nitido/app/debts/debt_details_page.dart';
 import 'package:nitido/app/transactions/widgets/transaction_list_tile.dart';
 import 'package:nitido/core/database/app_db.dart';
@@ -54,6 +55,36 @@ void main() {
       expect(shown, contains(text));
       expect(shown, matches('$perDay [^|]*/ día'));
     }
+  });
+
+  testWidgets('a debt of yesterday is overdue by one day in the list', (
+    tester,
+  ) async {
+    final debt = await tester.runAsync(() async {
+      await db
+          .into(db.debts)
+          .insert(
+            DebtInDB(
+              id: 'late',
+              name: 'late',
+              type: DebtDirection.lent,
+              iconId: 'wallet',
+              currencyId: 'USD',
+              initialAmount: 80,
+              startDate: DateTime(2020),
+              // Less than 24 hours ago
+              endDate: inDays(0).subtract(const Duration(minutes: 1)),
+            ),
+          );
+      return DebtService.instance.getDebtById('late').first;
+    });
+
+    await tester.pumpWidget(wrapWithApp(DebtList(debts: [debt!])));
+    await settle(tester);
+    final shown = textOf(tester);
+    await unmount(tester);
+
+    expect(shown, contains('Vencido por 1 día'));
   });
 
   testWidgets('a payment of tomorrow is not one of today, and one of '
