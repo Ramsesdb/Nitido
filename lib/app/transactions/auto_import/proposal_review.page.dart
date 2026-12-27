@@ -23,6 +23,7 @@ import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
 import 'package:nitido/core/services/auto_import/review/p2p_order.dart';
 import 'package:nitido/core/services/auto_import/review/p2p_union.dart';
 import 'package:nitido/core/utils/logger.dart';
+import 'package:nitido/core/utils/text_field_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 /// Review page for a single pending import proposal.
@@ -106,7 +107,35 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     _unionsLoaded = _loadUnions();
   }
 
-  static String _formatAmount(double amount) => formatImportAmount(amount);
+  /// The amounts that the app wrote in the fields. Left untouched, they are
+  /// saved exactly, with all their decimals.
+  final _written = <String, double>{};
+
+  String _formatAmount(double amount) {
+    final text = formatImportAmount(amount);
+    _written[text] = amount;
+    return text;
+  }
+
+  /// The amount of [text], in the currency of [account].
+  double? _readAmount(String text, Account? account) =>
+      _written[text] ??
+      parseTypedAmount(
+        text,
+        decimalPlaces: account?.currency.decimalPlaces ?? 2,
+      );
+
+  String? _amountError(String? value, Account? account) {
+    if (value == null || value.isEmpty) return 'Requerido';
+    final amount = _readAmount(value, account);
+    if (amount == null) {
+      return amountValidator(
+        value,
+        decimalPlaces: account?.currency.decimalPlaces ?? 2,
+      );
+    }
+    return amount > 0 ? null : 'Monto invalido';
+  }
 
   /// What Binance sent, or nothing for the rest of the channels.
   late final Map<String, dynamic> _binanceItem = binanceItemOf(
@@ -588,16 +617,7 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
                       labelText: 'Monto',
                       border: OutlineInputBorder(),
                     ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Requerido';
-                      }
-                      final parsed = double.tryParse(value);
-                      if (parsed == null || parsed <= 0) {
-                        return 'Monto invalido';
-                      }
-                      return null;
-                    },
+                    validator: (value) => _amountError(value, _selectedAccount),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -721,12 +741,16 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
                 ),
                 validator: (value) {
                   if (_type != TransactionType.transfer) return null;
-                  if (value == null || value.isEmpty) return 'Requerido';
-                  final parsed = double.tryParse(value);
-                  if (parsed == null || parsed <= 0) return 'Monto invalido';
+                  final account = _selectedTransferAccount;
+                  final error = _amountError(value, account);
+                  if (error != null) return error;
 
-                  final amount = double.tryParse(_amountController.text);
-                  final currency = _selectedTransferAccount?.currency.code;
+                  final parsed = _readAmount(value!, account)!;
+                  final amount = _readAmount(
+                    _amountController.text,
+                    _selectedAccount,
+                  );
+                  final currency = account?.currency.code;
                   if (amount == null || currency == null) return null;
                   if (currency == _currencyId) {
                     return parsed > amount
@@ -1058,14 +1082,14 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
       final transaction = importedTransaction(
         type: _type,
         accountId: account.id,
-        amount: double.parse(_amountController.text),
+        amount: _readAmount(_amountController.text, account)!,
         date: _date,
         title: _counterpartyController.text,
         notes: _notesController.text,
         categoryId: category?.id,
         receivingAccountId: transferAccount?.id,
         valueInDestiny: isTransfer
-            ? double.parse(_valueInDestinyController.text)
+            ? _readAmount(_valueInDestinyController.text, transferAccount)!
             : null,
       );
 

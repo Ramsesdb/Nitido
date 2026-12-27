@@ -216,6 +216,39 @@ void main() {
     expect(saved.single.valueInDestiny, 88);
   });
 
+  testWidgets('a typed thousands separator is not read as a decimal one', (
+    tester,
+  ) async {
+    final item = await p2p(tester, 'SELL');
+    await openPages(tester, [ProposalReviewPage(pendingImport: item)]);
+    await tap(tester, 'Transfer.');
+    await tap(tester, 'Seleccionar cuenta destino');
+    await tap(tester, _bank);
+    // The way amounts are written in Venezuela
+    await tester.enterText(field('Monto'), '1.000');
+    await tester.enterText(field('Monto recibido (neto)'), '40.000');
+    await confirm(tester);
+    final saved = await transactions(tester);
+    await closeApp(tester);
+
+    expect(saved.single.value, 1000);
+    expect(saved.single.valueInDestiny, 40000);
+  });
+
+  testWidgets('an amount left as captured keeps all its decimals', (
+    tester,
+  ) async {
+    await onDb(tester, () => addAccount('Dollars'));
+    // Read as typed, the three decimals would look like thousands
+    final item = await addProposal(tester, account: 'Dollars', amount: 100.125);
+    await openPages(tester, [ProposalReviewPage(pendingImport: item)]);
+    await confirm(tester);
+    final saved = await transactions(tester);
+    await closeApp(tester);
+
+    expect(saved.single.value, -100.125);
+  });
+
   testWidgets('a transfer cannot create money', (tester) async {
     final item = await p2p(tester, 'SELL');
     await openPages(tester, [ProposalReviewPage(pendingImport: item)]);
