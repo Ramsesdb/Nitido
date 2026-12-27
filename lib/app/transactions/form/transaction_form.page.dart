@@ -441,7 +441,19 @@ class _TransactionFormPageState extends State<TransactionFormPage>
     final settings = await DefaultTransactionValuesService.instance
         .getAllSettings()
         .first;
-    final lastTr = DefaultTransactionValuesService.lastCreatedTransaction.value;
+    var lastTr = DefaultTransactionValuesService.lastCreatedTransaction.value;
+    if (lastTr != null) {
+      // Nothing of a movement of a hidden account is shown: neither its note
+      // nor its category, date...
+      final shown = await HiddenModeService.instance.visibleAccounts().first;
+      final used = lastTr.transaction;
+      if ([
+        used.accountID,
+        ?used.receivingAccountID,
+      ].any((id) => !shown.any((a) => a.id == id))) {
+        lastTr = null;
+      }
+    }
 
     bool useLast(TransactionFormField f) =>
         settings.lastUsedFields.contains(f) && lastTr != null;
@@ -453,10 +465,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       final acc = await AccountService.instance
           .getAccountById(lastTr!.transaction.accountID)
           .first;
-      // Not one that Hidden Mode hides now
-      if (acc != null && !HiddenModeService.instance.isHidden(acc)) {
-        fromAccount = acc;
-      }
+      if (acc != null) fromAccount = acc;
     }
 
     // If still null (or not using last), use default logic (first available account)

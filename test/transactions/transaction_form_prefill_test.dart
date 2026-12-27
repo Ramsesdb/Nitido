@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/transactions/form/transaction_form.page.dart';
@@ -101,45 +102,72 @@ void main() {
     expect(saved.categoryID, kFallbackIncomeCategoryId);
   });
 
-  testWidgets('a hidden account is not used again while locked', (
-    tester,
-  ) async {
-    await tester.runAsync(() async {
-      await addAccount('daily');
-      await addAccount('savings', type: AccountType.saving);
-      await enableHiddenMode();
-      await UserSettingService.instance.setItem(
-        SettingKey.fieldsToUseLastUsedValue,
-        jsonEncode([TransactionFormField.account.id]),
-        updateGlobalState: true,
-      );
-      DefaultTransactionValuesService.lastCreatedTransaction.value = (
-        transaction: await addTransaction('t1', -20, account: 'savings'),
-        tagIds: <String>[],
-      );
-    });
-    addTearDown(() async {
-      DefaultTransactionValuesService.lastCreatedTransaction.value = null;
-      await UserSettingService.instance.setItem(
-        SettingKey.fieldsToUseLastUsedValue,
-        null,
-        updateGlobalState: true,
-      );
-      await HiddenModeService.instance.disableHiddenMode('123456');
-    });
-
-    await openApp(
+  for (final (name, account, to) in [
+    ('of a hidden account', 'savings', null),
+    ('to a hidden account', 'daily', 'savings'),
+  ]) {
+    testWidgets('nothing of a movement $name is used again while locked', (
       tester,
-      const TransactionFormPage(mode: TransactionType.expense),
-    );
-    await settle(tester, times: 20);
-    final row = tester.widget<TransactionAccountSelectorRow>(
-      find.byType(TransactionAccountSelectorRow),
-    );
-    await closeApp(tester);
+    ) async {
+      await tester.runAsync(() async {
+        await addAccount('daily');
+        await addAccount('savings', type: AccountType.saving);
+        await enableHiddenMode();
+        await UserSettingService.instance.setItem(
+          SettingKey.fieldsToUseLastUsedValue,
+          jsonEncode([
+            TransactionFormField.account.id,
+            TransactionFormField.date.id,
+            TransactionFormField.note.id,
+          ]),
+          updateGlobalState: true,
+        );
+        final last = await addTransaction(
+          't1',
+          to == null ? -20 : 20,
+          account: account,
+          to: to,
+          date: DateTime(2024, 3, 1),
+        );
+        DefaultTransactionValuesService.lastCreatedTransaction.value = (
+          transaction: last.copyWith(notes: const Value('note of savings')),
+          tagIds: <String>[],
+        );
+      });
+      addTearDown(() async {
+        DefaultTransactionValuesService.lastCreatedTransaction.value = null;
+        await UserSettingService.instance.setItem(
+          SettingKey.fieldsToUseLastUsedValue,
+          null,
+          updateGlobalState: true,
+        );
+        await HiddenModeService.instance.disableHiddenMode('123456');
+      });
 
-    expect(row.fromAccount?.id, 'daily');
-  });
+      await openApp(
+        tester,
+        const TransactionFormPage(mode: TransactionType.expense),
+      );
+      await settle(tester, times: 20);
+      final row = tester.widget<TransactionAccountSelectorRow>(
+        find.byType(TransactionAccountSelectorRow),
+      );
+      final selector = tester.widget<TransactionDateSelector>(
+        find.byType(TransactionDateSelector),
+      );
+      final texts = [
+        for (final field in tester.widgetList<EditableText>(
+          find.byType(EditableText, skipOffstage: false),
+        ))
+          field.controller.text,
+      ];
+      await closeApp(tester);
+
+      expect(row.fromAccount?.id, 'daily');
+      expect(selector.date.year, isNot(2024));
+      expect(texts, isNot(contains('note of savings')));
+    });
+  }
 
   group('without an account in its currency', () {
     Future<void> chooseDollars(WidgetTester tester) async {
