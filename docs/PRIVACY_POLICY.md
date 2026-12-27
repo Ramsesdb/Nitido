@@ -42,7 +42,7 @@ Once the AI is on, reading receipts and voice input start on, and the rest start
 - **Bank statements**: the images of the statement, or of the pages of its PDF.
 - **Voice input**: the text of what you said, the names and currencies of your accounts and the names of your categories.
 
-The accounts hidden by Hidden Mode, and what is saved in them, are not sent while it is locked, and the chat starts over when it locks. Budget predictions are computed on your phone. Google ML Kit reads the text on the phone; Google may collect usage data of that library, not your images.
+The accounts hidden by Hidden Mode, and what is saved in them, are not sent while it is locked, and the chat starts over when it locks. A bank message is read before the app knows its account: **Read other banks with AI** can send the text of one of a hidden account, and so can **Category suggestions** when the app does not assign it to that account. Budget predictions are computed on your phone. Google ML Kit reads the text on the phone; Google may collect usage data of that library, not your images.
 
 **Your Other AIs**
 

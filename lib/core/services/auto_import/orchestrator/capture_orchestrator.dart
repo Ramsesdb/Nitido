@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
@@ -608,6 +609,9 @@ class CaptureOrchestrator {
             );
       if (learned?.categoryId != null) return;
 
+      // Nothing of a hidden account leaves the phone while it is locked
+      if (await _isHidden(proposal.accountId)) return;
+
       final suggestion = await AutoCategorizationService.instance.suggest(
         proposal: proposal,
       );
@@ -620,6 +624,14 @@ class CaptureOrchestrator {
     } catch (e) {
       debugPrint('CaptureOrchestrator: category suggestion error: $e');
     }
+  }
+
+  Future<bool> _isHidden(String? accountId) async {
+    if (accountId == null) return false;
+    final account = await (db.select(
+      db.accounts,
+    )..where((a) => a.id.equals(accountId))).getSingleOrNull();
+    return account != null && HiddenModeService.instance.isHidden(account);
   }
 
   /// Build the baseline diagnostic record for [event] with status `received`.

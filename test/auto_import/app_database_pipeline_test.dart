@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/raw_capture_event.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
@@ -10,6 +12,7 @@ import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrat
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../support/app_database.dart';
+import '../support/hidden_mode.dart';
 import 'support/pipeline.dart';
 
 void main() {
@@ -25,17 +28,18 @@ void main() {
     appStateSettings[SettingKey.aiCategorizationEnabled] = '1';
   });
 
-  Future<bool> pay() => CaptureOrchestrator.instance.handleEvent(
-    RawCaptureEvent(
-      rawText:
-          'Operaciones por Punto de venta / BiopagoBDV\n'
-          'Pago sin contacto realizado en punto de venta por Bs. 4.500,00, '
-          'bajo el #4321, disp. 100.000,50 el 06-04-26 a las 15:20.',
-      sender: bdvPackage,
-      receivedAt: DateTime.now(),
-      channel: CaptureChannel.notification,
-    ),
-  );
+  Future<bool> pay({String ref = '4321'}) =>
+      CaptureOrchestrator.instance.handleEvent(
+        RawCaptureEvent(
+          rawText:
+              'Operaciones por Punto de venta / BiopagoBDV\n'
+              'Pago sin contacto realizado en punto de venta por Bs. 4.500,00, '
+              'bajo el #$ref, disp. 100.000,50 el 06-04-26 a las 15:20.',
+          sender: bdvPackage,
+          receivedAt: DateTime.now(),
+          channel: CaptureChannel.notification,
+        ),
+      );
 
   test('the proposal does not wait for the category', () async {
     final sent = await withFakeAi(
@@ -53,6 +57,32 @@ void main() {
     expect(sent, hasLength(1));
     final saved = await db.select(db.pendingImports).getSingle();
     expect(saved.proposedCategoryId, 'category');
+  });
+
+  test('nothing of a hidden account goes to the AI while locked', () async {
+    await db.delete(db.accounts).go();
+    await addAccount(
+      'Banco de Venezuela',
+      currency: 'VES',
+      type: AccountType.saving,
+    );
+    await enableHiddenMode();
+    addTearDown(() => HiddenModeService.instance.disableHiddenMode('123456'));
+    FlutterSecureStorage.setMockInitialValues({
+      ...await const FlutterSecureStorage().readAll(),
+      'ai_credentials_nexus': '{"apiKey":"k"}',
+    });
+
+    final sent = await withFakeAi(() async {
+      await pay(ref: '8765');
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }, answer: {'categoryId': 'category', 'confidence': 0.9});
+
+    final saved = await db.select(db.pendingImports).getSingle();
+    expect(saved.accountId, 'Banco de Venezuela');
+    // Not a repeated one, which is not sent either
+    expect(saved.status, TransactionProposalStatus.pending.dbValue);
+    expect(sent, isEmpty);
   });
 
   test('a late category does not change what the user has decided', () async {
