@@ -3,6 +3,7 @@ import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/extensions/string.extension.dart';
 import 'package:nitido/core/models/account/account.dart';
@@ -69,6 +70,11 @@ class TransactionFilterSet {
   /// Not persisted: intentionally excluded from [fromDB]/[toDBModel].
   final bool respectTrackedSince;
 
+  /// Runtime-only flag, for the balances too: what is dated at or before the
+  /// balance correction of an account that counts at [maxDate] is already in
+  /// it. Stats keep it as false, like [respectTrackedSince].
+  final bool respectCorrections;
+
   /// When true, leaves out the transactions of the future.
   ///
   /// Unlike [maxDate], the current moment is not fixed when creating the
@@ -95,6 +101,7 @@ class TransactionFilterSet {
     this.debtId,
     this.excludeDebtId,
     this.respectTrackedSince = false,
+    this.respectCorrections = false,
     this.untilNow = false,
   });
 
@@ -258,10 +265,10 @@ class TransactionFilterSet {
               transaction.debtId.equals(excludeDebtId!).not()),
         // A transfer can count for only one of its accounts. The other side is
         // left out when adding the amounts.
-        if (respectTrackedSince)
-          isTrackedIn(account, transaction) |
+        if (respectTrackedSince || respectCorrections)
+          countsForBalance(account, transaction) |
               (receivingAccount.id.isNotNull() &
-                  isTrackedIn(receivingAccount, transaction)),
+                  countsForBalance(receivingAccount, transaction)),
         if (extraFilters != null)
           buildDriftExpr(
             extraFilters(
@@ -278,14 +285,41 @@ class TransactionFilterSet {
     };
   }
 
-  /// Whether the transaction is not previous to the period of time in which the
-  /// user tracks the [account]. See [respectTrackedSince].
-  static Expression<bool> isTrackedIn(
+  /// Whether [transaction] counts for the balance of [account], its only one or
+  /// one of the two of a transfer. See [respectTrackedSince] and
+  /// [respectCorrections].
+  Expression<bool> countsForBalance(
     Accounts account,
     Transactions transaction,
-  ) =>
+  ) => buildDriftExpr([
+    // Not previous to the period in which the user tracks the account
+    if (respectTrackedSince)
       account.trackedSince.isNull() |
-      transaction.date.isBiggerOrEqual(account.trackedSince);
+          transaction.date.isBiggerOrEqual(account.trackedSince),
+    if (respectCorrections) _isAfterCorrection(account, transaction),
+  ]);
+
+  /// Whether no correction of [account] has the [transaction].
+  Expression<bool> _isAfterCorrection(
+    Accounts account,
+    Transactions transaction,
+  ) {
+    final db = AppDB.instance;
+    final corrections = db.balanceCorrections;
+    final until = correctionsUntil(maxDate);
+
+    return notExistsQuery(
+      db.selectOnly(corrections)
+        ..addColumns([corrections.id])
+        ..where(
+          buildDriftExpr([
+            corrections.accountID.equalsExp(account.id),
+            corrections.date.isBiggerOrEqual(transaction.date),
+            if (until != null) corrections.date.isSmallerOrEqualValue(until),
+          ]),
+        ),
+    );
+  }
 
   /// Compares the amount in the preferred currency. It is converted with the
   /// rate applied to the transaction if it is to that currency, or with the
@@ -336,6 +370,7 @@ class TransactionFilterSet {
     debtId,
     excludeDebtId,
     respectTrackedSince,
+    respectCorrections,
     untilNow,
   ];
 
@@ -349,6 +384,6 @@ class TransactionFilterSet {
 
   @override
   String toString() {
-    return 'TransactionFilterSet(accountsIDs: $accountsIDs, excludeAccountsIDs: $excludeAccountsIDs, categoriesIds: $categoriesIds, includeParentCategoriesInSearch: $includeParentCategoriesInSearch, status: $status, minDate: $minDate, maxDate: $maxDate, searchValue: $searchValue, transactionTypes: $transactionTypes, isRecurrent: $isRecurrent, minValue: $minValue, maxValue: $maxValue, tagsIDs: $tagsIDs, respectTrackedSince: $respectTrackedSince, untilNow: $untilNow)';
+    return 'TransactionFilterSet(accountsIDs: $accountsIDs, excludeAccountsIDs: $excludeAccountsIDs, categoriesIds: $categoriesIds, includeParentCategoriesInSearch: $includeParentCategoriesInSearch, status: $status, minDate: $minDate, maxDate: $maxDate, searchValue: $searchValue, transactionTypes: $transactionTypes, isRecurrent: $isRecurrent, minValue: $minValue, maxValue: $maxValue, tagsIDs: $tagsIDs, respectTrackedSince: $respectTrackedSince, respectCorrections: $respectCorrections, untilNow: $untilNow)';
   }
 }

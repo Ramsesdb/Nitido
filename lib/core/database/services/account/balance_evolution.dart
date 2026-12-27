@@ -1,5 +1,7 @@
 import 'package:collection/collection.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/transaction/balance_changes.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
@@ -53,49 +55,87 @@ Stream<List<Map<String, double>>> watchNativeBalanceEvolution({
   TransactionFilterSet filters = const TransactionFilterSet(),
   bool withClosed = false,
 }) {
-  final openings = accounts.sortedBy((account) => account.date);
+  final ids = accounts.map((e) => e.id).toList();
 
-  return watchBalanceChanges(
-    filters.copyWith(
-      accountsIDs: accounts.map((e) => e.id).toList(),
-      maxDate: dates.last,
-      untilNow: dates.last == null,
-      respectTrackedSince: true,
+  return Rx.combineLatest2(
+    watchBalanceChanges(
+      filters.copyWith(
+        accountsIDs: ids,
+        maxDate: dates.last,
+        untilNow: dates.last == null,
+        respectTrackedSince: true,
+      ),
     ),
-  ).map((changes) {
-    final money = <String, double>{};
-    var nextChange = 0;
-    var nextOpening = 0;
+    BalanceCorrectionService.instance.watch(ids),
+    (changes, corrections) {
+      final changesOf = changes.groupListsBy((change) => change.accountId);
+      final correctionsOf = corrections.groupListsBy((c) => c.accountID);
+      final money = {
+        for (final account in accounts)
+          account.id: _AccountMoney(
+            account,
+            changesOf[account.id] ?? const [],
+            correctionsOf[account.id] ?? const [],
+          ),
+      };
 
-    return dates.map((date) {
-      final until = date ?? DateTime.now();
+      return dates.map((date) {
+        final balance = <String, double>{};
+        for (final account in accounts) {
+          // Its time can be later today, and it is closed anyway
+          final isClosed = date == null
+              ? account.isClosed
+              : account.closingDate?.isBefore(date) ?? false;
+          if (isClosed && !withClosed) continue;
+          balance.addAmount(account.currencyId, money[account.id]!.at(date));
+        }
 
-      while (nextOpening < openings.length &&
-          !openings[nextOpening].date.isAfter(until)) {
-        final account = openings[nextOpening++];
-        money.addAmount(account.id, account.iniValue);
+        // Without the dust of the sum, an empty currency is exactly zero
+        return balance.map(
+          (currency, amount) => MapEntry(currency, amount.roundWithDecimals(8)),
+        );
+      }).toList();
+    },
+  );
+}
+
+/// The money of an account: its initial balance, or the one of the last
+/// correction, plus what has changed after it.
+class _AccountMoney {
+  _AccountMoney(this.account, this.changes, this.corrections);
+
+  final Account account;
+
+  /// Both from the oldest to the newest.
+  final List<BalanceChange> changes;
+  final List<BalanceCorrectionInDB> corrections;
+
+  var _nextChange = 0;
+  var _nextCorrection = 0;
+  BalanceCorrectionInDB? _correction;
+  var _moved = 0.0;
+
+  /// The money at [date], now if it is null. Each date has to be after the one
+  /// of the previous call.
+  double at(DateTime? date) {
+    final until = correctionsUntil(date);
+    while (_nextCorrection < corrections.length &&
+        (until == null || !corrections[_nextCorrection].date.isAfter(until))) {
+      final correction = _correction = corrections[_nextCorrection++];
+      // It has what changed until then
+      _moved = 0;
+      while (_nextChange < changes.length &&
+          !changes[_nextChange].date.isAfter(correction.date)) {
+        _nextChange++;
       }
+    }
 
-      while (nextChange < changes.length &&
-          (date == null || changes[nextChange].date.isBefore(date))) {
-        final change = changes[nextChange++];
-        money.addAmount(change.accountId, change.amount);
-      }
+    while (_nextChange < changes.length &&
+        (date == null || changes[_nextChange].date.isBefore(date))) {
+      _moved += changes[_nextChange++].amount;
+    }
 
-      final balance = <String, double>{};
-      for (final account in accounts) {
-        // Its time can be later today, and it is closed anyway
-        final isClosed = date == null
-            ? account.isClosed
-            : account.closingDate?.isBefore(date) ?? false;
-        if (isClosed && !withClosed) continue;
-        balance.addAmount(account.currencyId, money[account.id] ?? 0);
-      }
-
-      // Without the dust of the sum, an empty currency is exactly zero
-      return balance.map(
-        (currency, amount) => MapEntry(currency, amount.roundWithDecimals(8)),
-      );
-    }).toList();
-  });
+    final isOpen = !account.date.isAfter(date ?? DateTime.now());
+    return _moved + (isOpen ? _correction?.balance ?? account.iniValue : 0);
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
@@ -59,13 +60,31 @@ class AccountService {
     ).map((res) => res.firstOrNull);
   }
 
-  /// Opening balances by currency. The accounts opened after [date] (now by
-  /// default) do not have any money yet.
+  /// The balances that the transactions are added to, by currency: the one of
+  /// the last correction of each account or, without it, its initial one. The
+  /// accounts opened after [date] (now by default) do not have any money yet.
   Stream<Map<String, double>> _getInitialBalances({
     required Iterable<String>? accountIds,
     required DateTime? date,
   }) {
-    final sum = db.accounts.iniValue.sum();
+    final corrections = db.balanceCorrections;
+    final until = correctionsUntil(date);
+    final corrected = subqueryExpression<double>(
+      db.selectOnly(corrections)
+        ..addColumns([corrections.balance])
+        ..where(
+          buildDriftExpr([
+            corrections.accountID.equalsExp(db.accounts.id),
+            if (until != null) corrections.date.isSmallerOrEqualValue(until),
+          ]),
+        )
+        ..orderBy([
+          OrderingTerm.desc(corrections.date.julianday),
+          OrderingTerm.desc(corrections.id),
+        ])
+        ..limit(1),
+    );
+    final sum = coalesce([corrected, db.accounts.iniValue]).sum();
 
     final query = db.selectOnly(db.accounts)
       ..addColumns([db.accounts.currencyId, sum])
@@ -103,7 +122,7 @@ class AccountService {
     trFilters: trFilters.copyWith(respectTrackedSince: true),
   );
 
-  /// Adds the opening balances and the transactions of each currency.
+  /// Adds to the [_getInitialBalances] the transactions of each currency.
   Stream<Map<String, double>> _getBalanceByCurrency({
     required Iterable<String>? accountIds,
     required DateTime? date,
@@ -116,6 +135,7 @@ class AccountService {
           accountsIDs: accountIds,
           maxDate: date,
           untilNow: date == null,
+          respectCorrections: true,
         ),
       ),
       (initial, transactions) =>
@@ -236,7 +256,8 @@ class AccountService {
   /// Returns a stream of a double, representing the variation in money for a list of accounts between two dates.
   ///
   /// It is `double.nan` when there was no money at the beginning, since there is
-  /// nothing to compare with.
+  /// nothing to compare with, or when a balance was corrected between the dates:
+  /// that difference is not money that was earned or spent.
   ///
   /// If the user does not provide a value for endDate, the function sets it to the
   /// current date. If the user does not provide a value for startDate, the function
@@ -254,6 +275,8 @@ class AccountService {
   }) {
     if (accounts.isEmpty) return Stream.value(0);
 
+    final from = startDate ?? accounts.map((e) => e.date).min;
+
     Stream<double> balanceOn(DateTime? date) => getAccountsMoney(
       accountIds: accounts.map((e) => e.id),
       date: date,
@@ -261,10 +284,16 @@ class AccountService {
       convertToPreferredCurrency: convertToPreferredCurrency,
     );
 
-    return Rx.combineLatest2(
-      balanceOn(startDate ?? accounts.map((e) => e.date).min),
+    return Rx.combineLatest3(
+      balanceOn(from),
       balanceOn(endDate),
-      (start, end) {
+      BalanceCorrectionService.instance.watchAnyBetween(
+        accounts.map((e) => e.id),
+        from,
+        endDate,
+      ),
+      (start, end, isCorrected) {
+        if (isCorrected) return double.nan;
         if (start.abs() < 1e-8) return end.abs() < 1e-8 ? 0 : double.nan;
 
         return (end - start) / start.abs();

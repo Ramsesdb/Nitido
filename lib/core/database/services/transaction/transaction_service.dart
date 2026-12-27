@@ -428,8 +428,7 @@ class TransactionService {
         buildDriftExpr([
           if (filters.accountsIDs case final accountsIDs?)
             account.id.isIn(accountsIDs),
-          if (filters.respectTrackedSince)
-            TransactionFilterSet.isTrackedIn(account, t),
+          filters.countsForBalance(account, t),
         ]);
 
     return db
