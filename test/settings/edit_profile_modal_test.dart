@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nitido/app/settings/widgets/edit_profile_modal.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/services/attachments/attachment_model.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -76,7 +77,8 @@ void main() {
 
     await choose(40);
     await tester.tap(find.byIcon(Icons.check).last);
-    await settle(tester, times: 20);
+    // The avatar setting is the last thing that saving changes
+    await settle(tester, done: () => appStateSettings[SettingKey.avatar] == '');
     await closeApp(tester);
     expect(await saved(tester), [40]);
   });
