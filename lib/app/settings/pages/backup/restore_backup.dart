@@ -90,6 +90,8 @@ Future<bool> _replaceData(
 
   final autoBackup = AutoBackupService.instance;
   autoBackup.turnedOffByRestore = false;
+  bool isSyncOff() => appStateSettings[SettingKey.firebaseSyncEnabled] == '0';
+  final wasSyncOff = isSyncOff();
   var isClean = true;
   var isReplaced = false;
 
@@ -127,17 +129,22 @@ Future<bool> _replaceData(
   final hadHiddenMode = isHiddenModeOn();
   await HiddenModeService.instance.init();
 
-  // What the restore turned off, that the user has to know
-  final turnedOff = [
+  // What the restore changed, that the user has to know
+  final changes = [
     if (hadHiddenMode && !isHiddenModeOn()) t.import.hidden_mode_lost,
     if (autoBackup.turnedOffByRestore) t.auto.off_after_restore,
+    // Undoing can turn it on again, and then what the user writes is uploaded
+    if (wasSyncOff &&
+        !isSyncOff() &&
+        SessionService.instance.sync.currentUserId != null)
+      t.import.sync_on_again,
   ];
 
-  if (turnedOff.isNotEmpty && context.mounted) {
+  if (changes.isNotEmpty && context.mounted) {
     await confirmDialog(
       context,
       dialogTitle: t.import.success,
-      contentParagraphs: [for (final text in turnedOff) Text(text)],
+      contentParagraphs: [for (final text in changes) Text(text)],
     );
   } else {
     NitidoSnackbar.success(SnackbarParams(t.import.success));

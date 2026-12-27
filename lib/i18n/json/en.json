@@ -1315,7 +1315,8 @@
       "copy-failed": "We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.",
       "hidden_mode_lost": "The hidden mode was on in this backup, but its PIN is not saved in it. It is off now, so the hidden accounts can be seen.",
       "rollback-failed": "The backup could not be restored, and your data could not be put back. A copy of it was saved: use \"Undo the last restore\" to get it back.",
-      "storage-failed": "Nitido could not read or write on your phone, so nothing was restored. Check the free space and try again."
+      "storage-failed": "Nitido could not read or write on your phone, so nothing was restored. Check the free space and try again.",
+      "sync_on_again": "Cloud synchronization is on again, as it was before restoring."
     },
     "ABOUT": {
       "title": "Information about your database",

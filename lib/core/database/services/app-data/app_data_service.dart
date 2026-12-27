@@ -73,6 +73,10 @@ enum AppDataKey {
   /// '1' while the changes of a backup older than the cloud have to be
   /// forgotten.
   unfinishedRestore,
+
+  /// '1' while the synchronization is off because a restore turned it off, so
+  /// undoing it turns it on again. It goes if the user decides about it.
+  syncOffByRestore,
 }
 
 final Map<AppDataKey, String?> appStateData = {};

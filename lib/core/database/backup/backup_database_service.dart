@@ -664,14 +664,20 @@ class BackupDatabaseService {
       throw InvalidBackupException(t.backup.import.copy_failed);
     }
 
-    // Read before replacing the data: these are the ones of this phone
+    // Read before replacing the data: these are the ones of this phone. Also
+    // whether it synchronizes, or would if it was not for a restore
+    final wantsSync =
+        appStateSettings[SettingKey.firebaseSyncEnabled] != '0' ||
+        appStateData[AppDataKey.syncOffByRestore] == '1';
     final kept = {
       for (final key in _keptSettings) key: appStateSettings[key],
       for (final MapEntry(:key, :value) in _keptProtections.entries)
-        // Undoing brings back the synchronization of before: restoring a backup
-        // made with it off turned it off
+        // Undoing brings back the synchronization that a restore turned off,
+        // not the one that the user did, also by deleting the cloud
         if (appStateSettings[key] == value &&
-            (backupSync != null || key != SettingKey.firebaseSyncEnabled))
+            (backupSync != null ||
+                key != SettingKey.firebaseSyncEnabled ||
+                !wantsSync))
           key: value,
     };
 
@@ -687,6 +693,7 @@ class BackupDatabaseService {
         restored.path,
         kept,
         backupSync,
+        wantsSync: wantsSync,
       );
       // Before the data gets in, that may be all that the next start has
       if (attachmentsFolder != null) {
@@ -779,8 +786,9 @@ class BackupDatabaseService {
   Future<({bool isOutdated, bool hadAutoBackups})> _prepare(
     String filePath,
     Map<SettingKey, String?> kept,
-    FirebaseSyncService? backupSync,
-  ) => _withDatabaseFile(filePath, (database) async {
+    FirebaseSyncService? backupSync, {
+    required bool wantsSync,
+  }) => _withDatabaseFile(filePath, (database) async {
     // The exports of the previous versions may lack it, and then drift takes
     // the database for a new one and fills it again
     if (database.userVersion == 0) {
@@ -831,6 +839,17 @@ class BackupDatabaseService {
         setAppData(key, null);
       }
     }
+
+    // The next synchronization compares everything: the cloud may lack what the
+    // data says that it has, if it was deleted
+    database.execute(
+      "UPDATE appData SET appDataValue = '{}' WHERE appDataKey = ?",
+      [AppDataKey.syncCursors.name],
+    );
+    setAppData(
+      AppDataKey.syncOffByRestore,
+      wantsSync && setting(SettingKey.firebaseSyncEnabled) == '0' ? '1' : null,
+    );
 
     final isOutdated =
         backupSync != null &&

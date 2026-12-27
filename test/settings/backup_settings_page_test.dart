@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nitido/app/auth/session_service.dart';
 import 'package:nitido/app/settings/pages/backup/backup_settings.page.dart';
 import 'package:nitido/app/settings/pages/backup/import_csv.page.dart';
 import 'package:nitido/app/settings/widgets/pin_modal.dart';
@@ -15,10 +17,13 @@ import 'package:nitido/core/services/attachments/attachment_model.dart';
 import 'package:nitido/core/services/attachments/attachments_service.dart';
 import 'package:nitido/core/utils/unique_app_widgets_keys.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/app_database.dart';
+import '../support/fake_account.dart';
 import '../support/file_picker.dart';
 import '../support/hidden_mode.dart';
+import '../support/memory_cloud.dart';
 
 void main() {
   useAppDatabase();
@@ -311,6 +316,40 @@ void main() {
 
     expect(find.text(t.backup.import.undo_restore), findsOneWidget);
     await closeSnackbar(tester);
+  });
+
+  testWidgets('undoing a restore says that the synchronization is on again', (
+    tester,
+  ) async {
+    final previousSession = SessionService.instance;
+    addTearDown(() => SessionService.instance = previousSession);
+    await tester.runAsync(() async {
+      FlutterSecureStorage.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({});
+      final device = await Device.main(MemoryCloud());
+      SessionService.instance = SessionService.forTesting(
+        FakeAccount(device),
+        sync: device.sync,
+      );
+      await settings.setItem(SettingKey.firebaseSyncEnabled, '0');
+      final folder = File(await db.databasePath).parent;
+      final backup = File('${folder.path}/sync_off.db');
+      if (await backup.exists()) await backup.delete();
+      await db.customStatement('VACUUM INTO ?', [backup.path]);
+      await settings.setItem(SettingKey.firebaseSyncEnabled, '1');
+      selectFile(backup.path);
+      await BackupDatabaseService(sync: device.sync).importDatabase();
+    });
+
+    await open(tester, const BackupSettingsPage());
+    await tap(tester, t.backup.import.undo_restore);
+    await tap(tester, t.general.understood);
+
+    expect(find.text(t.backup.import.sync_on_again), findsOneWidget);
+    await tap(tester, t.general.understood);
+    await tester.runAsync(
+      () => settings.setItem(SettingKey.firebaseSyncEnabled, null),
+    );
   });
 
   Future<dynamic> openCsv(WidgetTester tester, String csv) async {

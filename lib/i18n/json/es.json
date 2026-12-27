@@ -1317,7 +1317,8 @@
       "copy-failed": "No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.",
       "hidden_mode_lost": "Esta copia tenía activado el modo oculto, pero su PIN no se guarda en ella. Ahora está desactivado, así que las cuentas ocultas se pueden ver.",
       "rollback-failed": "No se pudo restaurar la copia ni dejar tus datos como estaban. Se guardó una copia de ellos: usa \"Deshacer la última restauración\" para recuperarlos.",
-      "storage-failed": "Nitido no pudo leer o escribir en tu teléfono, así que no se restauró nada. Revisa el espacio libre y vuelve a intentarlo."
+      "storage-failed": "Nitido no pudo leer o escribir en tu teléfono, así que no se restauró nada. Revisa el espacio libre y vuelve a intentarlo.",
+      "sync_on_again": "La sincronización con la nube se volvió a encender, como estaba antes de restaurar."
     },
     "ABOUT": {
       "title": "Información sobre tu base de datos",

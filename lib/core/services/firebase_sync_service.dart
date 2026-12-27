@@ -115,6 +115,7 @@ class FirebaseSyncService with WidgetsBindingObserver {
   /// Turns the synchronization on or off. The one who turns it on becomes the
   /// owner of the data, if it did not have any.
   Future<void> setSyncEnabled(bool enabled) async {
+    await _forgetSyncOffByRestore();
     await UserSettingService.instance.setItem(
       SettingKey.firebaseSyncEnabled,
       enabled ? '1' : '0',
@@ -125,6 +126,11 @@ class FirebaseSyncService with WidgetsBindingObserver {
     if (await ownerUid == null) await claimOwnership();
     start();
   }
+
+  /// The user has decided about the synchronization: undoing a restore leaves
+  /// it as it is.
+  Future<void> _forgetSyncOffByRestore() =>
+      AppDataService.instance.setItem(AppDataKey.syncOffByRestore, null);
 
   // -------------------------------- Ownership --------------------------------
 
@@ -282,6 +288,9 @@ class FirebaseSyncService with WidgetsBindingObserver {
   /// finished, the synchronization goes on as before: try it again. The data of this
   /// device is not touched. [SyncResult.uploaded] is how much was deleted.
   Future<SyncResult> deleteCloudData() => _run((engine) async {
+    // Also if this device is not the owner: the user does not want the data
+    // in the cloud
+    await _forgetSyncOffByRestore();
     final wasOwner = await ownerUid == engine.uid;
 
     await engine.cloud.ping();
