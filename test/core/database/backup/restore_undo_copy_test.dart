@@ -38,6 +38,29 @@ class _FullPhone extends BackupDatabaseService {
   }
 }
 
+/// Nothing else can be written once the data got in: the phone filled up then.
+class _FullAfterSwap extends BackupDatabaseService {
+  _FullAfterSwap({super.sync});
+
+  Database? locked;
+
+  @override
+  Future<void> replaceDatabase(String dbPath, String newPath) async {
+    // Going back: the backup of SQLite would wait for the lock forever
+    if (newPath.endsWith('.complete')) {
+      throw const FileSystemException('No space');
+    }
+    await super.replaceDatabase(dbPath, newPath);
+    if (newPath.endsWith('restored.db')) {
+      locked = sqlite3.open(dbPath)..execute('BEGIN IMMEDIATE');
+    }
+  }
+
+  void freeSpace() => locked!
+    ..execute('ROLLBACK')
+    ..dispose();
+}
+
 /// The data of before a restore can be brought back, whatever fails.
 void main() {
   useAppDatabase();
@@ -210,8 +233,8 @@ void main() {
     expect(File('$folder/$receipt').existsSync(), isTrue);
   });
 
-  test('what changes after restoring an old backup is uploaded, although the '
-      'restore could not put its copy in place', () async {
+  /// A device with a backup that is older than its cloud.
+  Future<(Device, String)> olderBackup() async {
     FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
     final device = await Device.main(MemoryCloud());
@@ -222,19 +245,15 @@ void main() {
     // The cloud goes on, so the backup is an older one
     await device.addTransaction('lunch', -9, 'account');
     expect((await device.sync.syncNow()).status, SyncStatus.done);
+    return (device, backup);
+  }
 
-    final release = await blockRename();
-    selectFile(backup);
-    expect(
-      await BackupDatabaseService(sync: device.sync).importDatabase(),
-      isTrue,
-    );
+  /// Changes something, starts the app again and checks that it is uploaded.
+  Future<void> expectChangeKeptAfterStart() async {
     await db.customStatement(
       "UPDATE transactions SET value = -7 WHERE id = 'coffee'",
     );
-    await release();
 
-    // The next start of the app
     await BackupDatabaseService.recoverInterruptedRestore();
 
     final pending = await db
@@ -244,5 +263,32 @@ void main() {
         )
         .get();
     expect([for (final row in pending) row.read<String>('docId')], ['coffee']);
+  }
+
+  test('what changes after restoring an old backup is uploaded, although the '
+      'restore could not put its copy in place', () async {
+    final (device, backup) = await olderBackup();
+    final release = await blockRename();
+
+    selectFile(backup);
+    expect(
+      await BackupDatabaseService(sync: device.sync).importDatabase(),
+      isTrue,
+    );
+    await release();
+
+    await expectChangeKeptAfterStart();
+  });
+
+  test('what changes after restoring an old backup is uploaded, although the '
+      'phone filled up once it got in', () async {
+    final (device, backup) = await olderBackup();
+    final restore = _FullAfterSwap(sync: device.sync);
+
+    selectFile(backup);
+    expect(await restore.importDatabase(), isTrue);
+    restore.freeSpace();
+
+    await expectChangeKeptAfterStart();
   });
 }

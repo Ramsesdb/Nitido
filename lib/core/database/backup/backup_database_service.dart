@@ -710,19 +710,19 @@ class BackupDatabaseService {
 
       if (dbVersion < db.schemaVersion) {
         await db.migrateDB(dbVersion, db.schemaVersion);
+        if (isOutdated) {
+          // The migrations note down as changed what is as old as the rest
+          await db.customStatement('DELETE FROM syncPending');
+          // Nothing else to forget: what is noted down from now on is new
+          await db.customStatement(
+            "UPDATE appData SET appDataValue = '0' WHERE appDataKey = ?",
+            [AppDataKey.unfinishedRestore.name],
+          );
+        }
       }
       // The versions of before the schema 30 kept no date of the balance
       if (backupSync != null && dbVersion < 30) {
         await BinanceBalance(db).adoptOldBalance(fromOldBackup: true);
-      }
-      if (isOutdated) {
-        // The migrations note down as changed what is as old as the rest
-        await db.customStatement('DELETE FROM syncPending');
-        // Nothing else to forget: what is noted down from now on is new
-        await db.customStatement(
-          "UPDATE appData SET appDataValue = '0' WHERE appDataKey = ?",
-          [AppDataKey.unfinishedRestore.name],
-        );
       }
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Restoring a backup failed');
@@ -867,7 +867,14 @@ class BackupDatabaseService {
         .isNotEmpty;
     if (isOutdated && hasPending) database.execute('DELETE FROM syncPending');
 
-    setAppData(AppDataKey.unfinishedRestore, isOutdated ? '1' : '0');
+    // Only the migrations can note down something to forget from now on
+    final isToMigrate =
+        int.parse(_readAppData(database, AppDataKey.dbVersion)!) <
+        db.schemaVersion;
+    setAppData(
+      AppDataKey.unfinishedRestore,
+      isOutdated && isToMigrate ? '1' : '0',
+    );
 
     return (isOutdated: isOutdated, hadAutoBackups: hadAutoBackups);
   });
