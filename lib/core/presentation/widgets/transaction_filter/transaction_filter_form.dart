@@ -58,7 +58,7 @@ class _TransactionFilterFormState extends State<TransactionFilterForm> {
     super.didUpdateWidget(oldWidget);
     if (widget.filter.minValue != oldWidget.filter.minValue) {
       final text = widget.filter.minValue?.toStringAsFixed(2) ?? '';
-      final currentVal = double.tryParse(_minAmountController.text);
+      final currentVal = parseTypedAmount(_minAmountController.text);
       if (currentVal != widget.filter.minValue) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
@@ -69,7 +69,7 @@ class _TransactionFilterFormState extends State<TransactionFilterForm> {
     }
     if (widget.filter.maxValue != oldWidget.filter.maxValue) {
       final text = widget.filter.maxValue?.toStringAsFixed(2) ?? '';
-      final currentVal = double.tryParse(_maxAmountController.text);
+      final currentVal = parseTypedAmount(_maxAmountController.text);
       if (currentVal != widget.filter.maxValue) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
@@ -302,17 +302,15 @@ class _TransactionFilterFormState extends State<TransactionFilterForm> {
                         return null;
                       }
 
-                      final defaultNumberValidatorResult = fieldValidator(
+                      final defaultNumberValidatorResult = amountValidator(
                         value,
-                        isRequired: false,
-                        validator: ValidatorType.double,
                       );
 
                       if (defaultNumberValidatorResult != null) {
                         return defaultNumberValidatorResult;
                       }
 
-                      final valToNum = double.parse(value);
+                      final valToNum = parseTypedAmount(value)!;
 
                       if (valToNum < 0) {
                         return t.general.validations.positive;
@@ -327,11 +325,10 @@ class _TransactionFilterFormState extends State<TransactionFilterForm> {
                     },
                     autovalidateMode: AutovalidateMode.onUserInteraction,
                     textInputAction: TextInputAction.next,
-                    inputFormatters: twoDecimalDigitFormatter,
                     onChanged: (value) {
                       widget.onChanged(
                         filtersToReturn.copyWith(
-                          minValue: double.tryParse(value),
+                          minValue: parseTypedAmount(value),
                         ),
                       );
                     },
@@ -352,17 +349,15 @@ class _TransactionFilterFormState extends State<TransactionFilterForm> {
                         return null;
                       }
 
-                      final defaultNumberValidatorResult = fieldValidator(
+                      final defaultNumberValidatorResult = amountValidator(
                         value,
-                        isRequired: false,
-                        validator: ValidatorType.double,
                       );
 
                       if (defaultNumberValidatorResult != null) {
                         return defaultNumberValidatorResult;
                       }
 
-                      final valToNum = double.parse(value);
+                      final valToNum = parseTypedAmount(value)!;
 
                       if (valToNum < (filtersToReturn.minValue ?? 0)) {
                         return t.general.validations.min_number(
@@ -374,11 +369,10 @@ class _TransactionFilterFormState extends State<TransactionFilterForm> {
                     },
                     autovalidateMode: AutovalidateMode.onUserInteraction,
                     textInputAction: TextInputAction.next,
-                    inputFormatters: twoDecimalDigitFormatter,
                     onChanged: (value) {
                       widget.onChanged(
                         filtersToReturn.copyWith(
-                          maxValue: double.tryParse(value),
+                          maxValue: parseTypedAmount(value),
                         ),
                       );
                     },

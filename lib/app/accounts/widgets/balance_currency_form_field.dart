@@ -53,11 +53,10 @@ class AmountAndCurrencyFormField extends StatelessWidget {
           ),
           keyboardType: TextInputType.number,
           enabled: enabled,
-          inputFormatters: decimalDigitFormatter(currency?.decimalPlaces ?? 2),
-          validator: (value) => fieldValidator(
+          validator: (value) => amountValidator(
             value,
-            validator: ValidatorType.double,
             isRequired: isRequired,
+            decimalPlaces: currency?.decimalPlaces ?? 2,
           ),
           autovalidateMode: AutovalidateMode.onUserInteraction,
           textInputAction: TextInputAction.next,

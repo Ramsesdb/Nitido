@@ -90,7 +90,7 @@ class _ExchangeRateSelectorState extends State<ExchangeRateSelector> {
   }
 
   void _onTextChanged(String text) {
-    final value = double.tryParse(text);
+    final value = parseTypedAmount(text, decimalPlaces: _maxDecimals);
 
     widget.onRateTyped(
       value == null || value <= 0
@@ -151,13 +151,16 @@ class _ExchangeRateSelectorState extends State<ExchangeRateSelector> {
             ],
           ),
           if (_isTyping)
-            TextField(
+            TextFormField(
               controller: _controller,
               focusNode: _focusNode,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              inputFormatters: decimalDigitFormatter(_maxDecimals),
+              // The form is not saved with a rate that cannot be read
+              validator: (value) =>
+                  amountValidator(value, decimalPlaces: _maxDecimals),
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               decoration: InputDecoration(
                 labelText: t.currencies.exchange_rate,
                 floatingLabelBehavior: FloatingLabelBehavior.always,

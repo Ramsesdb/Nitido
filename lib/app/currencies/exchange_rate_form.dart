@@ -185,7 +185,10 @@ class _ExchangeRateFormDialogState extends State<ExchangeRateFormDialog> {
   /// How much one unit of the currency is worth in the preferred one, from what
   /// the user has typed.
   double? get _typedRate {
-    final value = double.tryParse(rateController.text);
+    final value = parseTypedAmount(
+      rateController.text,
+      decimalPlaces: _maxDecimals,
+    );
     if (value == null || value <= 0) return null;
 
     return _isInverted ? 1 / value : value;
@@ -344,10 +347,10 @@ class _ExchangeRateFormDialogState extends State<ExchangeRateFormDialog> {
             TextFormField(
               controller: rateController,
               validator: (value) =>
-                  fieldValidator(
+                  amountValidator(
                     value,
-                    validator: ValidatorType.double,
                     isRequired: true,
+                    decimalPlaces: _maxDecimals,
                   ) ??
                   (_typedRate == null ? t.general.validations.positive : null),
               onChanged: (value) {
@@ -357,7 +360,6 @@ class _ExchangeRateFormDialogState extends State<ExchangeRateFormDialog> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              inputFormatters: decimalDigitFormatter(_maxDecimals),
               decoration: InputDecoration(
                 labelText: '${t.currencies.exchange_rate} *',
                 floatingLabelBehavior: FloatingLabelBehavior.always,

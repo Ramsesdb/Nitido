@@ -164,7 +164,9 @@
       "required": "Campo obligatorio",
       "positive": "Debe ser positivo",
       "min_number": "Debe ser mayor que {{x}}",
-      "max_number": "Debe ser menor que {{x}}"
+      "max_number": "Debe ser menor que {{x}}",
+      "invalid_number": "Escribe un número válido",
+      "max_decimals": "Máximo {{x}} decimales"
     },
     "trend_up": "Subió",
     "trend_down": "Bajó",

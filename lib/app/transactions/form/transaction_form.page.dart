@@ -119,8 +119,10 @@ class _TransactionFormPageState extends State<TransactionFormPage>
   double transactionValue = 0;
 
   TextEditingController valueInDestinyController = TextEditingController();
-  double? get valueInDestinyToNumber =>
-      double.tryParse(valueInDestinyController.text);
+  double? get valueInDestinyToNumber => parseTypedAmount(
+    valueInDestinyController.text,
+    decimalPlaces: transferAccount?.currency.decimalPlaces ?? 2,
+  );
 
   Category? selectedCategory;
 
@@ -914,7 +916,14 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       // Both accounts have the same currency. It only has to be displayed if
       // some money was lost on the way.
       if (valueInDestiny != null && valueInDestiny != transactionValue) {
-        valueInDestinyController.text = valueInDestiny.toString();
+        valueInDestinyController.text = formatDecimalsForField(
+          valueInDestiny,
+          transferAccount!.currency.decimalPlaces,
+        );
+        _savedValueInDestiny = (
+          value: valueInDestiny,
+          text: valueInDestinyController.text,
+        );
         _isValueInDestinyTyped = true;
       }
 

@@ -91,7 +91,12 @@ class _AccountFormPageState extends State<AccountFormPage> {
 
     // The initial balance is only written when the account is created: working
     // it out again from the balance would undo what arrived in the meantime
-    final iniValue = stored?.iniValue ?? double.parse(_balanceController.text);
+    final iniValue =
+        stored?.iniValue ??
+        parseTypedAmount(
+          _balanceController.text,
+          decimalPlaces: _currency!.decimalPlaces,
+        )!;
 
     // Validation: trackedSince cannot be after the closing date.
     if (_trackedSinceDate != null &&
@@ -454,11 +459,10 @@ class _AccountFormPageState extends State<AccountFormPage> {
                         suffixText: _currency?.symbol,
                       ),
                       keyboardType: TextInputType.number,
-                      inputFormatters: twoDecimalDigitFormatter,
-                      validator: (value) => fieldValidator(
+                      validator: (value) => amountValidator(
                         value,
-                        validator: ValidatorType.double,
                         isRequired: true,
+                        decimalPlaces: _currency?.decimalPlaces ?? 2,
                       ),
                       autovalidateMode: AutovalidateMode.onUserInteraction,
                       textInputAction: TextInputAction.next,

@@ -63,6 +63,26 @@ void main() {
     }
   });
 
+  testWidgets('a new account reads a balance typed with separators', (
+    tester,
+  ) async {
+    await pumpApp(tester, const AccountFormPage());
+    await tester.enterText(find.byType(TextFormField).first, 'new');
+    await tester.enterText(
+      find.ancestor(
+        of: find.text('${t.account.form.initial_balance} *'),
+        matching: find.byType(TextFormField),
+      ),
+      '1.234,56',
+    );
+    await tester.tap(find.text(t.account.form.create).last);
+    await settle(tester);
+
+    final accounts = await real(tester, () => db.select(db.accounts).get());
+    expect(accounts.single.iniValue, 1234.56);
+    await closeApp(tester);
+  });
+
   testWidgets('saving an account keeps what arrived while it was open', (
     tester,
   ) async {

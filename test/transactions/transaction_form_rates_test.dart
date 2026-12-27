@@ -9,6 +9,7 @@ import 'package:nitido/app/transactions/form/transaction_form.page.dart';
 import 'package:nitido/app/transactions/form/widgets/exchange_rate_selector.dart';
 import 'package:nitido/app/transactions/form/widgets/transaction_account_selector_row.dart';
 import 'package:nitido/app/transactions/form/widgets/transaction_amount_display.dart';
+import 'package:nitido/app/transactions/form/widgets/transaction_form_fields.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
@@ -174,6 +175,23 @@ void main() {
       expect(transaction.valueInDestiny, closeTo(50000, 0.01));
       expect(transaction.exchangeRateApplied, closeTo(500, 1e-6));
       expect(transaction.exchangeRateSource, 'bcv');
+    });
+
+    testWidgets('reads the amount received typed with separators', (
+      tester,
+    ) async {
+      await real(tester, () => addAccount('usd', iniValue: 1000));
+      await real(tester, () => addAccount('ves', currency: 'VES'));
+      await open(tester, from: 'usd');
+      await writeAmount(tester, 100);
+      await chooseDestiny(tester, 'ves');
+      await tester.enterText(
+        find.byType(TransactionValueInDestinyField),
+        '52.345,67',
+      );
+      await settle(tester);
+
+      expect((await save(tester)).single.valueInDestiny, 52345.67);
     });
 
     testWidgets('gives 100 USD for 50 000 Bs', (tester) async {

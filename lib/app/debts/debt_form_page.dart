@@ -68,7 +68,12 @@ class _DebtFormPageState extends State<DebtFormPage> {
     text: '0',
   );
 
-  double get _initialAmount => double.tryParse(_amountController.text) ?? 0;
+  double get _initialAmount =>
+      parseTypedAmount(
+        _amountController.text,
+        decimalPlaces: _currency?.decimalPlaces ?? 2,
+      ) ??
+      0;
 
   SupportedIcon _icon = SupportedIconService.instance.defaultSupportedIcon;
 
@@ -79,10 +84,13 @@ class _DebtFormPageState extends State<DebtFormPage> {
     if (widget.isEditing) {
       final debt = widget.debt!;
       _nameController.text = debt.name;
-      _amountController.text = debt.initialAmount.toString();
       _openingDate = debt.startDate;
       _closeDate = debt.endDate;
       _currency = Currency.fromDB(currencyInDB: debt.currency);
+      _amountController.text = formatDecimalsForField(
+        debt.initialAmount,
+        _currency!.decimalPlaces,
+      );
       _icon = SupportedIconService.instance.getIconByID(debt.iconId);
     } else {
       CurrencyService.instance.ensureAndGetPreferredCurrency().first.then((

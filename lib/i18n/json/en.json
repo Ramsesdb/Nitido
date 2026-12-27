@@ -164,7 +164,9 @@
       "required": "Required field",
       "positive": "Should be positive",
       "min_number": "Should be greater than {{x}}",
-      "max_number": "Should be less than {{x}}"
+      "max_number": "Should be less than {{x}}",
+      "invalid_number": "Enter a valid number",
+      "max_decimals": "At most {{x}} decimals"
     },
     "trend_up": "Up",
     "trend_down": "Down",
