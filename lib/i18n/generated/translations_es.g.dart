@@ -2049,6 +2049,8 @@ class _TranslationsBackupImportEs extends TranslationsBackupImportEn {
 	@override String get copy_failed => 'No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.';
 	@override String get hidden_mode_lost => 'Esta copia tenía activado el modo oculto, pero su PIN no se guarda en ella. Ahora está desactivado, así que las cuentas ocultas se pueden ver.';
 	@override String get rollback_failed => 'No se pudo restaurar la copia ni dejar tus datos como estaban. Se guardó una copia de ellos: usa "Deshacer la última restauración" para recuperarlos.';
+	@override String get storage_failed => 'Nitido no pudo leer o escribir en tu teléfono, así que no se restauró nada. Revisa el espacio libre y vuelve a intentarlo.';
+	@override String get sync_on_again => 'La sincronización con la nube se volvió a encender, como estaba antes de restaurar.';
 }
 
 // Path: backup.about
@@ -4675,6 +4677,8 @@ extension on TranslationsEs {
 			'backup.import.copy_failed' => 'No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.',
 			'backup.import.hidden_mode_lost' => 'Esta copia tenía activado el modo oculto, pero su PIN no se guarda en ella. Ahora está desactivado, así que las cuentas ocultas se pueden ver.',
 			'backup.import.rollback_failed' => 'No se pudo restaurar la copia ni dejar tus datos como estaban. Se guardó una copia de ellos: usa "Deshacer la última restauración" para recuperarlos.',
+			'backup.import.storage_failed' => 'Nitido no pudo leer o escribir en tu teléfono, así que no se restauró nada. Revisa el espacio libre y vuelve a intentarlo.',
+			'backup.import.sync_on_again' => 'La sincronización con la nube se volvió a encender, como estaba antes de restaurar.',
 			'backup.about.title' => 'Información sobre tu base de datos',
 			'backup.about.create_date' => 'Fecha de creación',
 			'backup.about.modify_date' => 'Última modificación',
@@ -4735,10 +4739,10 @@ extension on TranslationsEs {
 			'backup.auto.back_up_now' => 'Hacer copia ahora',
 			'backup.auto.done' => 'Copia guardada',
 			'backup.auto.channel' => 'Copias de seguridad',
-			'backup.auto.notification_title' => 'No se hizo la copia automática',
-			'backup.auto.notification_body' => 'Abre Nitido para revisar la carpeta',
 			_ => null,
 		} ?? switch (path) {
+			'backup.auto.notification_title' => 'No se hizo la copia automática',
+			'backup.auto.notification_body' => 'Abre Nitido para revisar la carpeta',
 			'backup.auto.deletion_notice' => 'Al borrar los datos del teléfono se apagan las copias automáticas. Las que ya están en tu carpeta no se borran.',
 			'backup.auto.off_after_restore' => 'Las copias automáticas quedaron apagadas. Puedes activarlas de nuevo en Datos > Copias automáticas.',
 			'backup.auto.errors.folder_unavailable' => 'La carpeta ya no existe o Nitido ya no puede usarla. Elígela de nuevo.',
@@ -5249,10 +5253,10 @@ extension on TranslationsEs {
 			'ai_mailbox.sharing.choose' => 'Elegir qué compartir',
 			'ai_mailbox.sharing.help' => 'Claude solo ve los nombres marcados y la moneda de cada cuenta: nunca saldos ni movimientos. Las cuentas y categorías nuevas no se comparten hasta que vuelvas aquí.',
 			'ai_mailbox.sharing.savings_hidden' => 'Con el Modo Oculto activado, las cuentas de ahorro no se comparten.',
-			'ai_mailbox.sharing.share' => 'Compartir con Claude',
-			'ai_mailbox.sharing.shared' => 'Listo. Claude ya ve esto.',
 			_ => null,
 		} ?? switch (path) {
+			'ai_mailbox.sharing.share' => 'Compartir con Claude',
+			'ai_mailbox.sharing.shared' => 'Listo. Claude ya ve esto.',
 			'ai_mailbox.sharing.not_sent' => 'Guardado. Se enviará cuando se pueda llegar al buzón.',
 			'ai_mailbox.claude.title' => 'Conecta Claude (una sola vez)',
 			'ai_mailbox.claude.help' => 'En claude.ai/customize/connectors, toca «Add custom connector», ponle de nombre Nitido y usa esto:',

@@ -3778,6 +3778,12 @@ class TranslationsBackupImportEn {
 
 	/// en: 'The backup could not be restored, and your data could not be put back. A copy of it was saved: use "Undo the last restore" to get it back.'
 	String get rollback_failed => 'The backup could not be restored, and your data could not be put back. A copy of it was saved: use "Undo the last restore" to get it back.';
+
+	/// en: 'Nitido could not read or write on your phone, so nothing was restored. Check the free space and try again.'
+	String get storage_failed => 'Nitido could not read or write on your phone, so nothing was restored. Check the free space and try again.';
+
+	/// en: 'Cloud synchronization is on again, as it was before restoring.'
+	String get sync_on_again => 'Cloud synchronization is on again, as it was before restoring.';
 }
 
 // Path: backup.about
@@ -7834,6 +7840,8 @@ extension on Translations {
 			'backup.import.copy_failed' => 'We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.',
 			'backup.import.hidden_mode_lost' => 'The hidden mode was on in this backup, but its PIN is not saved in it. It is off now, so the hidden accounts can be seen.',
 			'backup.import.rollback_failed' => 'The backup could not be restored, and your data could not be put back. A copy of it was saved: use "Undo the last restore" to get it back.',
+			'backup.import.storage_failed' => 'Nitido could not read or write on your phone, so nothing was restored. Check the free space and try again.',
+			'backup.import.sync_on_again' => 'Cloud synchronization is on again, as it was before restoring.',
 			'backup.about.title' => 'Information about your database',
 			'backup.about.create_date' => 'Creation date',
 			'backup.about.modify_date' => 'Last modified',
@@ -7894,10 +7902,10 @@ extension on Translations {
 			'backup.auto.back_up_now' => 'Back up now',
 			'backup.auto.done' => 'Copy saved',
 			'backup.auto.channel' => 'Backups',
-			'backup.auto.notification_title' => 'The automatic backup failed',
-			'backup.auto.notification_body' => 'Open Nitido to check the folder',
 			_ => null,
 		} ?? switch (path) {
+			'backup.auto.notification_title' => 'The automatic backup failed',
+			'backup.auto.notification_body' => 'Open Nitido to check the folder',
 			'backup.auto.deletion_notice' => 'Deleting the data of the phone turns the automatic backups off. The copies already in your folder are not deleted.',
 			'backup.auto.off_after_restore' => 'Automatic backups were turned off. You can turn them on again in Data > Automatic backups.',
 			'backup.auto.errors.folder_unavailable' => 'The folder no longer exists or Nitido can not use it anymore. Choose it again.',
@@ -8408,10 +8416,10 @@ extension on Translations {
 			'ai_mailbox.sharing.choose' => 'Choose what to share',
 			'ai_mailbox.sharing.help' => 'Claude only sees the checked names and the currency of each account: never balances or transactions. New accounts and categories are not shared until you come back here.',
 			'ai_mailbox.sharing.savings_hidden' => 'While Hidden Mode is on, saving accounts are not shared.',
-			'ai_mailbox.sharing.share' => 'Share with Claude',
-			'ai_mailbox.sharing.shared' => 'Done. Claude can see this now.',
 			_ => null,
 		} ?? switch (path) {
+			'ai_mailbox.sharing.share' => 'Share with Claude',
+			'ai_mailbox.sharing.shared' => 'Done. Claude can see this now.',
 			'ai_mailbox.sharing.not_sent' => 'Saved. It will be sent when the mailbox can be reached.',
 			'ai_mailbox.claude.title' => 'Connect Claude (only once)',
 			'ai_mailbox.claude.help' => 'In claude.ai/customize/connectors, tap “Add custom connector”, name it Nitido and use this:',
