@@ -289,6 +289,44 @@ void main() {
     );
   });
 
+  test('a transfer without the amount received keeps the balances', () async {
+    putAccount('account', currency: 'VES');
+    putAccount('dollars');
+    // As the old version uploaded it: it took the amount sent as received
+    putTransaction(
+      'transfer',
+      5,
+      type: 'transfer',
+      more: {'receivingAccountID': 'dollars', 'categoryID': null},
+    );
+
+    final phone = await Device.create(cloud);
+    addTearDown(phone.close);
+    await phone.addAccount('account', currency: 'VES');
+    await phone.addAccount('dollars');
+    // As the migration v30 left it
+    await phone.addTransaction(
+      'transfer',
+      5,
+      'account',
+      to: 'dollars',
+      change: (e) => e.copyWith(
+        valueInDestiny: const Value(5),
+        exchangeRateApplied: const Value(1),
+      ),
+    );
+    await phone.forgetSync();
+    final other = await Device.create(cloud);
+    addTearDown(other.close);
+
+    for (final device in [phone, other]) {
+      expect((await device.sync.syncNow()).isComplete, isTrue);
+      final transfer = await device.transaction('transfer');
+      expect(transfer.valueInDestiny, 5);
+      expect(transfer.exchangeRateApplied, 1);
+    }
+  });
+
   group('in the app itself', () {
     useAppDatabase();
 

@@ -92,6 +92,7 @@ void main() {
       double? rate,
       String? source,
       String accountCurrency = 'USD',
+      String? receivingCurrency,
       String preferredCurrency = 'USD',
     }) => repairTransaction(
       {
@@ -105,6 +106,7 @@ void main() {
         'exchangeRateSource': source,
       },
       accountCurrency: accountCurrency,
+      receivingCurrency: receivingCurrency,
       preferredCurrency: preferredCurrency,
     );
 
@@ -182,6 +184,31 @@ void main() {
       ));
       // Created by the assistant
       expect(read('transfer', value: -10), (value: 10, rate: null));
+    });
+
+    test('repair the transfers as the migration v30 does', () {
+      // The amount received was not saved: the app took the one sent
+      final converted = repair(
+        'transfer',
+        value: -5,
+        accountCurrency: 'VES',
+        receivingCurrency: 'USD',
+      );
+      expect(converted['value'], 5);
+      expect(converted['valueInDestiny'], 5);
+      expect(converted['exchangeRateApplied'], 1);
+
+      // Nothing to convert
+      final same = repair(
+        'transfer',
+        value: 5,
+        rate: 500,
+        source: 'bcv',
+        receivingCurrency: 'USD',
+      );
+      expect(same['valueInDestiny'], isNull);
+      expect(same['exchangeRateApplied'], isNull);
+      expect(same['exchangeRateSource'], isNull);
     });
   });
 }

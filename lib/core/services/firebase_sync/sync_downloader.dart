@@ -457,6 +457,7 @@ class SyncDownloader {
           doc.data,
           isLegacy: doc.isLegacy,
           accountCurrency: ids.accounts[doc.data['accountID']],
+          receivingCurrency: ids.accounts[doc.data['receivingAccountID']],
           preferredCurrency: _preferredCurrency,
         );
         if (document == null) continue;

@@ -162,6 +162,7 @@ Json? repairDocument(
   Json document, {
   required bool isLegacy,
   required String? accountCurrency,
+  required String? receivingCurrency,
   required String? preferredCurrency,
 }) {
   final data = {...document};
@@ -177,6 +178,7 @@ Json? repairDocument(
     'transactions' => repairTransaction(
       data,
       accountCurrency: accountCurrency,
+      receivingCurrency: receivingCurrency,
       preferredCurrency: preferredCurrency,
     ),
     _ => data,
@@ -240,18 +242,30 @@ Json? repairExchangeRate(Json data, {required String? preferredCurrency}) {
 Json repairTransaction(
   Json data, {
   required String? accountCurrency,
+  required String? receivingCurrency,
   required String? preferredCurrency,
 }) {
   var value = (data['value'] as num).toDouble();
-  final valueInDestiny = (data['valueInDestiny'] as num?)?.toDouble();
+  var valueInDestiny = (data['valueInDestiny'] as num?)?.toDouble();
   var rateApplied = (data['exchangeRateApplied'] as num?)?.toDouble();
+  var rateSource = data['exchangeRateSource'] as String?;
   String? rateCurrency;
 
   if (data['type'] == TransactionType.transfer.name) {
     value = value.abs();
 
-    if (valueInDestiny != null && value != 0) {
-      rateApplied = valueInDestiny / value;
+    final isKnown = accountCurrency != null && receivingCurrency != null;
+    if (isKnown && accountCurrency == receivingCurrency) {
+      // There is nothing to convert
+      rateApplied = null;
+      rateSource = null;
+    } else {
+      // The amount received was not always saved, and then the app took the one
+      // sent even between currencies
+      if (isKnown) valueInDestiny ??= value;
+      if (valueInDestiny != null && value != 0) {
+        rateApplied = valueInDestiny / value;
+      }
     }
   } else if (rateApplied != null && rateApplied > 0) {
     final preferred = _preferredOf(preferredCurrency);
@@ -286,7 +300,9 @@ Json repairTransaction(
   return {
     ...data,
     'value': value,
+    'valueInDestiny': ?valueInDestiny,
     'exchangeRateApplied': rateApplied,
+    'exchangeRateSource': rateSource,
     'exchangeRateCurrency': rateCurrency,
   };
 }
