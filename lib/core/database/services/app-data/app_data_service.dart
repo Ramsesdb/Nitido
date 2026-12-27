@@ -67,6 +67,11 @@ enum AppDataKey {
 
   /// What the user tells their AI about. See `AiChoices`.
   aiPasteChoices,
+
+  /// It comes with the data of a restore, and goes when the restore ends: if the
+  /// app is closed meanwhile, the next start knows that the data was replaced.
+  /// '1' if it is a backup older than the cloud.
+  unfinishedRestore,
 }
 
 final Map<AppDataKey, String?> appStateData = {};

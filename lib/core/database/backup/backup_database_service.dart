@@ -365,14 +365,44 @@ class BackupDatabaseService {
   }
 
   /// A restore cut in the middle, because the app was closed, leaves the data of
-  /// before in a complete copy. It is kept to undo it, as the one of any
-  /// restore. Call it before the database is used.
+  /// before in a complete copy. If the new data got in, the copy is kept to undo
+  /// it, as the one of any restore; if not, the one of the restore before stays.
+  /// Call it before the database is used.
   static Future<void> recoverInterruptedRestore() async {
     try {
-      final copy = File(await AppDB.instance.completeRestoreCopyPath);
-      if (!await copy.exists()) return;
+      final db = AppDB.instance;
+      final dbPath = await db.databasePath;
+      if (!await File(dbPath).exists()) return;
 
-      await copy.rename(await AppDB.instance.preRestoreBackupPath);
+      final (unfinished, version) = await _withDatabaseFile(
+        dbPath,
+        (database) async => (
+          _readAppData(database, AppDataKey.unfinishedRestore),
+          _readAppData(database, AppDataKey.dbVersion),
+        ),
+      );
+
+      final copy = File(await db.completeRestoreCopyPath);
+      if (await copy.exists()) {
+        unfinished == null
+            ? await copy.delete()
+            : await copy.rename(await db.preRestoreBackupPath);
+      }
+      if (unfinished == null) return;
+
+      // Opening the database runs the pending migrations, that note down as
+      // changed what is as old as the rest
+      final isOutdated = unfinished == '1';
+      if (isOutdated && int.parse(version!) < db.schemaVersion) {
+        await db.customSelect('SELECT 1').get();
+      }
+
+      await _withDatabaseFile(dbPath, (database) async {
+        if (isOutdated) database.execute('DELETE FROM syncPending');
+        database.execute('DELETE FROM appData WHERE appDataKey = ?', [
+          AppDataKey.unfinishedRestore.name,
+        ]);
+      });
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Recovering a restore');
     }
@@ -593,12 +623,17 @@ class BackupDatabaseService {
     }
 
     await previous.rename(previousPath);
+    // The restore ended
+    await db.customStatement('DELETE FROM appData WHERE appDataKey = ?', [
+      AppDataKey.unfinishedRestore.name,
+    ]);
   }
 
-  /// Writes the [kept] settings in the database of [filePath], that is going to
-  /// replace the current one. If it is a backup older than what [backupSync]
-  /// has synchronized, its changes that were not uploaded are forgotten: a
-  /// download would send them over the cloud. Returns whether it is older.
+  /// Writes the [kept] settings and [AppDataKey.unfinishedRestore] in the
+  /// database of [filePath], that is going to replace the current one. If it is
+  /// a backup older than what [backupSync] has synchronized, its changes that
+  /// were not uploaded are forgotten: a download would send them over the
+  /// cloud. Returns whether it is older.
   Future<bool> _prepare(
     String filePath,
     Map<SettingKey, String?> kept,
@@ -629,6 +664,11 @@ class BackupDatabaseService {
         .select("SELECT 1 FROM sqlite_master WHERE name = 'syncPending'")
         .isNotEmpty;
     if (isOutdated && hasPending) database.execute('DELETE FROM syncPending');
+
+    database.execute(
+      'INSERT OR REPLACE INTO appData (appDataKey, appDataValue) VALUES (?, ?)',
+      [AppDataKey.unfinishedRestore.name, isOutdated ? '1' : '0'],
+    );
 
     return isOutdated;
   });
