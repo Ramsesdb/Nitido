@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/auto_import/capture_channel.dart';
+import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'binance_api_client.dart';
@@ -92,15 +94,19 @@ class BinanceBalance {
   ///
   /// Binance Pay and the withdrawals never left a cursor. For them it is enough
   /// that such a version was reading Binance, which is only asked once: what is
-  /// written later is of the user.
-  Future<void> adoptOldBalance() async {
+  /// written later is of the user. [fromOldBackup] says that the data was just
+  /// restored from a backup of such a version.
+  Future<void> adoptOldBalance({bool fromOldBackup = false}) async {
     final prefs = await SharedPreferences.getInstance();
+    final isOld = fromOldBackup || prefs.getBool(_oldVersionKey) == true;
+    if (isOld) await _rejectDismissed();
+
     var last = [
       for (final key in prefs.getKeys())
         if (key.startsWith(BinanceSyncState.oldCursorsPrefix))
           ?prefs.getInt(key),
     ].maxOrNull;
-    if (prefs.getBool(_oldVersionKey) == true &&
+    if (isOld &&
         appStateSettings[SettingKey.autoImportEnabled] == '1' &&
         appStateSettings[SettingKey.binanceApiEnabled] == '1') {
       last ??= DateTime.now().millisecondsSinceEpoch;
@@ -120,6 +126,20 @@ class BinanceBalance {
     }
     await prefs.remove(_oldVersionKey);
   }
+
+  /// The old versions saved as duplicates what they dismissed by themselves,
+  /// without showing it. It stays, so it is not proposed again.
+  Future<void> _rejectDismissed() =>
+      (db.update(db.pendingImports)..where(
+            (p) =>
+                p.channel.equals(CaptureChannel.api.dbValue) &
+                p.status.equals(TransactionProposalStatus.duplicate.dbValue),
+          ))
+          .write(
+            PendingImportsCompanion(
+              status: Value(TransactionProposalStatus.rejected.dbValue),
+            ),
+          );
 
   /// Runs [save], which adds a movement reported by Binance to [accountIds],
   /// without changing the balances that had already counted that movement.

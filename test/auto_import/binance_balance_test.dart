@@ -1,16 +1,25 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/auto_import/capture_channel.dart';
+import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
 import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import '../support/app_database.dart';
+import '../support/file_picker.dart';
 import 'support/catch_up.dart';
 import 'support/fake_binance.dart';
 import 'support/fake_listener.dart';
@@ -287,6 +296,63 @@ void main() {
       binance.fundingError = (status: 401, code: -2015);
       expect(await poll(), isNull);
       expect(await balance(), 1005);
+    });
+  });
+
+  // It saved as duplicates the movements that it dismissed by itself, without
+  // showing them
+  group('what the old version dismissed', () {
+    Future<void> add(String ref) => addCaptured(
+      account: 'Binance',
+      ref: ref,
+      sender: 'binance:pay',
+      channel: CaptureChannel.api,
+      status: TransactionProposalStatus.duplicate,
+    );
+
+    setUp(() => db.delete(db.pendingImports).go());
+
+    test('is not left to review after updating', () async {
+      SharedPreferences.setMockInitialValues({
+        'migration_invert_exchange_rates_v1': true,
+      });
+      await add('P-1');
+      await BinanceBalance(db).adoptOldBalance();
+      // A possible duplicate of this version
+      await add('P-2');
+      await BinanceBalance(db).adoptOldBalance();
+
+      expect(await PendingImportService.instance.countPending(), 1);
+    });
+
+    test('a restored backup of it keeps following the balance, without what it '
+        'had dismissed', () async {
+      // As the old version left it
+      await (db.update(db.accounts)..where((a) => a.id.equals('Binance')))
+          .write(const AccountsCompanion(iniValue: Value(500)));
+      for (final key in [
+        SettingKey.autoImportEnabled,
+        SettingKey.binanceApiEnabled,
+      ]) {
+        await UserSettingService.instance.setItem(key, '1');
+      }
+      await add('P-1');
+      final folder = (await getApplicationDocumentsDirectory()).path;
+      final backup = File('$folder/old.db');
+      if (await backup.exists()) await backup.delete();
+      await db.customStatement('VACUUM INTO ?', [backup.path]);
+      sqlite3.open(backup.path)
+        ..execute("INSERT OR REPLACE INTO appData VALUES ('dbVersion', '29')")
+        ..execute("DELETE FROM appData WHERE appDataKey = 'binanceSync'")
+        ..dispose();
+
+      selectFile(backup.path);
+      expect(await BackupDatabaseService().importDatabase(), isTrue);
+
+      expect(await PendingImportService.instance.countPending(), 0);
+      binance.spotUsdt = 60;
+      await poll();
+      expect(await balance(), 60);
     });
   });
 }

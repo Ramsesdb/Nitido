@@ -22,6 +22,7 @@ import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/core/services/auto_import/ai_mailbox/ai_mailbox.dart';
+import 'package:nitido/core/services/auto_import/binance/binance_balance.dart';
 import 'package:nitido/core/services/firebase_sync_service.dart';
 import 'package:nitido/core/utils/logger.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -709,6 +710,10 @@ class BackupDatabaseService {
 
       if (dbVersion < db.schemaVersion) {
         await db.migrateDB(dbVersion, db.schemaVersion);
+      }
+      // The versions of before the schema 30 kept no date of the balance
+      if (backupSync != null && dbVersion < 30) {
+        await BinanceBalance(db).adoptOldBalance(fromOldBackup: true);
       }
       if (isOutdated) {
         // The migrations note down as changed what is as old as the rest
