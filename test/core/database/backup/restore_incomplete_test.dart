@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
+import 'package:nitido/core/database/backup/database_rescue.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../support/app_database.dart';
@@ -62,6 +63,20 @@ void main() {
 
     expect(await restore(zip.path), isTrue);
     expect(await restore(vacuum), isTrue);
+    expect(asked, 0);
+  });
+
+  test('does not ask for the rescued copy of before a restore', () async {
+    final vacuum = '$folder/vacuum.db';
+    if (await File(vacuum).exists()) await File(vacuum).delete();
+    await db.customStatement('VACUUM INTO ?', [vacuum]);
+    expect(await restore(vacuum), isTrue);
+
+    final before = (await rescueDatabase()).singleWhere(
+      (file) => file.path.endsWith('-before-restore.db'),
+    );
+
+    expect(await restore(before.path), isTrue);
     expect(asked, 0);
   });
 

@@ -26,6 +26,12 @@ Future<List<File>> rescueDatabase() async {
         await File(source).copy(path.join(folder.path, target)),
   ];
 
+  // The copies of before a restore are made page by page, so they look like a
+  // database in use, that may lack the last changes: written again in one file
+  Future<List<File>> copyDatabase(String source, String target) async =>
+      await _copyWithSqlite(source, path.join(folder.path, target)) ??
+      await copyExisting({source: target});
+
   return [
     ...await _copyWithSqlite(
           databasePath,
@@ -37,15 +43,17 @@ Future<List<File>> rescueDatabase() async {
           '$databasePath-wal': '$name-damaged.db-wal',
           '$databasePath-shm': '$name-damaged.db-shm',
         }),
+    ...await copyExisting({preMigrationPath: '$name-before-update.db'}),
+    ...await copyDatabase(preRestorePath, '$name-before-restore.db'),
+    // A restore that was cut in the middle leaves one of these, unless it was
+    // recovered at the start
     ...await copyExisting({
-      preMigrationPath: '$name-before-update.db',
-      preRestorePath: '$name-before-restore.db',
-      // A restore that was cut in the middle leaves one of these, unless it was
-      // recovered at the start
       '$preRestorePath.tmp': '$name-before-restore-unfinished.db',
-      await AppDB.instance.completeRestoreCopyPath:
-          '$name-before-restore-cut.db',
     }),
+    ...await copyDatabase(
+      await AppDB.instance.completeRestoreCopyPath,
+      '$name-before-restore-cut.db',
+    ),
   ];
 }
 
