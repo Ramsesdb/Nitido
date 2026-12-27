@@ -318,6 +318,40 @@ void main() {
     await closeSnackbar(tester);
   });
 
+  testWidgets('offers apart the data of before a restore that failed', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      Future<void> copyTo(String path, String color) async {
+        await settings.setItem(SettingKey.accentColor, color);
+        final file = File(path);
+        if (await file.exists()) await file.delete();
+        await db.customStatement('VACUUM INTO ?', [path]);
+      }
+
+      // A restore that could not go back, and then one that worked
+      await copyTo(await db.keptRestoreCopyPath, 'failed');
+      await copyTo(await db.preRestoreBackupPath, 'previous');
+      await settings.setItem(SettingKey.accentColor, 'now');
+    });
+
+    await open(tester, const BackupSettingsPage());
+    expect(find.text(t.backup.import.undo_restore), findsOneWidget);
+
+    await tap(tester, t.backup.import.recover_failed_restore);
+    await tap(tester, t.general.understood);
+    expect(appStateSettings[SettingKey.accentColor], 'failed');
+    await closeSnackbar(tester);
+
+    // Once it is back, only the last restore is left to undo
+    await open(tester, const BackupSettingsPage());
+    expect(find.text(t.backup.import.recover_failed_restore), findsNothing);
+    await tap(tester, t.backup.import.undo_restore);
+    await tap(tester, t.general.understood);
+    expect(appStateSettings[SettingKey.accentColor], 'now');
+    await closeSnackbar(tester);
+  });
+
   testWidgets('undoing a restore says that the synchronization is on again', (
     tester,
   ) async {

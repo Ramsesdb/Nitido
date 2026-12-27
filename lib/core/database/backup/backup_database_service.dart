@@ -432,24 +432,21 @@ class BackupDatabaseService {
       await copy.delete();
       return;
     }
-
-    // After a restore that could not go back the data was broken, so the one to
-    // bring back is still the one of before it
-    final kept = File(await db.keptRestoreCopyPath);
-    if (await kept.exists()) await kept.rename(copy.path);
     await copy.rename(await db.preRestoreBackupPath);
   }
 
   /// [copy] is all that is left of the data of before a restore that could not
-  /// go back. It is kept apart, so a restore that fails later does not replace
-  /// it.
+  /// go back. The first one goes apart, where no other restore takes its place:
+  /// only bringing it back removes it. So the one to undo is always newer.
   Future<void> _keepApart(File copy) async {
+    final previous = File(await db.preRestoreBackupPath);
     final kept = File(await db.keptRestoreCopyPath);
     if (await kept.exists()) {
-      // From an earlier one: what there was since then was broken already
-      await copy.delete();
+      await copy.rename(previous.path);
     } else {
       await copy.rename(kept.path);
+      // The one of the restore before is older than this one
+      if (await previous.exists()) await previous.delete();
     }
   }
 
@@ -477,8 +474,8 @@ class BackupDatabaseService {
   /// The data as it was before the last restore, if there was any.
   Future<File?> getPreviousDatabase() async {
     for (final filePath in [
-      await db.keptRestoreCopyPath,
       await db.preRestoreBackupPath,
+      await db.keptRestoreCopyPath,
     ]) {
       final file = File(filePath);
       if (await file.exists()) return file;
@@ -487,7 +484,17 @@ class BackupDatabaseService {
     return null;
   }
 
-  /// The `localPath` of the files that [undoLastRestore] would need.
+  /// The data of before a restore that could not go back, when it is not the one
+  /// that [getPreviousDatabase] gives.
+  Future<File?> getFailedRestoreDatabase() async {
+    final kept = File(await db.keptRestoreCopyPath);
+    final isApart =
+        await kept.exists() &&
+        await File(await db.preRestoreBackupPath).exists();
+    return isApart ? kept : null;
+  }
+
+  /// The `localPath` of the files that bringing back a copy would need.
   Future<Set<String>> getPreviousAttachmentPaths() async {
     final paths = <String>{};
 
@@ -513,31 +520,40 @@ class BackupDatabaseService {
 
   /// Goes back to the data that the user had before the last restore. The
   /// current one is kept instead, so this can be undone in the same way.
-  Future<void> undoLastRestore() =>
-      AiMailbox.instance.withoutCollecting(_undoLastRestore);
-
-  Future<void> _undoLastRestore() => AutoBackupService.instance.withoutBackups(
-    () => _withTempFolder((folder) async {
-      final File copy;
-      try {
-        // It may have left the data of before out of its place
-        await _finishLastRestore();
-        final previous = (await getPreviousDatabase())!;
-        copy = await previous.copy(path.join(folder, _databaseInZip));
-      } catch (e, stack) {
-        Logger.recordError(e, stack, reason: 'Reading the data of before');
-        throw InvalidBackupException(t.backup.import.storage_failed);
-      }
-
-      // The copies that the user turned on after restoring stay on
-      final autoBackup = AutoBackupService.instance;
-      final location = autoBackup.isEnabled ? autoBackup.folder : null;
-
-      await _restore(copy.path, folder: folder);
-
-      if (location != null) await autoBackup.keepOn(location);
-    }),
+  Future<void> undoLastRestore() => AiMailbox.instance.withoutCollecting(
+    () => _bringBack(getPreviousDatabase),
   );
+
+  /// The same, with the data of [getFailedRestoreDatabase].
+  Future<void> recoverFailedRestore() => AiMailbox.instance.withoutCollecting(
+    () => _bringBack(getFailedRestoreDatabase),
+  );
+
+  Future<void> _bringBack(Future<File?> Function() find) =>
+      AutoBackupService.instance.withoutBackups(
+        () => _withTempFolder((folder) async {
+          final File copy;
+          final bool isKept;
+          try {
+            // It may have left the data of before out of its place
+            await _finishLastRestore();
+            final previous = (await find())!;
+            isKept = previous.path == await db.keptRestoreCopyPath;
+            copy = await previous.copy(path.join(folder, _databaseInZip));
+          } catch (e, stack) {
+            Logger.recordError(e, stack, reason: 'Reading the data of before');
+            throw InvalidBackupException(t.backup.import.storage_failed);
+          }
+
+          // The copies that the user turned on after restoring stay on
+          final autoBackup = AutoBackupService.instance;
+          final location = autoBackup.isEnabled ? autoBackup.folder : null;
+
+          await _restore(copy.path, folder: folder, bringsBackKept: isKept);
+
+          if (location != null) await autoBackup.keepOn(location);
+        }),
+      );
 
   static Future<bool> _isZip(String filePath) async {
     final start = await File(filePath).openRead(0, 4).expand((e) => e).toList();
@@ -598,12 +614,14 @@ class BackupDatabaseService {
 
   /// Replaces the current database with the one of [selectedPath]. With
   /// [isBackup] its changes that were not uploaded are forgotten if they are
-  /// older than the cloud. Undoing keeps them.
+  /// older than the cloud. Undoing keeps them. [bringsBackKept] says that it is
+  /// the data kept apart, that is not needed anymore once it is in.
   Future<bool> _restore(
     String selectedPath, {
     required String folder,
     String? attachmentsFolder,
     bool isBackup = false,
+    bool bringsBackKept = false,
   }) async {
     await _checkBackup(selectedPath);
 
@@ -621,6 +639,7 @@ class BackupDatabaseService {
             folder: folder,
             attachmentsFolder: attachmentsFolder,
             backupSync: isBackup ? sync : null,
+            bringsBackKept: bringsBackKept,
           ),
         );
       } finally {
@@ -643,8 +662,14 @@ class BackupDatabaseService {
     required String folder,
     String? attachmentsFolder,
     required FirebaseSyncService? backupSync,
+    required bool bringsBackKept,
   }) async {
     final dbPath = await db.databasePath;
+
+    // A restore that could not go back may have left the data without migrating.
+    // Its copy is for this restore: it does not take the place of another one
+    final version = int.tryParse(appStateData[AppDataKey.dbVersion] ?? '');
+    final isHalfMigrated = version != null && version < db.schemaVersion;
 
     // Keep a copy of the current database, in case we have to go back to it. It
     // does not replace the one of the last restore until this one succeeds.
@@ -657,7 +682,9 @@ class BackupDatabaseService {
       // database is damaged: that is when a backup is needed the most.
       await replaceDatabase(previous.path, dbPath);
       // Complete: if the app is closed from now on, the next start keeps it
-      previous = await previous.rename(await db.completeRestoreCopyPath);
+      if (!isHalfMigrated) {
+        previous = await previous.rename(await db.completeRestoreCopyPath);
+      }
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Copying the current data failed');
       if (await previous.exists()) await previous.delete();
@@ -735,7 +762,7 @@ class BackupDatabaseService {
           Logger.recordError(e, stack, reason: 'Going back failed too');
           try {
             // It may be all that is left of the data: "undo" brings it back
-            await _keepApart(previous);
+            if (!isHalfMigrated) await _keepApart(previous);
             // The app goes on: the next start must not forget what changes now
             await db.transaction(() async {
               if (isOutdated) {
@@ -761,11 +788,12 @@ class BackupDatabaseService {
 
     // The data is in: a failure from now on must not say otherwise
     try {
-      // Undoing brought back the data that was kept apart: the one that it
-      // replaced is what can be brought back now
-      if (backupSync == null) {
-        final kept = File(await db.keptRestoreCopyPath);
-        if (await kept.exists()) await kept.delete();
+      // The data that was kept apart is back: the one that it replaced is what
+      // can be brought back now
+      if (bringsBackKept) await File(await db.keptRestoreCopyPath).delete();
+      // The data without migrating is still better than no copy to undo
+      if (isHalfMigrated && await getPreviousDatabase() == null) {
+        await previous.rename(await db.preRestoreBackupPath);
       }
       await _placeCopy(db, isNewDataIn: true);
       await _endRestore();

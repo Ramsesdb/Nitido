@@ -20,7 +20,8 @@ import '../../../support/memory_cloud.dart';
 class _NoWayBack extends BackupDatabaseService {
   @override
   Future<void> replaceDatabase(String dbPath, String newPath) {
-    if (newPath.endsWith('.complete')) {
+    // Whichever name the copy of before has
+    if (newPath.contains('pre_restore.db')) {
       throw const FileSystemException('No space');
     }
     return super.replaceDatabase(dbPath, newPath);
@@ -58,6 +59,27 @@ class _FullAfterSwap extends BackupDatabaseService {
 
   void freeSpace() => locked!
     ..execute('ROLLBACK')
+    ..dispose();
+}
+
+/// Makes the database of [file] one of an older version that can not be migrated
+/// while the phone is full, which is what the trigger stands for.
+void _needsSpaceToMigrate(String file) {
+  sqlite3.open(file)
+    ..execute(
+      "UPDATE appData SET appDataValue = '32' WHERE appDataKey = 'dbVersion'",
+    )
+    ..execute(
+      'CREATE TRIGGER nospace BEFORE UPDATE ON appData '
+      "WHEN NEW.appDataKey = 'dbVersion' "
+      "BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END",
+    )
+    ..dispose();
+}
+
+void _freeSpace(String file) {
+  sqlite3.open(file)
+    ..execute('DROP TRIGGER IF EXISTS nospace')
     ..dispose();
 }
 
@@ -130,20 +152,110 @@ void main() {
     return broken;
   }
 
+  /// The error of a restore that could not go back.
+  Matcher throwsNoWayBack() => throwsA(
+    isA<InvalidBackupException>().having(
+      (error) => error.message,
+      'message',
+      t.backup.import.rollback_failed,
+    ),
+  );
+
   /// Restores [broken], which fails, and going back fails too.
   Future<void> failWithNoWayBack(String broken) async {
     selectFile(broken);
-    await expectLater(
-      _NoWayBack().importDatabase(),
-      throwsA(
-        isA<InvalidBackupException>().having(
-          (error) => error.message,
-          'message',
-          t.backup.import.rollback_failed,
-        ),
-      ),
-    );
+    await expectLater(_NoWayBack().importDatabase(), throwsNoWayBack());
   }
+
+  Future<String> backupThatNeedsSpace() async {
+    final file = await backUp('flaky.db');
+    _needsSpaceToMigrate(file);
+    return file;
+  }
+
+  /// The user frees space and opens the app again: the migration ends.
+  Future<void> freeSpaceAndOpenAgain() async {
+    await db.customStatement('DROP TRIGGER nospace');
+    await db.migrateDB(32, db.schemaVersion);
+  }
+
+  /// A restore that could not go back, after which the app is used.
+  Future<String> useAppAfterNoWayBack() async {
+    await addAccount('backup');
+    final flaky = await backupThatNeedsSpace();
+    await replaceAccount('mine');
+    await failWithNoWayBack(flaky);
+    await freeSpaceAndOpenAgain();
+    await addAccount('later');
+    return flaky;
+  }
+
+  /// "Undo" gives the data that was written after the failure, and the data of
+  /// before the failed restore is still there.
+  Future<void> expectNothingLost() async {
+    await BackupDatabaseService().undoLastRestore();
+    expect(await accounts(), ['backup', 'later']);
+    await BackupDatabaseService().recoverFailedRestore();
+    expect(await accounts(), ['mine']);
+    expect(await BackupDatabaseService().getFailedRestoreDatabase(), isNull);
+  }
+
+  test('the next restore does not replace what was written after one that '
+      'could not go back', () async {
+    await addAccount('good');
+    final good = await backUp('good.db');
+    await db.customStatement('DELETE FROM accounts');
+    await useAppAfterNoWayBack();
+
+    selectFile(good);
+    expect(await BackupDatabaseService().importDatabase(), isTrue);
+    expect(await accounts(), ['good']);
+
+    await expectNothingLost();
+  });
+
+  test(
+    'a second restore that can not go back keeps the current data',
+    () async {
+      final flaky = await useAppAfterNoWayBack();
+
+      // The phone fills up again
+      await failWithNoWayBack(flaky);
+      await freeSpaceAndOpenAgain();
+
+      await expectNothingLost();
+    },
+  );
+
+  test('an undo that can not go back keeps the current data', () async {
+    await useAppAfterNoWayBack();
+    final kept = (await BackupDatabaseService().getPreviousDatabase())!.path;
+
+    // The phone fills up while the data of before is brought back
+    _needsSpaceToMigrate(kept);
+    await expectLater(_NoWayBack().undoLastRestore(), throwsNoWayBack());
+    await freeSpaceAndOpenAgain();
+    _freeSpace(kept);
+
+    await expectNothingLost();
+  });
+
+  test('undoing without closing the app keeps what was written after the '
+      'failure, to undo it again', () async {
+    await addAccount('backup');
+    final flaky = await backupThatNeedsSpace();
+    await replaceAccount('mine');
+    await failWithNoWayBack(flaky);
+    // The data is not migrated yet
+    await addAccount('later');
+
+    await BackupDatabaseService().undoLastRestore();
+    expect(await accounts(), ['mine']);
+
+    _freeSpace(await db.preRestoreBackupPath);
+    await BackupDatabaseService().undoLastRestore();
+    expect(await accounts(), ['backup', 'later']);
+  });
 
   test('no restore takes the place of the data of before one that could not go '
       'back', () async {

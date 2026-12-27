@@ -83,7 +83,7 @@ class AppDB extends _$AppDB {
       '${await preRestoreBackupPath}.complete';
 
   /// Get the path of the data of before a restore that could not go back to it:
-  /// no restore takes its place until one gets new data in
+  /// no restore takes its place, only bringing it back removes it
   Future<String> get keptRestoreCopyPath async =>
       '${await preRestoreBackupPath}.kept';
 

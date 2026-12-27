@@ -34,6 +34,7 @@ class BackupSettingsPage extends StatefulWidget {
 
 class _BackupSettingsPageState extends State<BackupSettingsPage> {
   var _previousDatabase = BackupDatabaseService().getPreviousDatabase();
+  var _failedDatabase = BackupDatabaseService().getFailedRestoreDatabase();
 
   /// Runs an [action] that replaces the data, and returns whether it did.
   Future<void> _restore(Future<bool> Function(BuildContext) action) async {
@@ -47,6 +48,7 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
       if (mounted) {
         setState(() {
           _previousDatabase = BackupDatabaseService().getPreviousDatabase();
+          _failedDatabase = BackupDatabaseService().getFailedRestoreDatabase();
         });
       }
       return;
@@ -55,6 +57,29 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
     RouteUtils.popAllRoutesExceptFirst();
     tabsPageKey.currentState?.changePage(AppMenuDestinationsID.dashboard);
   }
+
+  /// Offers to go back to the data of [database], if there is any.
+  Widget _copyTile(
+    Future<File?> database, {
+    required String title,
+    required String description,
+    required Future<bool> Function(BuildContext) action,
+  }) => FutureBuilder(
+    future: database,
+    builder: (context, snapshot) {
+      final file = snapshot.data;
+      if (file == null) return const SizedBox.shrink();
+
+      return ListTile(
+        title: Text(title),
+        subtitle: Text(
+          '$description '
+          '(${DateFormat.yMMMd().add_Hm().format(file.lastModifiedSync())})',
+        ),
+        onTap: () => _restore(action),
+      );
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -72,21 +97,17 @@ class _BackupSettingsPageState extends State<BackupSettingsPage> {
                 subtitle: Text(t.backup.import.restore_backup_descr),
                 onTap: () => _restore(restoreBackup),
               ),
-              FutureBuilder(
-                future: _previousDatabase,
-                builder: (context, snapshot) {
-                  final file = snapshot.data;
-                  if (file == null) return const SizedBox.shrink();
-
-                  return ListTile(
-                    title: Text(t.backup.import.undo_restore),
-                    subtitle: Text(
-                      '${t.backup.import.undo_restore_descr} '
-                      '(${DateFormat.yMMMd().add_Hm().format(file.lastModifiedSync())})',
-                    ),
-                    onTap: () => _restore(undoLastRestore),
-                  );
-                },
+              _copyTile(
+                _previousDatabase,
+                title: t.backup.import.undo_restore,
+                description: t.backup.import.undo_restore_descr,
+                action: undoLastRestore,
+              ),
+              _copyTile(
+                _failedDatabase,
+                title: t.backup.import.recover_failed_restore,
+                description: t.backup.import.recover_failed_restore_descr,
+                action: recoverFailedRestore,
               ),
               ListTile(
                 title: Text(t.backup.import.manual_import.title),

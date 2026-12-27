@@ -61,6 +61,22 @@ Future<bool> undoLastRestore(BuildContext context) {
   );
 }
 
+/// Goes back to the data that the app had before a restore that failed, when
+/// [undoLastRestore] gives another. Returns whether it was replaced.
+Future<bool> recoverFailedRestore(BuildContext context) {
+  final t = Translations.of(context).backup.import;
+
+  return _replaceData(
+    context,
+    title: t.recover_failed_restore,
+    warning: t.recover_failed_restore_warn,
+    action: () async {
+      await BackupDatabaseService().recoverFailedRestore();
+      return true;
+    },
+  );
+}
+
 /// The [action] returns `false` if the user did not pick any file, and `null`
 /// if the user does not want to restore the one picked.
 Future<bool> _replaceData(
