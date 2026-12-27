@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal_status.dart';
@@ -15,16 +16,18 @@ import 'binance_sync_state.dart';
 
 /// Keeps the balance of the Binance account equal to the real one.
 ///
-/// The balance of an account is its initial value plus its transactions, so the
-/// initial value is what is left: the real balance minus the transactions that
-/// are already in the app.
+/// The balance of an account is its initial value, or the one of its last
+/// correction, plus its transactions after it. So what is adjusted is that
+/// correction, or the initial value without one.
 class BinanceBalance {
   BinanceBalance(this.db, {FirebaseSyncService? sync})
     : _state = BinanceSyncState(db),
+      _corrections = BalanceCorrectionService(db),
       _sync = sync;
 
   final AppDB db;
   final BinanceSyncState _state;
+  final BalanceCorrectionService _corrections;
 
   /// The one of the app unless the tests set another.
   final FirebaseSyncService? _sync;
@@ -41,9 +44,9 @@ class BinanceBalance {
   /// Reads the real balance and saves it. It throws if any part of it could not
   /// be read, so an incomplete balance is never saved.
   ///
-  /// The first time, it only touches an account without transactions and without
-  /// an initial value, since those are of the user. [force] skips that check:
-  /// the user has asked for it.
+  /// The first time, it only touches an account without transactions, initial
+  /// value and corrections, since those are of the user. [force] skips that
+  /// check: the user has asked for it, and it is saved as a correction.
   ///
   /// Returns whether there is an account that now has the real balance.
   Future<bool> sync(BinanceApiClient client, {bool force = false}) async {
@@ -60,7 +63,11 @@ class BinanceBalance {
 
     if (!force && await _state.getBalanceDate(account.id) == null) {
       final isIniValueOfUser = account.iniValue != 0 && oldKeys.isEmpty;
-      if (isIniValueOfUser || await _hasTransactions(account.id)) return false;
+      if (isIniValueOfUser ||
+          await _hasTransactions(account.id) ||
+          await _corrections.watchLatest(account.id).first != null) {
+        return false;
+      }
     }
 
     final readAt = DateTime.now();
@@ -76,10 +83,12 @@ class BinanceBalance {
         return false;
       }
 
-      final difference = realBalance - await _shownBalance(account.id);
-      if (difference.abs() >= 0.01) {
-        await _addToInitialValue(account.id, difference);
+      // Like any correction of the user, it does not change the past
+      if (force) {
+        await _corrections.add(account.id, realBalance, date: readAt);
       }
+      final difference = realBalance - await _shownBalance(account.id);
+      if (difference.abs() >= 0.01) await _shift(account.id, difference);
 
       await _state.setBalanceDate(account.id, readAt);
       return true;
@@ -91,6 +100,11 @@ class BinanceBalance {
     }
     return true;
   }
+
+  /// Whether the balance of [accountId] is kept equal to the one of Binance.
+  Future<bool> follows(String accountId) async =>
+      (await _findAccount())?.id == accountId &&
+      await _state.getBalanceDate(accountId) != null;
 
   /// Whether the balance of [accountId] already had a movement that Binance
   /// reports at [date].
@@ -171,7 +185,8 @@ class BinanceBalance {
     await save();
 
     for (final MapEntry(key: id, value: balance) in alreadyCounted.entries) {
-      await _addToInitialValue(id, balance - await _shownBalance(id));
+      final difference = balance - await _shownBalance(id);
+      if (difference.abs() >= 1e-8) await _shift(id, difference);
     }
   });
 
@@ -205,7 +220,19 @@ class BinanceBalance {
       )
       .first;
 
-  Future<void> _addToInitialValue(String accountId, double value) async {
+  /// Moves the balance of [accountId] from its last correction on by [value],
+  /// or its initial one without corrections.
+  Future<void> _shift(String accountId, double value) async {
+    final correction = await _corrections.watchLatest(accountId).first;
+    if (correction != null) {
+      await (db.update(
+        db.balanceCorrections,
+      )..where((c) => c.id.equals(correction.id))).write(
+        BalanceCorrectionsCompanion(balance: Value(correction.balance + value)),
+      );
+      return;
+    }
+
     await (db.update(db.accounts)..where((a) => a.id.equals(accountId))).write(
       AccountsCompanion.custom(
         iniValue: db.accounts.iniValue + Variable(value),

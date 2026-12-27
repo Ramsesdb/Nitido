@@ -845,6 +845,13 @@
       "one": "Select an account",
       "all": "All accounts",
       "multiple": "Select accounts"
+    },
+    "BALANCE_CORRECTION": {
+      "binance_title": "Adjust to the Binance balance",
+      "binance_body": "Today's balance of your Binance account will be the one that Binance says, saved as a balance correction. The balances of before and your transactions do not change.",
+      "binance_confirm": "Adjust",
+      "binance_done": "Binance balance adjusted",
+      "binance_failed": "It could not be adjusted. Check the connection and that you have an account called Binance in USD."
     }
   },
   "CURRENCIES": {

@@ -847,6 +847,13 @@
       "one": "Selecciona una cuenta",
       "all": "Todas las cuentas",
       "multiple": "Selecciona cuentas"
+    },
+    "BALANCE_CORRECTION": {
+      "binance_title": "Ajustar al saldo de Binance",
+      "binance_body": "El saldo de hoy de tu cuenta Binance será el que dice Binance, guardado como una corrección de saldo. Los saldos anteriores y tus movimientos no cambian.",
+      "binance_confirm": "Ajustar",
+      "binance_done": "Saldo de Binance ajustado",
+      "binance_failed": "No se pudo ajustar. Revisa la conexión y que tengas una cuenta llamada Binance en USD."
     }
   },
   "CURRENCIES": {

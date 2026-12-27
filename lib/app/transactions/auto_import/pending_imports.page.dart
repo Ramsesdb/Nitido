@@ -285,22 +285,20 @@ class _PendingImportsPageState extends State<PendingImportsPage>
   });
 
   Future<void> _adjustBinanceBalance() async {
+    final texts = t.account.balance_correction;
     final isConfirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Ajustar al saldo de Binance'),
-        content: const Text(
-          'El saldo inicial de tu cuenta Binance cambiara para que su saldo '
-          'actual sea el mismo que en Binance. Tus movimientos no cambian.',
-        ),
+        title: Text(texts.binance_title),
+        content: Text(texts.binance_body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(t.ui_actions.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Ajustar'),
+            child: Text(texts.binance_confirm),
           ),
         ],
       ),
@@ -309,9 +307,8 @@ class _PendingImportsPageState extends State<PendingImportsPage>
 
     _showMessage(
       await CaptureOrchestrator.instance.adjustBinanceBalance()
-          ? 'Saldo de Binance ajustado'
-          : 'No se pudo ajustar. Revisa la conexion y que tengas una cuenta '
-                'llamada Binance en USD.',
+          ? texts.binance_done
+          : texts.binance_failed,
     );
   }
 
@@ -404,7 +401,7 @@ class _PendingImportsPageState extends State<PendingImportsPage>
             ),
             PopupMenuItem(
               onTap: _adjustBinanceBalance,
-              child: const Text('Ajustar al saldo de Binance'),
+              child: Text(t.account.balance_correction.binance_title),
             ),
             PopupMenuItem(
               onTap: () =>

@@ -6,6 +6,7 @@ import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
@@ -119,6 +120,92 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys(), isEmpty);
+  });
+
+  group('with corrections of the balance', () {
+    final corrections = BalanceCorrectionService.instance;
+
+    Future<double> initialValue() async => (await (db.select(
+      db.accounts,
+    )..where((a) => a.id.equals('Binance'))).getSingle()).iniValue;
+
+    test('a corrected account is not taken over by itself', () async {
+      await corrections.add('Binance', 70);
+      await poll();
+      expect(await balance(), 70);
+      expect(await BinanceBalance(db).follows('Binance'), isFalse);
+
+      final source = await binance.createSource();
+      expect(await source.syncBalance(force: true), isTrue);
+      expect(await balance(), 100);
+      expect(await BinanceBalance(db).follows('Binance'), isTrue);
+      expect(await BinanceBalance(db).follows('bank'), isFalse);
+    });
+
+    test('asking for the one of Binance does not change the past', () async {
+      final before = now.subtract(const Duration(days: 1));
+      Future<double> balanceBefore() => AccountService.instance
+          .getAccountsMoney(
+            accountIds: ['Binance'],
+            date: before,
+            convertToPreferredCurrency: false,
+          )
+          .first;
+      await addTransaction(
+        't1',
+        80,
+        account: 'Binance',
+        date: now.subtract(const Duration(days: 3)),
+      );
+
+      await (await binance.createSource()).syncBalance(force: true);
+      expect(await balance(), 100);
+      expect(await balanceBefore(), 80);
+      expect(await initialValue(), 0);
+
+      // An older one confirmed later is already in it
+      await addTransaction(
+        't2',
+        -30,
+        account: 'Binance',
+        date: now.subtract(const Duration(days: 2)),
+      );
+      expect(await balance(), 100);
+    });
+
+    test('the last one is what is followed', () async {
+      await poll();
+      await corrections.add('Binance', 100);
+
+      binance.spotUsdt = 150;
+      await poll();
+
+      expect(await balance(), 150);
+      expect(await initialValue(), 100);
+    });
+
+    test('a movement that Binance had counted does not change it', () async {
+      await poll();
+      await corrections.add(
+        'Binance',
+        100,
+        date: now.subtract(const Duration(days: 2)),
+      );
+      await poll();
+
+      final sync = BinanceBalance(db);
+      Future<void> add(String id, DateTime date) => sync.addMovement(
+        accountIds: {'Binance'},
+        date: date,
+        save: () => addTransaction(id, -30, account: 'Binance', date: date),
+      );
+      await add('older', now.subtract(const Duration(days: 3)));
+      await add('newer', now.subtract(const Duration(days: 1)));
+
+      expect(await balance(), 100);
+      final correction = (await corrections.watch(['Binance']).first).single;
+      expect(correction.balance, 130);
+    });
   });
 
   group('the balance written by an old version, not read again yet', () {

@@ -148,6 +148,11 @@ class CaptureOrchestrator {
   Future<bool> adjustBinanceBalance() async =>
       await (await _binanceSource())?.syncBalance(force: true) ?? false;
 
+  /// Whether the app is reading Binance, so it keeps its balance.
+  Future<bool> get isReadingBinance async =>
+      _sources.any((source) => source is BinanceApiCaptureSource) ||
+      await _hasBinance;
+
   Future<BinanceApiCaptureSource?> _binanceSource() async {
     final registered = _sources.whereType<BinanceApiCaptureSource>();
     if (registered.isNotEmpty) return registered.first;

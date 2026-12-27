@@ -116,10 +116,10 @@ void main() {
     await openPages(tester, [const PendingImportsPage()]);
     await tester.tap(find.byType(PopupMenuButton<void>));
     await settle(tester);
-    await tester.tap(find.text('Ajustar al saldo de Binance'));
+    await tester.tap(find.text('Adjust to the Binance balance'));
     await settle(tester);
-    await tester.tap(find.text('Ajustar'));
-    final isTold = await waitFor(tester, 'Saldo de Binance ajustado');
+    await tester.tap(find.text('Adjust'));
+    final isTold = await waitFor(tester, 'Binance balance adjusted');
     final balance = await onDb(
       tester,
       () => AccountService.instance
