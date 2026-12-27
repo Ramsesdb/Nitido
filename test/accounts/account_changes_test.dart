@@ -63,6 +63,32 @@ void main() {
     }
   });
 
+  testWidgets('saving an account keeps what arrived while it was open', (
+    tester,
+  ) async {
+    await real(tester, () => addAccount('account', iniValue: 100));
+
+    await pumpApp(tester, AccountFormPage(account: await getAccount(tester)));
+    // A movement captured while the form is open
+    await real(tester, () => addTransaction('1', -10, account: 'account'));
+
+    await tester.enterText(find.byType(TextFormField).first, 'renamed');
+    await tester.tap(find.text(t.account.form.edit).last);
+    await settle(tester);
+
+    final account = await getAccount(tester);
+    expect(account.name, 'renamed');
+    expect(account.iniValue, 100);
+    expect(
+      await real(
+        tester,
+        () => AccountService.instance.getAccountMoney(account: account).first,
+      ),
+      90,
+    );
+    await closeApp(tester);
+  });
+
   group('turn an account with movements into a savings one', () {
     Future<void> change(WidgetTester tester, String Function() button) async {
       FlutterSecureStorage.setMockInitialValues({});

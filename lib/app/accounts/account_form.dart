@@ -27,6 +27,7 @@ import 'package:nitido/core/presentation/widgets/form_fields/date_form_field.dar
 import 'package:nitido/core/presentation/widgets/form_fields/read_only_form_field.dart';
 import 'package:nitido/core/presentation/widgets/icon_selector_modal.dart';
 import 'package:nitido/core/presentation/widgets/inline_info_card.dart';
+import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/presentation/widgets/persistent_footer_button.dart';
 import 'package:nitido/core/presentation/widgets/retroactive_preview_dialog.dart';
 import 'package:nitido/core/presentation/widgets/show_more_content_button.dart';
@@ -73,6 +74,9 @@ class _AccountFormPageState extends State<AccountFormPage> {
 
   late final Account? _accountToEdit;
 
+  /// The balance of the account that is being edited
+  late final Stream<double> _balance;
+
   DateTime _openingDate = DateTime.now();
   DateTime? _closeDate;
   DateTime? _trackedSinceDate;
@@ -80,7 +84,14 @@ class _AccountFormPageState extends State<AccountFormPage> {
   Future<void> submitForm() async {
     final accountService = AccountService.instance;
 
-    double newBalance = double.parse(_balanceController.text);
+    // What may have changed while the form was open
+    final stored = _accountToEdit == null
+        ? null
+        : await accountService.getAccountById(_accountToEdit.id).first;
+
+    // The initial balance is only written when the account is created: working
+    // it out again from the balance would undo what arrived in the meantime
+    final iniValue = stored?.iniValue ?? double.parse(_balanceController.text);
 
     // Validation: trackedSince cannot be after the closing date.
     if (_trackedSinceDate != null &&
@@ -112,11 +123,6 @@ class _AccountFormPageState extends State<AccountFormPage> {
 
         return;
       }
-
-      newBalance =
-          _accountToEdit.iniValue +
-          newBalance -
-          await accountService.getAccountMoney(account: _accountToEdit).first;
     }
 
     // Retroactive balance preview: only when editing an existing account and
@@ -187,8 +193,8 @@ class _AccountFormPageState extends State<AccountFormPage> {
     Account accountToSubmit = Account(
       id: _accountToEdit?.id ?? generateUUID(),
       name: _nameController.text,
-      displayOrder: _accountToEdit?.displayOrder ?? 10,
-      iniValue: newBalance,
+      displayOrder: stored?.displayOrder ?? 10,
+      iniValue: iniValue,
       date: _openingDate,
       closingDate: _closeDate,
       trackedSince: _trackedSinceDate,
@@ -265,6 +271,19 @@ class _AccountFormPageState extends State<AccountFormPage> {
     return isConfirmed == true && mounted;
   }
 
+  Widget _buildBalance(Account account) => InputDecorator(
+    decoration: InputDecoration(labelText: t.account.form.current_balance),
+    child: StreamBuilder(
+      stream: _balance,
+      builder: (context, snapshot) => snapshot.hasData
+          ? CurrencyDisplayer(
+              amountToConvert: snapshot.data!,
+              currency: account.currency,
+            )
+          : const Text(''),
+    ),
+  );
+
   @override
   void initState() {
     super.initState();
@@ -302,11 +321,12 @@ class _AccountFormPageState extends State<AccountFormPage> {
 
     _type = _accountToEdit.type;
 
-    accountService.getAccountMoney(account: _accountToEdit).first.then((value) {
-      if (!mounted) return;
-      _balanceController.text = value.toString();
+    _balance = accountService.getAccountMoney(account: _accountToEdit);
 
-      _color = _accountToEdit.getComputedColor(context);
+    // The color of the theme cannot be read yet
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _color = _accountToEdit.getComputedColor(context));
     });
 
     _icon = _accountToEdit.icon;
@@ -423,27 +443,26 @@ class _AccountFormPageState extends State<AccountFormPage> {
                     textInputAction: TextInputAction.next,
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _balanceController,
-                    decoration: InputDecoration(
-                      labelText: widget.account != null
-                          ? '${t.account.form.current_balance} *'
-                          : '${t.account.form.initial_balance} *',
-                      hintText: 'Ex.: 200',
-                      suffixText: _currency?.symbol,
+                  if (_accountToEdit != null)
+                    _buildBalance(_accountToEdit)
+                  else
+                    TextFormField(
+                      controller: _balanceController,
+                      decoration: InputDecoration(
+                        labelText: '${t.account.form.initial_balance} *',
+                        hintText: 'Ex.: 200',
+                        suffixText: _currency?.symbol,
+                      ),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: twoDecimalDigitFormatter,
+                      validator: (value) => fieldValidator(
+                        value,
+                        validator: ValidatorType.double,
+                        isRequired: true,
+                      ),
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      textInputAction: TextInputAction.next,
                     ),
-                    keyboardType: TextInputType.number,
-                    enabled:
-                        !(widget.account != null && widget.account!.isClosed),
-                    inputFormatters: twoDecimalDigitFormatter,
-                    validator: (value) => fieldValidator(
-                      value,
-                      validator: ValidatorType.double,
-                      isRequired: true,
-                    ),
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    textInputAction: TextInputAction.next,
-                  ),
                   const SizedBox(height: 16),
                   ReadOnlyTextFormField(
                     displayValue: _currency != null
