@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nitido/app/accounts/statement_import/statement_import_flow.dart';
@@ -6,6 +7,7 @@ import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/constants/feature_flags.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/extensions/numbers.extensions.dart';
@@ -72,13 +74,25 @@ class _ConfirmPageState extends State<ConfirmPage> {
     return resolveFallbackCategory(type, categories);
   }
 
-  static double _netOf(Iterable<MatchingResult> rows) {
+  /// What the [rows] change in the balance of [account] now: nothing for the
+  /// future ones, nor for the ones that its last correction already has.
+  static Future<double> _netOf(
+    Iterable<MatchingResult> rows,
+    Account account,
+  ) async {
     final now = DateTime.now();
+    final correction = await BalanceCorrectionService.instance
+        .watchLatest(account.id)
+        .first;
 
     return rows
-        .where((r) => !r.row.date.isAfter(now))
+        .where(
+          (r) =>
+              !r.row.date.isAfter(now) &&
+              (correction == null || r.row.date.isAfter(correction.date)),
+        )
         .map((r) => r.row.kind == 'income' ? r.row.amount : -r.row.amount)
-        .fold(0, (a, b) => a + b);
+        .fold<double>(0, (a, b) => a + b);
   }
 
   /// Asks the user everything that is needed to know how the account should be
@@ -152,24 +166,20 @@ class _ConfirmPageState extends State<ConfirmPage> {
   }
 
   /// The part of the balance of the account that comes from transactions older
-  /// than [date], which it can have from previous versions of the app
+  /// than [date], which it can have from previous versions of the app. Without
+  /// the corrections, so the balances of before them are kept.
   Future<double> _balanceBefore(DateTime date, Account account) async {
-    final accountService = AccountService.instance;
-    final all = await accountService
-        .getAccountsMoney(
-          accountIds: [account.id],
-          convertToPreferredCurrency: false,
-        )
-        .first;
-    final later = await accountService
-        .getAccountsMoneyPreview(
-          accountId: account.id,
-          simulatedTrackedSince: date,
-          convertToPreferredCurrency: false,
+    final sums = await TransactionService.instance
+        .getTransactionsNativeBalance(
+          filters: TransactionFilterSet(
+            accountsIDs: [account.id],
+            maxDate: date,
+            respectTrackedSince: true,
+          ),
         )
         .first;
 
-    return (all - later).roundWithDecimals(8);
+    return sums.values.sum.roundWithDecimals(8);
   }
 
   /// Whether the balance of the account already includes the movements that are
@@ -181,6 +191,7 @@ class _ConfirmPageState extends State<ConfirmPage> {
     final balance = await AccountService.instance
         .getAccountMoney(account: account)
         .first;
+    final net = await _netOf(approved, account);
     if (!mounted) return null;
 
     final t = Translations.of(context).statement_import.confirm;
@@ -206,9 +217,7 @@ class _ConfirmPageState extends State<ConfirmPage> {
               balance: format(balance),
             ),
             if (allOfThemCount)
-              t.before_opening_new_balance(
-                balance: format(balance + _netOf(approved)),
-              ),
+              t.before_opening_new_balance(balance: format(balance + net)),
           ].join('\n\n'),
         ),
         actions: [
@@ -242,7 +251,7 @@ class _ConfirmPageState extends State<ConfirmPage> {
         .getAccountMoney(account: account)
         .first;
     final simulatedBalance =
-        _netOf(approved) +
+        await _netOf(approved, account) +
         await accountService
             .getAccountsMoneyPreview(
               accountId: account.id,

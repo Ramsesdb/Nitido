@@ -7,6 +7,7 @@ import 'package:nitido/app/accounts/statement_import/screens/success.page.dart';
 import 'package:nitido/app/accounts/statement_import/statement_import_flow.dart';
 import 'package:nitido/app/accounts/statement_import/widgets/row_tile.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
+import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/presentation/widgets/retroactive_preview_dialog.dart';
 import 'package:nitido/core/services/attachments/attachment_model.dart';
@@ -458,6 +459,89 @@ void main() {
         date: DateTime(2026, 5, 15),
         trackedSince: _june,
       ));
+    });
+  });
+
+  group('with a corrected balance', () {
+    Future<void> correct(double value, DateTime date) =>
+        BalanceCorrectionService.instance.add('bank', value, date: date);
+
+    testWidgets('only the later rows change it, when tracking older ones', (
+      tester,
+    ) async {
+      await import(
+        tester,
+        [_row('r', amount: 100, date: DateTime(2026, 5, 10))],
+        trackedSince: _june,
+        before: () async {
+          await addTransaction(
+            'old',
+            -300,
+            account: 'bank',
+            date: DateTime(2026, 5, 20),
+          );
+          await correct(800, DateTime(2026, 5, 25));
+        },
+      );
+      final finder = find.byType(RetroactivePreviewDialog);
+      await settle(tester, done: () => has(finder));
+      final dialog = tester.widget<RetroactivePreviewDialog>(finder);
+      await closeApp(tester);
+
+      expect((dialog.currentBalance, dialog.simulatedBalance), (800, 800));
+    });
+
+    testWidgets('only the later rows change it, when opening it earlier', (
+      tester,
+    ) async {
+      await import(
+        tester,
+        [
+          _row('may', amount: 300, date: DateTime(2026, 5, 15)),
+          _row('july', amount: 50, date: DateTime(2026, 7, 2)),
+        ],
+        date: _june,
+        before: () => correct(500, DateTime(2026, 6, 20)),
+      );
+      await settle(tester, done: () => has(find.byType(AlertDialog)));
+      expect(find.textContaining('450.00'), findsOneWidget);
+      await answer(tester, t.statement_import.confirm.before_opening_no);
+      await waitForSuccess(tester);
+      await closeApp(tester);
+
+      expect((await state(tester)).balance, 450);
+    });
+
+    testWidgets('the balances of before are kept', (tester) async {
+      await import(
+        tester,
+        [_row('may', amount: 50, date: DateTime(2026, 5, 10))],
+        date: _june,
+        before: () async {
+          await addTransaction(
+            'old',
+            -300,
+            account: 'bank',
+            date: DateTime(2026, 5, 15),
+          );
+          await correct(500, DateTime(2026, 6, 20));
+        },
+      );
+      await answer(tester, t.statement_import.confirm.before_opening_yes);
+      await waitForSuccess(tester);
+      await closeApp(tester);
+
+      final before = await tester.runAsync(
+        () => AccountService.instance
+            .getAccountsMoney(
+              accountIds: ['bank'],
+              date: DateTime(2026, 6, 10),
+              convertToPreferredCurrency: false,
+            )
+            .first,
+      );
+      expect(before, 700);
+      expect((await state(tester)).balance, 500);
     });
   });
 
