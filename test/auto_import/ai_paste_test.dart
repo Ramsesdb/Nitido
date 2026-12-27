@@ -759,6 +759,16 @@ void main() {
       expect(pending.date.isAfter(at), isFalse);
     });
 
+    test('also when it is saved in another account than the named', () async {
+      await addAccount('Zelle', iniValue: 100);
+      await correct('Zelle', DateTime.now());
+      final pending = await pasteOne(row(fecha: day(0)));
+
+      await confirmAs(pending, account: 'Zelle');
+
+      expect(await balanceOf('Zelle'), 80);
+    });
+
     test('a later time or a later day counts', () async {
       final now = DateTime.now();
       await correct('Efectivo', now.subtract(const Duration(days: 2)));

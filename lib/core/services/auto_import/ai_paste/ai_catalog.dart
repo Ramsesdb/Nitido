@@ -176,9 +176,7 @@ class AiCatalog {
     date =
         resolveTransactionDate(date, [?account, ?destination], now: now) ??
         date;
-    if (!isTimeKnown) {
-      date = _withinCorrections(date, [account, if (isTransfer) destination]);
-    }
+    if (!isTimeKnown) date = _withinCorrections(date);
 
     final category = isTransfer
         ? null
@@ -205,23 +203,16 @@ class AiCatalog {
   }
 
   /// Without a time, what is of the day of a balance correction is taken as
-  /// part of it: counting it again would be worse. An account of [involved]
-  /// that is not known can be any of them.
-  DateTime _withinCorrections(DateTime date, List<Account?> involved) {
-    final ids = involved.contains(null)
-        ? accounts.map((a) => a.id)
-        : involved.nonNulls.map((a) => a.id);
-
-    return ids
-        .map((id) => correctedAt[id])
-        .nonNulls
-        .where((correction) => DateUtils.isSameDay(correction.toLocal(), date))
-        .fold(
-          date,
-          (first, correction) =>
-              correction.isBefore(first) ? correction : first,
-        );
-  }
+  /// part of it: counting it again would be worse. Of any account, since it can
+  /// be saved in another one than what the AI wrote.
+  DateTime _withinCorrections(DateTime date) => accounts
+      .map((a) => correctedAt[a.id])
+      .nonNulls
+      .where((correction) => DateUtils.isSameDay(correction.toLocal(), date))
+      .fold(
+        date,
+        (first, correction) => correction.isBefore(first) ? correction : first,
+      );
 
   static String? _textOf(Object? value, {int maxLength = 100}) {
     final text = value is String ? value.trim() : '';
