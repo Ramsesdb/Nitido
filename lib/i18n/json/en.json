@@ -1936,7 +1936,7 @@
     "transfer_tile": "Transfer {{sent}} → {{received}}",
     "transfer_tile_unknown": "Transfer {{sent}}",
     "batch_categories": "Categories: {{list}}",
-    "before_opening": "{{account}} was opened on {{date}}. Change the date or the account."
+    "before_opening": "{{account}} was opened on {{date}}. If its balance already has this movement, reject it. If not, move the opening date of the account before the movement."
   },
   "AI_PASTE": {
     "added_by_ai": "Added by AI",

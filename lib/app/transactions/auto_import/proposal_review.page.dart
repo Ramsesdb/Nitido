@@ -985,10 +985,18 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
     });
   }
 
-  void _showMessage(String message, {Color? color}) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: color));
+  void _showMessage(
+    String message, {
+    Color? color,
+    Duration duration = const Duration(seconds: 4),
+  }) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+        duration: duration,
+      ),
+    );
   }
 
   Future<void> _confirmAndSave() async {
@@ -1081,6 +1089,8 @@ class _ProposalReviewPageState extends State<ProposalReviewPage> {
         // The time too: it can be of the same day
         date: DateFormat('dd/MM/yyyy HH:mm').format(account.date),
       ),
+      // There is something to decide
+      duration: const Duration(seconds: 10),
     );
   }
 

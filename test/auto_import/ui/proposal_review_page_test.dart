@@ -388,10 +388,15 @@ void main() {
       await openPages(tester, [ProposalReviewPage(pendingImport: message)]);
       await confirm(tester);
       final isExplained = explanation.evaluate().isNotEmpty;
+      // Changing the date of the movement would count it twice
+      final saysWhatToDo = find
+          .textContaining('move the opening date')
+          .evaluate()
+          .isNotEmpty;
       final saved = await transactions(tester);
       await closeApp(tester);
 
-      expect(isExplained, isTrue);
+      expect((isExplained, saysWhatToDo), (true, true));
       expect(saved, isEmpty);
     });
 
