@@ -23,6 +23,7 @@ import 'package:nitido/core/database/services/exchange-rate/exchange_rate_servic
 import 'package:nitido/core/database/services/tags/tags_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/default_transaction_values.service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/database/utils/drift_utils.dart';
 import 'package:nitido/core/extensions/numbers.extensions.dart';
@@ -452,7 +453,10 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       final acc = await AccountService.instance
           .getAccountById(lastTr!.transaction.accountID)
           .first;
-      if (acc != null) fromAccount = acc;
+      // Not one that Hidden Mode hides now
+      if (acc != null && !HiddenModeService.instance.isHidden(acc)) {
+        fromAccount = acc;
+      }
     }
 
     // If still null (or not using last), use default logic (first available account)

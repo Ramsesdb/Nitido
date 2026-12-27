@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/transactions/form/transaction_form.page.dart';
@@ -5,13 +7,19 @@ import 'package:nitido/app/transactions/form/widgets/transaction_account_selecto
 import 'package:nitido/app/transactions/form/widgets/transaction_date_selector.dart';
 import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/database/services/user-setting/default_transaction_values.service.dart';
+import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
+import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/auto_import/capture_channel.dart';
 import 'package:nitido/core/models/auto_import/transaction_proposal.dart';
+import 'package:nitido/core/models/transaction/transaction_form_field.enum.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
 
 import '../support/app_database.dart';
 import '../support/app_widgets.dart';
+import '../support/hidden_mode.dart';
 
 void main() {
   useAppDatabase();
@@ -91,6 +99,46 @@ void main() {
     final saved = await saveAndRead(tester);
 
     expect(saved.categoryID, kFallbackIncomeCategoryId);
+  });
+
+  testWidgets('a hidden account is not used again while locked', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await addAccount('daily');
+      await addAccount('savings', type: AccountType.saving);
+      await enableHiddenMode();
+      await UserSettingService.instance.setItem(
+        SettingKey.fieldsToUseLastUsedValue,
+        jsonEncode([TransactionFormField.account.id]),
+        updateGlobalState: true,
+      );
+      DefaultTransactionValuesService.lastCreatedTransaction.value = (
+        transaction: await addTransaction('t1', -20, account: 'savings'),
+        tagIds: <String>[],
+      );
+    });
+    addTearDown(() async {
+      DefaultTransactionValuesService.lastCreatedTransaction.value = null;
+      await UserSettingService.instance.setItem(
+        SettingKey.fieldsToUseLastUsedValue,
+        null,
+        updateGlobalState: true,
+      );
+      await HiddenModeService.instance.disableHiddenMode('123456');
+    });
+
+    await openApp(
+      tester,
+      const TransactionFormPage(mode: TransactionType.expense),
+    );
+    await settle(tester, times: 20);
+    final row = tester.widget<TransactionAccountSelectorRow>(
+      find.byType(TransactionAccountSelectorRow),
+    );
+    await closeApp(tester);
+
+    expect(row.fromAccount?.id, 'daily');
   });
 
   group('without an account in its currency', () {
