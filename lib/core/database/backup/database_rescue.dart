@@ -54,6 +54,10 @@ Future<List<File>> rescueDatabase() async {
       await AppDB.instance.completeRestoreCopyPath,
       '$name-before-restore-cut.db',
     ),
+    ...await copyDatabase(
+      await AppDB.instance.keptRestoreCopyPath,
+      '$name-before-failed-restore.db',
+    ),
   ];
 }
 

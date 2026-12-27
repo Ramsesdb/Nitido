@@ -1314,7 +1314,8 @@
       "incomplete_message": "This file may come from a previous version of Nitido, which sometimes left out the last things that you had added. If you still have that data on another phone, update the app there and make a new backup. If you restore this one, check your transactions: you can go back with \"Undo the last restore\".",
       "copy-failed": "We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.",
       "hidden_mode_lost": "The hidden mode was on in this backup, but its PIN is not saved in it. It is off now, so the hidden accounts can be seen.",
-      "rollback-failed": "The backup could not be restored, and your data could not be put back. A copy of it was saved: use \"Undo the last restore\" to get it back."
+      "rollback-failed": "The backup could not be restored, and your data could not be put back. A copy of it was saved: use \"Undo the last restore\" to get it back.",
+      "storage-failed": "Nitido could not read or write on your phone, so nothing was restored. Check the free space and try again."
     },
     "ABOUT": {
       "title": "Information about your database",

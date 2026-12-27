@@ -95,6 +95,10 @@ void main() {
       File(
         path.join(docs.path, 'pre_restore.db.tmp'),
       ).writeAsStringSync('latest');
+      // And of one that could not go back
+      File(
+        path.join(docs.path, 'pre_restore.db.kept'),
+      ).writeAsStringSync('kept');
 
       final files = await rescueDatabase();
 
@@ -103,10 +107,11 @@ void main() {
         'old',
         'mine',
         'latest',
+        'kept',
       ]);
       expect(
         files.map((file) => path.basename(file.path)).toSet(),
-        hasLength(4),
+        hasLength(5),
       );
     });
   });

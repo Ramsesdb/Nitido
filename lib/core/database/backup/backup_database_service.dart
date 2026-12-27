@@ -5,6 +5,8 @@ import 'dart:math';
 
 import 'package:archive/archive_io.dart';
 import 'package:csv/csv.dart';
+// ignore: experimental_member_use
+import 'package:drift/remote.dart' show DriftRemoteException;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:intl/intl.dart';
@@ -195,7 +197,12 @@ class BackupDatabaseService {
     try {
       return await action(folder.path);
     } finally {
-      await folder.delete(recursive: true);
+      // What was done stays done
+      try {
+        await folder.delete(recursive: true);
+      } on FileSystemException catch (e) {
+        Logger.printDebug('Can not delete a temporary folder: $e');
+      }
     }
   }
 
@@ -330,31 +337,38 @@ class BackupDatabaseService {
     await autoBackup.withoutBackups(() async {
       final wasEnabled = autoBackup.isEnabled;
 
-      await _withTempFolder((folder) async {
-        if (!await _isZip(selected)) {
-          return _restore(selected, folder: folder, isBackup: true);
-        }
+      final bool hadAutoBackups;
+      try {
+        hadAutoBackups = await _withTempFolder((folder) async {
+          if (!await _isZip(selected)) {
+            return _restore(selected, folder: folder, isBackup: true);
+          }
 
-        try {
-          await _extractZip(selected, folder);
-        } on FileSystemException {
-          rethrow; // There is no space left, for example
-        } catch (e) {
-          Logger.printDebug('Invalid zip: $e');
-          throw InvalidBackupException(t.backup.import.invalid_file);
-        }
+          try {
+            await _extractZip(selected, folder);
+          } on FileSystemException {
+            rethrow; // There is no space left, for example
+          } catch (e) {
+            Logger.printDebug('Invalid zip: $e');
+            throw InvalidBackupException(t.backup.import.invalid_file);
+          }
 
-        await _restore(
-          path.join(folder, _databaseInZip),
-          folder: folder,
-          attachmentsFolder: folder,
-          isBackup: true,
-        );
-      });
+          return _restore(
+            path.join(folder, _databaseInZip),
+            folder: folder,
+            attachmentsFolder: folder,
+            isBackup: true,
+          );
+        });
+      } on FileSystemException catch (e, stack) {
+        Logger.recordError(e, stack, reason: 'Restoring a backup failed');
+        throw InvalidBackupException(t.backup.import.storage_failed);
+      }
+
+      autoBackup.resetAfterRestore(wereOn: wasEnabled || hadAutoBackups);
 
       // The data is already restored: a failure here must not say otherwise
       try {
-        await autoBackup.resetAfterRestore(wasEnabled: wasEnabled);
         // The restored file is a copy that the user has
         await recordBackupDone();
       } catch (e, stack) {
@@ -385,12 +399,7 @@ class BackupDatabaseService {
       );
       isOutdated = unfinished == '1';
 
-      final copy = File(await db.completeRestoreCopyPath);
-      if (await copy.exists()) {
-        unfinished == null
-            ? await copy.delete()
-            : await copy.rename(await db.preRestoreBackupPath);
-      }
+      await _placeCopy(db, isNewDataIn: unfinished != null);
       if (unfinished == null) return;
 
       // Opening the database runs the pending migrations, that note down as
@@ -413,24 +422,92 @@ class BackupDatabaseService {
     }
   }
 
+  /// Puts in its place the copy of the data of before that a restore left: it
+  /// is kept to undo it if the new data got in, and is not needed if not.
+  static Future<void> _placeCopy(AppDB db, {required bool isNewDataIn}) async {
+    final copy = File(await db.completeRestoreCopyPath);
+    if (!await copy.exists()) return;
+    if (!isNewDataIn) {
+      await copy.delete();
+      return;
+    }
+
+    // After a restore that could not go back the data was broken, so the one to
+    // bring back is still the one of before it
+    final kept = File(await db.keptRestoreCopyPath);
+    if (await kept.exists()) await kept.rename(copy.path);
+    await copy.rename(await db.preRestoreBackupPath);
+  }
+
+  /// [copy] is all that is left of the data of before a restore that could not
+  /// go back. It is kept apart, so a restore that fails later does not replace
+  /// it.
+  Future<void> _keepApart(File copy) async {
+    final kept = File(await db.keptRestoreCopyPath);
+    if (await kept.exists()) {
+      // From an earlier one: what there was since then was broken already
+      await copy.delete();
+    } else {
+      await copy.rename(kept.path);
+    }
+  }
+
+  /// Ends a restore that could not be finished, before the current data is
+  /// copied: the copy would take the place of the one that it left.
+  Future<void> _finishLastRestore() async {
+    final String? mark;
+    try {
+      mark = await _withDatabaseFile(
+        await db.databasePath,
+        (database) async =>
+            _readAppData(database, AppDataKey.unfinishedRestore),
+      );
+    } on sqlite.SqliteException catch (e) {
+      // A damaged database is the one that needs a restore the most
+      Logger.printDebug('Can not read if a restore is unfinished: $e');
+      return;
+    }
+
+    await _placeCopy(db, isNewDataIn: mark != null);
+    // The next start would take the next copy for the one of this restore
+    if (mark != null) await _endRestore();
+  }
+
   /// The data as it was before the last restore, if there was any.
   Future<File?> getPreviousDatabase() async {
-    final file = File(await db.preRestoreBackupPath);
-    return await file.exists() ? file : null;
+    for (final filePath in [
+      await db.keptRestoreCopyPath,
+      await db.preRestoreBackupPath,
+    ]) {
+      final file = File(filePath);
+      if (await file.exists()) return file;
+    }
+
+    return null;
   }
 
   /// The `localPath` of the files that [undoLastRestore] would need.
   Future<Set<String>> getPreviousAttachmentPaths() async {
-    final previous = await getPreviousDatabase();
-    if (previous == null) return const {};
+    final paths = <String>{};
 
-    return _withDatabaseFile(
-      previous.path,
-      (database) async => {
-        for (final row in database.select('SELECT localPath FROM attachments'))
-          row['localPath'] as String,
-      },
-    );
+    for (final filePath in [
+      await db.keptRestoreCopyPath,
+      // Of a restore that could not put it in its place yet
+      await db.completeRestoreCopyPath,
+      await db.preRestoreBackupPath,
+    ]) {
+      if (!await File(filePath).exists()) continue;
+
+      await _withDatabaseFile(filePath, (database) async {
+        for (final row in database.select(
+          'SELECT localPath FROM attachments',
+        )) {
+          paths.add(row['localPath'] as String);
+        }
+      });
+    }
+
+    return paths;
   }
 
   /// Goes back to the data that the user had before the last restore. The
@@ -440,8 +517,16 @@ class BackupDatabaseService {
 
   Future<void> _undoLastRestore() => AutoBackupService.instance.withoutBackups(
     () => _withTempFolder((folder) async {
-      final previous = File(await db.preRestoreBackupPath);
-      final copy = await previous.copy(path.join(folder, _databaseInZip));
+      final File copy;
+      try {
+        // It may have left the data of before out of its place
+        await _finishLastRestore();
+        final previous = (await getPreviousDatabase())!;
+        copy = await previous.copy(path.join(folder, _databaseInZip));
+      } catch (e, stack) {
+        Logger.recordError(e, stack, reason: 'Reading the data of before');
+        throw InvalidBackupException(t.backup.import.storage_failed);
+      }
 
       // The copies that the user turned on after restoring stay on
       final autoBackup = AutoBackupService.instance;
@@ -513,7 +598,7 @@ class BackupDatabaseService {
   /// Replaces the current database with the one of [selectedPath]. With
   /// [isBackup] its changes that were not uploaded are forgotten if they are
   /// older than the cloud. Undoing keeps them.
-  Future<void> _restore(
+  Future<bool> _restore(
     String selectedPath, {
     required String folder,
     String? attachmentsFolder,
@@ -527,9 +612,9 @@ class BackupDatabaseService {
     // land in a schema that is not migrated yet. A synchronization that had
     // already started ends first
     final sync = _sync ?? FirebaseSyncService.instance;
-    await sync.withoutSyncing(() async {
+    final hadAutoBackups = await sync.withoutSyncing(() async {
       try {
-        await db.exclusively(
+        return await db.exclusively(
           () => _replaceData(
             selectedPath,
             folder: folder,
@@ -546,23 +631,25 @@ class BackupDatabaseService {
     });
 
     onGlobalAppStateRefresh?.call();
+    return hadAutoBackups;
   }
 
   /// Only inside of [AppDB.exclusively]. Do not read with a `watch` here: one
-  /// that a screen already has gives the old data, or never ends.
-  Future<void> _replaceData(
+  /// that a screen already has gives the old data, or never ends. Returns
+  /// whether the restored data had the automatic copies on.
+  Future<bool> _replaceData(
     String selectedPath, {
     required String folder,
     String? attachmentsFolder,
     required FirebaseSyncService? backupSync,
   }) async {
     final dbPath = await db.databasePath;
-    final previousPath = await db.preRestoreBackupPath;
 
     // Keep a copy of the current database, in case we have to go back to it. It
     // does not replace the one of the last restore until this one succeeds.
-    var previous = File('$previousPath.tmp');
+    var previous = File('${await db.preRestoreBackupPath}.tmp');
     try {
+      await _finishLastRestore();
       if (await previous.exists()) await previous.delete();
       await previous.create();
       // Page by page and not with a `VACUUM INTO`, that fails if the current
@@ -589,12 +676,22 @@ class BackupDatabaseService {
     };
 
     var isCopied = false;
+    var isOutdated = false;
+    var hadAutoBackups = false;
     try {
       // The new data is made ready apart and gets in all at once, so closing
       // the app does not leave it without what this phone keeps
       final restored = await File(path.join(folder, 'restored.db')).create();
       await replaceDatabase(restored.path, selectedPath);
-      final isOutdated = await _prepare(restored.path, kept, backupSync);
+      (:isOutdated, :hadAutoBackups) = await _prepare(
+        restored.path,
+        kept,
+        backupSync,
+      );
+      // Before the data gets in, that may be all that the next start has
+      if (attachmentsFolder != null) {
+        await _restoreAttachments(attachmentsFolder, restored.path);
+      }
 
       db.dataGeneration++;
       await replaceDatabase(dbPath, restored.path);
@@ -605,12 +702,15 @@ class BackupDatabaseService {
 
       if (dbVersion < db.schemaVersion) {
         await db.migrateDB(dbVersion, db.schemaVersion);
-        // The migrations note down as changed what is as old as the rest
-        if (isOutdated) await db.customStatement('DELETE FROM syncPending');
       }
-
-      if (attachmentsFolder != null) {
-        await _restoreAttachments(attachmentsFolder);
+      if (isOutdated) {
+        // The migrations note down as changed what is as old as the rest
+        await db.customStatement('DELETE FROM syncPending');
+        // Nothing else to forget: what is noted down from now on is new
+        await db.customStatement(
+          "UPDATE appData SET appDataValue = '0' WHERE appDataKey = ?",
+          [AppDataKey.unfinishedRestore.name],
+        );
       }
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Restoring a backup failed');
@@ -621,20 +721,48 @@ class BackupDatabaseService {
           await replaceDatabase(dbPath, previous.path);
         } catch (e, stack) {
           Logger.recordError(e, stack, reason: 'Going back failed too');
-          // It may be all that is left of the data: "undo" brings it back
-          await previous.rename(previousPath);
-          // The app goes on: the next start must not forget what changes now
-          await _endRestore().catchError((_) {});
+          try {
+            // It may be all that is left of the data: "undo" brings it back
+            await _keepApart(previous);
+            // The app goes on: the next start must not forget what changes now
+            await db.transaction(() async {
+              if (isOutdated) {
+                await db.customStatement('DELETE FROM syncPending');
+              }
+              await _endRestore();
+            });
+          } catch (e, stack) {
+            // The next start or restore tries again
+            Logger.recordError(e, stack, reason: 'Keeping the data of before');
+          }
           throw InvalidBackupException(t.backup.import.rollback_failed);
         }
       }
       await previous.delete();
 
-      throw InvalidBackupException(t.backup.import.invalid_file);
+      throw InvalidBackupException(
+        _isStorageError(e)
+            ? t.backup.import.storage_failed
+            : t.backup.import.invalid_file,
+      );
     }
 
-    await previous.rename(previousPath);
-    await _endRestore();
+    // The data is in: a failure from now on must not say otherwise
+    try {
+      // Undoing brought back the data that was kept apart: the one that it
+      // replaced is what can be brought back now
+      if (backupSync == null) {
+        final kept = File(await db.keptRestoreCopyPath);
+        if (await kept.exists()) await kept.delete();
+      }
+      await _placeCopy(db, isNewDataIn: true);
+      await _endRestore();
+    } catch (e, stack) {
+      // The next start or restore ends it
+      Logger.recordError(e, stack, reason: 'Finishing a restore');
+    }
+
+    return hadAutoBackups;
   }
 
   Future<void> _endRestore() => db.customStatement(
@@ -642,29 +770,66 @@ class BackupDatabaseService {
     [AppDataKey.unfinishedRestore.name],
   );
 
-  /// Writes the [kept] settings and [AppDataKey.unfinishedRestore] in the
-  /// database of [filePath], that is going to replace the current one. If it is
-  /// a backup older than what [backupSync] has synchronized, its changes that
-  /// were not uploaded are forgotten: a download would send them over the
-  /// cloud. Returns whether it is older.
-  Future<bool> _prepare(
+  /// Gets ready the database of [filePath], that is going to replace the current
+  /// one, so nothing of this is left to do if the app is closed once it is in.
+  /// It writes the [kept] settings and [AppDataKey.unfinishedRestore]. With
+  /// [backupSync] it is a backup: the automatic copies are off and, if it is
+  /// older than what was synchronized, its changes that were not uploaded are
+  /// forgotten, as a download would send them over the cloud.
+  Future<({bool isOutdated, bool hadAutoBackups})> _prepare(
     String filePath,
     Map<SettingKey, String?> kept,
     FirebaseSyncService? backupSync,
   ) => _withDatabaseFile(filePath, (database) async {
-    for (final MapEntry(:key, :value) in kept.entries) {
-      final current = database.select(
-        'SELECT settingValue FROM userSettings WHERE settingKey = ?',
-        [key.name],
+    // The exports of the previous versions may lack it, and then drift takes
+    // the database for a new one and fills it again
+    if (database.userVersion == 0) {
+      database.userVersion = int.parse(
+        _readAppData(database, AppDataKey.dbVersion)!,
       );
-      // As `setItem`: what does not change is not noted down to be uploaded
-      if (current.singleOrNull?['settingValue'] == value) continue;
+    }
+
+    String? setting(SettingKey key) =>
+        database.select(
+              'SELECT settingValue FROM userSettings WHERE settingKey = ?',
+              [key.name],
+            ).singleOrNull?['settingValue']
+            as String?;
+
+    // As `setItem`: what does not change is not noted down to be uploaded
+    void set(SettingKey key, String? value) {
+      if (setting(key) == value) return;
 
       database.execute(
         'INSERT OR REPLACE INTO userSettings (settingKey, settingValue) '
         'VALUES (?, ?)',
         [key.name, value],
       );
+    }
+
+    void setAppData(AppDataKey key, String? value) => database.execute(
+      'INSERT OR REPLACE INTO appData (appDataKey, appDataValue) VALUES (?, ?)',
+      [key.name, value],
+    );
+
+    kept.forEach(set);
+
+    var hadAutoBackups = false;
+    if (backupSync != null) {
+      // The folder and its permission are of this phone, not of the restored
+      // data: the user has to select them again. And the copies that it knows
+      // about must never be rotated away by the ones saved from now on
+      hadAutoBackups = setting(SettingKey.autoBackupEnabled) == '1';
+      set(SettingKey.autoBackupEnabled, '0');
+      set(SettingKey.autoBackupFolder, null);
+      for (final key in [
+        AppDataKey.autoBackupSavedCopies,
+        AppDataKey.autoBackupCompleteCopy,
+        AppDataKey.autoBackupLastDate,
+        AppDataKey.autoBackupLastError,
+      ]) {
+        setAppData(key, null);
+      }
     }
 
     final isOutdated =
@@ -678,13 +843,21 @@ class BackupDatabaseService {
         .isNotEmpty;
     if (isOutdated && hasPending) database.execute('DELETE FROM syncPending');
 
-    database.execute(
-      'INSERT OR REPLACE INTO appData (appDataKey, appDataValue) VALUES (?, ?)',
-      [AppDataKey.unfinishedRestore.name, isOutdated ? '1' : '0'],
-    );
+    setAppData(AppDataKey.unfinishedRestore, isOutdated ? '1' : '0');
 
-    return isOutdated;
+    return (isOutdated: isOutdated, hadAutoBackups: hadAutoBackups);
   });
+
+  /// Whether the phone could not read or write, which says nothing about the
+  /// file that is restored.
+  static bool _isStorageError(Object error) {
+    final cause = error is DriftRemoteException ? error.remoteCause : error;
+
+    return cause is FileSystemException ||
+        // Of SQLite: a failed read or write, no space left, can not open
+        cause is sqlite.SqliteException &&
+            const {10, 13, 14}.contains(cause.resultCode);
+  }
 
   static String? _readAppData(sqlite.Database database, AppDataKey key) =>
       database.select('SELECT appDataValue FROM appData WHERE appDataKey = ?', [
@@ -706,7 +879,11 @@ class BackupDatabaseService {
       });
     } on sqlite.SqliteException catch (e) {
       Logger.printDebug('Invalid backup: $e');
-      throw InvalidBackupException(t.backup.import.invalid_file);
+      throw InvalidBackupException(
+        _isStorageError(e)
+            ? t.backup.import.storage_failed
+            : t.backup.import.invalid_file,
+      );
     }
 
     if (version == null) {
@@ -717,19 +894,30 @@ class BackupDatabaseService {
     }
   }
 
-  /// Copies the files that the restored database uses. The ones that are already
-  /// in the device are the same, as their names are unique.
-  Future<void> _restoreAttachments(String folder) async {
+  /// Copies the files that the database of [databasePath] uses. The ones that
+  /// are already in the device are the same, as their names are unique.
+  Future<void> _restoreAttachments(String folder, String databasePath) async {
     final documents = (await getApplicationDocumentsDirectory()).path;
+    final rows = await _withDatabaseFile(databasePath, (database) async {
+      // The databases of the previous versions have none
+      final hasTable = database
+          .select("SELECT 1 FROM sqlite_master WHERE name = 'attachments'")
+          .isNotEmpty;
 
-    for (final row in await db.select(db.attachments).get()) {
-      final attachment = _attachmentPath(row.localPath);
+      return [
+        if (hasTable)
+          ...database.select('SELECT localPath, sizeBytes FROM attachments'),
+      ];
+    });
+
+    for (final row in rows) {
+      final attachment = _attachmentPath(row['localPath'] as String);
       if (attachment == null) continue;
 
       final source = File(path.joinAll([folder, ...attachment.split('/')]));
       final target = File(path.joinAll([documents, ...attachment.split('/')]));
       if (!await source.exists()) continue;
-      if (await target.exists() && await target.length() == row.sizeBytes) {
+      if (await target.exists() && await target.length() == row['sizeBytes']) {
         continue;
       }
 

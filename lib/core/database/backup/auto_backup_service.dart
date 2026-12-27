@@ -177,24 +177,11 @@ class AutoBackupService {
     }
   }
 
-  /// The folder and its permission are of this device, not of the restored
-  /// data: the user has to select them again. The settings must be reloaded
-  /// from the restored database. [wasEnabled] is what they said before.
-  Future<void> resetAfterRestore({required bool wasEnabled}) async {
-    turnedOffByRestore = wasEnabled || isEnabled;
+  /// The restored data comes with the copies off, as their folder and its
+  /// permission are of this device. [wereOn] is whether they were on.
+  void resetAfterRestore({required bool wereOn}) {
+    turnedOffByRestore = wereOn;
     _failedThisSession = false;
-
-    final appData = AppDataService.instance;
-    // First: the copies that the restored data knows about must never be
-    // rotated away by the ones saved from now on
-    await appData.setItem(AppDataKey.autoBackupSavedCopies, null);
-    await appData.setItem(AppDataKey.autoBackupCompleteCopy, null);
-    await appData.setItem(AppDataKey.autoBackupLastDate, null);
-    await appData.setItem(AppDataKey.autoBackupLastError, null);
-
-    final settings = UserSettingService.instance;
-    await settings.setItem(SettingKey.autoBackupEnabled, '0');
-    await settings.setItem(SettingKey.autoBackupFolder, null);
   }
 
   /// The copies that were on before undoing a restore stay on, in [location]:

@@ -82,6 +82,11 @@ class AppDB extends _$AppDB {
   Future<String> get completeRestoreCopyPath async =>
       '${await preRestoreBackupPath}.complete';
 
+  /// Get the path of the data of before a restore that could not go back to it:
+  /// no restore takes its place until one gets new data in
+  Future<String> get keptRestoreCopyPath async =>
+      '${await preRestoreBackupPath}.kept';
+
   /// Version numbers that are permanently skipped in the migration sequence.
   ///
   /// v10 — Introduced by upstream branch `feat/debts` (table `debts` +

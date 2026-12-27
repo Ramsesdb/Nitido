@@ -31,8 +31,33 @@ class _FullPhone extends BackupDatabaseService {
   }
 }
 
+/// Something else deletes the temporary files while the data is replaced.
+class _TemporaryFilesGone extends BackupDatabaseService {
+  @override
+  Future<void> replaceDatabase(String dbPath, String newPath) async {
+    await super.replaceDatabase(dbPath, newPath);
+    if (dbPath == await db.databasePath) {
+      await File(newPath).parent.delete(recursive: true);
+    }
+  }
+}
+
 void main() {
   useAppDatabase();
+
+  test(
+    'a restore that got in is not an error if the temporary files can not be '
+    'deleted',
+    () async {
+      final folder = (await getApplicationDocumentsDirectory()).path;
+      final backup = File('$folder/temporary.db');
+      if (await backup.exists()) await backup.delete();
+      await db.customStatement('VACUUM INTO ?', [backup.path]);
+
+      selectFile(backup.path);
+      expect(await _TemporaryFilesGone().importDatabase(), isTrue);
+    },
+  );
 
   test('a copy that fails leaves the data and the copy to undo', () async {
     final folder = (await getApplicationDocumentsDirectory()).path;
@@ -50,7 +75,7 @@ void main() {
         isA<InvalidBackupException>().having(
           (error) => error.message,
           'message',
-          t.backup.import.invalid_file,
+          t.backup.import.storage_failed,
         ),
       ),
     );

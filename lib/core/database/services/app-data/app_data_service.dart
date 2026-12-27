@@ -70,7 +70,8 @@ enum AppDataKey {
 
   /// It comes with the data of a restore, and goes when the restore ends: if the
   /// app is closed meanwhile, the next start knows that the data was replaced.
-  /// '1' if it is a backup older than the cloud.
+  /// '1' while the changes of a backup older than the cloud have to be
+  /// forgotten.
   unfinishedRestore,
 }
 

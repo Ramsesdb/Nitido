@@ -249,6 +249,7 @@ Future<void> _deleteFiles() async {
     preRestoreBackup,
     '$preRestoreBackup.tmp',
     await AppDB.instance.completeRestoreCopyPath,
+    await AppDB.instance.keptRestoreCopyPath,
   ]) {
     final backup = File(path);
     if (await backup.exists()) await backup.delete();

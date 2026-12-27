@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/backup/database_rescue.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import '../../../support/app_database.dart';
 import '../../../support/file_picker.dart';
@@ -54,6 +55,22 @@ void main() {
       expect(await accounts(), ['in the file', 'added later']);
     },
   );
+
+  test('an export of before SQLite wrote its version in the file is not taken '
+      'for a new database', () async {
+    final old = await exportAsBefore();
+    sqlite3.open(old)
+      ..execute('PRAGMA user_version = 0')
+      ..dispose();
+
+    selectFile(old);
+    expect(await BackupDatabaseService().importDatabase(), isTrue);
+
+    final database = sqlite3.open(await db.databasePath);
+    final version = database.userVersion;
+    database.dispose();
+    expect(version, db.schemaVersion);
+  });
 
   test('does not ask for the copies of this version', () async {
     final zip = await BackupDatabaseService().exportDatabaseFile(folder);
