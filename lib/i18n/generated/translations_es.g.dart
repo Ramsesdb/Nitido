@@ -2044,6 +2044,9 @@ class _TranslationsBackupImportEs extends TranslationsBackupImportEn {
 	@override String get undo_restore => 'Deshacer la última restauración';
 	@override String get undo_restore_descr => 'Vuelve a los datos que tenías antes de restaurar una copia';
 	@override String get undo_restore_warn => 'Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer.';
+	@override String get recover_failed_restore => 'Recuperar los datos de una restauración fallida';
+	@override String get recover_failed_restore_descr => 'Vuelve a lo que tenías antes de una restauración que falló';
+	@override String get recover_failed_restore_warn => 'Los datos actuales se reemplazarán por los que tenías antes de la restauración que falló. Esto también se puede deshacer.';
 	@override String get incomplete_title => 'Puede faltar lo último';
 	@override String get incomplete_message => 'Este archivo puede venir de una versión anterior de Nitido, que a veces dejaba fuera lo último que habías anotado. Si todavía tienes esos datos en otro teléfono, actualiza la app allí y haz una copia nueva. Si restauras este, revisa tus movimientos: puedes volver atrás con "Deshacer la última restauración".';
 	@override String get copy_failed => 'No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.';
@@ -4672,6 +4675,9 @@ extension on TranslationsEs {
 			'backup.import.undo_restore' => 'Deshacer la última restauración',
 			'backup.import.undo_restore_descr' => 'Vuelve a los datos que tenías antes de restaurar una copia',
 			'backup.import.undo_restore_warn' => 'Los datos actuales se reemplazarán por los que tenías antes de la última restauración. Esto también se puede deshacer.',
+			'backup.import.recover_failed_restore' => 'Recuperar los datos de una restauración fallida',
+			'backup.import.recover_failed_restore_descr' => 'Vuelve a lo que tenías antes de una restauración que falló',
+			'backup.import.recover_failed_restore_warn' => 'Los datos actuales se reemplazarán por los que tenías antes de la restauración que falló. Esto también se puede deshacer.',
 			'backup.import.incomplete_title' => 'Puede faltar lo último',
 			'backup.import.incomplete_message' => 'Este archivo puede venir de una versión anterior de Nitido, que a veces dejaba fuera lo último que habías anotado. Si todavía tienes esos datos en otro teléfono, actualiza la app allí y haz una copia nueva. Si restauras este, revisa tus movimientos: puedes volver atrás con "Deshacer la última restauración".',
 			'backup.import.copy_failed' => 'No pudimos guardar una copia de tus datos actuales, así que no se restauró nada. Revisa el espacio libre del teléfono e inténtalo de nuevo.',
@@ -4736,11 +4742,11 @@ extension on TranslationsEs {
 			'backup.auto.keep_descr' => 'Se borran las más antiguas. Nunca las de otro teléfono ni las de antes de restaurar o borrar los datos.',
 			'backup.auto.last' => 'Última copia',
 			'backup.auto.never' => 'Todavía ninguna',
+			_ => null,
+		} ?? switch (path) {
 			'backup.auto.back_up_now' => 'Hacer copia ahora',
 			'backup.auto.done' => 'Copia guardada',
 			'backup.auto.channel' => 'Copias de seguridad',
-			_ => null,
-		} ?? switch (path) {
 			'backup.auto.notification_title' => 'No se hizo la copia automática',
 			'backup.auto.notification_body' => 'Abre Nitido para revisar la carpeta',
 			'backup.auto.deletion_notice' => 'Al borrar los datos del teléfono se apagan las copias automáticas. Las que ya están en tu carpeta no se borran.',
@@ -5250,11 +5256,11 @@ extension on TranslationsEs {
 			'ai_mailbox.sharing.title' => 'Qué ve Claude',
 			'ai_mailbox.sharing.none' => 'Claude todavía no ve tus cuentas ni tus categorías.',
 			'ai_mailbox.sharing.summary' => ({required Object accounts, required Object categories}) => 'Cuentas compartidas: ${accounts}. Categorías: ${categories}.',
+			_ => null,
+		} ?? switch (path) {
 			'ai_mailbox.sharing.choose' => 'Elegir qué compartir',
 			'ai_mailbox.sharing.help' => 'Claude solo ve los nombres marcados y la moneda de cada cuenta: nunca saldos ni movimientos. Las cuentas y categorías nuevas no se comparten hasta que vuelvas aquí.',
 			'ai_mailbox.sharing.savings_hidden' => 'Con el Modo Oculto activado, las cuentas de ahorro no se comparten.',
-			_ => null,
-		} ?? switch (path) {
 			'ai_mailbox.sharing.share' => 'Compartir con Claude',
 			'ai_mailbox.sharing.shared' => 'Listo. Claude ya ve esto.',
 			'ai_mailbox.sharing.not_sent' => 'Guardado. Se enviará cuando se pueda llegar al buzón.',

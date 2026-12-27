@@ -3764,6 +3764,15 @@ class TranslationsBackupImportEn {
 	/// en: 'The current data will be replaced by the data you had before the last restore. You can undo this too.'
 	String get undo_restore_warn => 'The current data will be replaced by the data you had before the last restore. You can undo this too.';
 
+	/// en: 'Recover the data from a failed restore'
+	String get recover_failed_restore => 'Recover the data from a failed restore';
+
+	/// en: 'Go back to what you had before a restore that failed'
+	String get recover_failed_restore_descr => 'Go back to what you had before a restore that failed';
+
+	/// en: 'The current data will be replaced by the data you had before the restore that failed. You can undo this too.'
+	String get recover_failed_restore_warn => 'The current data will be replaced by the data you had before the restore that failed. You can undo this too.';
+
 	/// en: 'The latest may be missing'
 	String get incomplete_title => 'The latest may be missing';
 
@@ -7835,6 +7844,9 @@ extension on Translations {
 			'backup.import.undo_restore' => 'Undo the last restore',
 			'backup.import.undo_restore_descr' => 'Go back to the data you had before restoring a backup',
 			'backup.import.undo_restore_warn' => 'The current data will be replaced by the data you had before the last restore. You can undo this too.',
+			'backup.import.recover_failed_restore' => 'Recover the data from a failed restore',
+			'backup.import.recover_failed_restore_descr' => 'Go back to what you had before a restore that failed',
+			'backup.import.recover_failed_restore_warn' => 'The current data will be replaced by the data you had before the restore that failed. You can undo this too.',
 			'backup.import.incomplete_title' => 'The latest may be missing',
 			'backup.import.incomplete_message' => 'This file may come from a previous version of Nitido, which sometimes left out the last things that you had added. If you still have that data on another phone, update the app there and make a new backup. If you restore this one, check your transactions: you can go back with "Undo the last restore".',
 			'backup.import.copy_failed' => 'We could not save a copy of your current data, so nothing was restored. Check the free space of your phone and try again.',
@@ -7899,11 +7911,11 @@ extension on Translations {
 			'backup.auto.keep_descr' => 'The oldest ones are deleted, never those of another phone or from before restoring or deleting the data.',
 			'backup.auto.last' => 'Last copy',
 			'backup.auto.never' => 'None yet',
+			_ => null,
+		} ?? switch (path) {
 			'backup.auto.back_up_now' => 'Back up now',
 			'backup.auto.done' => 'Copy saved',
 			'backup.auto.channel' => 'Backups',
-			_ => null,
-		} ?? switch (path) {
 			'backup.auto.notification_title' => 'The automatic backup failed',
 			'backup.auto.notification_body' => 'Open Nitido to check the folder',
 			'backup.auto.deletion_notice' => 'Deleting the data of the phone turns the automatic backups off. The copies already in your folder are not deleted.',
@@ -8413,11 +8425,11 @@ extension on Translations {
 			'ai_mailbox.sharing.title' => 'What Claude sees',
 			'ai_mailbox.sharing.none' => 'Claude does not see your accounts or categories yet.',
 			'ai_mailbox.sharing.summary' => ({required Object accounts, required Object categories}) => 'Shared accounts: ${accounts}. Categories: ${categories}.',
+			_ => null,
+		} ?? switch (path) {
 			'ai_mailbox.sharing.choose' => 'Choose what to share',
 			'ai_mailbox.sharing.help' => 'Claude only sees the checked names and the currency of each account: never balances or transactions. New accounts and categories are not shared until you come back here.',
 			'ai_mailbox.sharing.savings_hidden' => 'While Hidden Mode is on, saving accounts are not shared.',
-			_ => null,
-		} ?? switch (path) {
 			'ai_mailbox.sharing.share' => 'Share with Claude',
 			'ai_mailbox.sharing.shared' => 'Done. Claude can see this now.',
 			'ai_mailbox.sharing.not_sent' => 'Saved. It will be sent when the mailbox can be reached.',
