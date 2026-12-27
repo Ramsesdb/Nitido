@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/pending_import/pending_import_service.dart';
@@ -15,6 +16,13 @@ import 'package:nitido/core/services/auto_import/review/captured_currency.dart';
 import 'package:nitido/core/services/auto_import/review/imported_transaction.dart';
 import 'package:nitido/core/services/auto_import/review/learned_choices.dart';
 import 'package:nitido/core/services/auto_import/review/p2p_order.dart';
+
+/// An AI only has the day right: what it wrote is compared by day.
+bool _isAiMessage(PendingImportInDB p) =>
+    p.channel == CaptureChannel.ai.dbValue;
+
+bool _isAiMovement(TransactionInDB t) =>
+    t.notes?.startsWith('[auto:ai:') ?? false;
 
 /// A P2P order and the bank movement that can be its other side. Uniting them
 /// makes a single transfer between the two accounts.
@@ -43,8 +51,20 @@ class P2pCandidate {
 
   TransactionInDB? get _savedMoney => isOrderSaved ? null : saved;
 
-  /// When the bank money moved.
-  DateTime get date => _savedMoney?.date ?? bankProposal!.date;
+  /// The date of the bank money as it was captured or written.
+  DateTime get _writtenDate => _savedMoney?.date ?? bankProposal!.date;
+
+  /// When the bank money moved. An AI may have made up the hour, and that money
+  /// does not move before its order.
+  DateTime get date {
+    final money = _savedMoney;
+    final isFromAi = money == null
+        ? _isAiMessage(bankProposal!)
+        : _isAiMovement(money);
+    return isFromAi && _writtenDate.isBefore(order.date)
+        ? order.date
+        : _writtenDate;
+  }
 
   double get fiatAmount => switch (_savedMoney) {
     final money? => _leg(money, isFiat: true),
@@ -100,9 +120,14 @@ class P2pUnion {
 
   /// The bank movement comes after the order, but some clocks and manual
   /// entries are not exact.
-  static bool _isNear(DateTime bank, DateTime order) =>
+  static bool _isNear(
+    DateTime bank,
+    DateTime order, {
+    required bool isFromAi,
+  }) =>
+      isFromAi && DateUtils.isSameDay(bank.toLocal(), order.toLocal()) ||
       !bank.isBefore(order.subtract(const Duration(hours: 1))) &&
-      !bank.isAfter(order.add(const Duration(hours: 12)));
+          !bank.isAfter(order.add(const Duration(hours: 12)));
 
   static bool _isSameAmount(double a, double b) => (a - b).abs() < 0.01;
 
@@ -139,7 +164,7 @@ class P2pUnion {
               !hidden.contains(c.saved?.accountID) &&
               !hidden.contains(c.saved?.receivingAccountID),
         )
-        .sortedBy((c) => c.date.difference(c.order.date).abs());
+        .sortedBy((c) => c._writtenDate.difference(c.order.date).abs());
   }
 
   /// The ids of [proposals] that can be united with something.
@@ -221,7 +246,7 @@ class P2pUnion {
       if (p.sender == kP2pSender ||
           capturedCurrency(p.currencyId) != details.fiat ||
           !_isSameAmount(p.amount, details.total) ||
-          !_isNear(p.date, proposal.date)) {
+          !_isNear(p.date, proposal.date, isFromAi: _isAiMessage(p))) {
         continue;
       }
 
@@ -266,7 +291,7 @@ class P2pUnion {
     if (t.intervalPeriod != null ||
         t.debtId != null ||
         t.status == TransactionStatus.voided ||
-        !_isNear(t.date, order.date)) {
+        !_isNear(t.date, order.date, isFromAi: _isAiMovement(t))) {
       return false;
     }
 
@@ -356,7 +381,11 @@ class P2pUnion {
       if (proposal.type != type.databaseValue ||
           capturedCurrency(proposal.currencyId) != details.fiat ||
           !_isSameAmount(proposal.amount, details.total) ||
-          !_isNear(proposal.date, order.date)) {
+          !_isNear(
+            proposal.date,
+            order.date,
+            isFromAi: _isAiMessage(proposal),
+          )) {
         continue;
       }
 
@@ -500,12 +529,15 @@ class P2pUnion {
     final isSale = c.details.isSale;
     final saved = c.saved;
     final isWhole = saved?.type == TransactionType.transfer;
-    // What each account gets, and when it moved: what is saved has its date, but
-    // the money of the bank moved with its message, not with the order
+    // What each account gets, and when it moved. The bank money moved with its
+    // message, also when the order's transfer has it. What is saved has its
+    // date, but only the order knows the hour of the coins that an AI wrote
     final sides = [
       (
         account: cryptoAccountId,
-        date: saved != null && (c.isOrderSaved || isWhole)
+        date:
+            saved != null &&
+                (c.isOrderSaved || isWhole && !_isAiMovement(saved))
             ? saved.date
             : c.order.date,
         money: isSale ? -c.cryptoAmount : c.cryptoAmount,

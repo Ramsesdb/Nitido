@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/backup/backup_database_service.dart';
 import 'package:nitido/core/database/backup/csv_import_service.dart';
 import 'package:nitido/core/database/services/account/balance_correction_service.dart';
+import 'package:nitido/core/services/auto_import/ai_paste/ai_paste_import.dart';
 import 'package:nitido/core/services/auto_import/review/batch_review.dart';
 import 'package:nitido/core/services/auto_import/review/p2p_union.dart';
 
@@ -29,12 +33,9 @@ void main() {
     await addRate(500, date: DateTime(2020));
   });
 
-  /// Unites the message of the bank with the P2P order.
-  Future<P2pJoin> uniteTheBankMessage() async {
-    final bankRow = (await proposals()).singleWhere(
-      (p) => p.sender != 'binance:c2c_p2p',
-    );
-    final candidate = (await P2pUnion.instance.candidatesFor(bankRow)).single;
+  /// Unites [pending] with the only thing that it is offered with.
+  Future<P2pJoin> unite(PendingImportInDB pending) async {
+    final candidate = (await P2pUnion.instance.candidatesFor(pending)).single;
     final accounts = await P2pUnion.instance.accountsFor(candidate);
     return (await P2pUnion.instance.join(
       candidate,
@@ -42,6 +43,10 @@ void main() {
       bankAccountId: accounts.bank!,
     ))!;
   }
+
+  Future<P2pJoin> uniteTheBankMessage() async => unite(
+    (await proposals()).singleWhere((p) => p.sender != 'binance:c2c_p2p'),
+  );
 
   test('a captured movement confirmed later', () async {
     await correct(bank, 1000, const Duration(hours: 1));
@@ -171,6 +176,88 @@ void main() {
       expect(await balanceOf(coins), 90);
     });
   }
+
+  group('an AI that only wrote the day of a P2P sale', () {
+    late DateTime day;
+    DateTime at(int hour) => day.add(Duration(hours: hour));
+
+    setUp(() {
+      final now = DateTime.now();
+      day = DateTime(now.year, now.month, now.day - 1);
+    });
+
+    /// Pastes [movement] after the sale.
+    Future<void> paste(Map<String, Object?> movement) =>
+        AiPasteImport.instance.import(
+          jsonEncode({
+            'v': 1,
+            'movimientos': [
+              {'fecha': DateFormat('yyyy-MM-dd').format(day), ...movement},
+            ],
+          }),
+          now: at(16),
+        );
+
+    /// Captures the order of the sale, unites it and checks that the money is
+    /// counted once, after the corrections made before it.
+    Future<void> uniteTheOrder() async {
+      await captureP2pOrder(catchUpCapture(), 'O1', at: at(15));
+      await unite(
+        (await proposals()).singleWhere((p) => p.sender == 'binance:c2c_p2p'),
+      );
+
+      expect((await savedTransactions()).single.date, at(15));
+      expect(await balanceOf(bank), 5000);
+      expect(await balanceOf(coins), 90);
+    }
+
+    // Its row can be moved to a correction made before the order, of its
+    // account or of any other
+    for (final corrected in ['Efectivo', bank]) {
+      for (final isConfirmed in [false, true]) {
+        test('the bank row, $corrected corrected before, confirmed: '
+            '$isConfirmed', () async {
+          await addAccount('Efectivo');
+          await BalanceCorrectionService.instance.add(
+            corrected,
+            0,
+            date: at(9),
+          );
+          await paste({
+            'tipo': 'ingreso',
+            'importe': 5000,
+            'moneda': 'VES',
+            'cuenta': bank,
+          });
+          if (isConfirmed) {
+            await confirmAs((await proposals()).single, account: bank);
+          }
+
+          await uniteTheOrder();
+        });
+      }
+    }
+
+    test('the whole sale, saved before its order arrived', () async {
+      // The balances before the sale
+      await BalanceCorrectionService.instance.add(coins, 100, date: at(9));
+      await BalanceCorrectionService.instance.add(bank, 0, date: at(9));
+      await paste({
+        'tipo': 'transferencia',
+        'importe': 10,
+        'moneda': 'USD',
+        'cuenta': coins,
+        'cuenta_destino': bank,
+        'importe_destino': 5000,
+      });
+      final plan = await BatchReview.instance.plan([
+        (await proposals()).single.id,
+      ]);
+      await BatchReview.instance.confirm(plan.ready);
+
+      await uniteTheOrder();
+    });
+  });
 
   // No date of the transfer serves both accounts
   for (final isSale in [true, false]) {
