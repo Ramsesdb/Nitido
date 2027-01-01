@@ -45,6 +45,15 @@ class BinanceApiProfile implements BankProfile {
     RawCaptureEvent event, {
     required String? accountId,
   }) async {
+    if (event.sender == 'binance:fiat_payment' &&
+        _isPaidWithBalance(event.rawText)) {
+      return ParseResult.failed(
+        'Compra con el saldo en efectivo de Binance: ese dinero ya entró con '
+        'el depósito',
+        understood: true,
+      );
+    }
+
     final proposal = await tryParse(event, accountId: accountId);
     if (proposal != null && proposal.amount > 0) {
       return ParseResult.parsed(proposal);
@@ -201,6 +210,18 @@ class BinanceApiProfile implements BankProfile {
       confidence: 0.90,
       parsedBySender: 'binance_api_v1_fiat_payment',
     );
+  }
+
+  /// Whether the coins were bought with money that was already in Binance. Its
+  /// deposit is told apart, as a fiat order.
+  static bool _isPaidWithBalance(String rawText) {
+    try {
+      final item = jsonDecode(rawText);
+      return item is Map &&
+          '${item['paymentMethod']}'.toLowerCase() == 'cash balance';
+    } on FormatException {
+      return false;
+    }
   }
 
   // ─── Binance Pay ──────────────────────────────────────────────

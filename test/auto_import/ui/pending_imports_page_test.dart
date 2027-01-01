@@ -127,6 +127,20 @@ void main() {
       expect(find.textContaining('Sin contraparte'), findsOneWidget);
     });
 
+    testWidgets('shows when it was made, not when it was captured', (
+      tester,
+    ) async {
+      final item = _makePendingImport(id: 'test-date');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PendingImportTile(pendingImport: item)),
+        ),
+      );
+
+      expect(find.textContaining('15/04/2026'), findsOneWidget);
+    });
+
     testWidgets('displays VES amount formatted correctly', (tester) async {
       final item = _makePendingImport(
         id: 'test-ves',

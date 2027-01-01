@@ -214,7 +214,10 @@ void main() {
       findsOneWidget,
     );
     await tester.tap(find.byType(TextButton).last);
-    await settle(tester);
+    await settleUntil(
+      tester,
+      () => find.text(t.categories.merge_success).evaluate().isNotEmpty,
+    );
 
     expect(find.text(t.categories.merge_success), findsOneWidget);
     expect(await real(tester, categoryOfTransactions), {
