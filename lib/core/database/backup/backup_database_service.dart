@@ -386,19 +386,23 @@ class BackupDatabaseService {
   /// Call it before the database is used.
   static Future<void> recoverInterruptedRestore() async {
     var isOutdated = false;
+    var isRead = false;
     try {
       final db = AppDB.instance;
       final dbPath = await db.databasePath;
       if (!await File(dbPath).exists()) return;
 
-      final (unfinished, version) = await _withDatabaseFile(
-        dbPath,
-        (database) async => (
-          _readAppData(database, AppDataKey.unfinishedRestore),
-          _readAppData(database, AppDataKey.dbVersion),
+      final (unfinished, version) = await _retryWhileLocked(
+        () => _withDatabaseFile(
+          dbPath,
+          (database) async => (
+            _readAppData(database, AppDataKey.unfinishedRestore),
+            _readAppData(database, AppDataKey.dbVersion),
+          ),
         ),
       );
       isOutdated = unfinished == '1';
+      isRead = true;
 
       await _placeCopy(db, isNewDataIn: unfinished != null);
       if (unfinished == null) return;
@@ -418,8 +422,26 @@ class BackupDatabaseService {
     } catch (e, stack) {
       Logger.recordError(e, stack, reason: 'Recovering a restore');
       // Going on, what is old could be uploaded over the cloud. The app does
-      // not start, and trying again recovers it
-      if (isOutdated) rethrow;
+      // not start, and trying again recovers it. With the database locked, we
+      // do not know if it is old
+      if (isOutdated || (!isRead && _isLocked(e))) rethrow;
+    }
+  }
+
+  static bool _isLocked(Object error) =>
+      error is sqlite.SqliteException && error.resultCode == 5;
+
+  /// Not all the builds of SQLite wait for the `busy_timeout`, so this keeps
+  /// trying for the same time.
+  static Future<T> _retryWhileLocked<T>(Future<T> Function() action) async {
+    final waited = Stopwatch()..start();
+    while (true) {
+      try {
+        return await action();
+      } catch (e) {
+        if (waited.elapsed.inSeconds >= 5 || !_isLocked(e)) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
     }
   }
 
