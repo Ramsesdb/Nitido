@@ -237,6 +237,45 @@ void main() {
       expect(proposal.confidence, 0.90);
     });
 
+    test('A purchase with the cash balance is not another income', () async {
+      // Its money already came in with the deposit of dollars
+      final json = {
+        'orderNo': 'N0000000000000000000000001',
+        'sourceAmount': '100.00',
+        'fiatCurrency': 'USD',
+        'obtainAmount': '100.07',
+        'cryptoCurrency': 'USDT',
+        'totalFee': '0',
+        'status': 'Completed',
+        'paymentMethod': 'Cash Balance',
+        'createTime': 1712088000000,
+      };
+
+      final result = await profile.tryParseWithDetails(
+        makeEvent(json, 'binance:fiat_payment'),
+        accountId: 'acc-binance',
+      );
+
+      expect(result.transaction, isNull);
+      expect(result.understood, isTrue);
+    });
+
+    test('A purchase with a card is still an income', () async {
+      final json = {
+        'orderNo': 'N0000000000000000000000002',
+        'obtainAmount': '99.50',
+        'cryptoCurrency': 'USDT',
+        'status': 'Completed',
+        'paymentMethod': 'Credit Card',
+        'createTime': 1712088000000,
+      };
+
+      final event = makeEvent(json, 'binance:fiat_payment');
+      final proposal = await profile.tryParse(event, accountId: 'acc-binance');
+
+      expect(proposal?.amount, 99.5);
+    });
+
     test('Non-stablecoin crypto purchase uses coin as currencyId', () async {
       final json = {
         'orderNo': 'FP20250403005678',

@@ -524,13 +524,15 @@ class _PendingList extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final allItems = snapshot.data ?? [];
+        // By the date that each one shows
+        final allItems = [...?snapshot.data]
+          ..sort((a, b) => b.date.compareTo(a.date));
         final items = [
           for (final status in statusFilter)
             ...allItems.where((item) => item.status == status.dbValue),
         ];
         if (!statusFilter.contains(TransactionProposalStatus.duplicate)) {
-          items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          items.sort((a, b) => b.date.compareTo(a.date));
         }
         final firstDuplicate = items.indexWhere(
           (item) => item.status == TransactionProposalStatus.duplicate.dbValue,

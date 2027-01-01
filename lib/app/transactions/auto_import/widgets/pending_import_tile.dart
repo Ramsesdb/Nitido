@@ -132,7 +132,7 @@ class PendingImportTile extends StatelessWidget {
       return '$counterparty  -  $date  ·  $label';
     }
 
-    final relativeDate = _formatRelativeDate(pendingImport.createdAt);
+    final relativeDate = _formatRelativeDate(pendingImport.date);
     return '$counterparty  -  $relativeDate';
   }
 
