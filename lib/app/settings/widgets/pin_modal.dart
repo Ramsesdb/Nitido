@@ -530,7 +530,7 @@ class PinModalState extends State<PinModal>
 
   /// All locales' `pin` classes extend the English one, so the base type is
   /// safe to use as a shared interface.
-  TranslationsSettingsHiddenModePinEn _t(BuildContext context) {
+  Translations$settings$hidden_mode$pin$en _t(BuildContext context) {
     return Translations.of(context).settings.hidden_mode.pin;
   }
 

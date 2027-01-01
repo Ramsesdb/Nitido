@@ -119,7 +119,10 @@ void main() {
     expect(find.text(t.backup.auto.folder), findsNothing);
 
     await tester.tap(find.byType(Switch));
-    await settleUntil(tester, () => service.lastBackupDate != null);
+    await settleUntil(
+      tester,
+      () => find.text(t.backup.auto.done).evaluate().isNotEmpty,
+    );
 
     expect(service.isEnabled, isTrue);
     expect(copies().single, matches(AutoBackupLogic.fileNamePattern));
@@ -175,7 +178,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.download_rounded));
     await settleUntil(
       tester,
-      () => appStateData[AppDataKey.lastBackupTransactionCount] != null,
+      () => find
+          .text(t.backup.export.success(x: folder.path))
+          .evaluate()
+          .isNotEmpty,
     );
 
     expect(appStateData[AppDataKey.lastBackupTransactionCount], '1');
@@ -195,7 +201,10 @@ void main() {
     await show(tester, const ExportDataPage());
 
     await tester.tap(find.byIcon(Icons.download_rounded));
-    await settleUntil(tester, () => sheet.shared.isNotEmpty);
+    await settleUntil(
+      tester,
+      () => find.text(t.backup.export.save_failed).evaluate().isNotEmpty,
+    );
 
     expect(sheet.shared.single, endsWith('.zip'));
     expect(find.text(t.backup.export.save_failed), findsOneWidget);

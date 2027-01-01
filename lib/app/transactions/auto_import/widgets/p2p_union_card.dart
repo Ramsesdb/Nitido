@@ -78,7 +78,7 @@ class P2pUnionCard extends StatelessWidget {
   }
 
   String _otherSide(
-    TranslationsPendingImportsUnionEn t,
+    Translations$pending_imports$union$en t,
     P2pCandidate candidate, {
     required bool isOrder,
   }) {
@@ -89,7 +89,7 @@ class P2pUnionCard extends StatelessWidget {
   }
 
   String _state(
-    TranslationsPendingImportsUnionEn t,
+    Translations$pending_imports$union$en t,
     P2pCandidate candidate, {
     required bool isOrder,
   }) {

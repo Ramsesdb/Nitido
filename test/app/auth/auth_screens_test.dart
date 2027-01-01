@@ -429,7 +429,7 @@ void main() {
 
   group('the restricted settings', () {
     // Not before the language is loaded
-    TranslationsOnboardingRestrictedSettingsEn strings() =>
+    Translations$onboarding$restricted_settings$en strings() =>
         AppLocale.es.buildSync().onboarding.restricted_settings;
     late String vendor;
     late List<String> taps;

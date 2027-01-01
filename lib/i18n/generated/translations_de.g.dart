@@ -16,22 +16,22 @@ class TranslationsDe extends Translations with BaseTranslations<AppLocale, Trans
 	/// Constructing via the enum [AppLocale.build] is preferred.
 	TranslationsDe({Map<String, Node>? overrides, PluralResolver? cardinalResolver, PluralResolver? ordinalResolver, TranslationMetadata<AppLocale, Translations>? meta})
 		: assert(overrides == null, 'Set "translation_overrides: true" in order to enable this feature.'),
-		  $meta = meta ?? TranslationMetadata(
+		  _meta = meta ?? TranslationMetadata(
 		    locale: AppLocale.de,
 		    overrides: overrides ?? {},
 		    cardinalResolver: cardinalResolver,
 		    ordinalResolver: ordinalResolver,
 		  ),
 		  super(cardinalResolver: cardinalResolver, ordinalResolver: ordinalResolver) {
-		super.$meta.setFlatMapFunction($meta.getTranslation); // copy base translations to super.$meta
-		$meta.setFlatMapFunction(_flatMapFunction);
+		_meta.setFlatMapFunction(_flatMapFunction);
 	}
 
 	/// Metadata for the translations of <de>.
-	@override final TranslationMetadata<AppLocale, Translations> $meta;
+	final TranslationMetadata<AppLocale, Translations> _meta;
+	@override TranslationMetadata<AppLocale, Translations> get $meta => _meta;
 
 	/// Access flat map
-	@override dynamic operator[](String key) => $meta.getTranslation(key) ?? super.$meta.getTranslation(key);
+	@override dynamic operator[](String key) => _meta.getTranslation(key) ?? super[key];
 
 	late final TranslationsDe _root = this; // ignore: unused_field
 
@@ -39,32 +39,32 @@ class TranslationsDe extends Translations with BaseTranslations<AppLocale, Trans
 	TranslationsDe $copyWith({TranslationMetadata<AppLocale, Translations>? meta}) => TranslationsDe(meta: meta ?? this.$meta);
 
 	// Translations
-	@override late final _TranslationsUiActionsDe ui_actions = _TranslationsUiActionsDe._(_root);
-	@override late final _TranslationsGeneralDe general = _TranslationsGeneralDe._(_root);
-	@override late final _TranslationsHomeDe home = _TranslationsHomeDe._(_root);
-	@override late final _TranslationsFinancialHealthDe financial_health = _TranslationsFinancialHealthDe._(_root);
-	@override late final _TranslationsStatsDe stats = _TranslationsStatsDe._(_root);
-	@override late final _TranslationsIconSelectorDe icon_selector = _TranslationsIconSelectorDe._(_root);
-	@override late final _TranslationsTransactionDe transaction = _TranslationsTransactionDe._(_root);
-	@override late final _TranslationsAttachmentsDe attachments = _TranslationsAttachmentsDe._(_root);
-	@override late final _TranslationsTransferDe transfer = _TranslationsTransferDe._(_root);
-	@override late final _TranslationsRecurrentTransactionsDe recurrent_transactions = _TranslationsRecurrentTransactionsDe._(_root);
-	@override late final _TranslationsAccountDe account = _TranslationsAccountDe._(_root);
-	@override late final _TranslationsCurrenciesDe currencies = _TranslationsCurrenciesDe._(_root);
-	@override late final _TranslationsTagsDe tags = _TranslationsTagsDe._(_root);
-	@override late final _TranslationsCategoriesDe categories = _TranslationsCategoriesDe._(_root);
-	@override late final _TranslationsBudgetsDe budgets = _TranslationsBudgetsDe._(_root);
-	@override late final _TranslationsGoalsDe goals = _TranslationsGoalsDe._(_root);
-	@override late final _TranslationsDebtsDe debts = _TranslationsDebtsDe._(_root);
-	@override late final _TranslationsTargetTimelineStatusesDe target_timeline_statuses = _TranslationsTargetTimelineStatusesDe._(_root);
-	@override late final _TranslationsBackupDe backup = _TranslationsBackupDe._(_root);
-	@override late final _TranslationsSettingsDe settings = _TranslationsSettingsDe._(_root);
-	@override late final _TranslationsMoreDe more = _TranslationsMoreDe._(_root);
+	@override late final _Translations$ui_actions$de ui_actions = _Translations$ui_actions$de._(_root);
+	@override late final _Translations$general$de general = _Translations$general$de._(_root);
+	@override late final _Translations$home$de home = _Translations$home$de._(_root);
+	@override late final _Translations$financial_health$de financial_health = _Translations$financial_health$de._(_root);
+	@override late final _Translations$stats$de stats = _Translations$stats$de._(_root);
+	@override late final _Translations$icon_selector$de icon_selector = _Translations$icon_selector$de._(_root);
+	@override late final _Translations$transaction$de transaction = _Translations$transaction$de._(_root);
+	@override late final _Translations$attachments$de attachments = _Translations$attachments$de._(_root);
+	@override late final _Translations$transfer$de transfer = _Translations$transfer$de._(_root);
+	@override late final _Translations$recurrent_transactions$de recurrent_transactions = _Translations$recurrent_transactions$de._(_root);
+	@override late final _Translations$account$de account = _Translations$account$de._(_root);
+	@override late final _Translations$currencies$de currencies = _Translations$currencies$de._(_root);
+	@override late final _Translations$tags$de tags = _Translations$tags$de._(_root);
+	@override late final _Translations$categories$de categories = _Translations$categories$de._(_root);
+	@override late final _Translations$budgets$de budgets = _Translations$budgets$de._(_root);
+	@override late final _Translations$goals$de goals = _Translations$goals$de._(_root);
+	@override late final _Translations$debts$de debts = _Translations$debts$de._(_root);
+	@override late final _Translations$target_timeline_statuses$de target_timeline_statuses = _Translations$target_timeline_statuses$de._(_root);
+	@override late final _Translations$backup$de backup = _Translations$backup$de._(_root);
+	@override late final _Translations$settings$de settings = _Translations$settings$de._(_root);
+	@override late final _Translations$more$de more = _Translations$more$de._(_root);
 }
 
 // Path: ui_actions
-class _TranslationsUiActionsDe extends TranslationsUiActionsEn {
-	_TranslationsUiActionsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$ui_actions$de extends Translations$ui_actions$en {
+	_Translations$ui_actions$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -107,8 +107,8 @@ class _TranslationsUiActionsDe extends TranslationsUiActionsEn {
 }
 
 // Path: general
-class _TranslationsGeneralDe extends TranslationsGeneralEn {
-	_TranslationsGeneralDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$general$de extends Translations$general$en {
+	_Translations$general$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -133,16 +133,16 @@ class _TranslationsGeneralDe extends TranslationsGeneralEn {
 	@override String get show_less_fields => 'Weniger Felder anzeigen';
 	@override String get tap_to_search => 'Zum Suchen tippen';
 	@override String get delete_success => 'Element erfolgreich gelöscht';
-	@override late final _TranslationsGeneralLeaveWithoutSavingDe leave_without_saving = _TranslationsGeneralLeaveWithoutSavingDe._(_root);
-	@override late final _TranslationsGeneralClipboardDe clipboard = _TranslationsGeneralClipboardDe._(_root);
-	@override late final _TranslationsGeneralTimeDe time = _TranslationsGeneralTimeDe._(_root);
-	@override late final _TranslationsGeneralTransactionOrderDe transaction_order = _TranslationsGeneralTransactionOrderDe._(_root);
-	@override late final _TranslationsGeneralValidationsDe validations = _TranslationsGeneralValidationsDe._(_root);
+	@override late final _Translations$general$leave_without_saving$de leave_without_saving = _Translations$general$leave_without_saving$de._(_root);
+	@override late final _Translations$general$clipboard$de clipboard = _Translations$general$clipboard$de._(_root);
+	@override late final _Translations$general$time$de time = _Translations$general$time$de._(_root);
+	@override late final _Translations$general$transaction_order$de transaction_order = _Translations$general$transaction_order$de._(_root);
+	@override late final _Translations$general$validations$de validations = _Translations$general$validations$de._(_root);
 }
 
 // Path: home
-class _TranslationsHomeDe extends TranslationsHomeEn {
-	_TranslationsHomeDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$home$de extends Translations$home$en {
+	_Translations$home$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -163,21 +163,21 @@ class _TranslationsHomeDe extends TranslationsHomeEn {
 }
 
 // Path: financial_health
-class _TranslationsFinancialHealthDe extends TranslationsFinancialHealthEn {
-	_TranslationsFinancialHealthDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$financial_health$de extends Translations$financial_health$en {
+	_Translations$financial_health$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
 	@override String get display => 'Finanzielle Lage';
-	@override late final _TranslationsFinancialHealthReviewDe review = _TranslationsFinancialHealthReviewDe._(_root);
-	@override late final _TranslationsFinancialHealthMonthsWithoutIncomeDe months_without_income = _TranslationsFinancialHealthMonthsWithoutIncomeDe._(_root);
-	@override late final _TranslationsFinancialHealthSavingsPercentageDe savings_percentage = _TranslationsFinancialHealthSavingsPercentageDe._(_root);
+	@override late final _Translations$financial_health$review$de review = _Translations$financial_health$review$de._(_root);
+	@override late final _Translations$financial_health$months_without_income$de months_without_income = _Translations$financial_health$months_without_income$de._(_root);
+	@override late final _Translations$financial_health$savings_percentage$de savings_percentage = _Translations$financial_health$savings_percentage$de._(_root);
 }
 
 // Path: stats
-class _TranslationsStatsDe extends TranslationsStatsEn {
-	_TranslationsStatsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$stats$de extends Translations$stats$en {
+	_Translations$stats$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -203,8 +203,8 @@ class _TranslationsStatsDe extends TranslationsStatsEn {
 }
 
 // Path: icon_selector
-class _TranslationsIconSelectorDe extends TranslationsIconSelectorEn {
-	_TranslationsIconSelectorDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$icon_selector$de extends Translations$icon_selector$en {
+	_Translations$icon_selector$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -218,12 +218,12 @@ class _TranslationsIconSelectorDe extends TranslationsIconSelectorEn {
 	@override String get current_color_selection => 'Aktuelle Auswahl';
 	@override String get select_account_icon => 'Identifiziere Dein Konto';
 	@override String get select_category_icon => 'Identifiziere Deine Kategorie';
-	@override late final _TranslationsIconSelectorScopesDe scopes = _TranslationsIconSelectorScopesDe._(_root);
+	@override late final _Translations$icon_selector$scopes$de scopes = _Translations$icon_selector$scopes$de._(_root);
 }
 
 // Path: transaction
-class _TranslationsTransactionDe extends TranslationsTransactionEn {
-	_TranslationsTransactionDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$de extends Translations$transaction$en {
+	_Translations$transaction$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -252,21 +252,21 @@ class _TranslationsTransactionDe extends TranslationsTransactionEn {
 	@override String delete_multiple_warning_message({required Object x}) => 'Diese Aktion ist irreversibel und wird entfernt ${x} Transaktionen. ';
 	@override String delete_multiple_success({required Object x}) => '${x} Transaktionen korrekt gelöscht';
 	@override String get details => 'Bewegungsdetails';
-	@override late final _TranslationsTransactionNextPaymentsDe next_payments = _TranslationsTransactionNextPaymentsDe._(_root);
-	@override late final _TranslationsTransactionListDe list = _TranslationsTransactionListDe._(_root);
-	@override late final _TranslationsTransactionFiltersDe filters = _TranslationsTransactionFiltersDe._(_root);
-	@override late final _TranslationsTransactionFormDe form = _TranslationsTransactionFormDe._(_root);
-	@override late final _TranslationsTransactionReversedDe reversed = _TranslationsTransactionReversedDe._(_root);
-	@override late final _TranslationsTransactionStatusDe status = _TranslationsTransactionStatusDe._(_root);
-	@override late final _TranslationsTransactionTypesDe types = _TranslationsTransactionTypesDe._(_root);
+	@override late final _Translations$transaction$next_payments$de next_payments = _Translations$transaction$next_payments$de._(_root);
+	@override late final _Translations$transaction$list$de list = _Translations$transaction$list$de._(_root);
+	@override late final _Translations$transaction$filters$de filters = _Translations$transaction$filters$de._(_root);
+	@override late final _Translations$transaction$form$de form = _Translations$transaction$form$de._(_root);
+	@override late final _Translations$transaction$reversed$de reversed = _Translations$transaction$reversed$de._(_root);
+	@override late final _Translations$transaction$status$de status = _Translations$transaction$status$de._(_root);
+	@override late final _Translations$transaction$types$de types = _Translations$transaction$types$de._(_root);
 	@override String get receipt_attached => 'Receipt attached';
 	@override String get view_receipt => 'View receipt';
-	@override late final _TranslationsTransactionReceiptImportDe receipt_import = _TranslationsTransactionReceiptImportDe._(_root);
+	@override late final _Translations$transaction$receipt_import$de receipt_import = _Translations$transaction$receipt_import$de._(_root);
 }
 
 // Path: attachments
-class _TranslationsAttachmentsDe extends TranslationsAttachmentsEn {
-	_TranslationsAttachmentsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$attachments$de extends Translations$attachments$en {
+	_Translations$attachments$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -280,8 +280,8 @@ class _TranslationsAttachmentsDe extends TranslationsAttachmentsEn {
 }
 
 // Path: transfer
-class _TranslationsTransferDe extends TranslationsTransferEn {
-	_TranslationsTransferDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transfer$de extends Translations$transfer$en {
+	_Translations$transfer$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -292,12 +292,12 @@ class _TranslationsTransferDe extends TranslationsTransferEn {
 	@override String get create => 'Neue Überweisung';
 	@override String get need_two_accounts_warning_header => 'Ops!';
 	@override String get need_two_accounts_warning_message => 'Um diese Aktion auszuführen, sind mindestens zwei Konten erforderlich. Wenn Du den aktuellen Saldo dieses Kontos anpassen oder bearbeiten möchtest, klicke auf die Schaltfläche Bearbeiten';
-	@override late final _TranslationsTransferFormDe form = _TranslationsTransferFormDe._(_root);
+	@override late final _Translations$transfer$form$de form = _Translations$transfer$form$de._(_root);
 }
 
 // Path: recurrent_transactions
-class _TranslationsRecurrentTransactionsDe extends TranslationsRecurrentTransactionsEn {
-	_TranslationsRecurrentTransactionsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$recurrent_transactions$de extends Translations$recurrent_transactions$en {
+	_Translations$recurrent_transactions$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -307,13 +307,13 @@ class _TranslationsRecurrentTransactionsDe extends TranslationsRecurrentTransact
 	@override String get empty => 'Anscheinend hast Du keine wiederkehrenden Transaktionen. Erstelle eine monatliche, jährliche oder wöchentliche wiederkehrende Transaktion, die hier angezeigt wird.';
 	@override String get total_expense_title => 'Gesamtausgaben pro Periode';
 	@override String get total_expense_descr => '* Ohne Berücksichtigung des Start- und Enddatums jeder Wiederholung';
-	@override late final _TranslationsRecurrentTransactionsDetailsDe details = _TranslationsRecurrentTransactionsDetailsDe._(_root);
-	@override late final _TranslationsRecurrentTransactionsStatusDe status = _TranslationsRecurrentTransactionsStatusDe._(_root);
+	@override late final _Translations$recurrent_transactions$details$de details = _Translations$recurrent_transactions$details$de._(_root);
+	@override late final _Translations$recurrent_transactions$status$de status = _Translations$recurrent_transactions$status$de._(_root);
 }
 
 // Path: account
-class _TranslationsAccountDe extends TranslationsAccountEn {
-	_TranslationsAccountDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$account$de extends Translations$account$en {
+	_Translations$account$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -329,16 +329,16 @@ class _TranslationsAccountDe extends TranslationsAccountEn {
 	@override String get add_money => 'Geld hinzufügen';
 	@override String get withdraw_money => 'Geld abheben';
 	@override String get no_accounts => 'Es wurden keine Transaktionen gefunden, die hier angezeigt werden könnten. Füge eine Transaktion hinzu, indem Du auf die Schaltfläche „+“ am unteren Rand klickst.';
-	@override late final _TranslationsAccountTypesDe types = _TranslationsAccountTypesDe._(_root);
-	@override late final _TranslationsAccountFormDe form = _TranslationsAccountFormDe._(_root);
-	@override late final _TranslationsAccountDeleteDe delete = _TranslationsAccountDeleteDe._(_root);
-	@override late final _TranslationsAccountCloseDe close = _TranslationsAccountCloseDe._(_root);
-	@override late final _TranslationsAccountSelectDe select = _TranslationsAccountSelectDe._(_root);
+	@override late final _Translations$account$types$de types = _Translations$account$types$de._(_root);
+	@override late final _Translations$account$form$de form = _Translations$account$form$de._(_root);
+	@override late final _Translations$account$delete$de delete = _Translations$account$delete$de._(_root);
+	@override late final _Translations$account$close$de close = _Translations$account$close$de._(_root);
+	@override late final _Translations$account$select$de select = _Translations$account$select$de._(_root);
 }
 
 // Path: currencies
-class _TranslationsCurrenciesDe extends TranslationsCurrenciesEn {
-	_TranslationsCurrenciesDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$currencies$de extends Translations$currencies$en {
+	_Translations$currencies$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -352,9 +352,9 @@ class _TranslationsCurrenciesDe extends TranslationsCurrenciesEn {
 	@override String get tap_to_change_preferred_currency => 'Zum Ändern tippen';
 	@override String get change_preferred_currency_title => 'Änder die bevorzugte Währung';
 	@override String get change_preferred_currency_msg => 'Alle Statistiken und Budgets werden ab sofort in dieser Währung angezeigt. Konten und Transaktionen behalten die Währung, die sie hatten. Möchtest Du fortfahren?';
-	@override late final _TranslationsCurrenciesExchangeRateFormDe exchange_rate_form = _TranslationsCurrenciesExchangeRateFormDe._(_root);
-	@override late final _TranslationsCurrenciesTypesDe types = _TranslationsCurrenciesTypesDe._(_root);
-	@override late final _TranslationsCurrenciesCurrencyFormDe currency_form = _TranslationsCurrenciesCurrencyFormDe._(_root);
+	@override late final _Translations$currencies$exchange_rate_form$de exchange_rate_form = _Translations$currencies$exchange_rate_form$de._(_root);
+	@override late final _Translations$currencies$types$de types = _Translations$currencies$types$de._(_root);
+	@override late final _Translations$currencies$currency_form$de currency_form = _Translations$currencies$currency_form$de._(_root);
 	@override String get delete_all_success => 'Wechselkurse erfolgreich gelöscht';
 	@override String get historical => 'Historische Kurse';
 	@override String get historical_empty => 'Für diese Währung wurden keine historischen Wechselkurse gefunden';
@@ -368,8 +368,8 @@ class _TranslationsCurrenciesDe extends TranslationsCurrenciesEn {
 }
 
 // Path: tags
-class _TranslationsTagsDe extends TranslationsTagsEn {
-	_TranslationsTagsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$tags$de extends Translations$tags$en {
+	_Translations$tags$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -378,8 +378,8 @@ class _TranslationsTagsDe extends TranslationsTagsEn {
 		one: 'Label',
 		other: 'Schlagworte',
 	);
-	@override late final _TranslationsTagsFormDe form = _TranslationsTagsFormDe._(_root);
-	@override late final _TranslationsTagsSelectDe select = _TranslationsTagsSelectDe._(_root);
+	@override late final _Translations$tags$form$de form = _Translations$tags$form$de._(_root);
+	@override late final _Translations$tags$select$de select = _Translations$tags$select$de._(_root);
 	@override String get empty_list => 'Du hast noch keine Schlagworte erstellt. Schlagworte und Kategorien sind eine gute Möglichkeit, Deine Bewegungen zu kategorisieren';
 	@override String get without_tags => 'Ohne Schlagworte';
 	@override String get add => 'Schlagwort hinzufügen';
@@ -394,8 +394,8 @@ class _TranslationsTagsDe extends TranslationsTagsEn {
 }
 
 // Path: categories
-class _TranslationsCategoriesDe extends TranslationsCategoriesEn {
-	_TranslationsCategoriesDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$categories$de extends Translations$categories$en {
+	_Translations$categories$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -424,12 +424,12 @@ class _TranslationsCategoriesDe extends TranslationsCategoriesEn {
 	@override String get delete_success => 'Kategorie wurde korrekt gelöscht';
 	@override String get delete_warning_header => 'Kategorie löschen?';
 	@override String delete_warning_message({required Object x}) => 'Durch diese Aktion werden alle Transaktionen unwiderruflich gelöscht <b>(${x})</b> im Zusammenhang mit dieser Kategorie.';
-	@override late final _TranslationsCategoriesSelectDe select = _TranslationsCategoriesSelectDe._(_root);
+	@override late final _Translations$categories$select$de select = _Translations$categories$select$de._(_root);
 }
 
 // Path: budgets
-class _TranslationsBudgetsDe extends TranslationsBudgetsEn {
-	_TranslationsBudgetsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$budgets$de extends Translations$budgets$en {
+	_Translations$budgets$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -446,35 +446,35 @@ class _TranslationsBudgetsDe extends TranslationsBudgetsEn {
 	@override String get no_budgets => 'Es scheint, dass in diesem Abschnitt keine Budgets angezeigt werden können. Beginne mit der Erstellung eines Budgets, indem Du auf die Schaltfläche unten klickst';
 	@override String get delete => 'Budget löschen';
 	@override String get delete_warning => 'Diese Aktion ist irreversibel. ';
-	@override late final _TranslationsBudgetsFormDe form = _TranslationsBudgetsFormDe._(_root);
-	@override late final _TranslationsBudgetsDetailsDe details = _TranslationsBudgetsDetailsDe._(_root);
-	@override late final _TranslationsBudgetsTargetTimelineStatusesDe target_timeline_statuses = _TranslationsBudgetsTargetTimelineStatusesDe._(_root);
-	@override late final _TranslationsBudgetsProgressDe progress = _TranslationsBudgetsProgressDe._(_root);
+	@override late final _Translations$budgets$form$de form = _Translations$budgets$form$de._(_root);
+	@override late final _Translations$budgets$details$de details = _Translations$budgets$details$de._(_root);
+	@override late final _Translations$budgets$target_timeline_statuses$de target_timeline_statuses = _Translations$budgets$target_timeline_statuses$de._(_root);
+	@override late final _Translations$budgets$progress$de progress = _Translations$budgets$progress$de._(_root);
 }
 
 // Path: goals
-class _TranslationsGoalsDe extends TranslationsGoalsEn {
-	_TranslationsGoalsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$goals$de extends Translations$goals$en {
+	_Translations$goals$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
 	@override String get title => 'Ziele';
 	@override String get status => 'Zielstatus';
-	@override late final _TranslationsGoalsTypeDe type = _TranslationsGoalsTypeDe._(_root);
+	@override late final _Translations$goals$type$de type = _Translations$goals$type$de._(_root);
 	@override String get empty_title => 'Keine Ziele gefunden';
 	@override String get empty_description => 'Erstellen Sie ein neues Ziel, um Ihre Ersparnisse zu verfolgen!';
 	@override String get delete => 'Ziel löschen';
 	@override String get delete_warning => 'Diese Aktion ist unwiderruflich. Kategorien und Transaktionen, die sich auf dieses Ziel beziehen, werden nicht gelöscht.';
-	@override late final _TranslationsGoalsFormDe form = _TranslationsGoalsFormDe._(_root);
-	@override late final _TranslationsGoalsDetailsDe details = _TranslationsGoalsDetailsDe._(_root);
-	@override late final _TranslationsGoalsTargetTimelineStatusesDe target_timeline_statuses = _TranslationsGoalsTargetTimelineStatusesDe._(_root);
-	@override late final _TranslationsGoalsProgressDe progress = _TranslationsGoalsProgressDe._(_root);
+	@override late final _Translations$goals$form$de form = _Translations$goals$form$de._(_root);
+	@override late final _Translations$goals$details$de details = _Translations$goals$details$de._(_root);
+	@override late final _Translations$goals$target_timeline_statuses$de target_timeline_statuses = _Translations$goals$target_timeline_statuses$de._(_root);
+	@override late final _Translations$goals$progress$de progress = _Translations$goals$progress$de._(_root);
 }
 
 // Path: debts
-class _TranslationsDebtsDe extends TranslationsDebtsEn {
-	_TranslationsDebtsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$de extends Translations$debts$en {
+	_Translations$debts$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -483,17 +483,17 @@ class _TranslationsDebtsDe extends TranslationsDebtsEn {
 		one: 'Debt',
 		other: 'Debts',
 	);
-	@override late final _TranslationsDebtsFormDe form = _TranslationsDebtsFormDe._(_root);
-	@override late final _TranslationsDebtsDirectionDe direction = _TranslationsDebtsDirectionDe._(_root);
-	@override late final _TranslationsDebtsStatusDe status = _TranslationsDebtsStatusDe._(_root);
-	@override late final _TranslationsDebtsDetailsDe details = _TranslationsDebtsDetailsDe._(_root);
-	@override late final _TranslationsDebtsEmptyDe empty = _TranslationsDebtsEmptyDe._(_root);
-	@override late final _TranslationsDebtsActionsDe actions = _TranslationsDebtsActionsDe._(_root);
+	@override late final _Translations$debts$form$de form = _Translations$debts$form$de._(_root);
+	@override late final _Translations$debts$direction$de direction = _Translations$debts$direction$de._(_root);
+	@override late final _Translations$debts$status$de status = _Translations$debts$status$de._(_root);
+	@override late final _Translations$debts$details$de details = _Translations$debts$details$de._(_root);
+	@override late final _Translations$debts$empty$de empty = _Translations$debts$empty$de._(_root);
+	@override late final _Translations$debts$actions$de actions = _Translations$debts$actions$de._(_root);
 }
 
 // Path: target_timeline_statuses
-class _TranslationsTargetTimelineStatusesDe extends TranslationsTargetTimelineStatusesEn {
-	_TranslationsTargetTimelineStatusesDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$target_timeline_statuses$de extends Translations$target_timeline_statuses$en {
+	_Translations$target_timeline_statuses$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -504,22 +504,22 @@ class _TranslationsTargetTimelineStatusesDe extends TranslationsTargetTimelineSt
 }
 
 // Path: backup
-class _TranslationsBackupDe extends TranslationsBackupEn {
-	_TranslationsBackupDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$backup$de extends Translations$backup$en {
+	_Translations$backup$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
 	@override String get no_file_selected => 'Keine Datei ausgewählt';
 	@override String get no_directory_selected => 'Kein Verzeichnis ausgewählt';
-	@override late final _TranslationsBackupExportDe export = _TranslationsBackupExportDe._(_root);
-	@override late final _TranslationsBackupImportDe import = _TranslationsBackupImportDe._(_root);
-	@override late final _TranslationsBackupAboutDe about = _TranslationsBackupAboutDe._(_root);
+	@override late final _Translations$backup$export$de export = _Translations$backup$export$de._(_root);
+	@override late final _Translations$backup$import$de import = _Translations$backup$import$de._(_root);
+	@override late final _Translations$backup$about$de about = _Translations$backup$about$de._(_root);
 }
 
 // Path: settings
-class _TranslationsSettingsDe extends TranslationsSettingsEn {
-	_TranslationsSettingsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$de extends Translations$settings$en {
+	_Translations$settings$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -528,35 +528,35 @@ class _TranslationsSettingsDe extends TranslationsSettingsEn {
 	@override String get title_short => 'Einstellungen';
 	@override String get description => 'Thema, Sprache, Daten und mehr';
 	@override String get edit_profile => 'Profil bearbeiten';
-	@override late final _TranslationsSettingsGeneralDe general = _TranslationsSettingsGeneralDe._(_root);
-	@override late final _TranslationsSettingsSecurityDe security = _TranslationsSettingsSecurityDe._(_root);
-	@override late final _TranslationsSettingsTransactionsDe transactions = _TranslationsSettingsTransactionsDe._(_root);
-	@override late final _TranslationsSettingsAutoImportDe auto_import = _TranslationsSettingsAutoImportDe._(_root);
-	@override late final _TranslationsSettingsAppearanceDe appearance = _TranslationsSettingsAppearanceDe._(_root);
+	@override late final _Translations$settings$general$de general = _Translations$settings$general$de._(_root);
+	@override late final _Translations$settings$security$de security = _Translations$settings$security$de._(_root);
+	@override late final _Translations$settings$transactions$de transactions = _Translations$settings$transactions$de._(_root);
+	@override late final _Translations$settings$auto_import$de auto_import = _Translations$settings$auto_import$de._(_root);
+	@override late final _Translations$settings$appearance$de appearance = _Translations$settings$appearance$de._(_root);
 }
 
 // Path: more
-class _TranslationsMoreDe extends TranslationsMoreEn {
-	_TranslationsMoreDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$more$de extends Translations$more$en {
+	_Translations$more$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
 	@override String get title => 'Mehr';
 	@override String get title_long => 'Weitere Aktionen';
-	@override late final _TranslationsMoreSearchDe search = _TranslationsMoreSearchDe._(_root);
-	@override late final _TranslationsMoreSectionsDe sections = _TranslationsMoreSectionsDe._(_root);
-	@override late final _TranslationsMoreAccountDe account = _TranslationsMoreAccountDe._(_root);
-	@override late final _TranslationsMoreThemeDe theme = _TranslationsMoreThemeDe._(_root);
-	@override late final _TranslationsMoreAiDe ai = _TranslationsMoreAiDe._(_root);
-	@override late final _TranslationsMoreDataDe data = _TranslationsMoreDataDe._(_root);
-	@override late final _TranslationsMoreAboutUsDe about_us = _TranslationsMoreAboutUsDe._(_root);
-	@override late final _TranslationsMoreHelpUsDe help_us = _TranslationsMoreHelpUsDe._(_root);
+	@override late final _Translations$more$search$de search = _Translations$more$search$de._(_root);
+	@override late final _Translations$more$sections$de sections = _Translations$more$sections$de._(_root);
+	@override late final _Translations$more$account$de account = _Translations$more$account$de._(_root);
+	@override late final _Translations$more$theme$de theme = _Translations$more$theme$de._(_root);
+	@override late final _Translations$more$ai$de ai = _Translations$more$ai$de._(_root);
+	@override late final _Translations$more$data$de data = _Translations$more$data$de._(_root);
+	@override late final _Translations$more$about_us$de about_us = _Translations$more$about_us$de._(_root);
+	@override late final _Translations$more$help_us$de help_us = _Translations$more$help_us$de._(_root);
 }
 
 // Path: general.leave_without_saving
-class _TranslationsGeneralLeaveWithoutSavingDe extends TranslationsGeneralLeaveWithoutSavingEn {
-	_TranslationsGeneralLeaveWithoutSavingDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$general$leave_without_saving$de extends Translations$general$leave_without_saving$en {
+	_Translations$general$leave_without_saving$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -566,8 +566,8 @@ class _TranslationsGeneralLeaveWithoutSavingDe extends TranslationsGeneralLeaveW
 }
 
 // Path: general.clipboard
-class _TranslationsGeneralClipboardDe extends TranslationsGeneralClipboardEn {
-	_TranslationsGeneralClipboardDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$general$clipboard$de extends Translations$general$clipboard$en {
+	_Translations$general$clipboard$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -577,8 +577,8 @@ class _TranslationsGeneralClipboardDe extends TranslationsGeneralClipboardEn {
 }
 
 // Path: general.time
-class _TranslationsGeneralTimeDe extends TranslationsGeneralTimeEn {
-	_TranslationsGeneralTimeDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$general$time$de extends Translations$general$time$en {
+	_Translations$general$time$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -592,15 +592,15 @@ class _TranslationsGeneralTimeDe extends TranslationsGeneralTimeEn {
 	@override String get time => 'Zeit';
 	@override String get each => 'Jede';
 	@override String get after => 'Nach';
-	@override late final _TranslationsGeneralTimeRangesDe ranges = _TranslationsGeneralTimeRangesDe._(_root);
-	@override late final _TranslationsGeneralTimePeriodicityDe periodicity = _TranslationsGeneralTimePeriodicityDe._(_root);
-	@override late final _TranslationsGeneralTimeCurrentDe current = _TranslationsGeneralTimeCurrentDe._(_root);
-	@override late final _TranslationsGeneralTimeAllDe all = _TranslationsGeneralTimeAllDe._(_root);
+	@override late final _Translations$general$time$ranges$de ranges = _Translations$general$time$ranges$de._(_root);
+	@override late final _Translations$general$time$periodicity$de periodicity = _Translations$general$time$periodicity$de._(_root);
+	@override late final _Translations$general$time$current$de current = _Translations$general$time$current$de._(_root);
+	@override late final _Translations$general$time$all$de all = _Translations$general$time$all$de._(_root);
 }
 
 // Path: general.transaction_order
-class _TranslationsGeneralTransactionOrderDe extends TranslationsGeneralTransactionOrderEn {
-	_TranslationsGeneralTransactionOrderDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$general$transaction_order$de extends Translations$general$transaction_order$en {
+	_Translations$general$transaction_order$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -612,8 +612,8 @@ class _TranslationsGeneralTransactionOrderDe extends TranslationsGeneralTransact
 }
 
 // Path: general.validations
-class _TranslationsGeneralValidationsDe extends TranslationsGeneralValidationsEn {
-	_TranslationsGeneralValidationsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$general$validations$de extends Translations$general$validations$en {
+	_Translations$general$validations$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -626,8 +626,8 @@ class _TranslationsGeneralValidationsDe extends TranslationsGeneralValidationsEn
 }
 
 // Path: financial_health.review
-class _TranslationsFinancialHealthReviewDe extends TranslationsFinancialHealthReviewEn {
-	_TranslationsFinancialHealthReviewDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$financial_health$review$de extends Translations$financial_health$review$en {
+	_Translations$financial_health$review$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -680,12 +680,12 @@ class _TranslationsFinancialHealthReviewDe extends TranslationsFinancialHealthRe
 				return 'Unzureichende Daten';
 		}
 	}
-	@override late final _TranslationsFinancialHealthReviewDescrDe descr = _TranslationsFinancialHealthReviewDescrDe._(_root);
+	@override late final _Translations$financial_health$review$descr$de descr = _Translations$financial_health$review$descr$de._(_root);
 }
 
 // Path: financial_health.months_without_income
-class _TranslationsFinancialHealthMonthsWithoutIncomeDe extends TranslationsFinancialHealthMonthsWithoutIncomeEn {
-	_TranslationsFinancialHealthMonthsWithoutIncomeDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$financial_health$months_without_income$de extends Translations$financial_health$months_without_income$en {
+	_Translations$financial_health$months_without_income$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -701,21 +701,21 @@ class _TranslationsFinancialHealthMonthsWithoutIncomeDe extends TranslationsFina
 }
 
 // Path: financial_health.savings_percentage
-class _TranslationsFinancialHealthSavingsPercentageDe extends TranslationsFinancialHealthSavingsPercentageEn {
-	_TranslationsFinancialHealthSavingsPercentageDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$financial_health$savings_percentage$de extends Translations$financial_health$savings_percentage$en {
+	_Translations$financial_health$savings_percentage$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
 	@override String get title => 'Sparprozentsatz';
 	@override String get subtitle => 'Welcher Teil Deines Einkommens wird in diesem Zeitraum nicht ausgegeben?';
-	@override late final _TranslationsFinancialHealthSavingsPercentageTextDe text = _TranslationsFinancialHealthSavingsPercentageTextDe._(_root);
+	@override late final _Translations$financial_health$savings_percentage$text$de text = _Translations$financial_health$savings_percentage$text$de._(_root);
 	@override String get suggestion => 'Denk daran, dass es ratsam ist, mindestens 15-20 % Deines Einkommens zu sparen.';
 }
 
 // Path: icon_selector.scopes
-class _TranslationsIconSelectorScopesDe extends TranslationsIconSelectorScopesEn {
-	_TranslationsIconSelectorScopesDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$icon_selector$scopes$de extends Translations$icon_selector$scopes$en {
+	_Translations$icon_selector$scopes$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -731,8 +731,8 @@ class _TranslationsIconSelectorScopesDe extends TranslationsIconSelectorScopesEn
 }
 
 // Path: transaction.next_payments
-class _TranslationsTransactionNextPaymentsDe extends TranslationsTransactionNextPaymentsEn {
-	_TranslationsTransactionNextPaymentsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$next_payments$de extends Translations$transaction$next_payments$en {
+	_Translations$transaction$next_payments$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -751,8 +751,8 @@ class _TranslationsTransactionNextPaymentsDe extends TranslationsTransactionNext
 }
 
 // Path: transaction.list
-class _TranslationsTransactionListDe extends TranslationsTransactionListEn {
-	_TranslationsTransactionListDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$list$de extends Translations$transaction$list$en {
+	_Translations$transaction$list$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -770,12 +770,12 @@ class _TranslationsTransactionListDe extends TranslationsTransactionListEn {
 		one: '${n} Transaktion ausgewählt',
 		other: '${n} Transaktionen ausgewählt',
 	);
-	@override late final _TranslationsTransactionListBulkEditDe bulk_edit = _TranslationsTransactionListBulkEditDe._(_root);
+	@override late final _Translations$transaction$list$bulk_edit$de bulk_edit = _Translations$transaction$list$bulk_edit$de._(_root);
 }
 
 // Path: transaction.filters
-class _TranslationsTransactionFiltersDe extends TranslationsTransactionFiltersEn {
-	_TranslationsTransactionFiltersDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$filters$de extends Translations$transaction$filters$en {
+	_Translations$transaction$filters$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -788,17 +788,17 @@ class _TranslationsTransactionFiltersDe extends TranslationsTransactionFiltersEn
 	@override String from_date_def({required Object date}) => 'Von der ${date}';
 	@override String to_date_def({required Object date}) => 'Bis zum ${date}';
 	@override String get reset => 'Filter zurücksetzen';
-	@override late final _TranslationsTransactionFiltersSavedDe saved = _TranslationsTransactionFiltersSavedDe._(_root);
+	@override late final _Translations$transaction$filters$saved$de saved = _Translations$transaction$filters$saved$de._(_root);
 }
 
 // Path: transaction.form
-class _TranslationsTransactionFormDe extends TranslationsTransactionFormEn {
-	_TranslationsTransactionFormDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$form$de extends Translations$transaction$form$en {
+	_Translations$transaction$form$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
-	@override late final _TranslationsTransactionFormValidatorsDe validators = _TranslationsTransactionFormValidatorsDe._(_root);
+	@override late final _Translations$transaction$form$validators$de validators = _Translations$transaction$form$validators$de._(_root);
 	@override String get title => 'Transaktionstitel';
 	@override String get title_short => 'Titel';
 	@override String get value => 'Wert der Transaktion';
@@ -811,8 +811,8 @@ class _TranslationsTransactionFormDe extends TranslationsTransactionFormEn {
 }
 
 // Path: transaction.reversed
-class _TranslationsTransactionReversedDe extends TranslationsTransactionReversedEn {
-	_TranslationsTransactionReversedDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$reversed$de extends Translations$transaction$reversed$en {
+	_Translations$transaction$reversed$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -824,8 +824,8 @@ class _TranslationsTransactionReversedDe extends TranslationsTransactionReversed
 }
 
 // Path: transaction.status
-class _TranslationsTransactionStatusDe extends TranslationsTransactionStatusEn {
-	_TranslationsTransactionStatusDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$status$de extends Translations$transaction$status$en {
+	_Translations$transaction$status$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -849,8 +849,8 @@ class _TranslationsTransactionStatusDe extends TranslationsTransactionStatusEn {
 }
 
 // Path: transaction.types
-class _TranslationsTransactionTypesDe extends TranslationsTransactionTypesEn {
-	_TranslationsTransactionTypesDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$types$de extends Translations$transaction$types$en {
+	_Translations$transaction$types$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -874,8 +874,8 @@ class _TranslationsTransactionTypesDe extends TranslationsTransactionTypesEn {
 }
 
 // Path: transaction.receipt_import
-class _TranslationsTransactionReceiptImportDe extends TranslationsTransactionReceiptImportEn {
-	_TranslationsTransactionReceiptImportDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$receipt_import$de extends Translations$transaction$receipt_import$en {
+	_Translations$transaction$receipt_import$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -889,25 +889,25 @@ class _TranslationsTransactionReceiptImportDe extends TranslationsTransactionRec
 	@override String get review_subtitle => 'Validate and edit fields before creating the transaction';
 	@override String get review_cta_continue => 'Continue';
 	@override String get review_cta_retry => 'Retry';
-	@override late final _TranslationsTransactionReceiptImportErrorDe error = _TranslationsTransactionReceiptImportErrorDe._(_root);
-	@override late final _TranslationsTransactionReceiptImportFieldDe field = _TranslationsTransactionReceiptImportFieldDe._(_root);
+	@override late final _Translations$transaction$receipt_import$error$de error = _Translations$transaction$receipt_import$error$de._(_root);
+	@override late final _Translations$transaction$receipt_import$field$de field = _Translations$transaction$receipt_import$field$de._(_root);
 }
 
 // Path: transfer.form
-class _TranslationsTransferFormDe extends TranslationsTransferFormEn {
-	_TranslationsTransferFormDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transfer$form$de extends Translations$transfer$form$en {
+	_Translations$transfer$form$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
 	@override String get from => 'Origin-Konto';
 	@override String get to => 'Zielkonto';
-	@override late final _TranslationsTransferFormValueInDestinyDe value_in_destiny = _TranslationsTransferFormValueInDestinyDe._(_root);
+	@override late final _Translations$transfer$form$value_in_destiny$de value_in_destiny = _Translations$transfer$form$value_in_destiny$de._(_root);
 }
 
 // Path: recurrent_transactions.details
-class _TranslationsRecurrentTransactionsDetailsDe extends TranslationsRecurrentTransactionsDetailsEn {
-	_TranslationsRecurrentTransactionsDetailsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$recurrent_transactions$details$de extends Translations$recurrent_transactions$details$en {
+	_Translations$recurrent_transactions$details$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -920,8 +920,8 @@ class _TranslationsRecurrentTransactionsDetailsDe extends TranslationsRecurrentT
 }
 
 // Path: recurrent_transactions.status
-class _TranslationsRecurrentTransactionsStatusDe extends TranslationsRecurrentTransactionsStatusEn {
-	_TranslationsRecurrentTransactionsStatusDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$recurrent_transactions$status$de extends Translations$recurrent_transactions$status$en {
+	_Translations$recurrent_transactions$status$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -934,8 +934,8 @@ class _TranslationsRecurrentTransactionsStatusDe extends TranslationsRecurrentTr
 }
 
 // Path: account.types
-class _TranslationsAccountTypesDe extends TranslationsAccountTypesEn {
-	_TranslationsAccountTypesDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$account$types$de extends Translations$account$types$en {
+	_Translations$account$types$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -949,8 +949,8 @@ class _TranslationsAccountTypesDe extends TranslationsAccountTypesEn {
 }
 
 // Path: account.form
-class _TranslationsAccountFormDe extends TranslationsAccountFormEn {
-	_TranslationsAccountFormDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$account$form$de extends Translations$account$form$en {
+	_Translations$account$form$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -971,8 +971,8 @@ class _TranslationsAccountFormDe extends TranslationsAccountFormEn {
 }
 
 // Path: account.delete
-class _TranslationsAccountDeleteDe extends TranslationsAccountDeleteEn {
-	_TranslationsAccountDeleteDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$account$delete$de extends Translations$account$delete$en {
+	_Translations$account$delete$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -983,8 +983,8 @@ class _TranslationsAccountDeleteDe extends TranslationsAccountDeleteEn {
 }
 
 // Path: account.close
-class _TranslationsAccountCloseDe extends TranslationsAccountCloseEn {
-	_TranslationsAccountCloseDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$account$close$de extends Translations$account$close$en {
+	_Translations$account$close$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -999,8 +999,8 @@ class _TranslationsAccountCloseDe extends TranslationsAccountCloseEn {
 }
 
 // Path: account.select
-class _TranslationsAccountSelectDe extends TranslationsAccountSelectEn {
-	_TranslationsAccountSelectDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$account$select$de extends Translations$account$select$en {
+	_Translations$account$select$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1011,8 +1011,8 @@ class _TranslationsAccountSelectDe extends TranslationsAccountSelectEn {
 }
 
 // Path: currencies.exchange_rate_form
-class _TranslationsCurrenciesExchangeRateFormDe extends TranslationsCurrenciesExchangeRateFormEn {
-	_TranslationsCurrenciesExchangeRateFormDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$currencies$exchange_rate_form$de extends Translations$currencies$exchange_rate_form$en {
+	_Translations$currencies$exchange_rate_form$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1029,8 +1029,8 @@ class _TranslationsCurrenciesExchangeRateFormDe extends TranslationsCurrenciesEx
 }
 
 // Path: currencies.types
-class _TranslationsCurrenciesTypesDe extends TranslationsCurrenciesTypesEn {
-	_TranslationsCurrenciesTypesDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$currencies$types$de extends Translations$currencies$types$en {
+	_Translations$currencies$types$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1042,8 +1042,8 @@ class _TranslationsCurrenciesTypesDe extends TranslationsCurrenciesTypesEn {
 }
 
 // Path: currencies.currency_form
-class _TranslationsCurrenciesCurrencyFormDe extends TranslationsCurrenciesCurrencyFormEn {
-	_TranslationsCurrenciesCurrencyFormDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$currencies$currency_form$de extends Translations$currencies$currency_form$en {
+	_Translations$currencies$currency_form$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1062,8 +1062,8 @@ class _TranslationsCurrenciesCurrencyFormDe extends TranslationsCurrenciesCurren
 }
 
 // Path: tags.form
-class _TranslationsTagsFormDe extends TranslationsTagsFormEn {
-	_TranslationsTagsFormDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$tags$form$de extends Translations$tags$form$en {
+	_Translations$tags$form$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1073,8 +1073,8 @@ class _TranslationsTagsFormDe extends TranslationsTagsFormEn {
 }
 
 // Path: tags.select
-class _TranslationsTagsSelectDe extends TranslationsTagsSelectEn {
-	_TranslationsTagsSelectDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$tags$select$de extends Translations$tags$select$en {
+	_Translations$tags$select$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1084,8 +1084,8 @@ class _TranslationsTagsSelectDe extends TranslationsTagsSelectEn {
 }
 
 // Path: categories.select
-class _TranslationsCategoriesSelectDe extends TranslationsCategoriesSelectEn {
-	_TranslationsCategoriesSelectDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$categories$select$de extends Translations$categories$select$en {
+	_Translations$categories$select$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1099,8 +1099,8 @@ class _TranslationsCategoriesSelectDe extends TranslationsCategoriesSelectEn {
 }
 
 // Path: budgets.form
-class _TranslationsBudgetsFormDe extends TranslationsBudgetsFormEn {
-	_TranslationsBudgetsFormDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$budgets$form$de extends Translations$budgets$form$en {
+	_Translations$budgets$form$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1116,8 +1116,8 @@ class _TranslationsBudgetsFormDe extends TranslationsBudgetsFormEn {
 }
 
 // Path: budgets.details
-class _TranslationsBudgetsDetailsDe extends TranslationsBudgetsDetailsEn {
-	_TranslationsBudgetsDetailsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$budgets$details$de extends Translations$budgets$details$en {
+	_Translations$budgets$details$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1130,8 +1130,8 @@ class _TranslationsBudgetsDetailsDe extends TranslationsBudgetsDetailsEn {
 }
 
 // Path: budgets.target_timeline_statuses
-class _TranslationsBudgetsTargetTimelineStatusesDe extends TranslationsBudgetsTargetTimelineStatusesEn {
-	_TranslationsBudgetsTargetTimelineStatusesDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$budgets$target_timeline_statuses$de extends Translations$budgets$target_timeline_statuses$en {
+	_Translations$budgets$target_timeline_statuses$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1142,31 +1142,31 @@ class _TranslationsBudgetsTargetTimelineStatusesDe extends TranslationsBudgetsTa
 }
 
 // Path: budgets.progress
-class _TranslationsBudgetsProgressDe extends TranslationsBudgetsProgressEn {
-	_TranslationsBudgetsProgressDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$budgets$progress$de extends Translations$budgets$progress$en {
+	_Translations$budgets$progress$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
-	@override late final _TranslationsBudgetsProgressLabelsDe labels = _TranslationsBudgetsProgressLabelsDe._(_root);
-	@override late final _TranslationsBudgetsProgressDescriptionDe description = _TranslationsBudgetsProgressDescriptionDe._(_root);
+	@override late final _Translations$budgets$progress$labels$de labels = _Translations$budgets$progress$labels$de._(_root);
+	@override late final _Translations$budgets$progress$description$de description = _Translations$budgets$progress$description$de._(_root);
 }
 
 // Path: goals.type
-class _TranslationsGoalsTypeDe extends TranslationsGoalsTypeEn {
-	_TranslationsGoalsTypeDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$goals$type$de extends Translations$goals$type$en {
+	_Translations$goals$type$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
 	@override String get display => 'Zieltyp';
-	@override late final _TranslationsGoalsTypeIncomeDe income = _TranslationsGoalsTypeIncomeDe._(_root);
-	@override late final _TranslationsGoalsTypeExpenseDe expense = _TranslationsGoalsTypeExpenseDe._(_root);
+	@override late final _Translations$goals$type$income$de income = _Translations$goals$type$income$de._(_root);
+	@override late final _Translations$goals$type$expense$de expense = _Translations$goals$type$expense$de._(_root);
 }
 
 // Path: goals.form
-class _TranslationsGoalsFormDe extends TranslationsGoalsFormEn {
-	_TranslationsGoalsFormDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$goals$form$de extends Translations$goals$form$en {
+	_Translations$goals$form$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1183,8 +1183,8 @@ class _TranslationsGoalsFormDe extends TranslationsGoalsFormEn {
 }
 
 // Path: goals.details
-class _TranslationsGoalsDetailsDe extends TranslationsGoalsDetailsEn {
-	_TranslationsGoalsDetailsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$goals$details$de extends Translations$goals$details$en {
+	_Translations$goals$details$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1197,8 +1197,8 @@ class _TranslationsGoalsDetailsDe extends TranslationsGoalsDetailsEn {
 }
 
 // Path: goals.target_timeline_statuses
-class _TranslationsGoalsTargetTimelineStatusesDe extends TranslationsGoalsTargetTimelineStatusesEn {
-	_TranslationsGoalsTargetTimelineStatusesDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$goals$target_timeline_statuses$de extends Translations$goals$target_timeline_statuses$en {
+	_Translations$goals$target_timeline_statuses$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1209,19 +1209,19 @@ class _TranslationsGoalsTargetTimelineStatusesDe extends TranslationsGoalsTarget
 }
 
 // Path: goals.progress
-class _TranslationsGoalsProgressDe extends TranslationsGoalsProgressEn {
-	_TranslationsGoalsProgressDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$goals$progress$de extends Translations$goals$progress$en {
+	_Translations$goals$progress$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
-	@override late final _TranslationsGoalsProgressLabelsDe labels = _TranslationsGoalsProgressLabelsDe._(_root);
-	@override late final _TranslationsGoalsProgressDescriptionDe description = _TranslationsGoalsProgressDescriptionDe._(_root);
+	@override late final _Translations$goals$progress$labels$de labels = _Translations$goals$progress$labels$de._(_root);
+	@override late final _Translations$goals$progress$description$de description = _Translations$goals$progress$description$de._(_root);
 }
 
 // Path: debts.form
-class _TranslationsDebtsFormDe extends TranslationsDebtsFormEn {
-	_TranslationsDebtsFormDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$form$de extends Translations$debts$form$en {
+	_Translations$debts$form$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1231,13 +1231,13 @@ class _TranslationsDebtsFormDe extends TranslationsDebtsFormEn {
 	@override String get total_amount => 'Total amount';
 	@override String get step_initial_value => 'Initial value';
 	@override String get step_details => 'Details';
-	@override late final _TranslationsDebtsFormFromTransactionDe from_transaction = _TranslationsDebtsFormFromTransactionDe._(_root);
-	@override late final _TranslationsDebtsFormFromAmountDe from_amount = _TranslationsDebtsFormFromAmountDe._(_root);
+	@override late final _Translations$debts$form$from_transaction$de from_transaction = _Translations$debts$form$from_transaction$de._(_root);
+	@override late final _Translations$debts$form$from_amount$de from_amount = _Translations$debts$form$from_amount$de._(_root);
 }
 
 // Path: debts.direction
-class _TranslationsDebtsDirectionDe extends TranslationsDebtsDirectionEn {
-	_TranslationsDebtsDirectionDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$direction$de extends Translations$debts$direction$en {
+	_Translations$debts$direction$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1247,8 +1247,8 @@ class _TranslationsDebtsDirectionDe extends TranslationsDebtsDirectionEn {
 }
 
 // Path: debts.status
-class _TranslationsDebtsStatusDe extends TranslationsDebtsStatusEn {
-	_TranslationsDebtsStatusDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$status$de extends Translations$debts$status$en {
+	_Translations$debts$status$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1258,8 +1258,8 @@ class _TranslationsDebtsStatusDe extends TranslationsDebtsStatusEn {
 }
 
 // Path: debts.details
-class _TranslationsDebtsDetailsDe extends TranslationsDebtsDetailsEn {
-	_TranslationsDebtsDetailsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$details$de extends Translations$debts$details$en {
+	_Translations$debts$details$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1273,8 +1273,8 @@ class _TranslationsDebtsDetailsDe extends TranslationsDebtsDetailsEn {
 }
 
 // Path: debts.empty
-class _TranslationsDebtsEmptyDe extends TranslationsDebtsEmptyEn {
-	_TranslationsDebtsEmptyDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$empty$de extends Translations$debts$empty$en {
+	_Translations$debts$empty$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1284,24 +1284,24 @@ class _TranslationsDebtsEmptyDe extends TranslationsDebtsEmptyEn {
 }
 
 // Path: debts.actions
-class _TranslationsDebtsActionsDe extends TranslationsDebtsActionsEn {
-	_TranslationsDebtsActionsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$actions$de extends Translations$debts$actions$en {
+	_Translations$debts$actions$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
-	@override late final _TranslationsDebtsActionsEditDe edit = _TranslationsDebtsActionsEditDe._(_root);
-	@override late final _TranslationsDebtsActionsDeleteDe delete = _TranslationsDebtsActionsDeleteDe._(_root);
-	@override late final _TranslationsDebtsActionsAddRegisterDe add_register = _TranslationsDebtsActionsAddRegisterDe._(_root);
-	@override late final _TranslationsDebtsActionsLinkTransactionDe link_transaction = _TranslationsDebtsActionsLinkTransactionDe._(_root);
-	@override late final _TranslationsDebtsActionsUnlinkTransactionDe unlink_transaction = _TranslationsDebtsActionsUnlinkTransactionDe._(_root);
-	@override late final _TranslationsDebtsActionsNewTransactionDe new_transaction = _TranslationsDebtsActionsNewTransactionDe._(_root);
-	@override late final _TranslationsDebtsActionsCreateDe create = _TranslationsDebtsActionsCreateDe._(_root);
+	@override late final _Translations$debts$actions$edit$de edit = _Translations$debts$actions$edit$de._(_root);
+	@override late final _Translations$debts$actions$delete$de delete = _Translations$debts$actions$delete$de._(_root);
+	@override late final _Translations$debts$actions$add_register$de add_register = _Translations$debts$actions$add_register$de._(_root);
+	@override late final _Translations$debts$actions$link_transaction$de link_transaction = _Translations$debts$actions$link_transaction$de._(_root);
+	@override late final _Translations$debts$actions$unlink_transaction$de unlink_transaction = _Translations$debts$actions$unlink_transaction$de._(_root);
+	@override late final _Translations$debts$actions$new_transaction$de new_transaction = _Translations$debts$actions$new_transaction$de._(_root);
+	@override late final _Translations$debts$actions$create$de create = _Translations$debts$actions$create$de._(_root);
 }
 
 // Path: backup.export
-class _TranslationsBackupExportDe extends TranslationsBackupExportEn {
-	_TranslationsBackupExportDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$backup$export$de extends Translations$backup$export$en {
+	_Translations$backup$export$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1327,8 +1327,8 @@ class _TranslationsBackupExportDe extends TranslationsBackupExportEn {
 }
 
 // Path: backup.import
-class _TranslationsBackupImportDe extends TranslationsBackupImportEn {
-	_TranslationsBackupImportDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$backup$import$de extends Translations$backup$import$en {
+	_Translations$backup$import$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1341,15 +1341,15 @@ class _TranslationsBackupImportDe extends TranslationsBackupImportEn {
 	@override String get restore_backup_warn_title => 'Alle Daten überschreiben';
 	@override String get select_other_file => 'Andere Datei auswählen';
 	@override String get tap_to_select_file => 'Tippe, um eine Datei auszuwählen';
-	@override late final _TranslationsBackupImportManualImportDe manual_import = _TranslationsBackupImportManualImportDe._(_root);
+	@override late final _Translations$backup$import$manual_import$de manual_import = _Translations$backup$import$manual_import$de._(_root);
 	@override String get success => 'Der Import wurde erfolgreich durchgeführt';
 	@override String get error => 'Fehler beim Importieren der Datei. Bitte kontaktiere den Entwickler ramsesdb.dev@gmail.com';
 	@override String get cancelled => 'Der Import wurde vom Benutzer abgebrochen';
 }
 
 // Path: backup.about
-class _TranslationsBackupAboutDe extends TranslationsBackupAboutEn {
-	_TranslationsBackupAboutDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$backup$about$de extends Translations$backup$about$en {
+	_Translations$backup$about$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1362,8 +1362,8 @@ class _TranslationsBackupAboutDe extends TranslationsBackupAboutEn {
 }
 
 // Path: settings.general
-class _TranslationsSettingsGeneralDe extends TranslationsSettingsGeneralEn {
-	_TranslationsSettingsGeneralDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$general$de extends Translations$settings$general$en {
+	_Translations$settings$general$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1372,13 +1372,13 @@ class _TranslationsSettingsGeneralDe extends TranslationsSettingsGeneralEn {
 	@override String get menu_descr => 'Sprache, Datenschutz und mehr';
 	@override String get show_all_decimals => 'Alle Nachkommastellen anzeigen';
 	@override String get show_all_decimals_descr => 'Alle Dezimalstellen anzeigen, auch bei nachgestellten Nullen';
-	@override late final _TranslationsSettingsGeneralLanguageDe language = _TranslationsSettingsGeneralLanguageDe._(_root);
-	@override late final _TranslationsSettingsGeneralLocaleDe locale = _TranslationsSettingsGeneralLocaleDe._(_root);
+	@override late final _Translations$settings$general$language$de language = _Translations$settings$general$language$de._(_root);
+	@override late final _Translations$settings$general$locale$de locale = _Translations$settings$general$locale$de._(_root);
 }
 
 // Path: settings.security
-class _TranslationsSettingsSecurityDe extends TranslationsSettingsSecurityEn {
-	_TranslationsSettingsSecurityDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$security$de extends Translations$settings$security$en {
+	_Translations$settings$security$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1390,12 +1390,12 @@ class _TranslationsSettingsSecurityDe extends TranslationsSettingsSecurityEn {
 	@override String get private_mode_descr => 'Alle Geldwerte ausblenden';
 	@override String get private_mode_activated => 'Privatmodus aktiviert';
 	@override String get private_mode_deactivated => 'Privatmodus deaktiviert';
-	@override late final _TranslationsSettingsSecurityBiometricDe biometric = _TranslationsSettingsSecurityBiometricDe._(_root);
+	@override late final _Translations$settings$security$biometric$de biometric = _Translations$settings$security$biometric$de._(_root);
 }
 
 // Path: settings.transactions
-class _TranslationsSettingsTransactionsDe extends TranslationsSettingsTransactionsEn {
-	_TranslationsSettingsTransactionsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$transactions$de extends Translations$settings$transactions$en {
+	_Translations$settings$transactions$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1403,15 +1403,15 @@ class _TranslationsSettingsTransactionsDe extends TranslationsSettingsTransactio
 	@override String get menu_title => 'Transaktionen';
 	@override String get menu_descr => 'Konfigurieren Sie das Verhalten Ihrer Transaktionen';
 	@override String get title => 'Transaktionseinstellungen';
-	@override late final _TranslationsSettingsTransactionsStyleDe style = _TranslationsSettingsTransactionsStyleDe._(_root);
-	@override late final _TranslationsSettingsTransactionsSwipeActionsDe swipe_actions = _TranslationsSettingsTransactionsSwipeActionsDe._(_root);
-	@override late final _TranslationsSettingsTransactionsDefaultValuesDe default_values = _TranslationsSettingsTransactionsDefaultValuesDe._(_root);
-	@override late final _TranslationsSettingsTransactionsDefaultTypeDe default_type = _TranslationsSettingsTransactionsDefaultTypeDe._(_root);
+	@override late final _Translations$settings$transactions$style$de style = _Translations$settings$transactions$style$de._(_root);
+	@override late final _Translations$settings$transactions$swipe_actions$de swipe_actions = _Translations$settings$transactions$swipe_actions$de._(_root);
+	@override late final _Translations$settings$transactions$default_values$de default_values = _Translations$settings$transactions$default_values$de._(_root);
+	@override late final _Translations$settings$transactions$default_type$de default_type = _Translations$settings$transactions$default_type$de._(_root);
 }
 
 // Path: settings.auto_import
-class _TranslationsSettingsAutoImportDe extends TranslationsSettingsAutoImportEn {
-	_TranslationsSettingsAutoImportDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$auto_import$de extends Translations$settings$auto_import$en {
+	_Translations$settings$auto_import$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1420,8 +1420,8 @@ class _TranslationsSettingsAutoImportDe extends TranslationsSettingsAutoImportEn
 }
 
 // Path: settings.appearance
-class _TranslationsSettingsAppearanceDe extends TranslationsSettingsAppearanceEn {
-	_TranslationsSettingsAppearanceDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$appearance$de extends Translations$settings$appearance$en {
+	_Translations$settings$appearance$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1429,7 +1429,7 @@ class _TranslationsSettingsAppearanceDe extends TranslationsSettingsAppearanceEn
 	@override String get menu_title => 'Thema & Stil';
 	@override String get menu_descr => 'Themenauswahl, Farben und andere Dinge im Zusammenhang mit dem Erscheinungsbild der App';
 	@override String get theme_and_colors => 'Thema und Farben';
-	@override late final _TranslationsSettingsAppearanceThemeDe theme = _TranslationsSettingsAppearanceThemeDe._(_root);
+	@override late final _Translations$settings$appearance$theme$de theme = _Translations$settings$appearance$theme$de._(_root);
 	@override String get amoled_mode => 'AMOLED-Modus';
 	@override String get amoled_mode_descr => 'Verwende nach Möglichkeit einn rein schwarzen Hintergrund. Das wird den Akku von Geräten mit AMOLED-Bildschirmen etwas schonen.';
 	@override String get dynamic_colors => 'Dynamische Farben';
@@ -1442,8 +1442,8 @@ class _TranslationsSettingsAppearanceDe extends TranslationsSettingsAppearanceEn
 }
 
 // Path: more.search
-class _TranslationsMoreSearchDe extends TranslationsMoreSearchEn {
-	_TranslationsMoreSearchDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$more$search$de extends Translations$more$search$en {
+	_Translations$more$search$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1452,8 +1452,8 @@ class _TranslationsMoreSearchDe extends TranslationsMoreSearchEn {
 }
 
 // Path: more.sections
-class _TranslationsMoreSectionsDe extends TranslationsMoreSectionsEn {
-	_TranslationsMoreSectionsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$more$sections$de extends Translations$more$sections$en {
+	_Translations$more$sections$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1467,8 +1467,8 @@ class _TranslationsMoreSectionsDe extends TranslationsMoreSectionsEn {
 }
 
 // Path: more.account
-class _TranslationsMoreAccountDe extends TranslationsMoreAccountEn {
-	_TranslationsMoreAccountDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$more$account$de extends Translations$more$account$en {
+	_Translations$more$account$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1482,8 +1482,8 @@ class _TranslationsMoreAccountDe extends TranslationsMoreAccountEn {
 }
 
 // Path: more.theme
-class _TranslationsMoreThemeDe extends TranslationsMoreThemeEn {
-	_TranslationsMoreThemeDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$more$theme$de extends Translations$more$theme$en {
+	_Translations$more$theme$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1497,8 +1497,8 @@ class _TranslationsMoreThemeDe extends TranslationsMoreThemeEn {
 }
 
 // Path: more.ai
-class _TranslationsMoreAiDe extends TranslationsMoreAiEn {
-	_TranslationsMoreAiDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$more$ai$de extends Translations$more$ai$en {
+	_Translations$more$ai$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1509,8 +1509,8 @@ class _TranslationsMoreAiDe extends TranslationsMoreAiEn {
 }
 
 // Path: more.data
-class _TranslationsMoreDataDe extends TranslationsMoreDataEn {
-	_TranslationsMoreDataDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$more$data$de extends Translations$more$data$en {
+	_Translations$more$data$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1525,21 +1525,21 @@ class _TranslationsMoreDataDe extends TranslationsMoreDataEn {
 }
 
 // Path: more.about_us
-class _TranslationsMoreAboutUsDe extends TranslationsMoreAboutUsEn {
-	_TranslationsMoreAboutUsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$more$about_us$de extends Translations$more$about_us$en {
+	_Translations$more$about_us$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
 	@override String get display => 'App-Informationen';
 	@override String get description => 'Finden Sie die Bedingungen von NITIDO und wichtige Informationen, und nehmen Sie Kontakt auf, um Fehler zu melden oder Ideen zu teilen';
-	@override late final _TranslationsMoreAboutUsLegalDe legal = _TranslationsMoreAboutUsLegalDe._(_root);
-	@override late final _TranslationsMoreAboutUsProjectDe project = _TranslationsMoreAboutUsProjectDe._(_root);
+	@override late final _Translations$more$about_us$legal$de legal = _Translations$more$about_us$legal$de._(_root);
+	@override late final _Translations$more$about_us$project$de project = _Translations$more$about_us$project$de._(_root);
 }
 
 // Path: more.help_us
-class _TranslationsMoreHelpUsDe extends TranslationsMoreHelpUsEn {
-	_TranslationsMoreHelpUsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$more$help_us$de extends Translations$more$help_us$en {
+	_Translations$more$help_us$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1557,8 +1557,8 @@ class _TranslationsMoreHelpUsDe extends TranslationsMoreHelpUsEn {
 }
 
 // Path: general.time.ranges
-class _TranslationsGeneralTimeRangesDe extends TranslationsGeneralTimeRangesEn {
-	_TranslationsGeneralTimeRangesDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$general$time$ranges$de extends Translations$general$time$ranges$en {
+	_Translations$general$time$ranges$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1567,7 +1567,7 @@ class _TranslationsGeneralTimeRangesDe extends TranslationsGeneralTimeRangesEn {
 	@override String get it_repeat => 'Wiederholt';
 	@override String get it_ends => 'Endet';
 	@override String get forever => 'Für immer';
-	@override late final _TranslationsGeneralTimeRangesTypesDe types = _TranslationsGeneralTimeRangesTypesDe._(_root);
+	@override late final _Translations$general$time$ranges$types$de types = _Translations$general$time$ranges$types$de._(_root);
 	@override String each_range({required num n, required Object range}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('de'))(n,
 		one: 'Jeder ${range}',
 		other: 'Jeder ${n} ${range}',
@@ -1603,8 +1603,8 @@ class _TranslationsGeneralTimeRangesDe extends TranslationsGeneralTimeRangesEn {
 }
 
 // Path: general.time.periodicity
-class _TranslationsGeneralTimePeriodicityDe extends TranslationsGeneralTimePeriodicityEn {
-	_TranslationsGeneralTimePeriodicityDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$general$time$periodicity$de extends Translations$general$time$periodicity$en {
+	_Translations$general$time$periodicity$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1625,8 +1625,8 @@ class _TranslationsGeneralTimePeriodicityDe extends TranslationsGeneralTimePerio
 }
 
 // Path: general.time.current
-class _TranslationsGeneralTimeCurrentDe extends TranslationsGeneralTimeCurrentEn {
-	_TranslationsGeneralTimeCurrentDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$general$time$current$de extends Translations$general$time$current$en {
+	_Translations$general$time$current$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1640,8 +1640,8 @@ class _TranslationsGeneralTimeCurrentDe extends TranslationsGeneralTimeCurrentEn
 }
 
 // Path: general.time.all
-class _TranslationsGeneralTimeAllDe extends TranslationsGeneralTimeAllEn {
-	_TranslationsGeneralTimeAllDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$general$time$all$de extends Translations$general$time$all$en {
+	_Translations$general$time$all$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1654,8 +1654,8 @@ class _TranslationsGeneralTimeAllDe extends TranslationsGeneralTimeAllEn {
 }
 
 // Path: financial_health.review.descr
-class _TranslationsFinancialHealthReviewDescrDe extends TranslationsFinancialHealthReviewDescrEn {
-	_TranslationsFinancialHealthReviewDescrDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$financial_health$review$descr$de extends Translations$financial_health$review$descr$en {
+	_Translations$financial_health$review$descr$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1669,8 +1669,8 @@ class _TranslationsFinancialHealthReviewDescrDe extends TranslationsFinancialHea
 }
 
 // Path: financial_health.savings_percentage.text
-class _TranslationsFinancialHealthSavingsPercentageTextDe extends TranslationsFinancialHealthSavingsPercentageTextEn {
-	_TranslationsFinancialHealthSavingsPercentageTextDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$financial_health$savings_percentage$text$de extends Translations$financial_health$savings_percentage$text$en {
+	_Translations$financial_health$savings_percentage$text$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1682,8 +1682,8 @@ class _TranslationsFinancialHealthSavingsPercentageTextDe extends TranslationsFi
 }
 
 // Path: transaction.list.bulk_edit
-class _TranslationsTransactionListBulkEditDe extends TranslationsTransactionListBulkEditEn {
-	_TranslationsTransactionListBulkEditDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$list$bulk_edit$de extends Translations$transaction$list$bulk_edit$en {
+	_Translations$transaction$list$bulk_edit$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1694,8 +1694,8 @@ class _TranslationsTransactionListBulkEditDe extends TranslationsTransactionList
 }
 
 // Path: transaction.filters.saved
-class _TranslationsTransactionFiltersSavedDe extends TranslationsTransactionFiltersSavedEn {
-	_TranslationsTransactionFiltersSavedDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$filters$saved$de extends Translations$transaction$filters$saved$en {
+	_Translations$transaction$filters$saved$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1715,8 +1715,8 @@ class _TranslationsTransactionFiltersSavedDe extends TranslationsTransactionFilt
 }
 
 // Path: transaction.form.validators
-class _TranslationsTransactionFormValidatorsDe extends TranslationsTransactionFormValidatorsEn {
-	_TranslationsTransactionFormValidatorsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$form$validators$de extends Translations$transaction$form$validators$en {
+	_Translations$transaction$form$validators$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1730,8 +1730,8 @@ class _TranslationsTransactionFormValidatorsDe extends TranslationsTransactionFo
 }
 
 // Path: transaction.receipt_import.error
-class _TranslationsTransactionReceiptImportErrorDe extends TranslationsTransactionReceiptImportErrorEn {
-	_TranslationsTransactionReceiptImportErrorDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$receipt_import$error$de extends Translations$transaction$receipt_import$error$en {
+	_Translations$transaction$receipt_import$error$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1744,8 +1744,8 @@ class _TranslationsTransactionReceiptImportErrorDe extends TranslationsTransacti
 }
 
 // Path: transaction.receipt_import.field
-class _TranslationsTransactionReceiptImportFieldDe extends TranslationsTransactionReceiptImportFieldEn {
-	_TranslationsTransactionReceiptImportFieldDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transaction$receipt_import$field$de extends Translations$transaction$receipt_import$field$en {
+	_Translations$transaction$receipt_import$field$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1759,8 +1759,8 @@ class _TranslationsTransactionReceiptImportFieldDe extends TranslationsTransacti
 }
 
 // Path: transfer.form.value_in_destiny
-class _TranslationsTransferFormValueInDestinyDe extends TranslationsTransferFormValueInDestinyEn {
-	_TranslationsTransferFormValueInDestinyDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$transfer$form$value_in_destiny$de extends Translations$transfer$form$value_in_destiny$en {
+	_Translations$transfer$form$value_in_destiny$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1770,8 +1770,8 @@ class _TranslationsTransferFormValueInDestinyDe extends TranslationsTransferForm
 }
 
 // Path: budgets.progress.labels
-class _TranslationsBudgetsProgressLabelsDe extends TranslationsBudgetsProgressLabelsEn {
-	_TranslationsBudgetsProgressLabelsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$budgets$progress$labels$de extends Translations$budgets$progress$labels$en {
+	_Translations$budgets$progress$labels$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1784,8 +1784,8 @@ class _TranslationsBudgetsProgressLabelsDe extends TranslationsBudgetsProgressLa
 }
 
 // Path: budgets.progress.description
-class _TranslationsBudgetsProgressDescriptionDe extends TranslationsBudgetsProgressDescriptionEn {
-	_TranslationsBudgetsProgressDescriptionDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$budgets$progress$description$de extends Translations$budgets$progress$description$en {
+	_Translations$budgets$progress$description$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1799,8 +1799,8 @@ class _TranslationsBudgetsProgressDescriptionDe extends TranslationsBudgetsProgr
 }
 
 // Path: goals.type.income
-class _TranslationsGoalsTypeIncomeDe extends TranslationsGoalsTypeIncomeEn {
-	_TranslationsGoalsTypeIncomeDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$goals$type$income$de extends Translations$goals$type$income$en {
+	_Translations$goals$type$income$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1810,8 +1810,8 @@ class _TranslationsGoalsTypeIncomeDe extends TranslationsGoalsTypeIncomeEn {
 }
 
 // Path: goals.type.expense
-class _TranslationsGoalsTypeExpenseDe extends TranslationsGoalsTypeExpenseEn {
-	_TranslationsGoalsTypeExpenseDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$goals$type$expense$de extends Translations$goals$type$expense$en {
+	_Translations$goals$type$expense$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1821,8 +1821,8 @@ class _TranslationsGoalsTypeExpenseDe extends TranslationsGoalsTypeExpenseEn {
 }
 
 // Path: goals.progress.labels
-class _TranslationsGoalsProgressLabelsDe extends TranslationsGoalsProgressLabelsEn {
-	_TranslationsGoalsProgressLabelsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$goals$progress$labels$de extends Translations$goals$progress$labels$en {
+	_Translations$goals$progress$labels$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1835,8 +1835,8 @@ class _TranslationsGoalsProgressLabelsDe extends TranslationsGoalsProgressLabels
 }
 
 // Path: goals.progress.description
-class _TranslationsGoalsProgressDescriptionDe extends TranslationsGoalsProgressDescriptionEn {
-	_TranslationsGoalsProgressDescriptionDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$goals$progress$description$de extends Translations$goals$progress$description$en {
+	_Translations$goals$progress$description$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1849,8 +1849,8 @@ class _TranslationsGoalsProgressDescriptionDe extends TranslationsGoalsProgressD
 }
 
 // Path: debts.form.from_transaction
-class _TranslationsDebtsFormFromTransactionDe extends TranslationsDebtsFormFromTransactionEn {
-	_TranslationsDebtsFormFromTransactionDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$form$from_transaction$de extends Translations$debts$form$from_transaction$en {
+	_Translations$debts$form$from_transaction$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1860,8 +1860,8 @@ class _TranslationsDebtsFormFromTransactionDe extends TranslationsDebtsFormFromT
 }
 
 // Path: debts.form.from_amount
-class _TranslationsDebtsFormFromAmountDe extends TranslationsDebtsFormFromAmountEn {
-	_TranslationsDebtsFormFromAmountDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$form$from_amount$de extends Translations$debts$form$from_amount$en {
+	_Translations$debts$form$from_amount$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1871,8 +1871,8 @@ class _TranslationsDebtsFormFromAmountDe extends TranslationsDebtsFormFromAmount
 }
 
 // Path: debts.actions.edit
-class _TranslationsDebtsActionsEditDe extends TranslationsDebtsActionsEditEn {
-	_TranslationsDebtsActionsEditDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$actions$edit$de extends Translations$debts$actions$edit$en {
+	_Translations$debts$actions$edit$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1882,8 +1882,8 @@ class _TranslationsDebtsActionsEditDe extends TranslationsDebtsActionsEditEn {
 }
 
 // Path: debts.actions.delete
-class _TranslationsDebtsActionsDeleteDe extends TranslationsDebtsActionsDeleteEn {
-	_TranslationsDebtsActionsDeleteDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$actions$delete$de extends Translations$debts$actions$delete$en {
+	_Translations$debts$actions$delete$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1893,8 +1893,8 @@ class _TranslationsDebtsActionsDeleteDe extends TranslationsDebtsActionsDeleteEn
 }
 
 // Path: debts.actions.add_register
-class _TranslationsDebtsActionsAddRegisterDe extends TranslationsDebtsActionsAddRegisterEn {
-	_TranslationsDebtsActionsAddRegisterDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$actions$add_register$de extends Translations$debts$actions$add_register$en {
+	_Translations$debts$actions$add_register$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1907,8 +1907,8 @@ class _TranslationsDebtsActionsAddRegisterDe extends TranslationsDebtsActionsAdd
 }
 
 // Path: debts.actions.link_transaction
-class _TranslationsDebtsActionsLinkTransactionDe extends TranslationsDebtsActionsLinkTransactionEn {
-	_TranslationsDebtsActionsLinkTransactionDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$actions$link_transaction$de extends Translations$debts$actions$link_transaction$en {
+	_Translations$debts$actions$link_transaction$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1920,8 +1920,8 @@ class _TranslationsDebtsActionsLinkTransactionDe extends TranslationsDebtsAction
 }
 
 // Path: debts.actions.unlink_transaction
-class _TranslationsDebtsActionsUnlinkTransactionDe extends TranslationsDebtsActionsUnlinkTransactionEn {
-	_TranslationsDebtsActionsUnlinkTransactionDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$actions$unlink_transaction$de extends Translations$debts$actions$unlink_transaction$en {
+	_Translations$debts$actions$unlink_transaction$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1932,8 +1932,8 @@ class _TranslationsDebtsActionsUnlinkTransactionDe extends TranslationsDebtsActi
 }
 
 // Path: debts.actions.new_transaction
-class _TranslationsDebtsActionsNewTransactionDe extends TranslationsDebtsActionsNewTransactionEn {
-	_TranslationsDebtsActionsNewTransactionDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$actions$new_transaction$de extends Translations$debts$actions$new_transaction$en {
+	_Translations$debts$actions$new_transaction$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1943,8 +1943,8 @@ class _TranslationsDebtsActionsNewTransactionDe extends TranslationsDebtsActions
 }
 
 // Path: debts.actions.create
-class _TranslationsDebtsActionsCreateDe extends TranslationsDebtsActionsCreateEn {
-	_TranslationsDebtsActionsCreateDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$debts$actions$create$de extends Translations$debts$actions$create$en {
+	_Translations$debts$actions$create$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1954,8 +1954,8 @@ class _TranslationsDebtsActionsCreateDe extends TranslationsDebtsActionsCreateEn
 }
 
 // Path: backup.import.manual_import
-class _TranslationsBackupImportManualImportDe extends TranslationsBackupImportManualImportEn {
-	_TranslationsBackupImportManualImportDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$backup$import$manual_import$de extends Translations$backup$import$manual_import$en {
+	_Translations$backup$import$manual_import$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1986,8 +1986,8 @@ class _TranslationsBackupImportManualImportDe extends TranslationsBackupImportMa
 }
 
 // Path: settings.general.language
-class _TranslationsSettingsGeneralLanguageDe extends TranslationsSettingsGeneralLanguageEn {
-	_TranslationsSettingsGeneralLanguageDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$general$language$de extends Translations$settings$general$language$en {
+	_Translations$settings$general$language$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -1999,8 +1999,8 @@ class _TranslationsSettingsGeneralLanguageDe extends TranslationsSettingsGeneral
 }
 
 // Path: settings.general.locale
-class _TranslationsSettingsGeneralLocaleDe extends TranslationsSettingsGeneralLocaleEn {
-	_TranslationsSettingsGeneralLocaleDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$general$locale$de extends Translations$settings$general$locale$en {
+	_Translations$settings$general$locale$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -2013,8 +2013,8 @@ class _TranslationsSettingsGeneralLocaleDe extends TranslationsSettingsGeneralLo
 }
 
 // Path: settings.security.biometric
-class _TranslationsSettingsSecurityBiometricDe extends TranslationsSettingsSecurityBiometricEn {
-	_TranslationsSettingsSecurityBiometricDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$security$biometric$de extends Translations$settings$security$biometric$en {
+	_Translations$settings$security$biometric$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -2025,8 +2025,8 @@ class _TranslationsSettingsSecurityBiometricDe extends TranslationsSettingsSecur
 }
 
 // Path: settings.transactions.style
-class _TranslationsSettingsTransactionsStyleDe extends TranslationsSettingsTransactionsStyleEn {
-	_TranslationsSettingsTransactionsStyleDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$transactions$style$de extends Translations$settings$transactions$style$en {
+	_Translations$settings$transactions$style$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -2038,8 +2038,8 @@ class _TranslationsSettingsTransactionsStyleDe extends TranslationsSettingsTrans
 }
 
 // Path: settings.transactions.swipe_actions
-class _TranslationsSettingsTransactionsSwipeActionsDe extends TranslationsSettingsTransactionsSwipeActionsEn {
-	_TranslationsSettingsTransactionsSwipeActionsDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$transactions$swipe_actions$de extends Translations$settings$transactions$swipe_actions$en {
+	_Translations$settings$transactions$swipe_actions$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -2057,8 +2057,8 @@ class _TranslationsSettingsTransactionsSwipeActionsDe extends TranslationsSettin
 }
 
 // Path: settings.transactions.default_values
-class _TranslationsSettingsTransactionsDefaultValuesDe extends TranslationsSettingsTransactionsDefaultValuesEn {
-	_TranslationsSettingsTransactionsDefaultValuesDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$transactions$default_values$de extends Translations$settings$transactions$default_values$en {
+	_Translations$settings$transactions$default_values$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -2077,8 +2077,8 @@ class _TranslationsSettingsTransactionsDefaultValuesDe extends TranslationsSetti
 }
 
 // Path: settings.transactions.default_type
-class _TranslationsSettingsTransactionsDefaultTypeDe extends TranslationsSettingsTransactionsDefaultTypeEn {
-	_TranslationsSettingsTransactionsDefaultTypeDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$transactions$default_type$de extends Translations$settings$transactions$default_type$en {
+	_Translations$settings$transactions$default_type$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -2088,8 +2088,8 @@ class _TranslationsSettingsTransactionsDefaultTypeDe extends TranslationsSetting
 }
 
 // Path: settings.appearance.theme
-class _TranslationsSettingsAppearanceThemeDe extends TranslationsSettingsAppearanceThemeEn {
-	_TranslationsSettingsAppearanceThemeDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$settings$appearance$theme$de extends Translations$settings$appearance$theme$en {
+	_Translations$settings$appearance$theme$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -2101,8 +2101,8 @@ class _TranslationsSettingsAppearanceThemeDe extends TranslationsSettingsAppeara
 }
 
 // Path: more.about_us.legal
-class _TranslationsMoreAboutUsLegalDe extends TranslationsMoreAboutUsLegalEn {
-	_TranslationsMoreAboutUsLegalDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$more$about_us$legal$de extends Translations$more$about_us$legal$en {
+	_Translations$more$about_us$legal$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -2114,8 +2114,8 @@ class _TranslationsMoreAboutUsLegalDe extends TranslationsMoreAboutUsLegalEn {
 }
 
 // Path: more.about_us.project
-class _TranslationsMoreAboutUsProjectDe extends TranslationsMoreAboutUsProjectEn {
-	_TranslationsMoreAboutUsProjectDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$more$about_us$project$de extends Translations$more$about_us$project$en {
+	_Translations$more$about_us$project$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 
@@ -2127,8 +2127,8 @@ class _TranslationsMoreAboutUsProjectDe extends TranslationsMoreAboutUsProjectEn
 }
 
 // Path: general.time.ranges.types
-class _TranslationsGeneralTimeRangesTypesDe extends TranslationsGeneralTimeRangesTypesEn {
-	_TranslationsGeneralTimeRangesTypesDe._(TranslationsDe root) : this._root = root, super.internal(root);
+class _Translations$general$time$ranges$types$de extends Translations$general$time$ranges$types$en {
+	_Translations$general$time$ranges$types$de._(TranslationsDe root) : this._root = root, super.internal(root);
 
 	final TranslationsDe _root; // ignore: unused_field
 

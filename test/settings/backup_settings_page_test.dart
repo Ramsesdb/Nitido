@@ -33,14 +33,30 @@ void main() {
   // As when the app starts: unlocked unless the Hidden Mode is on
   setUp(HiddenModeService.instance.init);
 
-  /// Lets the real async work (the files and the database) finish.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 40; i++) {
+  Future<void> pumpFor(WidgetTester tester, int rounds) async {
+    for (var i = 0; i < rounds; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
       await tester.pump(const Duration(milliseconds: 50));
     }
+  }
+
+  /// Lets the real async work (the files and the database) finish. In a slow
+  /// computer a restore takes longer: while the page shows that it is working,
+  /// and does not ask anything, going on would close the database halfway.
+  Future<void> settle(WidgetTester tester) async {
+    await pumpFor(tester, 40);
+
+    bool isWorking() =>
+        find.byType(CircularProgressIndicator).evaluate().isNotEmpty &&
+        find.text(t.ui_actions.cancel).evaluate().isEmpty;
+    if (!isWorking()) return;
+
+    for (var i = 0; i < 2000 && isWorking(); i++) {
+      await pumpFor(tester, 1);
+    }
+    await pumpFor(tester, 20);
   }
 
   /// Opens [page] over an empty one, as it closes when it finishes.
