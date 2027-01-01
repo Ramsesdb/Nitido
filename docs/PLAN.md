@@ -22,9 +22,10 @@ Para continuar sin conocer la conversación de la que sale. Estado al 1 de enero
 
 ### 1. Dejar la CI en verde
 
-La suite completa no llegó a terminar en local: se cortó con 5 fallos en un equipo muy lento
-(`financial_target_initial_value_test`, `hidden_mode_accounts_test` y
-`receipt_import_flow_integration_test`). No se sabe si son reales: manda el resultado de GitHub.
+La suite completa pasa. Dos pruebas fallaban a veces: la de fusionar categorías esperaba un tiempo
+fijo, y la de restaurar escondía un fallo real. Con la base de datos bloqueada al abrir, la app seguía
+sin saber si quedó una restauración a medias y podía subir datos viejos. Ahora insiste 5 segundos y,
+si no puede, no arranca (`restore_locked_database_test.dart`).
 
 ### 2. Inicio limpio y apariencia editable
 
