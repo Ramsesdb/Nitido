@@ -545,7 +545,7 @@ class _VoiceReviewSheetState extends State<_VoiceReviewSheet> {
   String get _saidAmount =>
       '${NumberFormat.decimalPattern().format(_amount)} $_saidCurrency';
 
-  String _noRateMessage(TranslationsNitidoAiEn t) => t.voice_review_no_rate(
+  String _noRateMessage(Translations$nitido_ai$en t) => t.voice_review_no_rate(
     said: _saidAmount,
     currency: _account!.currency.code,
   );

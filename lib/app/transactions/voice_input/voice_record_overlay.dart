@@ -179,7 +179,7 @@ class _VoiceRecordOverlayState extends State<_VoiceRecordOverlay>
     unawaited(_pulseCtrl.repeat());
   }
 
-  String _mapErrorMessage(String? raw, TranslationsNitidoAiEn t) {
+  String _mapErrorMessage(String? raw, Translations$nitido_ai$en t) {
     final lower = raw?.toLowerCase() ?? '';
     if (lower.contains('error_no_match') ||
         lower.contains('error_speech_timeout')) {
@@ -389,7 +389,7 @@ class _VoiceRecordOverlayState extends State<_VoiceRecordOverlay>
 class _StatusBadge extends StatelessWidget {
   const _StatusBadge({required this.state, required this.t});
   final _OverlayState state;
-  final TranslationsNitidoAiEn t;
+  final Translations$nitido_ai$en t;
 
   @override
   Widget build(BuildContext context) {

@@ -642,7 +642,7 @@ class _ConversationState extends State<_Conversation> {
     );
   }
 
-  PreferredSizeWidget _buildAppBar(TranslationsNitidoAiEn t) {
+  PreferredSizeWidget _buildAppBar(Translations$nitido_ai$en t) {
     return AppBar(
       title: Row(
         spacing: 10,
@@ -695,7 +695,7 @@ class _ToolApprovalSheet extends StatelessWidget {
 
   final TransactionDraft draft;
 
-  String _titleFor(TranslationsNitidoAiEn t) =>
+  String _titleFor(Translations$nitido_ai$en t) =>
       switch (draft.transaction.type) {
         TransactionType.income => t.chat_tool_create_transaction_income,
         TransactionType.expense => t.chat_tool_create_transaction_expense,
@@ -709,7 +709,7 @@ class _ToolApprovalSheet extends StatelessWidget {
   };
 
   /// Everything that will be saved
-  List<_Summary> _summaryLines(TranslationsNitidoAiEn t) {
+  List<_Summary> _summaryLines(Translations$nitido_ai$en t) {
     final transaction = draft.transaction;
     final receiving = draft.receivingAccount;
 
