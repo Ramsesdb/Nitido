@@ -29,12 +29,13 @@ si no puede, no arranca (`restore_locked_database_test.dart`).
 
 ### 2. Inicio limpio y apariencia editable
 
-**La maqueta v3 espera el sí del usuario.** Detalle en la
+**La maqueta v4 espera el sí del usuario.** Detalle en la
 [propuesta](../openspec/changes/editable-home-and-theme/proposal.md) y en la
 [maqueta](../openspec/changes/editable-home-and-theme/mockup.html), que se abre en el navegador.
 
+- Cabecera con degradado del acento, saldo centrado y botones de moneda.
 - Fondo a elegir (azulado, neutro, negro u otro). El resto de tonos se calcula a partir de él.
-- Ojito en la cabecera, **solo arriba**.
+- Ojito junto al saldo, **solo arriba**.
 - Encabezado que sigue al bajar, con el saldo y el período, **sin ojito**.
 - Elegir qué bloques se ven, en el modo de edición que ya existe.
 

@@ -1,6 +1,6 @@
 # Inicio más limpio y apariencia editable
 
-Estado: **maqueta v3 pendiente de aprobación**. No programar la vista hasta que el
+Estado: **maqueta v4 pendiente de aprobación**. No programar la vista hasta que el
 usuario la apruebe. Maqueta interactiva: [`mockup.html`](mockup.html) (cifras inventadas).
 
 ## Por qué
@@ -32,17 +32,24 @@ Lo que hay hoy:
 
 ### Inicio
 
-- El ojito va en la cabecera, **solo arriba**. No va en el encabezado que sigue al bajar.
+- Degradado arriba, calculado con el acento y el fondo elegidos.
+- Saldo grande y centrado, con el ojito al lado. El ojito va **solo arriba**, no en el encabezado
+  que sigue al bajar.
+- Debajo del saldo: cambio contra el mes pasado, tasa en uso (al tocarla se elige BCV o Paralelo) y
+  botones para ver el total en otra moneda.
 - Encabezado al bajar: saldo y período. El período se cambia desde ahí.
-- BCV / Paralelo en un solo botón pequeño.
-- Se puede mostrar u ocultar: encabezado al bajar, gráfica, gasto e ingreso, botones rápidos,
-  cuentas y tipos de cambio. Se hace en el modo de edición que ya existe, no en otra pantalla.
+- Accesos rápidos redondos con su nombre (los de `quickUse`).
+- Bloque nuevo «Por moneda»: el saldo sumado de las cuentas de cada moneda.
+- Botón «Editar Inicio» al final, que abre el modo de edición que ya existe. Ahí se muestra u oculta
+  cada bloque. La gráfica del saldo viene apagada.
 
 ## A tener en cuenta
 
 - Los ajustes nuevos van al final de su enum, y los diseños de Inicio guardados deben seguir
   abriéndose.
 - El encabezado al bajar respeta el modo privado y las cuentas del modo oculto.
+- Con un fondo de tono medio (gris) ningún texto llega a 4,5:1 en todas las superficies: limitar los
+  fondos a claros u oscuros.
 - Probar tema claro, tema oscuro, negro puro y el texto más grande.
 
 ## Por decidir con el usuario
