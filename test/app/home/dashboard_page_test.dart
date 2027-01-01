@@ -123,11 +123,12 @@ void main() {
           DashboardLayout(
             schemaVersion: DashboardLayout.currentSchemaVersion,
             widgets: [
-              WidgetDescriptor.create(
-                type: WidgetType.incomeExpensePeriod,
-                size: WidgetSize.fullWidth,
-                config: const {'mode': 'both'},
-              ),
+              for (final size in WidgetSize.values)
+                WidgetDescriptor.create(
+                  type: WidgetType.incomeExpensePeriod,
+                  size: size,
+                  config: const {'mode': 'both'},
+                ),
             ],
           ),
         );
@@ -176,7 +177,7 @@ void main() {
       final january = textOf(tester, find.byType(IncomeOrExpenseCard));
       await unmount(tester);
 
-      // In the header and in the widget
+      // In both widgets
       expect(r'$700'.allMatches(december), hasLength(2));
       expect(r'$33'.allMatches(december), isEmpty);
       expect(r'$33'.allMatches(january), hasLength(2));

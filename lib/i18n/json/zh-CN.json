@@ -926,8 +926,6 @@
         "light": "明亮主题",
         "dark": "黑暗主题"
       },
-      "amoled_mode": "AMOLED 模式",
-      "amoled_mode_descr": "尽可能使用纯黑色壁纸。在 AMOLED 屏幕的设备上能略微省电",
       "dynamic_colors": "动态色彩",
       "dynamic_colors_descr": "尽可能使用系统强调色",
       "accent_color": "强调色",

@@ -1391,8 +1391,6 @@ class _Translations$settings$appearance$it extends Translations$settings$appeara
 	@override String get menu_descr => 'Selezione del tema, colori e altre cose relative all\'aspetto dell\'app';
 	@override String get theme_and_colors => 'Tema e colori';
 	@override late final _Translations$settings$appearance$theme$it theme = _Translations$settings$appearance$theme$it._(_root);
-	@override String get amoled_mode => 'Modalità AMOLED';
-	@override String get amoled_mode_descr => 'Usa uno sfondo nero puro quando possibile. Questo aiuterà leggermente la batteria dei dispositivi con schermi AMOLED';
 	@override String get dynamic_colors => 'Colori dinamici';
 	@override String get dynamic_colors_descr => 'Usa il colore di accento del tuo sistema quando possibile';
 	@override String get accent_color => 'Colore di accento';
@@ -2764,8 +2762,6 @@ extension on TranslationsIt {
 			'settings.appearance.theme.auto' => 'Sistema',
 			'settings.appearance.theme.light' => 'Chiaro',
 			'settings.appearance.theme.dark' => 'Scuro',
-			'settings.appearance.amoled_mode' => 'Modalità AMOLED',
-			'settings.appearance.amoled_mode_descr' => 'Usa uno sfondo nero puro quando possibile. Questo aiuterà leggermente la batteria dei dispositivi con schermi AMOLED',
 			'settings.appearance.dynamic_colors' => 'Colori dinamici',
 			'settings.appearance.dynamic_colors_descr' => 'Usa il colore di accento del tuo sistema quando possibile',
 			'settings.appearance.accent_color' => 'Colore di accento',

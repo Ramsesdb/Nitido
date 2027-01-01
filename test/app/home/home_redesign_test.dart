@@ -10,6 +10,7 @@ import 'package:nitido/app/home/dashboard.page.dart';
 import 'package:nitido/app/home/dashboard_widgets/defaults.dart';
 import 'package:nitido/app/home/dashboard_widgets/edit/accounts_config_sheet.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
+import 'package:nitido/app/home/dashboard_widgets/models/migrator.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry_bootstrap.dart';
 import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
@@ -74,7 +75,7 @@ Future<WidgetDescriptor> _saveAccountsLayout() async {
     size: WidgetSize.fullWidth,
     config: const {'accountIds': null},
   );
-  await _saveLayout([descriptor]);
+  await _saveLayout([...DashboardLayoutMigrator.topWidgets(), descriptor]);
 
   return descriptor;
 }

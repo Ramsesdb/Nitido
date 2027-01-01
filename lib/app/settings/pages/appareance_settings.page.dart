@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:nitido/app/layout/page_framework.dart';
+import 'package:nitido/app/settings/widgets/background_settings.dart';
 import 'package:nitido/app/settings/widgets/nitido_tile_switch.dart';
 import 'package:nitido/core/database/services/user-setting/enum/app-fonts.enum.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
@@ -7,7 +8,6 @@ import 'package:nitido/core/database/services/user-setting/utils/get_theme_from_
 import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/presentation/animations/scaled_animated_switcher.dart';
 import 'package:nitido/core/presentation/app_colors.dart';
-import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/presentation/widgets/color_picker/color_picker.dart';
 import 'package:nitido/core/presentation/widgets/color_picker/color_picker_modal.dart';
 import 'package:nitido/core/presentation/widgets/dynamic_selector_modal.dart';
@@ -57,20 +57,6 @@ class AppareanceSettingsPage extends StatelessWidget {
                       keyToWatch: theme.icon(context).toString(),
                       child: Icon(theme.icon(context)),
                     ),
-                  );
-                },
-              ),
-              NitidoTileSwitch(
-                title: t.settings.appearance.amoled_mode,
-                subtitle: t.settings.appearance.amoled_mode_descr,
-                initialValue: appStateSettings[SettingKey.amoledMode] == '1',
-                disabled: isAppInLightBrightness(context),
-                onSwitchDebounceMs: 200,
-                onSwitch: (bool value) async {
-                  await UserSettingService.instance.setItem(
-                    SettingKey.amoledMode,
-                    value ? '1' : '0',
-                    updateGlobalState: true,
                   );
                 },
               ),
@@ -142,6 +128,7 @@ class AppareanceSettingsPage extends StatelessWidget {
               ),
             ],
           ),
+          const BackgroundSettings(),
           SettingsSection(
             title: t.settings.appearance.text,
             children: [

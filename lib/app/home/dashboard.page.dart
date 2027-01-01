@@ -10,14 +10,14 @@ import 'package:nitido/app/home/dashboard_widgets/dashboard_scope.dart';
 import 'package:nitido/app/home/dashboard_widgets/defaults.dart';
 import 'package:nitido/app/home/dashboard_widgets/edit/add_widget_sheet.dart';
 import 'package:nitido/app/home/dashboard_widgets/edit/editable_widget_frame.dart';
+import 'package:nitido/app/home/dashboard_widgets/edit/look_sheet.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
 import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
-import 'package:nitido/app/home/dashboard_widgets/widgets/total_balance_summary_widget.dart';
 import 'package:nitido/app/home/widgets/backup_reminder_card.dart';
 import 'package:nitido/app/home/widgets/dashboard_period_selector.dart';
-import 'package:nitido/app/home/widgets/income_or_expense_card.dart';
+import 'package:nitido/app/home/widgets/dashboard_sticky_header.dart';
 import 'package:nitido/app/home/widgets/new_transaction_fl_button.dart';
 
 import 'package:nitido/app/layout/page_context.dart';
@@ -34,7 +34,6 @@ import 'package:nitido/core/models/date-utils/date_period_state.dart';
 import 'package:nitido/core/services/rate_providers/rate_refresh_service.dart';
 import 'package:nitido/core/presentation/debug_page.dart';
 import 'package:nitido/core/presentation/widgets/tappable.dart';
-import 'package:nitido/core/presentation/widgets/transaction_filter/transaction_filter_set.dart';
 import 'package:nitido/core/presentation/widgets/user_profile_builder.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -250,6 +249,8 @@ class _DashboardPageState extends State<DashboardPage>
       context: context,
       isScrollControlled: true,
       showDragHandle: false,
+      // To see what changes
+      barrierColor: Colors.transparent,
       builder: (ctx) => editor(ctx, descriptor),
     );
   }
@@ -305,6 +306,8 @@ class _DashboardPageState extends State<DashboardPage>
 
   @override
   Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+
     return PageFramework(
       title: t.home.title,
       enableAppBar: false,
@@ -315,138 +318,120 @@ class _DashboardPageState extends State<DashboardPage>
               key: const Key('dashboard--new-transaction-button'),
               scrollController: _scrollController,
             ),
-      body: RefreshIndicator(
-        onRefresh: _refreshData,
-        // Single top-level subscription to the (already shared) visible
-        // account ids stream — descendants receive `visibleIds` via the
-        // [DashboardScope] instead of subscribing independently.
-        child: StreamBuilder<List<String>>(
-          stream: HiddenModeService.instance.visibleAccountIdsStream,
-          builder: (context, snapshot) {
-            final visibleIds = snapshot.data;
-            final period = _period;
-
-            return DashboardScope(
-              dateRangeService: period,
-              rateSource: _rateSource,
-              onRateSourceChanged: _onRateSourceChanged,
-              refreshTick: _refreshTick,
-              visibleAccountIds: visibleIds,
-              child: SingleChildScrollView(
-                controller: _scrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
-                // To scroll the last widget above the + button
-                padding: const EdgeInsets.only(bottom: 88),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildHeader(context),
-                    TotalBalanceSummaryWidget(
-                      dateRangeService: period,
-                      rateSource: _rateSource,
-                      onRateSourceChanged: _onRateSourceChanged,
-                      refreshTick: _refreshTick,
-                      showChart: true,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                    ),
-                    const SizedBox(height: 4),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: DashboardPeriodSelector(
-                        period: period.datePeriod,
-                        isLocked: HiddenModeService.instance.isLocked,
-                        onChanged: _onPeriodChanged,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      // Without the hidden accounts. Nothing is shown until
-                      // they are known.
-                      child: IncomeExpenseCards(
-                        periodState: period,
-                        filters: visibleIds == null
-                            ? null
-                            : TransactionFilterSet(accountsIDs: visibleIds),
-                        isLoading: visibleIds == null,
-                        refreshTick: _refreshTick,
-                      ),
-                    ),
-
-                    // Notices about the app, between the figures and the
-                    // widgets of the user
-                    const BackupReminderCard(),
-
-                    // ── Edit mode banner (instrucciones cortas) ──
-                    // Spec Wave 4 task 4.4: smooth fade for the banner so it
-                    // doesn't pop in/out abruptly when toggling edit mode.
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 250),
-                      transitionBuilder: (child, anim) =>
-                          FadeTransition(opacity: anim, child: child),
-                      child: _editing
-                          ? KeyedSubtree(
-                              key: const ValueKey<String>('edit-banner'),
-                              child: _buildEditBanner(context),
-                            )
-                          : const SizedBox.shrink(
-                              key: ValueKey<String>('edit-banner-empty'),
-                            ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // ── Body dinámico desde DashboardLayoutService ──
-                    StreamBuilder<DashboardLayout>(
-                      stream: DashboardLayoutService.instance.stream,
-                      initialData: DashboardLayoutService.instance.current,
-                      builder: (context, layoutSnapshot) {
-                        final layout =
-                            layoutSnapshot.data ?? DashboardLayout.empty();
-                        // Spec Wave 4 task 4.4: animate the view ↔ edit
-                        // body transition so widgets fade between the two
-                        // renderers (300 ms is the same duration used by
-                        // Material's default page transitions).
-                        return AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 300),
-                          transitionBuilder: (child, anim) =>
-                              FadeTransition(opacity: anim, child: child),
-                          child: _editing
-                              ? KeyedSubtree(
-                                  key: const ValueKey<String>(
-                                    'dashboard-body-edit',
-                                  ),
-                                  child: _DashboardEditBody(
-                                    layout: layout,
-                                    onDelete: _confirmAndRemove,
-                                    onConfigure: _openConfigEditor,
-                                  ),
-                                )
-                              : KeyedSubtree(
-                                  key: const ValueKey<String>(
-                                    'dashboard-body-view',
-                                  ),
-                                  child: DashboardLayoutBody(layout: layout),
-                                ),
-                        );
-                      },
-                    ),
-
-                    if (kDebugMode)
-                      TextButton(
-                        onPressed: () {
-                          RouteUtils.pushRoute(const DebugPage());
-                        },
-                        child: const Text('DEBUG PAGE'),
-                      ),
-                  ],
-                ),
-              ),
-            );
-          },
+      // Single top-level subscription to the (already shared) visible account
+      // ids stream — descendants receive `visibleIds` via the [DashboardScope]
+      // instead of subscribing independently.
+      body: StreamBuilder<List<String>>(
+        stream: HiddenModeService.instance.visibleAccountIdsStream,
+        builder: (context, visibleIds) => DashboardScope(
+          dateRangeService: _period,
+          rateSource: _rateSource,
+          onRateSourceChanged: _onRateSourceChanged,
+          refreshTick: _refreshTick,
+          visibleAccountIds: visibleIds.data,
+          onPeriodChanged: _onPeriodChanged,
+          child: StreamBuilder<DashboardLayout>(
+            stream: DashboardLayoutService.instance.stream,
+            initialData: DashboardLayoutService.instance.current,
+            builder: (context, snapshot) =>
+                _buildPage(snapshot.data!, topInset),
+          ),
         ),
       ),
     );
   }
+
+  /// [topInset] is the height of the status bar, over the page.
+  Widget _buildPage(DashboardLayout layout, double topInset) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      if (layout.look.topGradient)
+        Positioned(
+          top: -topInset,
+          left: 0,
+          right: 0,
+          height: 340,
+          child: _TopGradient(controller: _scrollController),
+        ),
+      Positioned.fill(
+        child: RefreshIndicator(
+          onRefresh: _refreshData,
+          child: SingleChildScrollView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            // To scroll the last widget above the + button
+            padding: const EdgeInsets.only(bottom: 88),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildHeader(context),
+                // The widgets fade between how they are seen and edited
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  transitionBuilder: (child, anim) =>
+                      FadeTransition(opacity: anim, child: child),
+                  child: _editing
+                      ? Column(
+                          key: const ValueKey<String>('dashboard-body-edit'),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildEditBanner(context),
+                            _DashboardEditBody(
+                              layout: layout,
+                              onDelete: _confirmAndRemove,
+                              onConfigure: _openConfigEditor,
+                              onCustomize: _openLook,
+                            ),
+                          ],
+                        )
+                      : DashboardLayoutBody(
+                          key: const ValueKey<String>('dashboard-body-view'),
+                          layout: layout,
+                          notice: const BackupReminderCard(),
+                        ),
+                ),
+                if (kDebugMode)
+                  TextButton(
+                    onPressed: () {
+                      RouteUtils.pushRoute(const DebugPage());
+                    },
+                    child: const Text('DEBUG PAGE'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      if (layout.look.stickyHeader && !_editing)
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: DashboardStickyHeader(
+            controller: _scrollController,
+            period: _period,
+            rateSource: _rateSource,
+            refreshTick: _refreshTick,
+            currency: switch (layout.widgets
+                .where((w) => w.type == WidgetType.totalBalanceSummary)
+                .firstOrNull
+                ?.config['displayCurrency']) {
+              final String code => code,
+              _ => null,
+            },
+          ),
+        ),
+    ],
+  );
+
+  void _openLook() => unawaited(
+    showLookSheet(
+      context,
+      onEditBlocks: () {
+        if (!_editing) unawaited(_toggleEditing());
+      },
+    ),
+  );
 
   Widget _buildHeader(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
@@ -552,6 +537,7 @@ class _DashboardPageState extends State<DashboardPage>
       icon: const Icon(Icons.more_horiz_rounded),
       onSelected: (action) => action(),
       itemBuilder: (_) => [
+        PopupMenuItem(value: _openLook, child: Text(t.look.title)),
         PopupMenuItem(
           value: () => unawaited(_toggleEditing()),
           child: Text(t.edit_dashboard),
@@ -640,11 +626,15 @@ class _DashboardEditBody extends StatelessWidget {
     required this.layout,
     required this.onDelete,
     required this.onConfigure,
+    required this.onCustomize,
   });
 
   final DashboardLayout layout;
   final void Function(WidgetDescriptor descriptor) onDelete;
   final void Function(WidgetDescriptor descriptor) onConfigure;
+
+  /// Opens the look of the whole page.
+  final VoidCallback onCustomize;
 
   @override
   Widget build(BuildContext context) {
@@ -682,6 +672,19 @@ class _DashboardEditBody extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       child: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonalIcon(
+                onPressed: onCustomize,
+                icon: const Icon(Icons.tune_rounded),
+                label: Text(
+                  Translations.of(context).home.dashboard_widgets.look.title,
+                ),
+              ),
+            ),
+          ),
           // ReorderableListView necesita `shrinkWrap: true` y
           // `physics: NeverScrollable` para vivir dentro de un
           // SingleChildScrollView (el dashboard ya scrollea por su cuenta).
@@ -764,6 +767,43 @@ class _DashboardEditBody extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The accent color behind the top of the page, which leaves with it.
+class _TopGradient extends StatelessWidget {
+  const _TopGradient({required this.controller});
+
+  final ScrollController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+
+    return IgnorePointer(
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(
+            0,
+            controller.hasClients ? -controller.offset.clamp(0.0, 400.0) : 0,
+          ),
+          child: child,
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                accent.withValues(alpha: 0.26),
+                accent.withValues(alpha: 0),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

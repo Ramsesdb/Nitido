@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:nitido/core/models/date-utils/date_period.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
 
 /// Scope contextual que el `DashboardPage` provee a sus widgets dinámicos
@@ -40,6 +41,7 @@ class DashboardScope extends InheritedWidget {
     required this.onRateSourceChanged,
     required this.refreshTick,
     required this.visibleAccountIds,
+    required this.onPeriodChanged,
     required super.child,
   });
 
@@ -75,6 +77,9 @@ class DashboardScope extends InheritedWidget {
   /// Lookup helper. Lanza si no hay `DashboardScope` ancestral — uso
   /// dentro de los builders del registry, que SIEMPRE corren bajo el
   /// scope del dashboard.
+  /// Called when the user chooses another period.
+  final ValueChanged<DatePeriod> onPeriodChanged;
+
   static DashboardScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<DashboardScope>();
     assert(
@@ -95,6 +100,10 @@ class DashboardScope extends InheritedWidget {
   bool updateShouldNotify(DashboardScope oldWidget) {
     return rateSource != oldWidget.rateSource ||
         refreshTick != oldWidget.refreshTick ||
+        !identical(
+          dateRangeService.datePeriod,
+          oldWidget.dateRangeService.datePeriod,
+        ) ||
         dateRangeService.startDate != oldWidget.dateRangeService.startDate ||
         dateRangeService.endDate != oldWidget.dateRangeService.endDate ||
         !_listEquals(visibleAccountIds, oldWidget.visibleAccountIds);

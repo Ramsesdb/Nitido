@@ -300,6 +300,8 @@ class NitidoAppEntryPoint extends StatelessWidget {
       child: MaterialAppContainer(
         amoledMode: appStateSettings[SettingKey.amoledMode]! == '1',
         accentColor: appStateSettings[SettingKey.accentColor]!,
+        darkBackground: appStateSettings[SettingKey.darkBackground],
+        lightBackground: appStateSettings[SettingKey.lightBackground],
         themeMode: getThemeFromString(appStateSettings[SettingKey.themeMode]!),
       ),
     );
@@ -312,11 +314,15 @@ class MaterialAppContainer extends StatelessWidget {
     required this.themeMode,
     required this.accentColor,
     required this.amoledMode,
+    this.darkBackground,
+    this.lightBackground,
   });
 
   final ThemeMode themeMode;
   final String accentColor;
   final bool amoledMode;
+  final String? darkBackground;
+  final String? lightBackground;
 
   SystemUiOverlayStyle getSystemUiOverlayStyle(ThemeData theme) {
     if (theme.brightness == Brightness.light) {
@@ -377,6 +383,8 @@ class MaterialAppContainer extends StatelessWidget {
             lightDynamic: lightDynamic,
             darkDynamic: darkDynamic,
             accentColor: accentColor,
+            darkBackground: darkBackground,
+            lightBackground: lightBackground,
           ),
           darkTheme: getThemeData(
             context,
@@ -385,6 +393,8 @@ class MaterialAppContainer extends StatelessWidget {
             lightDynamic: lightDynamic,
             darkDynamic: darkDynamic,
             accentColor: accentColor,
+            darkBackground: darkBackground,
+            lightBackground: lightBackground,
           ),
           themeMode: themeMode,
           // Instant theme swap (no cross-fade) — avoids thrashing animated

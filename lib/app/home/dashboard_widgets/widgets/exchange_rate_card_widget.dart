@@ -41,6 +41,8 @@ class ExchangeRateCardWidget extends StatefulWidget {
     this.currencies = const <String>['USD', 'EUR'],
     this.sources = const <String>['bcv', 'paralelo'],
     this.pivotCurrency,
+    this.showAverage = true,
+    this.showDates = true,
   });
 
   /// Currencies to display, besides the ones that the user has chosen for the
@@ -53,6 +55,11 @@ class ExchangeRateCardWidget extends StatefulWidget {
   /// Currency in which the values are given. By default, the bolivar if it is
   /// one of the displayed currencies, or the preferred currency of the user.
   final String? pivotCurrency;
+
+  final bool showAverage;
+
+  /// From which day are the rates.
+  final bool showDates;
 
   @override
   State<ExchangeRateCardWidget> createState() => _ExchangeRateCardWidgetState();
@@ -146,6 +153,7 @@ class _ExchangeRateCardWidgetState extends State<ExchangeRateCardWidget> {
     }
 
     final showsAverage =
+        widget.showAverage &&
         markets.length > 1 &&
         rows.values.any((values) => values.nonNulls.length > 1);
 
@@ -229,7 +237,7 @@ class _ExchangeRateCardWidgetState extends State<ExchangeRateCardWidget> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         table,
-        if (dates.isNotEmpty)
+        if (widget.showDates && dates.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
@@ -348,6 +356,8 @@ void registerExchangeRateCardWidget() {
                 ? const <String>['bcv', 'paralelo']
                 : sources,
             pivotCurrency: pivot,
+            showAverage: descriptor.config['showAverage'] != false,
+            showDates: descriptor.config['showDates'] != false,
           ),
         );
       },

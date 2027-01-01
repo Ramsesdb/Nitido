@@ -100,6 +100,10 @@ class DashboardWidgetSpec {
   /// que declaran `shouldRender`; los demás nunca muestran el placeholder.
   final DashboardWidgetDisplayNameBuilder? hiddenPlaceholderMessage;
 
+  /// Whether the widget goes from side to side of the screen, without the
+  /// margins of the others.
+  final bool Function(WidgetDescriptor descriptor)? isFullBleed;
+
   const DashboardWidgetSpec({
     required this.type,
     required this.displayName,
@@ -115,6 +119,7 @@ class DashboardWidgetSpec {
     this.shouldRender,
     this.visibilityChanges,
     this.hiddenPlaceholderMessage,
+    this.isFullBleed,
   });
 }
 

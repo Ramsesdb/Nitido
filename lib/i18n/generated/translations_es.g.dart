@@ -1065,6 +1065,10 @@ class _Translations$home$dashboard_widgets$es extends Translations$home$dashboar
 	@override late final _Translations$home$dashboard_widgets$quick_use$es quick_use = _Translations$home$dashboard_widgets$quick_use$es._(_root);
 	@override late final _Translations$home$dashboard_widgets$pending_imports_alert$es pending_imports_alert = _Translations$home$dashboard_widgets$pending_imports_alert$es._(_root);
 	@override String get empty_placeholder => 'Este widget aparecerá cuando tenga datos';
+	@override late final _Translations$home$dashboard_widgets$look$es look = _Translations$home$dashboard_widgets$look$es._(_root);
+	@override late final _Translations$home$dashboard_widgets$options$es options = _Translations$home$dashboard_widgets$options$es._(_root);
+	@override late final _Translations$home$dashboard_widgets$period_selector$es period_selector = _Translations$home$dashboard_widgets$period_selector$es._(_root);
+	@override late final _Translations$home$dashboard_widgets$currency_balances$es currency_balances = _Translations$home$dashboard_widgets$currency_balances$es._(_root);
 }
 
 // Path: home.quick_actions
@@ -2308,8 +2312,6 @@ class _Translations$settings$appearance$es extends Translations$settings$appeara
 	@override String get menu_descr => 'Selección de tema, colores y otras cosas relacionadas con la apariencia de la aplicación';
 	@override String get theme_and_colors => 'Tema y colores';
 	@override late final _Translations$settings$appearance$theme$es theme = _Translations$settings$appearance$theme$es._(_root);
-	@override String get amoled_mode => 'Modo AMOLED';
-	@override String get amoled_mode_descr => 'Usar un fondo negro puro cuando sea posible. Esto ayudará ligeramente a la batería de dispositivos con pantallas AMOLED';
 	@override String get dynamic_colors => 'Colores dinámicos';
 	@override String get dynamic_colors_descr => 'Usar el color de acento de su sistema siempre que sea posible';
 	@override String get accent_color => 'Color de acento';
@@ -2317,6 +2319,16 @@ class _Translations$settings$appearance$es extends Translations$settings$appeara
 	@override String get text => 'Texto';
 	@override String get font => 'Fuente';
 	@override String get font_platform => 'Plataforma';
+	@override String get background_dark => 'Fondo del tema oscuro';
+	@override String get background_light => 'Fondo del tema claro';
+	@override String get background_descr => 'Las tarjetas, los campos y la barra toman su tono. Se ajusta para que los textos se lean.';
+	@override String get bluish => 'Azulado';
+	@override String get neutral => 'Neutro';
+	@override String get black => 'Negro';
+	@override String get white => 'Blanco';
+	@override String get from_accent => 'Del acento';
+	@override String get other => 'Otro';
+	@override String get reset_colors => 'Restablecer colores';
 }
 
 // Path: settings.reminders
@@ -3101,6 +3113,116 @@ class _Translations$home$dashboard_widgets$pending_imports_alert$es extends Tran
 	);
 	@override String get tap_to_confirm => 'Capturados automáticamente · toca para confirmar';
 	@override String get hidden_placeholder => 'Aparecerá cuando tengas movimientos por revisar';
+}
+
+// Path: home.dashboard_widgets.look
+class _Translations$home$dashboard_widgets$look$es extends Translations$home$dashboard_widgets$look$en {
+	_Translations$home$dashboard_widgets$look$es._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Personalizar Inicio';
+	@override String get start_from => 'Empezar desde';
+	@override String get start_from_descr => 'Cambia el aspecto. No quita ninguno de tus bloques.';
+	@override String get original => 'Como siempre';
+	@override String get monekin => 'Tipo Monekin';
+	@override String get rial => 'Tipo Rial';
+	@override String get detail => 'Nivel de detalle';
+	@override String get detail_descr => 'Para todos los bloques a la vez. Después puedes ajustar cada uno.';
+	@override String get clean => 'Limpio';
+	@override String get normal => 'Normal';
+	@override String get detailed => 'Detallado';
+	@override String get page => 'Página';
+	@override String get sticky_header => 'El saldo te sigue al bajar';
+	@override String get sticky_header_descr => 'Deja arriba el saldo y el período';
+	@override String get gradient => 'Color arriba';
+	@override String get gradient_descr => 'Un degradado con tu color de acento';
+	@override String get add_button => 'Botón +';
+	@override String get shape => 'Forma';
+	@override String get round => 'Redondo';
+	@override String get squared => 'Cuadrado';
+	@override String get solid => 'Color sólido';
+	@override String get solid_descr => 'Si no, es translúcido';
+	@override String get size => 'Tamaño';
+	@override String get small => 'Pequeño';
+	@override String get medium => 'Normal';
+	@override String get large => 'Grande';
+	@override String get colors => 'Colores';
+	@override String get colors_descr => 'Acento y fondo, para el tema claro y el oscuro';
+	@override String get blocks => 'Mover, quitar y ajustar bloques';
+}
+
+// Path: home.dashboard_widgets.options
+class _Translations$home$dashboard_widgets$options$es extends Translations$home$dashboard_widgets$options$en {
+	_Translations$home$dashboard_widgets$options$es._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get frame => 'Fondo';
+	@override String get no_card => 'Sin tarjeta';
+	@override String get card => 'Tarjeta';
+	@override String get align => 'Posición';
+	@override String get start => 'Izquierda';
+	@override String get center => 'Centro';
+	@override String get rate_button => 'Botón de la tasa';
+	@override String get both => 'Dos botones';
+	@override String get single => 'Uno solo';
+	@override String get none => 'No';
+	@override String get button_size => 'Tamaño de los botones';
+	@override String get equivalent => 'Equivalente en la otra moneda';
+	@override String get change => 'Cambio del período';
+	@override String get rate => 'Tasa usada';
+	@override String get eye => 'Ojito para ocultar montos';
+	@override String get chart => 'Gráfica';
+	@override String get currency_buttons => 'Botones de moneda';
+	@override String get currency_buttons_descr => 'Para ver el total en otra moneda con un toque';
+	@override String get show => 'Mostrar';
+	@override String get income => 'Ingresos';
+	@override String get expense => 'Gastos';
+	@override String get icons => 'Iconos';
+	@override String get soft => 'Suaves';
+	@override String get solid => 'De color';
+	@override String get comparison => 'Comparar con el período anterior';
+	@override String get buttons => 'Botones';
+	@override String get menu => 'Menú';
+	@override String get view => 'Vista';
+	@override String get account_change => 'Cambio de cada cuenta';
+	@override String get account_currency => 'Moneda de cada cuenta';
+	@override String get round => 'Redondos';
+	@override String get squared => 'Cuadrados';
+	@override String get cards => 'Tarjetas';
+	@override String get labels => 'Nombres';
+	@override String get add_more => 'Botón «Más»';
+	@override String get appearance => 'Aspecto';
+	@override String get average => 'Promedio';
+	@override String get dates => 'Fecha de las tasas';
+	@override String get configure => 'Ajustar: {name}';
+	@override String get both_types => 'Los dos';
+}
+
+// Path: home.dashboard_widgets.period_selector
+class _Translations$home$dashboard_widgets$period_selector$es extends Translations$home$dashboard_widgets$period_selector$en {
+	_Translations$home$dashboard_widgets$period_selector$es._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get name => 'Período';
+	@override String get description => 'Elige las fechas de los montos de Inicio';
+}
+
+// Path: home.dashboard_widgets.currency_balances
+class _Translations$home$dashboard_widgets$currency_balances$es extends Translations$home$dashboard_widgets$currency_balances$en {
+	_Translations$home$dashboard_widgets$currency_balances$es._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get name => 'Saldos por moneda';
+	@override String get description => 'Cuánto tienes en cada moneda';
+	@override String get empty => 'Todavía no hay saldos';
 }
 
 // Path: calculator.keypad.a11y
@@ -3943,6 +4065,80 @@ extension on TranslationsEs {
 			'home.dashboard_widgets.pending_imports_alert.tap_to_confirm' => 'Capturados automáticamente · toca para confirmar',
 			'home.dashboard_widgets.pending_imports_alert.hidden_placeholder' => 'Aparecerá cuando tengas movimientos por revisar',
 			'home.dashboard_widgets.empty_placeholder' => 'Este widget aparecerá cuando tenga datos',
+			'home.dashboard_widgets.look.title' => 'Personalizar Inicio',
+			'home.dashboard_widgets.look.start_from' => 'Empezar desde',
+			'home.dashboard_widgets.look.start_from_descr' => 'Cambia el aspecto. No quita ninguno de tus bloques.',
+			'home.dashboard_widgets.look.original' => 'Como siempre',
+			'home.dashboard_widgets.look.monekin' => 'Tipo Monekin',
+			'home.dashboard_widgets.look.rial' => 'Tipo Rial',
+			'home.dashboard_widgets.look.detail' => 'Nivel de detalle',
+			'home.dashboard_widgets.look.detail_descr' => 'Para todos los bloques a la vez. Después puedes ajustar cada uno.',
+			'home.dashboard_widgets.look.clean' => 'Limpio',
+			'home.dashboard_widgets.look.normal' => 'Normal',
+			'home.dashboard_widgets.look.detailed' => 'Detallado',
+			'home.dashboard_widgets.look.page' => 'Página',
+			'home.dashboard_widgets.look.sticky_header' => 'El saldo te sigue al bajar',
+			'home.dashboard_widgets.look.sticky_header_descr' => 'Deja arriba el saldo y el período',
+			'home.dashboard_widgets.look.gradient' => 'Color arriba',
+			'home.dashboard_widgets.look.gradient_descr' => 'Un degradado con tu color de acento',
+			'home.dashboard_widgets.look.add_button' => 'Botón +',
+			'home.dashboard_widgets.look.shape' => 'Forma',
+			'home.dashboard_widgets.look.round' => 'Redondo',
+			'home.dashboard_widgets.look.squared' => 'Cuadrado',
+			'home.dashboard_widgets.look.solid' => 'Color sólido',
+			'home.dashboard_widgets.look.solid_descr' => 'Si no, es translúcido',
+			'home.dashboard_widgets.look.size' => 'Tamaño',
+			'home.dashboard_widgets.look.small' => 'Pequeño',
+			'home.dashboard_widgets.look.medium' => 'Normal',
+			'home.dashboard_widgets.look.large' => 'Grande',
+			'home.dashboard_widgets.look.colors' => 'Colores',
+			'home.dashboard_widgets.look.colors_descr' => 'Acento y fondo, para el tema claro y el oscuro',
+			'home.dashboard_widgets.look.blocks' => 'Mover, quitar y ajustar bloques',
+			'home.dashboard_widgets.options.frame' => 'Fondo',
+			'home.dashboard_widgets.options.no_card' => 'Sin tarjeta',
+			'home.dashboard_widgets.options.card' => 'Tarjeta',
+			'home.dashboard_widgets.options.align' => 'Posición',
+			'home.dashboard_widgets.options.start' => 'Izquierda',
+			'home.dashboard_widgets.options.center' => 'Centro',
+			'home.dashboard_widgets.options.rate_button' => 'Botón de la tasa',
+			'home.dashboard_widgets.options.both' => 'Dos botones',
+			'home.dashboard_widgets.options.single' => 'Uno solo',
+			'home.dashboard_widgets.options.none' => 'No',
+			'home.dashboard_widgets.options.button_size' => 'Tamaño de los botones',
+			'home.dashboard_widgets.options.equivalent' => 'Equivalente en la otra moneda',
+			'home.dashboard_widgets.options.change' => 'Cambio del período',
+			'home.dashboard_widgets.options.rate' => 'Tasa usada',
+			'home.dashboard_widgets.options.eye' => 'Ojito para ocultar montos',
+			'home.dashboard_widgets.options.chart' => 'Gráfica',
+			'home.dashboard_widgets.options.currency_buttons' => 'Botones de moneda',
+			'home.dashboard_widgets.options.currency_buttons_descr' => 'Para ver el total en otra moneda con un toque',
+			'home.dashboard_widgets.options.show' => 'Mostrar',
+			'home.dashboard_widgets.options.income' => 'Ingresos',
+			'home.dashboard_widgets.options.expense' => 'Gastos',
+			'home.dashboard_widgets.options.icons' => 'Iconos',
+			'home.dashboard_widgets.options.soft' => 'Suaves',
+			'home.dashboard_widgets.options.solid' => 'De color',
+			'home.dashboard_widgets.options.comparison' => 'Comparar con el período anterior',
+			'home.dashboard_widgets.options.buttons' => 'Botones',
+			'home.dashboard_widgets.options.menu' => 'Menú',
+			'home.dashboard_widgets.options.view' => 'Vista',
+			'home.dashboard_widgets.options.account_change' => 'Cambio de cada cuenta',
+			'home.dashboard_widgets.options.account_currency' => 'Moneda de cada cuenta',
+			'home.dashboard_widgets.options.round' => 'Redondos',
+			'home.dashboard_widgets.options.squared' => 'Cuadrados',
+			'home.dashboard_widgets.options.cards' => 'Tarjetas',
+			'home.dashboard_widgets.options.labels' => 'Nombres',
+			'home.dashboard_widgets.options.add_more' => 'Botón «Más»',
+			'home.dashboard_widgets.options.appearance' => 'Aspecto',
+			'home.dashboard_widgets.options.average' => 'Promedio',
+			'home.dashboard_widgets.options.dates' => 'Fecha de las tasas',
+			'home.dashboard_widgets.options.configure' => 'Ajustar: {name}',
+			'home.dashboard_widgets.options.both_types' => 'Los dos',
+			'home.dashboard_widgets.period_selector.name' => 'Período',
+			'home.dashboard_widgets.period_selector.description' => 'Elige las fechas de los montos de Inicio',
+			'home.dashboard_widgets.currency_balances.name' => 'Saldos por moneda',
+			'home.dashboard_widgets.currency_balances.description' => 'Cuánto tienes en cada moneda',
+			'home.dashboard_widgets.currency_balances.empty' => 'Todavía no hay saldos',
 			'home.quick_actions.toggle_private_mode' => 'Modo privado',
 			'home.quick_actions.toggle_hidden_mode' => 'Modo oculto',
 			'home.quick_actions.toggle_preferred_currency' => 'Moneda',
@@ -4196,6 +4392,8 @@ extension on TranslationsEs {
 			'transaction.status.voided_descr' => 'Transacción nula/cancelada debido a un error en el pago o cualquier otro motivo. No será tenida en cuenta a la hora de calcular balances y estadísticas',
 			'transaction.types.display' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Tipo de transacción', other: 'Tipos de transacción', ), 
 			'transaction.types.income' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Ingreso', other: 'Ingresos', ), 
+			_ => null,
+		} ?? switch (path) {
 			'transaction.types.expense' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Gasto', other: 'Gastos', ), 
 			'transaction.types.transfer' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Transferencia', other: 'Transferencias', ), 
 			'attachments.view' => 'Ver adjunto',
@@ -4270,8 +4468,6 @@ extension on TranslationsEs {
 			'nitido_ai.chat_tool_field_to_account' => 'Hacia',
 			'nitido_ai.chat_tool_field_value_in_destiny' => 'Monto destino',
 			'nitido_ai.chat_header' => 'Niti',
-			_ => null,
-		} ?? switch (path) {
 			'nitido_ai.chat_disabled' => 'El chat de IA está deshabilitado en configuración.',
 			'nitido_ai.chat_welcome_message' => '¡Hola! Soy Niti 🎯, claridad total para tus finanzas. ¿En qué te ayudo hoy?',
 			'nitido_ai.ai_error_missing_key' => 'El proveedor de IA activo no tiene API key. Agrégala en Ajustes > IA.',
@@ -4710,6 +4906,8 @@ extension on TranslationsEs {
 			'backup.import.manual_import.steps_descr.2' => 'Selecciona la columna donde se especifica la cuenta a la que pertenece cada transacción. Podrás también seleccionar una cuenta por defecto en el caso de que no encontremos la cuenta que desea. Si no se especifica una cuenta por defecto, crearemos una con el mismo nombre',
 			'backup.import.manual_import.steps_descr.3' => 'Especifica la columna donde se encuentra el nombre de la categoría de la transacción. Debes especificar una categoría por defecto para que asignemos esta categoría a las transacciones, en caso de que la categoría no se pueda encontrar',
 			'backup.import.manual_import.steps_descr.4' => 'Selecciona la columna donde se especifica la fecha de cada transacción. En caso de no especificarse, se crearan transacciones con la fecha actual',
+			_ => null,
+		} ?? switch (path) {
 			'backup.import.manual_import.steps_descr.5' => 'Especifica las columnas para otros atributos optativos de las transacciones',
 			'backup.import.manual_import.success' => ({required Object x}) => 'Se han importado correctamente ${x} transacciones',
 			'backup.import.manual_import.currency_column' => 'Columna para la moneda',
@@ -4784,8 +4982,6 @@ extension on TranslationsEs {
 			'backup.sync.running' => 'Sincronizando...',
 			'backup.sync.sign_in' => 'Iniciar sesión',
 			'backup.sync.sign_in_descr' => 'Sin una cuenta, tus datos solo están en este teléfono. Inicia sesión para tener una copia en la nube.',
-			_ => null,
-		} ?? switch (path) {
 			'backup.sync.turn_on' => 'Activar la sincronización',
 			'backup.sync.turn_on_descr' => 'Está desactivada: tus cambios no se están subiendo',
 			'backup.sync.restored_title' => '¿Qué hacemos con la nube?',
@@ -4949,8 +5145,6 @@ extension on TranslationsEs {
 			'settings.appearance.theme.auto' => 'Sistema',
 			'settings.appearance.theme.light' => 'Claro',
 			'settings.appearance.theme.dark' => 'Oscuro',
-			'settings.appearance.amoled_mode' => 'Modo AMOLED',
-			'settings.appearance.amoled_mode_descr' => 'Usar un fondo negro puro cuando sea posible. Esto ayudará ligeramente a la batería de dispositivos con pantallas AMOLED',
 			'settings.appearance.dynamic_colors' => 'Colores dinámicos',
 			'settings.appearance.dynamic_colors_descr' => 'Usar el color de acento de su sistema siempre que sea posible',
 			'settings.appearance.accent_color' => 'Color de acento',
@@ -4958,6 +5152,16 @@ extension on TranslationsEs {
 			'settings.appearance.text' => 'Texto',
 			'settings.appearance.font' => 'Fuente',
 			'settings.appearance.font_platform' => 'Plataforma',
+			'settings.appearance.background_dark' => 'Fondo del tema oscuro',
+			'settings.appearance.background_light' => 'Fondo del tema claro',
+			'settings.appearance.background_descr' => 'Las tarjetas, los campos y la barra toman su tono. Se ajusta para que los textos se lean.',
+			'settings.appearance.bluish' => 'Azulado',
+			'settings.appearance.neutral' => 'Neutro',
+			'settings.appearance.black' => 'Negro',
+			'settings.appearance.white' => 'Blanco',
+			'settings.appearance.from_accent' => 'Del acento',
+			'settings.appearance.other' => 'Otro',
+			'settings.appearance.reset_colors' => 'Restablecer colores',
 			'settings.reminders.channel' => 'Recordatorios',
 			'settings.reminders.channel_descr' => 'Pagos que vencen y movimientos por revisar',
 			'settings.reminders.to_review' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} movimiento por revisar', other: '${n} movimientos por revisar', ), 
@@ -5216,6 +5420,8 @@ extension on TranslationsEs {
 			'pending_imports.forgotten' => 'Ya no se propondrá para esta contraparte',
 			'pending_imports.union.title' => '¿Es el mismo dinero?',
 			'pending_imports.union.help' => 'Si lo es, únelos en una sola transferencia para no contarlo dos veces.',
+			_ => null,
+		} ?? switch (path) {
 			'pending_imports.union.bank' => 'Movimiento del banco',
 			'pending_imports.union.sale' => 'Venta P2P',
 			'pending_imports.union.purchase' => 'Compra P2P',
@@ -5298,8 +5504,6 @@ extension on TranslationsEs {
 			'ai_paste.closed_account' => 'Cuenta cerrada',
 			'ai_paste.add_again' => 'Son otros movimientos: añadirlos',
 			'ai_paste.added_again' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: '${n} queda en «Por revisar», como posible duplicado.', other: '${n} quedan en «Por revisar», como posibles duplicados.', ), 
-			_ => null,
-		} ?? switch (path) {
 			'ai_mailbox.title' => 'Conectar con Claude',
 			'ai_mailbox.intro' => 'Claude puede proponer movimientos desde su app, su web o Claude Code. Quedan en «Por revisar», con la etiqueta «Añadido por IA», hasta que tú los confirmes. Claude no puede borrar, editar ni confirmar nada.',
 			'ai_mailbox.intro_server' => 'Necesita un buzón en tu cuenta de Cloudflare (el plan gratis alcanza). Allí solo van los nombres que elijas compartir y lo que Claude propone, hasta que la app lo recoja.',

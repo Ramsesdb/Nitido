@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nitido/app/accounts/account_form.dart';
 import 'package:nitido/app/accounts/details/account_details.dart';
 import 'package:nitido/app/home/widgets/account_balance_builder.dart';
+import 'package:nitido/app/home/widgets/account_equivalent.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
@@ -24,6 +25,7 @@ class HorizontalScrollableAccountList extends StatefulWidget {
     required this.dateRangeService,
     this.visibleAccountIds,
     this.refreshTick = 0,
+    this.figures = defaultAccountFigures,
   });
 
   final DatePeriodState dateRangeService;
@@ -35,6 +37,8 @@ class HorizontalScrollableAccountList extends StatefulWidget {
 
   /// The balances are read again when it changes.
   final int refreshTick;
+
+  final AccountFigures figures;
 
   @override
   State<HorizontalScrollableAccountList> createState() =>
@@ -91,6 +95,7 @@ class _HorizontalScrollableAccountListState
                         account: account,
                         balance: balance,
                         variation: variation,
+                        figures: widget.figures,
                       ),
                     ),
                   _CarouselCard(
@@ -147,11 +152,13 @@ class _AccountCard extends StatelessWidget {
     required this.account,
     required this.balance,
     required this.variation,
+    required this.figures,
   });
 
   final Account account;
   final Stream<double> balance;
   final Stream<double> variation;
+  final AccountFigures figures;
 
   @override
   Widget build(BuildContext context) {
@@ -204,18 +211,22 @@ class _AccountCard extends StatelessWidget {
                         );
                       },
                     ),
-                    const SizedBox(width: 8),
-                    StreamBuilder(
-                      stream: variation,
-                      // Nothing until it is known, or with no money before
-                      builder: (context, snapshot) => TrendingValue(
-                        percentage: snapshot.data,
-                        showPercentageDecimals: false,
-                        filled: false,
+                    if (figures.change) ...[
+                      const SizedBox(width: 8),
+                      StreamBuilder(
+                        stream: variation,
+                        // Nothing until it is known, or with no money before
+                        builder: (context, snapshot) => TrendingValue(
+                          percentage: snapshot.data,
+                          showPercentageDecimals: false,
+                          filled: false,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
+                if (figures.equivalent)
+                  AccountEquivalent(account: account, balance: balance),
               ],
             ),
           ),

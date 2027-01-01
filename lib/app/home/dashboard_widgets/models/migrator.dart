@@ -1,4 +1,5 @@
 import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
+import 'package:nitido/app/home/dashboard_widgets/models/dashboard_look.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/core/utils/logger.dart';
 
@@ -47,9 +48,43 @@ class DashboardLayoutMigrator {
   /// fall through to the empty layout).
   static final Map<int, Map<String, dynamic> Function(Map<String, dynamic>)>
   _steps = <int, Map<String, dynamic> Function(Map<String, dynamic>)>{
-    // Reserved for the first real migration. When schemaVersion 2 lands,
-    // add `1: _migrateV1ToV2,` and ship the helper below.
+    1: _migrateV1ToV2,
   };
+
+  /// The balance, the period and the figures of the period were always at the
+  /// top of the dashboard. Now they are widgets like the others, and a stored
+  /// layout gets them where they were.
+  static Map<String, dynamic> _migrateV1ToV2(Map<String, dynamic> json) {
+    final widgets = json['widgets'];
+    // The default layout will replace it, and already has them
+    if (widgets is! List || widgets.isEmpty) return json;
+
+    return {
+      ...json,
+      'widgets': [
+        for (final widget in topWidgets()) widget.toJson(),
+        ...widgets,
+      ],
+    };
+  }
+
+  /// The top of the dashboard as it has always been.
+  static List<WidgetDescriptor> topWidgets() => [
+    WidgetDescriptor.create(
+      type: WidgetType.totalBalanceSummary,
+      size: WidgetSize.fullWidth,
+      config: headerBalanceConfig,
+    ),
+    WidgetDescriptor.create(
+      type: WidgetType.periodSelector,
+      size: WidgetSize.fullWidth,
+    ),
+    WidgetDescriptor.create(
+      type: WidgetType.incomeExpensePeriod,
+      size: WidgetSize.fullWidth,
+      config: const {'mode': 'both'},
+    ),
+  ];
 
   /// Run all applicable migration steps and dedup duplicate ids.
   static DashboardLayoutMigrationResult migrate(Map<String, dynamic> rawJson) {

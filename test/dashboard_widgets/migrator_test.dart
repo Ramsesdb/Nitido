@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
+import 'package:nitido/app/home/dashboard_widgets/models/dashboard_look.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/migrator.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 
@@ -9,9 +10,39 @@ import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart'
 /// `WidgetDescriptor` Scenario instanceId duplicado.
 void main() {
   group('DashboardLayoutMigrator.migrate', () {
-    test('schemaVersion=1 with valid widgets is a no-op', () {
-      final json = <String, dynamic>{
+    test('version 1 gets at the top the figures that were always there', () {
+      final result = DashboardLayoutMigrator.migrate({
         'schemaVersion': 1,
+        'widgets': [
+          {
+            'instanceId': 'mine',
+            'type': WidgetType.quickUse.name,
+            'size': WidgetSize.fullWidth.name,
+            'config': {
+              'chips': ['goToCalculator'],
+            },
+          },
+        ],
+      });
+
+      final widgets = result.layout.widgets;
+      expect(result.didMutate, isTrue);
+      expect(widgets.map((w) => w.type), [
+        WidgetType.totalBalanceSummary,
+        WidgetType.periodSelector,
+        WidgetType.incomeExpensePeriod,
+        WidgetType.quickUse,
+      ]);
+      expect(isHeaderBalance(widgets.first), isTrue);
+      expect(widgets.first.config['showChart'], isTrue);
+      expect(widgets.last.instanceId, 'mine');
+      expect(widgets.last.config['chips'], ['goToCalculator']);
+      expect(result.layout.look.toJson(), const DashboardLook().toJson());
+    });
+
+    test('the current version with valid widgets is a no-op', () {
+      final json = <String, dynamic>{
+        'schemaVersion': DashboardLayout.currentSchemaVersion,
         'widgets': <Map<String, dynamic>>[
           <String, dynamic>{
             'instanceId': 'a',
@@ -38,7 +69,7 @@ void main() {
       expect(result.layout.widgets[1].instanceId, 'b');
     });
 
-    test('missing schemaVersion is treated as v1 (no-op)', () {
+    test('missing schemaVersion is treated as v1', () {
       final json = <String, dynamic>{
         'widgets': <Map<String, dynamic>>[
           <String, dynamic>{
@@ -54,7 +85,7 @@ void main() {
 
       expect(result.isFutureVersion, isFalse);
       expect(result.layout.schemaVersion, DashboardLayout.currentSchemaVersion);
-      expect(result.layout.widgets.length, 1);
+      expect(result.layout.widgets.length, 4);
     });
 
     test('malformed widgets array yields empty layout, not a crash', () {
@@ -94,7 +125,7 @@ void main() {
 
     test('unknown WidgetType is dropped silently and didMutate=true', () {
       final json = <String, dynamic>{
-        'schemaVersion': 1,
+        'schemaVersion': DashboardLayout.currentSchemaVersion,
         'widgets': <Map<String, dynamic>>[
           <String, dynamic>{
             'instanceId': 'good',
@@ -125,7 +156,7 @@ void main() {
 
     test('unknown WidgetSize is dropped silently and didMutate=true', () {
       final json = <String, dynamic>{
-        'schemaVersion': 1,
+        'schemaVersion': DashboardLayout.currentSchemaVersion,
         'widgets': <Map<String, dynamic>>[
           <String, dynamic>{
             'instanceId': 'good',
@@ -152,7 +183,7 @@ void main() {
     test('duplicate instanceId is regenerated and didMutate=true', () {
       // The first descriptor wins; subsequent copies receive a fresh uuid.
       final json = <String, dynamic>{
-        'schemaVersion': 1,
+        'schemaVersion': DashboardLayout.currentSchemaVersion,
         'widgets': <Map<String, dynamic>>[
           <String, dynamic>{
             'instanceId': 'duplicate',
@@ -198,7 +229,7 @@ void main() {
 
     test('empty widgets list is a clean no-op', () {
       final json = <String, dynamic>{
-        'schemaVersion': 1,
+        'schemaVersion': DashboardLayout.currentSchemaVersion,
         'widgets': <Map<String, dynamic>>[],
       };
 
@@ -225,7 +256,7 @@ void main() {
       final result = DashboardLayoutMigrator.migrate(json);
 
       expect(result.layout.schemaVersion, DashboardLayout.currentSchemaVersion);
-      expect(result.layout.widgets.length, 1);
+      expect(result.layout.widgets.length, 4);
     });
   });
 }

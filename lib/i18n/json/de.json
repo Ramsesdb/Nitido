@@ -962,8 +962,6 @@
         "light": "Hell",
         "dark": "Dunkel"
       },
-      "amoled_mode": "AMOLED-Modus",
-      "amoled_mode_descr": "Verwende nach Möglichkeit einn rein schwarzen Hintergrund. Das wird den Akku von Geräten mit AMOLED-Bildschirmen etwas schonen.",
       "dynamic_colors": "Dynamische Farben",
       "dynamic_colors_descr": "Verwende wann immer möglich die Akzentfarbe des Systems",
       "accent_color": "Akzentfarbe",

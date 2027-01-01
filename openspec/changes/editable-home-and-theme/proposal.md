@@ -1,7 +1,7 @@
 # Inicio más limpio y apariencia editable
 
-Estado: **maqueta v5 pendiente de aprobación**. No programar la vista hasta que el
-usuario la apruebe. Maqueta interactiva: [`mockup.html`](mockup.html) (cifras inventadas).
+Estado: **programado**. El usuario aprobó la maqueta v5 con la condición de que todo se pueda elegir.
+Maqueta interactiva: [`mockup.html`](mockup.html) (cifras inventadas).
 
 ## Por qué
 
@@ -45,8 +45,12 @@ Todo lo nuevo viene apagado y lo elige el usuario.
   saldo y período, **sin ojito**.
 - Puntos de partida «Como hoy», «Tipo Monekin» y «Tipo Rial»: cambian el aspecto y nunca quitan un
   bloque visible.
-- No se tocan el botón `+` redondo y translúcido con su abanico, la barra inferior, el botón de IA ni
-  el «Más» punteado de los accesos rápidos.
+- El botón `+` sigue redondo y translúcido si no se elige otra forma, tamaño o color. No se tocan la
+  barra inferior ni el botón de IA.
+- Nivel de detalle (limpio, normal o detallado) para todos los bloques a la vez, y tamaño del botón de
+  la tasa y de la moneda. Lo pidió el usuario al aprobar la maqueta.
+- Los puntos de partida no cambian los colores, que se eligen aparte. «Tipo Rial» añade el bloque de
+  saldos por moneda si no está.
 
 ## A tener en cuenta
 
@@ -56,11 +60,7 @@ Todo lo nuevo viene apagado y lo elige el usuario.
 - Con un fondo de tono medio (gris) ningún texto llega a 4,5:1 en todas las superficies: limitar los
   fondos a claros u oscuros.
 - Probar tema claro, tema oscuro, negro puro y el texto más grande.
-
-## Por decidir con el usuario
-
-- Aprobar la maqueta.
-- Si el fondo se elige también para el tema claro, o solo para el oscuro.
+- El diseño guardado pasa a la versión 2 (`DashboardLayoutMigrator`).
 
 # Otras ideas propuestas, sin aprobar
 

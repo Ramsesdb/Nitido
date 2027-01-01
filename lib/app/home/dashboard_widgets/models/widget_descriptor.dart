@@ -33,7 +33,13 @@ enum WidgetType {
   recentTransactions,
   exchangeRateCard,
   quickUse,
-  pendingImportsAlert;
+  pendingImportsAlert,
+
+  /// The period of the figures of the dashboard.
+  periodSelector,
+
+  /// The money that there is in each currency.
+  currencyBalances;
 
   /// Best-effort decoder. Returns `null` when [raw] is `null` or unknown.
   /// Unknown types are dropped silently by the migrator (the layout still

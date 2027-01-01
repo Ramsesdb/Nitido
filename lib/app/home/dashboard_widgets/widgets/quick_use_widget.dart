@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
+import 'package:nitido/core/presentation/button_size.dart';
+import 'package:nitido/core/presentation/styles/card_surface.dart';
 import 'package:nitido/app/home/dashboard_widgets/edit/quick_use_config_sheet.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
@@ -43,6 +45,27 @@ const List<QuickActionId> kQuickUseDefaultChips = <QuickActionId>[
 const double kQuickUseAvatarSize = 56;
 const double kQuickUseAvatarIconSize = 26;
 const double kQuickUseSlotWidth = 72;
+
+/// How the buttons of the quick actions are drawn.
+enum QuickUseShape { circle, rounded, card }
+
+typedef QuickUseLook = ({
+  QuickUseShape shape,
+  ButtonSize size,
+  bool showLabels,
+});
+
+const QuickUseLook _defaultLook = (
+  shape: QuickUseShape.circle,
+  size: ButtonSize.normal,
+  showLabels: true,
+);
+
+double _scaleOf(ButtonSize size) => switch (size) {
+  ButtonSize.small => 0.78,
+  ButtonSize.normal => 1,
+  ButtonSize.large => 1.25,
+};
 
 /// Widget público que renderiza una fila horizontal scrolleable de avatares
 /// circulares grandes para las quick actions seleccionadas por el usuario.
@@ -94,10 +117,19 @@ class QuickUseWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chips = _activeChips;
+    final config = descriptor.config;
+    final QuickUseLook look = (
+      shape:
+          QuickUseShape.values.asNameMap()[config['shape']] ??
+          QuickUseShape.circle,
+      size: ButtonSize.fromConfig(config['buttonSize']),
+      showLabels: config['showLabels'] != false,
+    );
 
     final children = <Widget>[
-      for (final id in chips) _QuickUseChip(id: id),
-      if (!editing) _AddMoreSlot(descriptor: descriptor),
+      for (final id in chips) _QuickUseChip(id: id, look: look),
+      if (!editing && config['showAddMore'] != false)
+        _AddMoreSlot(descriptor: descriptor, look: look),
     ];
 
     // Fila horizontal scrolleable. Sin tarjeta interna ni padding pesado:
@@ -108,15 +140,21 @@ class QuickUseWidget extends StatelessWidget {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            for (int i = 0; i < children.length; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
-              children[i],
+        // The cards are as tall as the tallest one
+        child: IntrinsicHeight(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: look.shape == QuickUseShape.card
+                ? CrossAxisAlignment.stretch
+                : CrossAxisAlignment.start,
+            children: <Widget>[
+              for (int i = 0; i < children.length; i++) ...[
+                if (i > 0)
+                  SizedBox(width: look.shape == QuickUseShape.card ? 8 : 4),
+                children[i],
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -128,9 +166,10 @@ class QuickUseWidget extends StatelessWidget {
 /// `toggleHiddenMode` → isLockedStream). Para los demás avatares el
 /// `StreamBuilder` se omite y la reconstrucción es trivial.
 class _QuickUseChip extends StatelessWidget {
-  const _QuickUseChip({required this.id});
+  const _QuickUseChip({required this.id, required this.look});
 
   final QuickActionId id;
+  final QuickUseLook look;
 
   @override
   Widget build(BuildContext context) {
@@ -149,6 +188,7 @@ class _QuickUseChip extends StatelessWidget {
                   ? Icons.visibility_off_rounded
                   : Icons.visibility_rounded,
               label: action.label(context),
+              look: look,
               highlighted: on,
               onTap: () => action.action(context),
             );
@@ -163,6 +203,7 @@ class _QuickUseChip extends StatelessWidget {
             return QuickUseAvatar(
               icon: locked ? Icons.lock_rounded : Icons.lock_open_rounded,
               label: action.label(context),
+              look: look,
               highlighted: locked,
               onTap: () => action.action(context),
             );
@@ -172,6 +213,7 @@ class _QuickUseChip extends StatelessWidget {
         return QuickUseAvatar(
           icon: action.icon,
           label: action.label(context),
+          look: look,
           onTap: () => action.action(context),
         );
     }
@@ -192,12 +234,14 @@ class QuickUseAvatar extends StatelessWidget {
     required this.label,
     this.onTap,
     this.highlighted = false,
+    this.look = _defaultLook,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
   final bool highlighted;
+  final QuickUseLook look;
 
   @override
   Widget build(BuildContext context) {
@@ -214,21 +258,62 @@ class QuickUseAvatar extends StatelessWidget {
       fg = cs.onPrimaryContainer;
     }
 
+    final scale = _scaleOf(look.size);
+    final size = kQuickUseAvatarSize * scale;
+    final iconSize = kQuickUseAvatarIconSize * scale;
+
+    if (look.shape == QuickUseShape.card) {
+      final decoration = cardSurfaceDecoration(context);
+
+      return _QuickUseSlot(
+        label: label,
+        labelColor: cs.onSurface.withValues(alpha: 0.85),
+        look: look,
+        frame: (child) => DecoratedBox(
+          decoration: highlighted
+              ? decoration.copyWith(color: cs.primaryContainer)
+              : decoration,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: decoration.borderRadius?.resolve(null),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 12 * scale,
+                ),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+        circle: Icon(icon, size: iconSize, color: cs.primary),
+      );
+    }
+
+    final shape = look.shape == QuickUseShape.circle
+        ? const CircleBorder()
+        : RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16 * scale),
+          );
+
     return _QuickUseSlot(
       label: label,
       labelColor: cs.onSurface.withValues(alpha: 0.85),
+      look: look,
       circle: Material(
         color: bg,
-        shape: const CircleBorder(),
+        shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          customBorder: const CircleBorder(),
+          customBorder: shape,
           child: SizedBox(
-            width: kQuickUseAvatarSize,
-            height: kQuickUseAvatarSize,
+            width: size,
+            height: size,
             child: Center(
-              child: Icon(icon, size: kQuickUseAvatarIconSize, color: fg),
+              child: Icon(icon, size: iconSize, color: fg),
             ),
           ),
         ),
@@ -244,11 +329,17 @@ class _QuickUseSlot extends StatelessWidget {
     required this.circle,
     required this.label,
     required this.labelColor,
+    required this.look,
+    this.frame,
   });
 
   final Widget circle;
   final String label;
   final Color labelColor;
+  final QuickUseLook look;
+
+  /// Around the button and its name.
+  final Widget Function(Widget child)? frame;
 
   @override
   Widget build(BuildContext context) {
@@ -263,17 +354,18 @@ class _QuickUseSlot extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
     final width = max(
-      kQuickUseSlotWidth,
-      painter.minIntrinsicWidth.ceilToDouble(),
+      kQuickUseSlotWidth * (look.size == ButtonSize.large ? 1.15 : 1),
+      // With the margins of the frame
+      painter.minIntrinsicWidth.ceilToDouble() + (frame == null ? 0 : 10),
     );
     painter.dispose();
 
-    return SizedBox(
-      width: width,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          circle,
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        // The screen readers always say the name
+        if (look.showLabels) circle else Tooltip(message: label, child: circle),
+        if (look.showLabels) ...[
           const SizedBox(height: 6),
           Text(
             label,
@@ -283,25 +375,36 @@ class _QuickUseSlot extends StatelessWidget {
             style: style,
           ),
         ],
-      ),
+      ],
+    );
+
+    return SizedBox(
+      width: look.showLabels
+          ? width
+          : kQuickUseAvatarSize * _scaleOf(look.size) + 12,
+      child: frame?.call(content) ?? content,
     );
   }
 }
 
-/// Slot de "agregar más" — círculo con borde punteado y un `+` central.
-/// Se muestra solo en modo view (no editing) y abre el [QuickUseConfigSheet]
-/// — mismo flujo que invocaría el ⚙ del edit-frame, pero accesible sin
-/// entrar a edit mode. Inspirado en la home de "Rial".
 class _AddMoreSlot extends StatelessWidget {
-  const _AddMoreSlot({required this.descriptor});
+  const _AddMoreSlot({required this.descriptor, required this.look});
 
   final WidgetDescriptor descriptor;
+  final QuickUseLook look;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final border = cs.onSurface.withValues(alpha: 0.35);
+    final scale = _scaleOf(look.size);
+    final radius = Radius.circular(
+      look.shape == QuickUseShape.circle ? kQuickUseAvatarSize : 16 * scale,
+    );
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(radius),
+    );
 
     return _QuickUseSlot(
       label: Translations.of(context).more.title,
@@ -310,8 +413,10 @@ class _AddMoreSlot extends StatelessWidget {
       // ver import_csv.page.dart). Usar `CircularDottedBorderOptions`
       // mantiene el look exacto de Rial sin tener que escribir un
       // CustomPainter ad-hoc.
+      look: look,
       circle: DottedBorder(
-        options: CircularDottedBorderOptions(
+        options: RoundedRectDottedBorderOptions(
+          radius: radius,
           color: border,
           strokeWidth: 1.4,
           dashPattern: const <double>[4, 4],
@@ -320,19 +425,19 @@ class _AddMoreSlot extends StatelessWidget {
         ),
         child: Material(
           color: Colors.transparent,
-          shape: const CircleBorder(),
+          shape: shape,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            customBorder: const CircleBorder(),
+            customBorder: shape,
             onTap: () =>
                 showQuickUseConfigSheet(context, descriptor: descriptor),
             child: SizedBox(
-              width: kQuickUseAvatarSize,
-              height: kQuickUseAvatarSize,
+              width: kQuickUseAvatarSize * scale,
+              height: kQuickUseAvatarSize * scale,
               child: Center(
                 child: Icon(
                   Icons.add_rounded,
-                  size: kQuickUseAvatarIconSize,
+                  size: kQuickUseAvatarIconSize * scale,
                   color: cs.onSurface.withValues(alpha: 0.7),
                 ),
               ),

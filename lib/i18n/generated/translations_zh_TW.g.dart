@@ -1391,8 +1391,6 @@ class Translations$settings$appearance$zh_TW extends Translations$settings$appea
 	@override String get menu_descr => '主題選擇、顏色以及與應用程式外觀相關的其他內容';
 	@override String get theme_and_colors => '主題和顏色';
 	@override late final Translations$settings$appearance$theme$zh_TW theme = Translations$settings$appearance$theme$zh_TW.internal(_root);
-	@override String get amoled_mode => 'amoled mode';
-	@override String get amoled_mode_descr => '盡可能使用純黑色壁紙。這對 AMOLED 螢幕設備的電池略有幫助';
 	@override String get dynamic_colors => '動態色彩';
 	@override String get dynamic_colors_descr => '盡可能使用系統強調色';
 	@override String get accent_color => '強調色';
@@ -2764,8 +2762,6 @@ extension on TranslationsZhTw {
 			'settings.appearance.theme.auto' => '系統',
 			'settings.appearance.theme.light' => '明亮主題',
 			'settings.appearance.theme.dark' => '黑暗主題',
-			'settings.appearance.amoled_mode' => 'amoled mode',
-			'settings.appearance.amoled_mode_descr' => '盡可能使用純黑色壁紙。這對 AMOLED 螢幕設備的電池略有幫助',
 			'settings.appearance.dynamic_colors' => '動態色彩',
 			'settings.appearance.dynamic_colors_descr' => '盡可能使用系統強調色',
 			'settings.appearance.accent_color' => '強調色',

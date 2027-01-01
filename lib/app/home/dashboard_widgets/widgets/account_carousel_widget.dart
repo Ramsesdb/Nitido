@@ -3,6 +3,7 @@ import 'package:nitido/app/home/dashboard_widgets/dashboard_scope.dart';
 import 'package:nitido/app/home/dashboard_widgets/edit/accounts_config_sheet.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
+import 'package:nitido/app/home/widgets/account_equivalent.dart';
 import 'package:nitido/app/home/widgets/account_list_card.dart';
 import 'package:nitido/app/home/widgets/horizontal_scrollable_account_list.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
@@ -24,6 +25,7 @@ class AccountCarouselWidget extends StatelessWidget {
     this.mode = AccountsViewMode.list,
     this.configAccountIds,
     this.refreshTick = 0,
+    this.figures = defaultAccountFigures,
   });
 
   final AccountsViewMode mode;
@@ -45,6 +47,8 @@ class AccountCarouselWidget extends StatelessWidget {
   /// See [DashboardScope.refreshTick].
   final int refreshTick;
 
+  final AccountFigures figures;
+
   /// Calcula el subconjunto efectivo respetando ambos filtros.
   List<String>? get _effectiveVisibleIds {
     final visible = visibleAccountIds;
@@ -60,11 +64,13 @@ class AccountCarouselWidget extends StatelessWidget {
       dateRangeService: dateRangeService,
       visibleAccountIds: _effectiveVisibleIds,
       refreshTick: refreshTick,
+      figures: figures,
     ),
     AccountsViewMode.carousel => HorizontalScrollableAccountList(
       dateRangeService: dateRangeService,
       visibleAccountIds: _effectiveVisibleIds,
       refreshTick: refreshTick,
+      figures: figures,
     ),
   };
 }
@@ -106,6 +112,11 @@ void registerAccountCarouselWidget() {
             visibleAccountIds: scope.visibleAccountIds,
             configAccountIds: configIds,
             refreshTick: scope.refreshTick,
+            figures: (
+              currency: descriptor.config['showCurrency'] != false,
+              change: descriptor.config['showChange'] != false,
+              equivalent: descriptor.config['showEquivalent'] == true,
+            ),
           ),
         );
       },

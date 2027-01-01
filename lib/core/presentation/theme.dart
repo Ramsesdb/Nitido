@@ -5,6 +5,7 @@ import 'package:nitido/core/database/services/user-setting/user_setting_service.
 import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/presentation/styles/borders.dart';
 import 'package:nitido/core/presentation/styles/button_styles.dart';
+import 'package:nitido/core/presentation/theme_background.dart';
 
 import 'app_colors.dart';
 
@@ -49,6 +50,11 @@ ThemeData getThemeData(
   required ColorScheme? lightDynamic,
   required ColorScheme? darkDynamic,
   required String accentColor,
+
+  /// Instead of the background of always, in hexadecimal. [amoledMode] is before
+  /// than the dark one.
+  String? darkBackground,
+  String? lightBackground,
 
   /// Instead of the one of the settings, which are not read then.
   String? fontFamily,
@@ -116,16 +122,23 @@ ThemeData getThemeData(
     );
   }
 
-  AppColors customAppColors = AppColors.fromColorScheme(
-    isDark ? darkColorScheme : lightColorScheme,
-  );
+  final background = isDark && amoledMode
+      ? null
+      : parseBackground(
+          isDark ? darkBackground : lightBackground,
+          isDark: isDark,
+        );
+  var colorScheme = isDark ? darkColorScheme : lightColorScheme;
+  if (background != null) colorScheme = colorScheme.withBackground(background);
+
+  AppColors customAppColors = AppColors.fromColorScheme(colorScheme);
 
   final font =
       fontFamily ??
       AppFonts.fromDB(appStateSettings[SettingKey.font])?.fontFamilyName;
 
   theme = ThemeData(
-    colorScheme: isDark ? darkColorScheme : lightColorScheme,
+    colorScheme: colorScheme,
     brightness: isDark ? Brightness.dark : Brightness.light,
     useMaterial3: true,
     fontFamily: font,
@@ -137,7 +150,11 @@ ThemeData getThemeData(
     customAppColors.textBody,
   );
 
-  final cardColor = isDark
+  final cardColor = background != null
+      ? (isDark
+            ? colorScheme.surface
+            : Color.lerp(background, Colors.white, 0.5)!)
+      : isDark
       ? (amoledMode ? const Color(0xFF0A0A0F) : const Color(0xFF1A1A2E))
       : theme.colorScheme.primary.lightenPastel(amount: .96);
 
@@ -149,9 +166,11 @@ ThemeData getThemeData(
     elevatedButtonTheme: buttons.elevated,
     outlinedButtonTheme: buttons.outlined,
     textButtonTheme: buttons.text,
-    scaffoldBackgroundColor: isDark
-        ? (amoledMode ? Colors.black : const Color(0xFF121220))
-        : theme.colorScheme.surface,
+    scaffoldBackgroundColor:
+        background ??
+        (isDark
+            ? (amoledMode ? Colors.black : const Color(0xFF121220))
+            : theme.colorScheme.surface),
     dividerTheme: const DividerThemeData(space: 0),
     cardColor: cardColor,
     cardTheme: CardThemeData(

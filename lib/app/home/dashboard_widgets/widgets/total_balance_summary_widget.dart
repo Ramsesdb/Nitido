@@ -1,21 +1,24 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:nitido/app/home/dashboard_widgets/dashboard_scope.dart';
+import 'package:nitido/app/home/dashboard_widgets/edit/balance_config_sheet.dart';
+import 'package:nitido/app/home/dashboard_widgets/models/dashboard_look.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
+import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/app/home/widgets/balance_history_chart.dart';
 import 'package:nitido/app/home/widgets/click_tracker.dart';
 import 'package:nitido/app/home/widgets/converted_amount.dart';
+import 'package:nitido/app/home/widgets/visible_balance.dart';
+import 'package:nitido/core/presentation/button_size.dart';
 import 'package:nitido/core/database/app_db.dart';
-import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/account/balance_correction_service.dart';
 import 'package:nitido/core/database/services/account/balance_evolution.dart';
 import 'package:nitido/core/database/services/currency/currency_service.dart';
-import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
-import 'package:nitido/core/database/services/user-setting/hidden_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/private_mode_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/extensions/date.extensions.dart';
@@ -40,6 +43,53 @@ typedef _History = ({
   bool isCorrected,
 });
 
+/// How to choose between BCV and Paralelo.
+enum RateButton { both, single, none }
+
+/// What is shown with the balance, and how.
+class BalanceLook {
+  const BalanceLook({
+    this.isCentered = false,
+    this.rateButton = RateButton.both,
+    this.buttonSize = ButtonSize.normal,
+    this.showEquivalent = true,
+    this.showRate = false,
+    this.showEye = true,
+    this.currencies = const [],
+  });
+
+  factory BalanceLook.fromConfig(Map<String, dynamic> config) {
+    final currencies = config['currencies'];
+
+    return BalanceLook(
+      isCentered: config['align'] == 'center',
+      rateButton:
+          RateButton.values.asNameMap()[config['rateButton']] ??
+          RateButton.both,
+      buttonSize: ButtonSize.fromConfig(config['buttonSize']),
+      showEquivalent: config['showEquivalent'] != false,
+      showRate: config['showRate'] == true,
+      showEye: config['showEye'] != false,
+      currencies: currencies is List
+          ? currencies.whereType<String>().toList(growable: false)
+          : const [],
+    );
+  }
+
+  final bool isCentered;
+  final RateButton rateButton;
+  final ButtonSize buttonSize;
+  final bool showEquivalent;
+
+  /// The price of the dollar that the total uses.
+  final bool showRate;
+
+  final bool showEye;
+
+  /// A button for each one, to see the total in it.
+  final List<String> currencies;
+}
+
 /// The total balance of the visible accounts: in the currency of the
 /// [CurrencyDisplayPolicy] with its equivalence in the dual mode, the change
 /// along the period and, in the header of the dashboard, its chart.
@@ -60,6 +110,8 @@ class TotalBalanceSummaryWidget extends StatefulWidget {
     this.showChart = false,
     this.padding = EdgeInsets.zero,
     this.refreshTick = 0,
+    this.look = const BalanceLook(),
+    this.onCurrencySelected,
   });
 
   final DatePeriodState dateRangeService;
@@ -88,6 +140,11 @@ class TotalBalanceSummaryWidget extends StatefulWidget {
 
   final int refreshTick;
 
+  final BalanceLook look;
+
+  /// Called with the currency of one of the [BalanceLook.currencies].
+  final ValueChanged<String>? onCurrencySelected;
+
   @override
   State<TotalBalanceSummaryWidget> createState() =>
       _TotalBalanceSummaryWidgetState();
@@ -97,11 +154,7 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
   late final Stream<CurrencyDisplayPolicy> _policy =
       CurrencyDisplayPolicyResolver.instance.watch();
 
-  /// The money that there is now in each currency, and the rates to convert it.
-  /// Every total comes from here, so another currency or another market do not
-  /// need more queries.
-  late Stream<({Map<String, double> balance, ExchangeRateTable rates})>
-  _balance = _getBalance();
+  late Stream<VisibleBalance> _balance = watchVisibleBalance();
 
   /// The dates of [_history]. A period like "this month" has other dates when
   /// the month changes, even if the [DatePeriodState] is the same.
@@ -118,7 +171,7 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
 
     final isRefresh = oldWidget.refreshTick != widget.refreshTick;
 
-    if (isRefresh) _balance = _getBalance();
+    if (isRefresh) _balance = watchVisibleBalance();
 
     final period = _getPeriod();
 
@@ -134,61 +187,12 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
   ((DateTime?, DateTime?), DateTime) _getPeriod() =>
       (widget.dateRangeService.getDates(), DateTime.now().justDay());
 
-  /// The accounts that can be shown. Also the closed ones, which had money in
-  /// the past: without them, moving it to another account and closing the old
-  /// one would look like a gain in the history.
-  Stream<List<Account>> _visibleAccountsStream() {
-    return Rx.combineLatest2<List<Account>, List<String>, List<Account>>(
-      AccountService.instance.getAccounts(),
-      HiddenModeService.instance.visibleAccountIdsStream,
-      (accounts, visibleIds) {
-        final visibleSet = visibleIds.toSet();
-        return accounts
-            .where((a) => visibleSet.contains(a.id))
-            .toList(growable: false);
-      },
-    ).distinct(
-      // Every transaction makes the accounts emit again
-      (a, b) =>
-          const ListEquality<(String, DateTime, DateTime?, String, double)>()
-              .equals(_relevantData(a), _relevantData(b)),
-    );
-  }
-
-  /// What the figures use of each account
-  static List<(String, DateTime, DateTime?, String, double)> _relevantData(
-    List<Account> accounts,
-  ) => [
-    for (final account in accounts)
-      (
-        account.id,
-        account.date,
-        account.closingDate,
-        account.currencyId,
-        account.iniValue,
-      ),
-  ];
-
-  Stream<({Map<String, double> balance, ExchangeRateTable rates})>
-  _getBalance() => Rx.combineLatest2(
-    _visibleAccountsStream().switchMap(
-      (accounts) => AccountService.instance.getNativeBalances(
-        accountIds: [
-          for (final account in accounts)
-            if (!account.isClosed) account.id,
-        ],
-      ),
-    ),
-    ExchangeRateService.instance.watchRates(),
-    (balance, rates) => (balance: balance, rates: rates),
-  );
-
   Stream<_History?> _getHistory() {
     if (!widget.showDeltaPill && !widget.showChart) return Stream.value(null);
 
     final (start, end) = _period.$1;
 
-    return _visibleAccountsStream().switchMap((accounts) {
+    return watchVisibleAccounts().switchMap((accounts) {
       final dates = _historyDates(accounts, start, end);
       if (dates == null) return Stream.value(null);
 
@@ -299,15 +303,19 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
     required CurrencyDisplayPolicy? policy,
     required String primary,
     required CurrencyInDB? currency,
-    required ({Map<String, double> balance, ExchangeRateTable rates})? data,
+    required VisibleBalance? data,
     required _History? history,
     required bool isLoadingHistory,
   }) {
     final colors = Theme.of(context).colorScheme;
     final secondary = switch (policy) {
-      DualMode(:final secondary) => secondary,
+      // With another one chosen for the total, the main one is the other
+      DualMode(primary: final main, :final secondary) =>
+        secondary == primary ? main : secondary,
       _ => null,
     };
+    final look = widget.look;
+    final choosesRate = policy is DualMode && policy.showsRateSourceChip;
 
     ({double total, Set<String> missingCurrencies}) convert(
       Map<String, double> balance, {
@@ -341,35 +349,29 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
     );
 
     final texts = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: look.isCentered
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
           width: double.infinity,
           child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
+            alignment: look.isCentered
+                ? WrapAlignment.center
+                : WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
             children: [
               _buildLabel(context),
               // Only for the pair of dollars and bolivars
-              if (policy is DualMode && policy.showsRateSourceChip)
-                ChoicePills<String>(
-                  framed: true,
-                  options: [
-                    for (final source in [RateSource.bcv, RateSource.paralelo])
-                      ChoicePill(source.dbValue, source.displayName),
-                  ],
-                  selected: widget.rateSource,
-                  onSelected: (source) {
-                    if (source != widget.rateSource) {
-                      widget.onRateSourceChanged(source);
-                    }
-                  },
-                ),
+              if (choosesRate && look.rateButton != RateButton.none)
+                _buildRateButton(),
             ],
           ),
         ),
+        if (data != null && look.currencies.length > 1)
+          _buildCurrencyButtons(data, primary),
         if (data == null || policy == null)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
@@ -384,7 +386,7 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
             decimalsStyle: smallerAmountStyle,
           ),
           // Single modes never show an equivalence
-          if (secondary != null)
+          if (secondary != null && look.showEquivalent)
             ConvertedAmountText(
               amount: convert(data.balance, to: secondary),
               currencyCode: secondary,
@@ -396,6 +398,8 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
               ),
             ),
         ],
+        if (look.showRate && choosesRate && data != null)
+          _buildRate(context, data.rates),
         if (widget.showDeltaPill && points != null)
           _buildChange(context, history!, points, currency),
       ],
@@ -425,6 +429,92 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
     );
   }
 
+  Widget _buildRateButton() {
+    final look = widget.look;
+    final sources = [RateSource.bcv, RateSource.paralelo];
+
+    void choose(String source) {
+      if (source != widget.rateSource) widget.onRateSourceChanged(source);
+    }
+
+    if (look.rateButton == RateButton.single) {
+      final current = sources.firstWhere(
+        (source) => source.dbValue == widget.rateSource,
+        orElse: () => sources.first,
+      );
+      final other = sources.firstWhere((source) => source != current);
+
+      return ChoicePills<String>(
+        framed: true,
+        size: look.buttonSize,
+        options: [
+          ChoicePill(
+            current.dbValue,
+            current.displayName,
+            trailingIcon: Icons.swap_horiz_rounded,
+          ),
+        ],
+        selected: current.dbValue,
+        onSelected: (_) => choose(other.dbValue),
+      );
+    }
+
+    return ChoicePills<String>(
+      framed: true,
+      size: look.buttonSize,
+      options: [
+        for (final source in sources)
+          ChoicePill(source.dbValue, source.displayName),
+      ],
+      selected: widget.rateSource,
+      onSelected: choose,
+    );
+  }
+
+  /// Only the currencies that can be converted
+  Widget _buildCurrencyButtons(VisibleBalance data, String selected) {
+    final currencies = [
+      for (final code in widget.look.currencies)
+        if (data.rates
+            .convertAll({code: 1}, to: 'USD', source: widget.rateSource)
+            .missingCurrencies
+            .isEmpty)
+          code,
+    ];
+    if (currencies.length < 2) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: ChoicePills<String>(
+        size: widget.look.buttonSize,
+        options: [for (final code in currencies) ChoicePill(code, code)],
+        selected: selected,
+        onSelected: (code) => widget.onCurrencySelected?.call(code),
+      ),
+    );
+  }
+
+  Widget _buildRate(BuildContext context, ExchangeRateTable rates) {
+    final source = RateSource.fromDb(widget.rateSource);
+    final rate = rates.marketRate(source, from: 'USD', to: 'VES');
+    if (rate == null) return const SizedBox.shrink();
+
+    final amount = NumberFormat.decimalPatternDigits(
+      decimalDigits: 2,
+    ).format(rate);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        '1 USD = $amount VES · ${source.displayName}',
+        style: TextStyle(
+          fontSize: 13,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
   Widget _buildLabel(BuildContext context) {
     final color = Theme.of(context).colorScheme.onSurfaceVariant;
 
@@ -442,22 +532,23 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
             ),
           ),
         ),
-        StreamBuilder(
-          stream: PrivateModeService.instance.privateModeStream,
-          initialData: false,
-          builder: (context, snapshot) => IconButton(
-            tooltip: Translations.of(context).settings.security.private_mode,
-            visualDensity: VisualDensity.compact,
-            color: color,
-            iconSize: 16,
-            icon: Icon(
-              snapshot.data!
-                  ? Icons.visibility_off_rounded
-                  : Icons.visibility_rounded,
+        if (widget.look.showEye)
+          StreamBuilder(
+            stream: PrivateModeService.instance.privateModeStream,
+            initialData: false,
+            builder: (context, snapshot) => IconButton(
+              tooltip: Translations.of(context).settings.security.private_mode,
+              visualDensity: VisualDensity.compact,
+              color: color,
+              iconSize: 16,
+              icon: Icon(
+                snapshot.data!
+                    ? Icons.visibility_off_rounded
+                    : Icons.visibility_rounded,
+              ),
+              onPressed: _togglePrivateModeValue,
             ),
-            onPressed: _togglePrivateModeValue,
           ),
-        ),
       ],
     );
   }
@@ -484,6 +575,9 @@ class _TotalBalanceSummaryWidgetState extends State<TotalBalanceSummaryWidget> {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(
+        alignment: widget.look.isCentered
+            ? WrapAlignment.center
+            : WrapAlignment.start,
         spacing: 8,
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -528,10 +622,8 @@ void registerTotalBalanceSummaryWidget() {
       icon: Icons.account_balance_wallet_rounded,
       defaultSize: WidgetSize.fullWidth,
       allowedSizes: const <WidgetSize>{WidgetSize.medium, WidgetSize.fullWidth},
-      defaultConfig: const <String, dynamic>{
-        'displayCurrency': null,
-        'showDeltaPill': true,
-      },
+      defaultConfig: headerBalanceConfig,
+      isFullBleed: isHeaderBalance,
       recommendedFor: const <String>{
         'track_expenses',
         'save_usd',
@@ -542,25 +634,40 @@ void registerTotalBalanceSummaryWidget() {
         final scope = DashboardScope.of(context);
         final cfgCurrency = descriptor.config['displayCurrency'];
         final cfgShowDelta = descriptor.config['showDeltaPill'];
+        final isHeader = isHeaderBalance(descriptor);
+        final cfgShowChart = descriptor.config['showChart'];
+
+        final balance = TotalBalanceSummaryWidget(
+          dateRangeService: scope.dateRangeService,
+          rateSource: scope.rateSource,
+          onRateSourceChanged: scope.onRateSourceChanged,
+          refreshTick: scope.refreshTick,
+          displayCurrency: cfgCurrency is String ? cfgCurrency : null,
+          showDeltaPill: cfgShowDelta is bool ? cfgShowDelta : true,
+          showChart: cfgShowChart is bool ? cfgShowChart : false,
+          padding: isHeader
+              ? const EdgeInsets.symmetric(horizontal: 16)
+              : const EdgeInsets.fromLTRB(16, 8, 8, 16),
+          look: BalanceLook.fromConfig(descriptor.config),
+          onCurrencySelected: (code) => DashboardLayoutService.instance
+              .mergeConfig(descriptor.instanceId, {'displayCurrency': code}),
+        );
+
         return KeyedSubtree(
           key: ValueKey('${descriptor.type.name}-${descriptor.instanceId}'),
-          child: DecoratedBox(
-            decoration: cardSurfaceDecoration(context),
-            child: Material(
-              type: MaterialType.transparency,
-              child: TotalBalanceSummaryWidget(
-                dateRangeService: scope.dateRangeService,
-                rateSource: scope.rateSource,
-                onRateSourceChanged: scope.onRateSourceChanged,
-                refreshTick: scope.refreshTick,
-                displayCurrency: cfgCurrency is String ? cfgCurrency : null,
-                showDeltaPill: cfgShowDelta is bool ? cfgShowDelta : true,
-                padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
-              ),
-            ),
-          ),
+          child: isHeader
+              ? balance
+              : DecoratedBox(
+                  decoration: cardSurfaceDecoration(context),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: balance,
+                  ),
+                ),
         );
       },
+      configEditor: (context, descriptor) =>
+          BalanceConfigSheet(descriptor: descriptor),
     ),
   );
 }

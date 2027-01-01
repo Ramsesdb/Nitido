@@ -924,8 +924,6 @@
         "light": "Clair",
         "dark": "Sombre"
       },
-      "amoled_mode": "Mode AMOLED",
-      "amoled_mode_descr": "Utiliser un fond noir pur lorsque c'est possible. Cela aidera légèrement la batterie des appareils avec écran AMOLED",
       "dynamic_colors": "Couleurs dynamiques",
       "dynamic_colors_descr": "Utiliser la couleur d'accent de votre système lorsque c'est possible",
       "accent_color": "Couleur d'accent",
