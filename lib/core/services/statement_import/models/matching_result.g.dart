@@ -18,7 +18,8 @@ abstract class _$MatchingResultCWProxy {
   MatchingResult isOnOtherDay(bool isOnOtherDay);
 
   /// Creates a new instance with the provided field values.
-  /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `MatchingResult(...).copyWith.fieldName(value)`.
+  /// Omitted fields keep their values; explicit `null` clears nullable fields.
+  /// The public API rejects `null` for non-nullable fields. To update a single field use `MatchingResult(...).copyWith.fieldName(value)`.
   ///
   /// Example:
   /// ```dart
@@ -58,14 +59,15 @@ class _$MatchingResultCWProxyImpl implements _$MatchingResultCWProxy {
   MatchingResult isOnOtherDay(bool isOnOtherDay) =>
       call(isOnOtherDay: isOnOtherDay);
 
-  @override
   /// Creates a new instance with the provided field values.
-  /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `MatchingResult(...).copyWith.fieldName(value)`.
+  /// Omitted fields keep their values; explicit `null` clears nullable fields.
+  /// The public API rejects `null` for non-nullable fields. To update a single field use `MatchingResult(...).copyWith.fieldName(value)`.
   ///
   /// Example:
   /// ```dart
   /// MatchingResult(...).copyWith(id: 12, name: "My name")
   /// ```
+  @override
   MatchingResult call({
     Object? row = const $CopyWithPlaceholder(),
     Object? existsInApp = const $CopyWithPlaceholder(),

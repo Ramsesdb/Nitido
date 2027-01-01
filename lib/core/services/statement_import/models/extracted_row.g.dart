@@ -22,7 +22,8 @@ abstract class _$ExtractedRowCWProxy {
   ExtractedRow isDateUnknown(bool isDateUnknown);
 
   /// Creates a new instance with the provided field values.
-  /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `ExtractedRow(...).copyWith.fieldName(value)`.
+  /// Omitted fields keep their values; explicit `null` clears nullable fields.
+  /// The public API rejects `null` for non-nullable fields. To update a single field use `ExtractedRow(...).copyWith.fieldName(value)`.
   ///
   /// Example:
   /// ```dart
@@ -69,14 +70,15 @@ class _$ExtractedRowCWProxyImpl implements _$ExtractedRowCWProxy {
   ExtractedRow isDateUnknown(bool isDateUnknown) =>
       call(isDateUnknown: isDateUnknown);
 
-  @override
   /// Creates a new instance with the provided field values.
-  /// Passing `null` to a nullable field nullifies it, while `null` for a non-nullable field is ignored. To update a single field use `ExtractedRow(...).copyWith.fieldName(value)`.
+  /// Omitted fields keep their values; explicit `null` clears nullable fields.
+  /// The public API rejects `null` for non-nullable fields. To update a single field use `ExtractedRow(...).copyWith.fieldName(value)`.
   ///
   /// Example:
   /// ```dart
   /// ExtractedRow(...).copyWith(id: 12, name: "My name")
   /// ```
+  @override
   ExtractedRow call({
     Object? id = const $CopyWithPlaceholder(),
     Object? amount = const $CopyWithPlaceholder(),

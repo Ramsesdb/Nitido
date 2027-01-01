@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 String _read(String path) => File(
   path,
@@ -54,7 +55,7 @@ void main() {
     expect(
       Directory('android/app/src')
           .listSync()
-          .map((e) => e.path.split('/').last)
+          .map((e) => p.basename(e.path))
           .where((name) => name != 'main' && name != 'test')
           .where(
             (name) =>
