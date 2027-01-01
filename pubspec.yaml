@@ -117,8 +117,8 @@ dev_dependencies:
   json_serializable: ^6.14.1
   flutter_launcher_icons: ^0.14.2 # Package to regenerate icons (config later in this file). To run, type `dart run flutter_launcher_icons`
   drift_dev: ^2.30.0
-  slang_build_runner: ^4.4.0 # To regenerate the translations run 'dart run slang'
   copy_with_extension_gen: ^18.0.1
+  slang_build_runner: ^4.19.0 # To regenerate the translations run 'dart run slang'
   freezed: ^3.2.5
 
 flutter_launcher_icons:

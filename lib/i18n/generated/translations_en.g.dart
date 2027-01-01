@@ -20,62 +20,63 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	/// Constructing via the enum [AppLocale.build] is preferred.
 	Translations({Map<String, Node>? overrides, PluralResolver? cardinalResolver, PluralResolver? ordinalResolver, TranslationMetadata<AppLocale, Translations>? meta})
 		: assert(overrides == null, 'Set "translation_overrides: true" in order to enable this feature.'),
-		  $meta = meta ?? TranslationMetadata(
+		  _meta = meta ?? TranslationMetadata(
 		    locale: AppLocale.en,
 		    overrides: overrides ?? {},
 		    cardinalResolver: cardinalResolver,
 		    ordinalResolver: ordinalResolver,
 		  ) {
-		$meta.setFlatMapFunction(_flatMapFunction);
+		_meta.setFlatMapFunction(_flatMapFunction);
 	}
 
 	/// Metadata for the translations of <en>.
-	@override final TranslationMetadata<AppLocale, Translations> $meta;
+	final TranslationMetadata<AppLocale, Translations> _meta;
+	@override TranslationMetadata<AppLocale, Translations> get $meta => _meta;
 
 	/// Access flat map
-	dynamic operator[](String key) => $meta.getTranslation(key);
+	dynamic operator[](String key) => _meta.getTranslation(key);
 
 	late final Translations _root = this; // ignore: unused_field
 
 	Translations $copyWith({TranslationMetadata<AppLocale, Translations>? meta}) => Translations(meta: meta ?? this.$meta);
 
 	// Translations
-	late final TranslationsUiActionsEn ui_actions = TranslationsUiActionsEn.internal(_root);
-	late final TranslationsGeneralEn general = TranslationsGeneralEn.internal(_root);
-	late final TranslationsSharedEn shared = TranslationsSharedEn.internal(_root);
-	late final TranslationsHomeEn home = TranslationsHomeEn.internal(_root);
-	late final TranslationsCalculatorEn calculator = TranslationsCalculatorEn.internal(_root);
-	late final TranslationsFinancialHealthEn financial_health = TranslationsFinancialHealthEn.internal(_root);
-	late final TranslationsStatsEn stats = TranslationsStatsEn.internal(_root);
-	late final TranslationsIconSelectorEn icon_selector = TranslationsIconSelectorEn.internal(_root);
-	late final TranslationsTransactionEn transaction = TranslationsTransactionEn.internal(_root);
-	late final TranslationsAttachmentsEn attachments = TranslationsAttachmentsEn.internal(_root);
-	late final TranslationsNitidoAiEn nitido_ai = TranslationsNitidoAiEn.internal(_root);
-	late final TranslationsTransferEn transfer = TranslationsTransferEn.internal(_root);
-	late final TranslationsRecurrentTransactionsEn recurrent_transactions = TranslationsRecurrentTransactionsEn.internal(_root);
-	late final TranslationsAccountEn account = TranslationsAccountEn.internal(_root);
-	late final TranslationsCurrenciesEn currencies = TranslationsCurrenciesEn.internal(_root);
-	late final TranslationsTagsEn tags = TranslationsTagsEn.internal(_root);
-	late final TranslationsCategoriesEn categories = TranslationsCategoriesEn.internal(_root);
-	late final TranslationsBudgetsEn budgets = TranslationsBudgetsEn.internal(_root);
-	late final TranslationsGoalsEn goals = TranslationsGoalsEn.internal(_root);
-	late final TranslationsDebtsEn debts = TranslationsDebtsEn.internal(_root);
-	late final TranslationsTargetTimelineStatusesEn target_timeline_statuses = TranslationsTargetTimelineStatusesEn.internal(_root);
-	late final TranslationsBackupEn backup = TranslationsBackupEn.internal(_root);
-	late final TranslationsProfileEn profile = TranslationsProfileEn.internal(_root);
-	late final TranslationsSettingsEn settings = TranslationsSettingsEn.internal(_root);
-	late final TranslationsStatementImportEn statement_import = TranslationsStatementImportEn.internal(_root);
-	late final TranslationsMoreEn more = TranslationsMoreEn.internal(_root);
-	late final TranslationsOnboardingEn onboarding = TranslationsOnboardingEn.internal(_root);
-	late final TranslationsStartupErrorEn startup_error = TranslationsStartupErrorEn.internal(_root);
-	late final TranslationsPendingImportsEn pending_imports = TranslationsPendingImportsEn.internal(_root);
-	late final TranslationsAiPasteEn ai_paste = TranslationsAiPasteEn.internal(_root);
-	late final TranslationsAiMailboxEn ai_mailbox = TranslationsAiMailboxEn.internal(_root);
+	late final Translations$ui_actions$en ui_actions = Translations$ui_actions$en.internal(_root);
+	late final Translations$general$en general = Translations$general$en.internal(_root);
+	late final Translations$shared$en shared = Translations$shared$en.internal(_root);
+	late final Translations$home$en home = Translations$home$en.internal(_root);
+	late final Translations$calculator$en calculator = Translations$calculator$en.internal(_root);
+	late final Translations$financial_health$en financial_health = Translations$financial_health$en.internal(_root);
+	late final Translations$stats$en stats = Translations$stats$en.internal(_root);
+	late final Translations$icon_selector$en icon_selector = Translations$icon_selector$en.internal(_root);
+	late final Translations$transaction$en transaction = Translations$transaction$en.internal(_root);
+	late final Translations$attachments$en attachments = Translations$attachments$en.internal(_root);
+	late final Translations$nitido_ai$en nitido_ai = Translations$nitido_ai$en.internal(_root);
+	late final Translations$transfer$en transfer = Translations$transfer$en.internal(_root);
+	late final Translations$recurrent_transactions$en recurrent_transactions = Translations$recurrent_transactions$en.internal(_root);
+	late final Translations$account$en account = Translations$account$en.internal(_root);
+	late final Translations$currencies$en currencies = Translations$currencies$en.internal(_root);
+	late final Translations$tags$en tags = Translations$tags$en.internal(_root);
+	late final Translations$categories$en categories = Translations$categories$en.internal(_root);
+	late final Translations$budgets$en budgets = Translations$budgets$en.internal(_root);
+	late final Translations$goals$en goals = Translations$goals$en.internal(_root);
+	late final Translations$debts$en debts = Translations$debts$en.internal(_root);
+	late final Translations$target_timeline_statuses$en target_timeline_statuses = Translations$target_timeline_statuses$en.internal(_root);
+	late final Translations$backup$en backup = Translations$backup$en.internal(_root);
+	late final Translations$profile$en profile = Translations$profile$en.internal(_root);
+	late final Translations$settings$en settings = Translations$settings$en.internal(_root);
+	late final Translations$statement_import$en statement_import = Translations$statement_import$en.internal(_root);
+	late final Translations$more$en more = Translations$more$en.internal(_root);
+	late final Translations$onboarding$en onboarding = Translations$onboarding$en.internal(_root);
+	late final Translations$startup_error$en startup_error = Translations$startup_error$en.internal(_root);
+	late final Translations$pending_imports$en pending_imports = Translations$pending_imports$en.internal(_root);
+	late final Translations$ai_paste$en ai_paste = Translations$ai_paste$en.internal(_root);
+	late final Translations$ai_mailbox$en ai_mailbox = Translations$ai_mailbox$en.internal(_root);
 }
 
 // Path: ui_actions
-class TranslationsUiActionsEn {
-	TranslationsUiActionsEn.internal(this._root);
+class Translations$ui_actions$en {
+	Translations$ui_actions$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -191,8 +192,8 @@ class TranslationsUiActionsEn {
 }
 
 // Path: general
-class TranslationsGeneralEn {
-	TranslationsGeneralEn.internal(this._root);
+class Translations$general$en {
+	Translations$general$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -258,11 +259,11 @@ class TranslationsGeneralEn {
 	/// en: 'Item deleted successfully'
 	String get delete_success => 'Item deleted successfully';
 
-	late final TranslationsGeneralLeaveWithoutSavingEn leave_without_saving = TranslationsGeneralLeaveWithoutSavingEn.internal(_root);
-	late final TranslationsGeneralClipboardEn clipboard = TranslationsGeneralClipboardEn.internal(_root);
-	late final TranslationsGeneralTimeEn time = TranslationsGeneralTimeEn.internal(_root);
-	late final TranslationsGeneralTransactionOrderEn transaction_order = TranslationsGeneralTransactionOrderEn.internal(_root);
-	late final TranslationsGeneralValidationsEn validations = TranslationsGeneralValidationsEn.internal(_root);
+	late final Translations$general$leave_without_saving$en leave_without_saving = Translations$general$leave_without_saving$en.internal(_root);
+	late final Translations$general$clipboard$en clipboard = Translations$general$clipboard$en.internal(_root);
+	late final Translations$general$time$en time = Translations$general$time$en.internal(_root);
+	late final Translations$general$transaction_order$en transaction_order = Translations$general$transaction_order$en.internal(_root);
+	late final Translations$general$validations$en validations = Translations$general$validations$en.internal(_root);
 
 	/// en: 'Up'
 	String get trend_up => 'Up';
@@ -278,8 +279,8 @@ class TranslationsGeneralEn {
 }
 
 // Path: shared
-class TranslationsSharedEn {
-	TranslationsSharedEn.internal(this._root);
+class Translations$shared$en {
+	Translations$shared$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -290,8 +291,8 @@ class TranslationsSharedEn {
 }
 
 // Path: home
-class TranslationsHomeEn {
-	TranslationsHomeEn.internal(this._root);
+class Translations$home$en {
+	Translations$home$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -333,13 +334,13 @@ class TranslationsHomeEn {
 	/// en: 'You must have at least one no-archived account before you can start creating transactions'
 	String get should_create_account_message => 'You must have at least one no-archived account before you can start creating transactions';
 
-	late final TranslationsHomeDashboardWidgetsEn dashboard_widgets = TranslationsHomeDashboardWidgetsEn.internal(_root);
-	late final TranslationsHomeQuickActionsEn quick_actions = TranslationsHomeQuickActionsEn.internal(_root);
+	late final Translations$home$dashboard_widgets$en dashboard_widgets = Translations$home$dashboard_widgets$en.internal(_root);
+	late final Translations$home$quick_actions$en quick_actions = Translations$home$quick_actions$en.internal(_root);
 
 	/// en: 'Thanks for trusting us ❤️'
 	String get thanks_for_trusting => 'Thanks for trusting us ❤️';
 
-	late final TranslationsHomePeriodsEn periods = TranslationsHomePeriodsEn.internal(_root);
+	late final Translations$home$periods$en periods = Translations$home$periods$en.internal(_root);
 
 	/// en: 'vs prev.'
 	String get vs_previous => 'vs prev.';
@@ -352,8 +353,8 @@ class TranslationsHomeEn {
 }
 
 // Path: calculator
-class TranslationsCalculatorEn {
-	TranslationsCalculatorEn.internal(this._root);
+class Translations$calculator$en {
+	Translations$calculator$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -365,20 +366,20 @@ class TranslationsCalculatorEn {
 	/// en: 'Quick converter USD/EUR/USDT to VES'
 	String get settings_subtitle => 'Quick converter USD/EUR/USDT to VES';
 
-	late final TranslationsCalculatorSwapEn swap = TranslationsCalculatorSwapEn.internal(_root);
-	late final TranslationsCalculatorKeypadEn keypad = TranslationsCalculatorKeypadEn.internal(_root);
-	late final TranslationsCalculatorSourceEn source = TranslationsCalculatorSourceEn.internal(_root);
-	late final TranslationsCalculatorManualEn manual = TranslationsCalculatorManualEn.internal(_root);
-	late final TranslationsCalculatorWarnEn warn = TranslationsCalculatorWarnEn.internal(_root);
-	late final TranslationsCalculatorRefreshEn refresh = TranslationsCalculatorRefreshEn.internal(_root);
-	late final TranslationsCalculatorShareEn share = TranslationsCalculatorShareEn.internal(_root);
-	late final TranslationsCalculatorRateExplicitEn rate_explicit = TranslationsCalculatorRateExplicitEn.internal(_root);
-	late final TranslationsCalculatorCopyEn copy = TranslationsCalculatorCopyEn.internal(_root);
+	late final Translations$calculator$swap$en swap = Translations$calculator$swap$en.internal(_root);
+	late final Translations$calculator$keypad$en keypad = Translations$calculator$keypad$en.internal(_root);
+	late final Translations$calculator$source$en source = Translations$calculator$source$en.internal(_root);
+	late final Translations$calculator$manual$en manual = Translations$calculator$manual$en.internal(_root);
+	late final Translations$calculator$warn$en warn = Translations$calculator$warn$en.internal(_root);
+	late final Translations$calculator$refresh$en refresh = Translations$calculator$refresh$en.internal(_root);
+	late final Translations$calculator$share$en share = Translations$calculator$share$en.internal(_root);
+	late final Translations$calculator$rate_explicit$en rate_explicit = Translations$calculator$rate_explicit$en.internal(_root);
+	late final Translations$calculator$copy$en copy = Translations$calculator$copy$en.internal(_root);
 }
 
 // Path: financial_health
-class TranslationsFinancialHealthEn {
-	TranslationsFinancialHealthEn.internal(this._root);
+class Translations$financial_health$en {
+	Translations$financial_health$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -387,14 +388,14 @@ class TranslationsFinancialHealthEn {
 	/// en: 'Financial health'
 	String get display => 'Financial health';
 
-	late final TranslationsFinancialHealthReviewEn review = TranslationsFinancialHealthReviewEn.internal(_root);
-	late final TranslationsFinancialHealthMonthsWithoutIncomeEn months_without_income = TranslationsFinancialHealthMonthsWithoutIncomeEn.internal(_root);
-	late final TranslationsFinancialHealthSavingsPercentageEn savings_percentage = TranslationsFinancialHealthSavingsPercentageEn.internal(_root);
+	late final Translations$financial_health$review$en review = Translations$financial_health$review$en.internal(_root);
+	late final Translations$financial_health$months_without_income$en months_without_income = Translations$financial_health$months_without_income$en.internal(_root);
+	late final Translations$financial_health$savings_percentage$en savings_percentage = Translations$financial_health$savings_percentage$en.internal(_root);
 }
 
 // Path: stats
-class TranslationsStatsEn {
-	TranslationsStatsEn.internal(this._root);
+class Translations$stats$en {
+	Translations$stats$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -468,8 +469,8 @@ class TranslationsStatsEn {
 }
 
 // Path: icon_selector
-class TranslationsIconSelectorEn {
-	TranslationsIconSelectorEn.internal(this._root);
+class Translations$icon_selector$en {
+	Translations$icon_selector$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -502,12 +503,12 @@ class TranslationsIconSelectorEn {
 	/// en: 'Identify your category'
 	String get select_category_icon => 'Identify your category';
 
-	late final TranslationsIconSelectorScopesEn scopes = TranslationsIconSelectorScopesEn.internal(_root);
+	late final Translations$icon_selector$scopes$en scopes = Translations$icon_selector$scopes$en.internal(_root);
 }
 
 // Path: transaction
-class TranslationsTransactionEn {
-	TranslationsTransactionEn.internal(this._root);
+class Translations$transaction$en {
+	Translations$transaction$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -585,19 +586,19 @@ class TranslationsTransactionEn {
 	/// en: 'View receipt'
 	String get view_receipt => 'View receipt';
 
-	late final TranslationsTransactionNextPaymentsEn next_payments = TranslationsTransactionNextPaymentsEn.internal(_root);
-	late final TranslationsTransactionListEn list = TranslationsTransactionListEn.internal(_root);
-	late final TranslationsTransactionFiltersEn filters = TranslationsTransactionFiltersEn.internal(_root);
-	late final TranslationsTransactionFormEn form = TranslationsTransactionFormEn.internal(_root);
-	late final TranslationsTransactionReceiptImportEn receipt_import = TranslationsTransactionReceiptImportEn.internal(_root);
-	late final TranslationsTransactionReversedEn reversed = TranslationsTransactionReversedEn.internal(_root);
-	late final TranslationsTransactionStatusEn status = TranslationsTransactionStatusEn.internal(_root);
-	late final TranslationsTransactionTypesEn types = TranslationsTransactionTypesEn.internal(_root);
+	late final Translations$transaction$next_payments$en next_payments = Translations$transaction$next_payments$en.internal(_root);
+	late final Translations$transaction$list$en list = Translations$transaction$list$en.internal(_root);
+	late final Translations$transaction$filters$en filters = Translations$transaction$filters$en.internal(_root);
+	late final Translations$transaction$form$en form = Translations$transaction$form$en.internal(_root);
+	late final Translations$transaction$receipt_import$en receipt_import = Translations$transaction$receipt_import$en.internal(_root);
+	late final Translations$transaction$reversed$en reversed = Translations$transaction$reversed$en.internal(_root);
+	late final Translations$transaction$status$en status = Translations$transaction$status$en.internal(_root);
+	late final Translations$transaction$types$en types = Translations$transaction$types$en.internal(_root);
 }
 
 // Path: attachments
-class TranslationsAttachmentsEn {
-	TranslationsAttachmentsEn.internal(this._root);
+class Translations$attachments$en {
+	Translations$attachments$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -623,8 +624,8 @@ class TranslationsAttachmentsEn {
 }
 
 // Path: nitido_ai
-class TranslationsNitidoAiEn {
-	TranslationsNitidoAiEn.internal(this._root);
+class Translations$nitido_ai$en {
+	Translations$nitido_ai$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -914,8 +915,8 @@ class TranslationsNitidoAiEn {
 }
 
 // Path: transfer
-class TranslationsTransferEn {
-	TranslationsTransferEn.internal(this._root);
+class Translations$transfer$en {
+	Translations$transfer$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -939,12 +940,12 @@ class TranslationsTransferEn {
 	/// en: 'At least two accounts are needed to perform this action. If you need to adjust or edit the current balance of this account, click the edit button'
 	String get need_two_accounts_warning_message => 'At least two accounts are needed to perform this action. If you need to adjust or edit the current balance of this account, click the edit button';
 
-	late final TranslationsTransferFormEn form = TranslationsTransferFormEn.internal(_root);
+	late final Translations$transfer$form$en form = Translations$transfer$form$en.internal(_root);
 }
 
 // Path: recurrent_transactions
-class TranslationsRecurrentTransactionsEn {
-	TranslationsRecurrentTransactionsEn.internal(this._root);
+class Translations$recurrent_transactions$en {
+	Translations$recurrent_transactions$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -965,8 +966,8 @@ class TranslationsRecurrentTransactionsEn {
 	/// en: '* Without the transfers between accounts, and without considering the start and end date of each recurrence'
 	String get total_expense_descr => '* Without the transfers between accounts, and without considering the start and end date of each recurrence';
 
-	late final TranslationsRecurrentTransactionsDetailsEn details = TranslationsRecurrentTransactionsDetailsEn.internal(_root);
-	late final TranslationsRecurrentTransactionsStatusEn status = TranslationsRecurrentTransactionsStatusEn.internal(_root);
+	late final Translations$recurrent_transactions$details$en details = Translations$recurrent_transactions$details$en.internal(_root);
+	late final Translations$recurrent_transactions$status$en status = Translations$recurrent_transactions$status$en.internal(_root);
 
 	/// en: 'All'
 	String get all => 'All';
@@ -979,8 +980,8 @@ class TranslationsRecurrentTransactionsEn {
 }
 
 // Path: account
-class TranslationsAccountEn {
-	TranslationsAccountEn.internal(this._root);
+class Translations$account$en {
+	Translations$account$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1019,19 +1020,19 @@ class TranslationsAccountEn {
 	/// en: 'No accounts found to display here. Add an account by clicking the '+' button at the bottom'
 	String get no_accounts => 'No accounts found to display here. Add an account by clicking the \'+\' button at the bottom';
 
-	late final TranslationsAccountTypesEn types = TranslationsAccountTypesEn.internal(_root);
-	late final TranslationsAccountFormEn form = TranslationsAccountFormEn.internal(_root);
-	late final TranslationsAccountBadgeEn badge = TranslationsAccountBadgeEn.internal(_root);
-	late final TranslationsAccountRetroactiveEn retroactive = TranslationsAccountRetroactiveEn.internal(_root);
-	late final TranslationsAccountDeleteEn delete = TranslationsAccountDeleteEn.internal(_root);
-	late final TranslationsAccountCloseEn close = TranslationsAccountCloseEn.internal(_root);
-	late final TranslationsAccountSelectEn select = TranslationsAccountSelectEn.internal(_root);
-	late final TranslationsAccountBalanceCorrectionEn balance_correction = TranslationsAccountBalanceCorrectionEn.internal(_root);
+	late final Translations$account$types$en types = Translations$account$types$en.internal(_root);
+	late final Translations$account$form$en form = Translations$account$form$en.internal(_root);
+	late final Translations$account$badge$en badge = Translations$account$badge$en.internal(_root);
+	late final Translations$account$retroactive$en retroactive = Translations$account$retroactive$en.internal(_root);
+	late final Translations$account$delete$en delete = Translations$account$delete$en.internal(_root);
+	late final Translations$account$close$en close = Translations$account$close$en.internal(_root);
+	late final Translations$account$select$en select = Translations$account$select$en.internal(_root);
+	late final Translations$account$balance_correction$en balance_correction = Translations$account$balance_correction$en.internal(_root);
 }
 
 // Path: currencies
-class TranslationsCurrenciesEn {
-	TranslationsCurrenciesEn.internal(this._root);
+class Translations$currencies$en {
+	Translations$currencies$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1064,10 +1065,10 @@ class TranslationsCurrenciesEn {
 	/// en: 'All stats and budgets will be displayed in this currency from now on. Accounts and transactions will keep the currency they had. Do you wish to continue?'
 	String get change_preferred_currency_msg => 'All stats and budgets will be displayed in this currency from now on. Accounts and transactions will keep the currency they had. Do you wish to continue?';
 
-	late final TranslationsCurrenciesExchangeRateFormEn exchange_rate_form = TranslationsCurrenciesExchangeRateFormEn.internal(_root);
-	late final TranslationsCurrenciesExchangeRateRefreshEn exchange_rate_refresh = TranslationsCurrenciesExchangeRateRefreshEn.internal(_root);
-	late final TranslationsCurrenciesTypesEn types = TranslationsCurrenciesTypesEn.internal(_root);
-	late final TranslationsCurrenciesCurrencyFormEn currency_form = TranslationsCurrenciesCurrencyFormEn.internal(_root);
+	late final Translations$currencies$exchange_rate_form$en exchange_rate_form = Translations$currencies$exchange_rate_form$en.internal(_root);
+	late final Translations$currencies$exchange_rate_refresh$en exchange_rate_refresh = Translations$currencies$exchange_rate_refresh$en.internal(_root);
+	late final Translations$currencies$types$en types = Translations$currencies$types$en.internal(_root);
+	late final Translations$currencies$currency_form$en currency_form = Translations$currencies$currency_form$en.internal(_root);
 
 	/// en: 'Deleted exchange rates successfully'
 	String get delete_all_success => 'Deleted exchange rates successfully';
@@ -1111,12 +1112,12 @@ class TranslationsCurrenciesEn {
 	/// en: 'Avg.'
 	String get average_short => 'Avg.';
 
-	late final TranslationsCurrenciesModeEn mode = TranslationsCurrenciesModeEn.internal(_root);
+	late final Translations$currencies$mode$en mode = Translations$currencies$mode$en.internal(_root);
 }
 
 // Path: tags
-class TranslationsTagsEn {
-	TranslationsTagsEn.internal(this._root);
+class Translations$tags$en {
+	Translations$tags$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1128,8 +1129,8 @@ class TranslationsTagsEn {
 		other: 'Tags',
 	);
 
-	late final TranslationsTagsFormEn form = TranslationsTagsFormEn.internal(_root);
-	late final TranslationsTagsSelectEn select = TranslationsTagsSelectEn.internal(_root);
+	late final Translations$tags$form$en form = Translations$tags$form$en.internal(_root);
+	late final Translations$tags$select$en select = Translations$tags$select$en.internal(_root);
 
 	/// en: 'You haven't created any tags yet. Tags and categories are a great way to categorize your movements'
 	String get empty_list => 'You haven\'t created any tags yet. Tags and categories are a great way to categorize your movements';
@@ -1166,8 +1167,8 @@ class TranslationsTagsEn {
 }
 
 // Path: categories
-class TranslationsCategoriesEn {
-	TranslationsCategoriesEn.internal(this._root);
+class Translations$categories$en {
+	Translations$categories$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1245,15 +1246,15 @@ class TranslationsCategoriesEn {
 	/// en: 'This action will irreversibly delete all transactions <b>({{x}})</b> related to this category.'
 	String delete_warning_message({required Object x}) => 'This action will irreversibly delete all transactions <b>(${x})</b> related to this category.';
 
-	late final TranslationsCategoriesSelectEn select = TranslationsCategoriesSelectEn.internal(_root);
+	late final Translations$categories$select$en select = Translations$categories$select$en.internal(_root);
 
 	/// en: 'Its subcategories will be kept, inside <b>{{destiny}}</b>.'
 	String merge_subcategories({required Object destiny}) => 'Its subcategories will be kept, inside <b>${destiny}</b>.';
 }
 
 // Path: budgets
-class TranslationsBudgetsEn {
-	TranslationsBudgetsEn.internal(this._root);
+class Translations$budgets$en {
+	Translations$budgets$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1295,10 +1296,10 @@ class TranslationsBudgetsEn {
 	/// en: 'This action is irreversible. Categories and transactions referring to this quote will not be deleted'
 	String get delete_warning => 'This action is irreversible. Categories and transactions referring to this quote will not be deleted';
 
-	late final TranslationsBudgetsFormEn form = TranslationsBudgetsFormEn.internal(_root);
-	late final TranslationsBudgetsDetailsEn details = TranslationsBudgetsDetailsEn.internal(_root);
-	late final TranslationsBudgetsTargetTimelineStatusesEn target_timeline_statuses = TranslationsBudgetsTargetTimelineStatusesEn.internal(_root);
-	late final TranslationsBudgetsProgressEn progress = TranslationsBudgetsProgressEn.internal(_root);
+	late final Translations$budgets$form$en form = Translations$budgets$form$en.internal(_root);
+	late final Translations$budgets$details$en details = Translations$budgets$details$en.internal(_root);
+	late final Translations$budgets$target_timeline_statuses$en target_timeline_statuses = Translations$budgets$target_timeline_statuses$en.internal(_root);
+	late final Translations$budgets$progress$en progress = Translations$budgets$progress$en.internal(_root);
 
 	/// en: '(one) {{{n}} day to start} (other) {{{n}} days to start}'
 	String starts_in_days({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -1314,8 +1315,8 @@ class TranslationsBudgetsEn {
 }
 
 // Path: goals
-class TranslationsGoalsEn {
-	TranslationsGoalsEn.internal(this._root);
+class Translations$goals$en {
+	Translations$goals$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1327,7 +1328,7 @@ class TranslationsGoalsEn {
 	/// en: 'Goal status'
 	String get status => 'Goal status';
 
-	late final TranslationsGoalsTypeEn type = TranslationsGoalsTypeEn.internal(_root);
+	late final Translations$goals$type$en type = Translations$goals$type$en.internal(_root);
 
 	/// en: 'No goals found'
 	String get empty_title => 'No goals found';
@@ -1341,15 +1342,15 @@ class TranslationsGoalsEn {
 	/// en: 'This action is irreversible. Categories and transactions referring to this goal will not be deleted'
 	String get delete_warning => 'This action is irreversible. Categories and transactions referring to this goal will not be deleted';
 
-	late final TranslationsGoalsFormEn form = TranslationsGoalsFormEn.internal(_root);
-	late final TranslationsGoalsDetailsEn details = TranslationsGoalsDetailsEn.internal(_root);
-	late final TranslationsGoalsTargetTimelineStatusesEn target_timeline_statuses = TranslationsGoalsTargetTimelineStatusesEn.internal(_root);
-	late final TranslationsGoalsProgressEn progress = TranslationsGoalsProgressEn.internal(_root);
+	late final Translations$goals$form$en form = Translations$goals$form$en.internal(_root);
+	late final Translations$goals$details$en details = Translations$goals$details$en.internal(_root);
+	late final Translations$goals$target_timeline_statuses$en target_timeline_statuses = Translations$goals$target_timeline_statuses$en.internal(_root);
+	late final Translations$goals$progress$en progress = Translations$goals$progress$en.internal(_root);
 }
 
 // Path: debts
-class TranslationsDebtsEn {
-	TranslationsDebtsEn.internal(this._root);
+class Translations$debts$en {
+	Translations$debts$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1361,17 +1362,17 @@ class TranslationsDebtsEn {
 		other: 'Debts',
 	);
 
-	late final TranslationsDebtsFormEn form = TranslationsDebtsFormEn.internal(_root);
-	late final TranslationsDebtsDirectionEn direction = TranslationsDebtsDirectionEn.internal(_root);
-	late final TranslationsDebtsStatusEn status = TranslationsDebtsStatusEn.internal(_root);
-	late final TranslationsDebtsDetailsEn details = TranslationsDebtsDetailsEn.internal(_root);
-	late final TranslationsDebtsEmptyEn empty = TranslationsDebtsEmptyEn.internal(_root);
-	late final TranslationsDebtsActionsEn actions = TranslationsDebtsActionsEn.internal(_root);
+	late final Translations$debts$form$en form = Translations$debts$form$en.internal(_root);
+	late final Translations$debts$direction$en direction = Translations$debts$direction$en.internal(_root);
+	late final Translations$debts$status$en status = Translations$debts$status$en.internal(_root);
+	late final Translations$debts$details$en details = Translations$debts$details$en.internal(_root);
+	late final Translations$debts$empty$en empty = Translations$debts$empty$en.internal(_root);
+	late final Translations$debts$actions$en actions = Translations$debts$actions$en.internal(_root);
 }
 
 // Path: target_timeline_statuses
-class TranslationsTargetTimelineStatusesEn {
-	TranslationsTargetTimelineStatusesEn.internal(this._root);
+class Translations$target_timeline_statuses$en {
+	Translations$target_timeline_statuses$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1388,8 +1389,8 @@ class TranslationsTargetTimelineStatusesEn {
 }
 
 // Path: backup
-class TranslationsBackupEn {
-	TranslationsBackupEn.internal(this._root);
+class Translations$backup$en {
+	Translations$backup$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1401,18 +1402,18 @@ class TranslationsBackupEn {
 	/// en: 'No directory selected'
 	String get no_directory_selected => 'No directory selected';
 
-	late final TranslationsBackupExportEn export = TranslationsBackupExportEn.internal(_root);
-	late final TranslationsBackupImportEn import = TranslationsBackupImportEn.internal(_root);
-	late final TranslationsBackupAboutEn about = TranslationsBackupAboutEn.internal(_root);
-	late final TranslationsBackupRepairEn repair = TranslationsBackupRepairEn.internal(_root);
-	late final TranslationsBackupSyncEn sync = TranslationsBackupSyncEn.internal(_root);
-	late final TranslationsBackupAutoEn auto = TranslationsBackupAutoEn.internal(_root);
-	late final TranslationsBackupReminderEn reminder = TranslationsBackupReminderEn.internal(_root);
+	late final Translations$backup$export$en export = Translations$backup$export$en.internal(_root);
+	late final Translations$backup$import$en import = Translations$backup$import$en.internal(_root);
+	late final Translations$backup$about$en about = Translations$backup$about$en.internal(_root);
+	late final Translations$backup$repair$en repair = Translations$backup$repair$en.internal(_root);
+	late final Translations$backup$sync$en sync = Translations$backup$sync$en.internal(_root);
+	late final Translations$backup$auto$en auto = Translations$backup$auto$en.internal(_root);
+	late final Translations$backup$reminder$en reminder = Translations$backup$reminder$en.internal(_root);
 }
 
 // Path: profile
-class TranslationsProfileEn {
-	TranslationsProfileEn.internal(this._root);
+class Translations$profile$en {
+	Translations$profile$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1438,8 +1439,8 @@ class TranslationsProfileEn {
 }
 
 // Path: settings
-class TranslationsSettingsEn {
-	TranslationsSettingsEn.internal(this._root);
+class Translations$settings$en {
+	Translations$settings$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1457,18 +1458,18 @@ class TranslationsSettingsEn {
 	/// en: 'Edit profile'
 	String get edit_profile => 'Edit profile';
 
-	late final TranslationsSettingsGeneralEn general = TranslationsSettingsGeneralEn.internal(_root);
-	late final TranslationsSettingsSecurityEn security = TranslationsSettingsSecurityEn.internal(_root);
-	late final TranslationsSettingsHiddenModeEn hidden_mode = TranslationsSettingsHiddenModeEn.internal(_root);
-	late final TranslationsSettingsTransactionsEn transactions = TranslationsSettingsTransactionsEn.internal(_root);
-	late final TranslationsSettingsAutoImportEn auto_import = TranslationsSettingsAutoImportEn.internal(_root);
-	late final TranslationsSettingsAppearanceEn appearance = TranslationsSettingsAppearanceEn.internal(_root);
-	late final TranslationsSettingsRemindersEn reminders = TranslationsSettingsRemindersEn.internal(_root);
+	late final Translations$settings$general$en general = Translations$settings$general$en.internal(_root);
+	late final Translations$settings$security$en security = Translations$settings$security$en.internal(_root);
+	late final Translations$settings$hidden_mode$en hidden_mode = Translations$settings$hidden_mode$en.internal(_root);
+	late final Translations$settings$transactions$en transactions = Translations$settings$transactions$en.internal(_root);
+	late final Translations$settings$auto_import$en auto_import = Translations$settings$auto_import$en.internal(_root);
+	late final Translations$settings$appearance$en appearance = Translations$settings$appearance$en.internal(_root);
+	late final Translations$settings$reminders$en reminders = Translations$settings$reminders$en.internal(_root);
 }
 
 // Path: statement_import
-class TranslationsStatementImportEn {
-	TranslationsStatementImportEn.internal(this._root);
+class Translations$statement_import$en {
+	Translations$statement_import$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1483,14 +1484,14 @@ class TranslationsStatementImportEn {
 	/// en: 'The image is sent to the AI provider that you chose to read it'
 	String get ai_badge => 'The image is sent to the AI provider that you chose to read it';
 
-	late final TranslationsStatementImportCaptureEn capture = TranslationsStatementImportCaptureEn.internal(_root);
-	late final TranslationsStatementImportProcessingEn processing = TranslationsStatementImportProcessingEn.internal(_root);
-	late final TranslationsStatementImportReviewEn review = TranslationsStatementImportReviewEn.internal(_root);
-	late final TranslationsStatementImportModesEn modes = TranslationsStatementImportModesEn.internal(_root);
-	late final TranslationsStatementImportConfirmEn confirm = TranslationsStatementImportConfirmEn.internal(_root);
-	late final TranslationsStatementImportSuccessEn success = TranslationsStatementImportSuccessEn.internal(_root);
-	late final TranslationsStatementImportUndoEn undo = TranslationsStatementImportUndoEn.internal(_root);
-	late final TranslationsStatementImportPreFreshEn pre_fresh = TranslationsStatementImportPreFreshEn.internal(_root);
+	late final Translations$statement_import$capture$en capture = Translations$statement_import$capture$en.internal(_root);
+	late final Translations$statement_import$processing$en processing = Translations$statement_import$processing$en.internal(_root);
+	late final Translations$statement_import$review$en review = Translations$statement_import$review$en.internal(_root);
+	late final Translations$statement_import$modes$en modes = Translations$statement_import$modes$en.internal(_root);
+	late final Translations$statement_import$confirm$en confirm = Translations$statement_import$confirm$en.internal(_root);
+	late final Translations$statement_import$success$en success = Translations$statement_import$success$en.internal(_root);
+	late final Translations$statement_import$undo$en undo = Translations$statement_import$undo$en.internal(_root);
+	late final Translations$statement_import$pre_fresh$en pre_fresh = Translations$statement_import$pre_fresh$en.internal(_root);
 
 	/// en: 'Import account statement'
 	String get entry_point => 'Import account statement';
@@ -1503,8 +1504,8 @@ class TranslationsStatementImportEn {
 }
 
 // Path: more
-class TranslationsMoreEn {
-	TranslationsMoreEn.internal(this._root);
+class Translations$more$en {
+	Translations$more$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1516,31 +1517,31 @@ class TranslationsMoreEn {
 	/// en: 'More actions'
 	String get title_long => 'More actions';
 
-	late final TranslationsMoreSearchEn search = TranslationsMoreSearchEn.internal(_root);
-	late final TranslationsMoreSectionsEn sections = TranslationsMoreSectionsEn.internal(_root);
-	late final TranslationsMoreAccountEn account = TranslationsMoreAccountEn.internal(_root);
-	late final TranslationsMoreThemeEn theme = TranslationsMoreThemeEn.internal(_root);
-	late final TranslationsMoreAiEn ai = TranslationsMoreAiEn.internal(_root);
-	late final TranslationsMoreDataEn data = TranslationsMoreDataEn.internal(_root);
-	late final TranslationsMoreAboutUsEn about_us = TranslationsMoreAboutUsEn.internal(_root);
-	late final TranslationsMoreHelpUsEn help_us = TranslationsMoreHelpUsEn.internal(_root);
+	late final Translations$more$search$en search = Translations$more$search$en.internal(_root);
+	late final Translations$more$sections$en sections = Translations$more$sections$en.internal(_root);
+	late final Translations$more$account$en account = Translations$more$account$en.internal(_root);
+	late final Translations$more$theme$en theme = Translations$more$theme$en.internal(_root);
+	late final Translations$more$ai$en ai = Translations$more$ai$en.internal(_root);
+	late final Translations$more$data$en data = Translations$more$data$en.internal(_root);
+	late final Translations$more$about_us$en about_us = Translations$more$about_us$en.internal(_root);
+	late final Translations$more$help_us$en help_us = Translations$more$help_us$en.internal(_root);
 }
 
 // Path: onboarding
-class TranslationsOnboardingEn {
-	TranslationsOnboardingEn.internal(this._root);
+class Translations$onboarding$en {
+	Translations$onboarding$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	late final TranslationsOnboardingRestrictedSettingsEn restricted_settings = TranslationsOnboardingRestrictedSettingsEn.internal(_root);
-	late final TranslationsOnboardingSeedingErrorEn seeding_error = TranslationsOnboardingSeedingErrorEn.internal(_root);
-	late final TranslationsOnboardingAutoImportEn auto_import = TranslationsOnboardingAutoImportEn.internal(_root);
+	late final Translations$onboarding$restricted_settings$en restricted_settings = Translations$onboarding$restricted_settings$en.internal(_root);
+	late final Translations$onboarding$seeding_error$en seeding_error = Translations$onboarding$seeding_error$en.internal(_root);
+	late final Translations$onboarding$auto_import$en auto_import = Translations$onboarding$auto_import$en.internal(_root);
 }
 
 // Path: startup_error
-class TranslationsStartupErrorEn {
-	TranslationsStartupErrorEn.internal(this._root);
+class Translations$startup_error$en {
+	Translations$startup_error$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1560,8 +1561,8 @@ class TranslationsStartupErrorEn {
 }
 
 // Path: pending_imports
-class TranslationsPendingImportsEn {
-	TranslationsPendingImportsEn.internal(this._root);
+class Translations$pending_imports$en {
+	Translations$pending_imports$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1636,7 +1637,7 @@ class TranslationsPendingImportsEn {
 	/// en: 'It could not be done. Nothing changed.'
 	String get failed => 'It could not be done. Nothing changed.';
 
-	late final TranslationsPendingImportsReasonsEn reasons = TranslationsPendingImportsReasonsEn.internal(_root);
+	late final Translations$pending_imports$reasons$en reasons = Translations$pending_imports$reasons$en.internal(_root);
 
 	/// en: 'As the last time with this payee'
 	String get learned => 'As the last time with this payee';
@@ -1647,7 +1648,7 @@ class TranslationsPendingImportsEn {
 	/// en: 'It will not be proposed for this payee anymore'
 	String get forgotten => 'It will not be proposed for this payee anymore';
 
-	late final TranslationsPendingImportsUnionEn union = TranslationsPendingImportsUnionEn.internal(_root);
+	late final Translations$pending_imports$union$en union = Translations$pending_imports$union$en.internal(_root);
 
 	/// en: 'Transfer {{sent}} → {{received}}'
 	String transfer_tile({required Object sent, required Object received}) => 'Transfer ${sent} → ${received}';
@@ -1663,8 +1664,8 @@ class TranslationsPendingImportsEn {
 }
 
 // Path: ai_paste
-class TranslationsAiPasteEn {
-	TranslationsAiPasteEn.internal(this._root);
+class Translations$ai_paste$en {
+	Translations$ai_paste$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1718,7 +1719,7 @@ class TranslationsAiPasteEn {
 	/// en: 'Copied. Paste it in your AI.'
 	String get copied => 'Copied. Paste it in your AI.';
 
-	late final TranslationsAiPastePeriodEn period = TranslationsAiPastePeriodEn.internal(_root);
+	late final Translations$ai_paste$period$en period = Translations$ai_paste$period$en.internal(_root);
 
 	/// en: 'Pasted from AI'
 	String get result_title => 'Pasted from AI';
@@ -1750,10 +1751,10 @@ class TranslationsAiPasteEn {
 	/// en: 'Nothing was pasted'
 	String get error_title => 'Nothing was pasted';
 
-	late final TranslationsAiPasteErrorsEn errors = TranslationsAiPasteErrorsEn.internal(_root);
-	late final TranslationsAiPasteRejectionEn rejection = TranslationsAiPasteRejectionEn.internal(_root);
-	late final TranslationsAiPastePromptEn prompt = TranslationsAiPastePromptEn.internal(_root);
-	late final TranslationsAiPasteSummaryTextEn summary_text = TranslationsAiPasteSummaryTextEn.internal(_root);
+	late final Translations$ai_paste$errors$en errors = Translations$ai_paste$errors$en.internal(_root);
+	late final Translations$ai_paste$rejection$en rejection = Translations$ai_paste$rejection$en.internal(_root);
+	late final Translations$ai_paste$prompt$en prompt = Translations$ai_paste$prompt$en.internal(_root);
+	late final Translations$ai_paste$summary_text$en summary_text = Translations$ai_paste$summary_text$en.internal(_root);
 
 	/// en: 'Account'
 	String get unnamed_account => 'Account';
@@ -1772,8 +1773,8 @@ class TranslationsAiPasteEn {
 }
 
 // Path: ai_mailbox
-class TranslationsAiMailboxEn {
-	TranslationsAiMailboxEn.internal(this._root);
+class Translations$ai_mailbox$en {
+	Translations$ai_mailbox$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1791,7 +1792,7 @@ class TranslationsAiMailboxEn {
 	/// en: 'Start'
 	String get start => 'Start';
 
-	late final TranslationsAiMailboxStepsEn steps = TranslationsAiMailboxStepsEn.internal(_root);
+	late final Translations$ai_mailbox$steps$en steps = Translations$ai_mailbox$steps$en.internal(_root);
 
 	/// en: 'Address of the mailbox'
 	String get address => 'Address of the mailbox';
@@ -1841,8 +1842,8 @@ class TranslationsAiMailboxEn {
 	/// en: 'Discard them'
 	String get discard_rejected => 'Discard them';
 
-	late final TranslationsAiMailboxSharingEn sharing = TranslationsAiMailboxSharingEn.internal(_root);
-	late final TranslationsAiMailboxClaudeEn claude = TranslationsAiMailboxClaudeEn.internal(_root);
+	late final Translations$ai_mailbox$sharing$en sharing = Translations$ai_mailbox$sharing$en.internal(_root);
+	late final Translations$ai_mailbox$claude$en claude = Translations$ai_mailbox$claude$en.internal(_root);
 
 	/// en: 'Keys of the mailbox'
 	String get keys_title => 'Keys of the mailbox';
@@ -1877,7 +1878,7 @@ class TranslationsAiMailboxEn {
 	/// en: 'Check'
 	String get review => 'Check';
 
-	late final TranslationsAiMailboxErrorsEn errors = TranslationsAiMailboxErrorsEn.internal(_root);
+	late final Translations$ai_mailbox$errors$en errors = Translations$ai_mailbox$errors$en.internal(_root);
 
 	/// en: 'What Claude proposed could not be collected. {{reason}}'
 	String collect_failed({required Object reason}) => 'What Claude proposed could not be collected. ${reason}';
@@ -1893,8 +1894,8 @@ class TranslationsAiMailboxEn {
 }
 
 // Path: general.leave_without_saving
-class TranslationsGeneralLeaveWithoutSavingEn {
-	TranslationsGeneralLeaveWithoutSavingEn.internal(this._root);
+class Translations$general$leave_without_saving$en {
+	Translations$general$leave_without_saving$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1908,8 +1909,8 @@ class TranslationsGeneralLeaveWithoutSavingEn {
 }
 
 // Path: general.clipboard
-class TranslationsGeneralClipboardEn {
-	TranslationsGeneralClipboardEn.internal(this._root);
+class Translations$general$clipboard$en {
+	Translations$general$clipboard$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1923,8 +1924,8 @@ class TranslationsGeneralClipboardEn {
 }
 
 // Path: general.time
-class TranslationsGeneralTimeEn {
-	TranslationsGeneralTimeEn.internal(this._root);
+class Translations$general$time$en {
+	Translations$general$time$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1957,15 +1958,15 @@ class TranslationsGeneralTimeEn {
 	/// en: 'After'
 	String get after => 'After';
 
-	late final TranslationsGeneralTimeRangesEn ranges = TranslationsGeneralTimeRangesEn.internal(_root);
-	late final TranslationsGeneralTimePeriodicityEn periodicity = TranslationsGeneralTimePeriodicityEn.internal(_root);
-	late final TranslationsGeneralTimeCurrentEn current = TranslationsGeneralTimeCurrentEn.internal(_root);
-	late final TranslationsGeneralTimeAllEn all = TranslationsGeneralTimeAllEn.internal(_root);
+	late final Translations$general$time$ranges$en ranges = Translations$general$time$ranges$en.internal(_root);
+	late final Translations$general$time$periodicity$en periodicity = Translations$general$time$periodicity$en.internal(_root);
+	late final Translations$general$time$current$en current = Translations$general$time$current$en.internal(_root);
+	late final Translations$general$time$all$en all = Translations$general$time$all$en.internal(_root);
 }
 
 // Path: general.transaction_order
-class TranslationsGeneralTransactionOrderEn {
-	TranslationsGeneralTransactionOrderEn.internal(this._root);
+class Translations$general$transaction_order$en {
+	Translations$general$transaction_order$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -1985,8 +1986,8 @@ class TranslationsGeneralTransactionOrderEn {
 }
 
 // Path: general.validations
-class TranslationsGeneralValidationsEn {
-	TranslationsGeneralValidationsEn.internal(this._root);
+class Translations$general$validations$en {
+	Translations$general$validations$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2015,8 +2016,8 @@ class TranslationsGeneralValidationsEn {
 }
 
 // Path: home.dashboard_widgets
-class TranslationsHomeDashboardWidgetsEn {
-	TranslationsHomeDashboardWidgetsEn.internal(this._root);
+class Translations$home$dashboard_widgets$en {
+	Translations$home$dashboard_widgets$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2061,21 +2062,21 @@ class TranslationsHomeDashboardWidgetsEn {
 	/// en: 'Remove'
 	String get remove_tooltip => 'Remove';
 
-	late final TranslationsHomeDashboardWidgetsTotalBalanceSummaryEn total_balance_summary = TranslationsHomeDashboardWidgetsTotalBalanceSummaryEn.internal(_root);
-	late final TranslationsHomeDashboardWidgetsAccountCarouselEn account_carousel = TranslationsHomeDashboardWidgetsAccountCarouselEn.internal(_root);
-	late final TranslationsHomeDashboardWidgetsIncomeExpensePeriodEn income_expense_period = TranslationsHomeDashboardWidgetsIncomeExpensePeriodEn.internal(_root);
-	late final TranslationsHomeDashboardWidgetsRecentTransactionsEn recent_transactions = TranslationsHomeDashboardWidgetsRecentTransactionsEn.internal(_root);
-	late final TranslationsHomeDashboardWidgetsExchangeRateCardEn exchange_rate_card = TranslationsHomeDashboardWidgetsExchangeRateCardEn.internal(_root);
-	late final TranslationsHomeDashboardWidgetsQuickUseEn quick_use = TranslationsHomeDashboardWidgetsQuickUseEn.internal(_root);
-	late final TranslationsHomeDashboardWidgetsPendingImportsAlertEn pending_imports_alert = TranslationsHomeDashboardWidgetsPendingImportsAlertEn.internal(_root);
+	late final Translations$home$dashboard_widgets$total_balance_summary$en total_balance_summary = Translations$home$dashboard_widgets$total_balance_summary$en.internal(_root);
+	late final Translations$home$dashboard_widgets$account_carousel$en account_carousel = Translations$home$dashboard_widgets$account_carousel$en.internal(_root);
+	late final Translations$home$dashboard_widgets$income_expense_period$en income_expense_period = Translations$home$dashboard_widgets$income_expense_period$en.internal(_root);
+	late final Translations$home$dashboard_widgets$recent_transactions$en recent_transactions = Translations$home$dashboard_widgets$recent_transactions$en.internal(_root);
+	late final Translations$home$dashboard_widgets$exchange_rate_card$en exchange_rate_card = Translations$home$dashboard_widgets$exchange_rate_card$en.internal(_root);
+	late final Translations$home$dashboard_widgets$quick_use$en quick_use = Translations$home$dashboard_widgets$quick_use$en.internal(_root);
+	late final Translations$home$dashboard_widgets$pending_imports_alert$en pending_imports_alert = Translations$home$dashboard_widgets$pending_imports_alert$en.internal(_root);
 
 	/// en: 'This widget will appear when it has data'
 	String get empty_placeholder => 'This widget will appear when it has data';
 }
 
 // Path: home.quick_actions
-class TranslationsHomeQuickActionsEn {
-	TranslationsHomeQuickActionsEn.internal(this._root);
+class Translations$home$quick_actions$en {
+	Translations$home$quick_actions$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2119,8 +2120,8 @@ class TranslationsHomeQuickActionsEn {
 }
 
 // Path: home.periods
-class TranslationsHomePeriodsEn {
-	TranslationsHomePeriodsEn.internal(this._root);
+class Translations$home$periods$en {
+	Translations$home$periods$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2146,8 +2147,8 @@ class TranslationsHomePeriodsEn {
 }
 
 // Path: calculator.swap
-class TranslationsCalculatorSwapEn {
-	TranslationsCalculatorSwapEn.internal(this._root);
+class Translations$calculator$swap$en {
+	Translations$calculator$swap$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2158,18 +2159,18 @@ class TranslationsCalculatorSwapEn {
 }
 
 // Path: calculator.keypad
-class TranslationsCalculatorKeypadEn {
-	TranslationsCalculatorKeypadEn.internal(this._root);
+class Translations$calculator$keypad$en {
+	Translations$calculator$keypad$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	late final TranslationsCalculatorKeypadA11yEn a11y = TranslationsCalculatorKeypadA11yEn.internal(_root);
+	late final Translations$calculator$keypad$a11y$en a11y = Translations$calculator$keypad$a11y$en.internal(_root);
 }
 
 // Path: calculator.source
-class TranslationsCalculatorSourceEn {
-	TranslationsCalculatorSourceEn.internal(this._root);
+class Translations$calculator$source$en {
+	Translations$calculator$source$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2204,8 +2205,8 @@ class TranslationsCalculatorSourceEn {
 }
 
 // Path: calculator.manual
-class TranslationsCalculatorManualEn {
-	TranslationsCalculatorManualEn.internal(this._root);
+class Translations$calculator$manual$en {
+	Translations$calculator$manual$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2225,8 +2226,8 @@ class TranslationsCalculatorManualEn {
 }
 
 // Path: calculator.warn
-class TranslationsCalculatorWarnEn {
-	TranslationsCalculatorWarnEn.internal(this._root);
+class Translations$calculator$warn$en {
+	Translations$calculator$warn$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2240,8 +2241,8 @@ class TranslationsCalculatorWarnEn {
 }
 
 // Path: calculator.refresh
-class TranslationsCalculatorRefreshEn {
-	TranslationsCalculatorRefreshEn.internal(this._root);
+class Translations$calculator$refresh$en {
+	Translations$calculator$refresh$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2255,8 +2256,8 @@ class TranslationsCalculatorRefreshEn {
 }
 
 // Path: calculator.share
-class TranslationsCalculatorShareEn {
-	TranslationsCalculatorShareEn.internal(this._root);
+class Translations$calculator$share$en {
+	Translations$calculator$share$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2276,8 +2277,8 @@ class TranslationsCalculatorShareEn {
 }
 
 // Path: calculator.rate_explicit
-class TranslationsCalculatorRateExplicitEn {
-	TranslationsCalculatorRateExplicitEn.internal(this._root);
+class Translations$calculator$rate_explicit$en {
+	Translations$calculator$rate_explicit$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2297,8 +2298,8 @@ class TranslationsCalculatorRateExplicitEn {
 }
 
 // Path: calculator.copy
-class TranslationsCalculatorCopyEn {
-	TranslationsCalculatorCopyEn.internal(this._root);
+class Translations$calculator$copy$en {
+	Translations$calculator$copy$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2315,8 +2316,8 @@ class TranslationsCalculatorCopyEn {
 }
 
 // Path: financial_health.review
-class TranslationsFinancialHealthReviewEn {
-	TranslationsFinancialHealthReviewEn.internal(this._root);
+class Translations$financial_health$review$en {
+	Translations$financial_health$review$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2382,12 +2383,12 @@ class TranslationsFinancialHealthReviewEn {
 		}
 	}
 
-	late final TranslationsFinancialHealthReviewDescrEn descr = TranslationsFinancialHealthReviewDescrEn.internal(_root);
+	late final Translations$financial_health$review$descr$en descr = Translations$financial_health$review$descr$en.internal(_root);
 }
 
 // Path: financial_health.months_without_income
-class TranslationsFinancialHealthMonthsWithoutIncomeEn {
-	TranslationsFinancialHealthMonthsWithoutIncomeEn.internal(this._root);
+class Translations$financial_health$months_without_income$en {
+	Translations$financial_health$months_without_income$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2419,8 +2420,8 @@ class TranslationsFinancialHealthMonthsWithoutIncomeEn {
 }
 
 // Path: financial_health.savings_percentage
-class TranslationsFinancialHealthSavingsPercentageEn {
-	TranslationsFinancialHealthSavingsPercentageEn.internal(this._root);
+class Translations$financial_health$savings_percentage$en {
+	Translations$financial_health$savings_percentage$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2432,15 +2433,15 @@ class TranslationsFinancialHealthSavingsPercentageEn {
 	/// en: 'What part of your income is not spent in this period'
 	String get subtitle => 'What part of your income is not spent in this period';
 
-	late final TranslationsFinancialHealthSavingsPercentageTextEn text = TranslationsFinancialHealthSavingsPercentageTextEn.internal(_root);
+	late final Translations$financial_health$savings_percentage$text$en text = Translations$financial_health$savings_percentage$text$en.internal(_root);
 
 	/// en: 'Remember that it is advisable to save at least 15-20% of what you earn.'
 	String get suggestion => 'Remember that it is advisable to save at least 15-20% of what you earn.';
 }
 
 // Path: icon_selector.scopes
-class TranslationsIconSelectorScopesEn {
-	TranslationsIconSelectorScopesEn.internal(this._root);
+class Translations$icon_selector$scopes$en {
+	Translations$icon_selector$scopes$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2472,8 +2473,8 @@ class TranslationsIconSelectorScopesEn {
 }
 
 // Path: transaction.next_payments
-class TranslationsTransactionNextPaymentsEn {
-	TranslationsTransactionNextPaymentsEn.internal(this._root);
+class Translations$transaction$next_payments$en {
+	Translations$transaction$next_payments$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2514,8 +2515,8 @@ class TranslationsTransactionNextPaymentsEn {
 }
 
 // Path: transaction.list
-class TranslationsTransactionListEn {
-	TranslationsTransactionListEn.internal(this._root);
+class Translations$transaction$list$en {
+	Translations$transaction$list$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2548,7 +2549,7 @@ class TranslationsTransactionListEn {
 		other: '${n} transactions selected',
 	);
 
-	late final TranslationsTransactionListBulkEditEn bulk_edit = TranslationsTransactionListBulkEditEn.internal(_root);
+	late final Translations$transaction$list$bulk_edit$en bulk_edit = Translations$transaction$list$bulk_edit$en.internal(_root);
 
 	/// en: '(one) {{{n}} upcoming transaction} (other) {{{n}} upcoming transactions}'
 	String upcoming({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -2558,8 +2559,8 @@ class TranslationsTransactionListEn {
 }
 
 // Path: transaction.filters
-class TranslationsTransactionFiltersEn {
-	TranslationsTransactionFiltersEn.internal(this._root);
+class Translations$transaction$filters$en {
+	Translations$transaction$filters$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2589,17 +2590,17 @@ class TranslationsTransactionFiltersEn {
 	/// en: 'Reset filters'
 	String get reset => 'Reset filters';
 
-	late final TranslationsTransactionFiltersSavedEn saved = TranslationsTransactionFiltersSavedEn.internal(_root);
+	late final Translations$transaction$filters$saved$en saved = Translations$transaction$filters$saved$en.internal(_root);
 }
 
 // Path: transaction.form
-class TranslationsTransactionFormEn {
-	TranslationsTransactionFormEn.internal(this._root);
+class Translations$transaction$form$en {
+	Translations$transaction$form$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	late final TranslationsTransactionFormValidatorsEn validators = TranslationsTransactionFormValidatorsEn.internal(_root);
+	late final Translations$transaction$form$validators$en validators = Translations$transaction$form$validators$en.internal(_root);
 
 	/// en: 'Transaction title'
 	String get title => 'Transaction title';
@@ -2633,8 +2634,8 @@ class TranslationsTransactionFormEn {
 }
 
 // Path: transaction.receipt_import
-class TranslationsTransactionReceiptImportEn {
-	TranslationsTransactionReceiptImportEn.internal(this._root);
+class Translations$transaction$receipt_import$en {
+	Translations$transaction$receipt_import$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2667,16 +2668,16 @@ class TranslationsTransactionReceiptImportEn {
 	/// en: 'Retry'
 	String get review_cta_retry => 'Retry';
 
-	late final TranslationsTransactionReceiptImportErrorEn error = TranslationsTransactionReceiptImportErrorEn.internal(_root);
-	late final TranslationsTransactionReceiptImportFieldEn field = TranslationsTransactionReceiptImportFieldEn.internal(_root);
+	late final Translations$transaction$receipt_import$error$en error = Translations$transaction$receipt_import$error$en.internal(_root);
+	late final Translations$transaction$receipt_import$field$en field = Translations$transaction$receipt_import$field$en.internal(_root);
 
 	/// en: 'Original amount: {{amount}}'
 	String original_amount({required Object amount}) => 'Original amount: ${amount}';
 }
 
 // Path: transaction.reversed
-class TranslationsTransactionReversedEn {
-	TranslationsTransactionReversedEn.internal(this._root);
+class Translations$transaction$reversed$en {
+	Translations$transaction$reversed$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2696,8 +2697,8 @@ class TranslationsTransactionReversedEn {
 }
 
 // Path: transaction.status
-class TranslationsTransactionStatusEn {
-	TranslationsTransactionStatusEn.internal(this._root);
+class Translations$transaction$status$en {
+	Translations$transaction$status$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2747,8 +2748,8 @@ class TranslationsTransactionStatusEn {
 }
 
 // Path: transaction.types
-class TranslationsTransactionTypesEn {
-	TranslationsTransactionTypesEn.internal(this._root);
+class Translations$transaction$types$en {
+	Translations$transaction$types$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2780,8 +2781,8 @@ class TranslationsTransactionTypesEn {
 }
 
 // Path: transfer.form
-class TranslationsTransferFormEn {
-	TranslationsTransferFormEn.internal(this._root);
+class Translations$transfer$form$en {
+	Translations$transfer$form$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2796,12 +2797,12 @@ class TranslationsTransferFormEn {
 	/// en: 'Received'
 	String get received_amount => 'Received';
 
-	late final TranslationsTransferFormValueInDestinyEn value_in_destiny = TranslationsTransferFormValueInDestinyEn.internal(_root);
+	late final Translations$transfer$form$value_in_destiny$en value_in_destiny = Translations$transfer$form$value_in_destiny$en.internal(_root);
 }
 
 // Path: recurrent_transactions.details
-class TranslationsRecurrentTransactionsDetailsEn {
-	TranslationsRecurrentTransactionsDetailsEn.internal(this._root);
+class Translations$recurrent_transactions$details$en {
+	Translations$recurrent_transactions$details$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2824,8 +2825,8 @@ class TranslationsRecurrentTransactionsDetailsEn {
 }
 
 // Path: recurrent_transactions.status
-class TranslationsRecurrentTransactionsStatusEn {
-	TranslationsRecurrentTransactionsStatusEn.internal(this._root);
+class Translations$recurrent_transactions$status$en {
+	Translations$recurrent_transactions$status$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2842,8 +2843,8 @@ class TranslationsRecurrentTransactionsStatusEn {
 }
 
 // Path: account.types
-class TranslationsAccountTypesEn {
-	TranslationsAccountTypesEn.internal(this._root);
+class Translations$account$types$en {
+	Translations$account$types$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2875,8 +2876,8 @@ class TranslationsAccountTypesEn {
 }
 
 // Path: account.form
-class TranslationsAccountFormEn {
-	TranslationsAccountFormEn.internal(this._root);
+class Translations$account$form$en {
+	Translations$account$form$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2938,8 +2939,8 @@ class TranslationsAccountFormEn {
 }
 
 // Path: account.badge
-class TranslationsAccountBadgeEn {
-	TranslationsAccountBadgeEn.internal(this._root);
+class Translations$account$badge$en {
+	Translations$account$badge$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2953,8 +2954,8 @@ class TranslationsAccountBadgeEn {
 }
 
 // Path: account.retroactive
-class TranslationsAccountRetroactiveEn {
-	TranslationsAccountRetroactiveEn.internal(this._root);
+class Translations$account$retroactive$en {
+	Translations$account$retroactive$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -2983,8 +2984,8 @@ class TranslationsAccountRetroactiveEn {
 }
 
 // Path: account.delete
-class TranslationsAccountDeleteEn {
-	TranslationsAccountDeleteEn.internal(this._root);
+class Translations$account$delete$en {
+	Translations$account$delete$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3001,8 +3002,8 @@ class TranslationsAccountDeleteEn {
 }
 
 // Path: account.close
-class TranslationsAccountCloseEn {
-	TranslationsAccountCloseEn.internal(this._root);
+class Translations$account$close$en {
+	Translations$account$close$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3031,8 +3032,8 @@ class TranslationsAccountCloseEn {
 }
 
 // Path: account.select
-class TranslationsAccountSelectEn {
-	TranslationsAccountSelectEn.internal(this._root);
+class Translations$account$select$en {
+	Translations$account$select$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3049,8 +3050,8 @@ class TranslationsAccountSelectEn {
 }
 
 // Path: account.balance_correction
-class TranslationsAccountBalanceCorrectionEn {
-	TranslationsAccountBalanceCorrectionEn.internal(this._root);
+class Translations$account$balance_correction$en {
+	Translations$account$balance_correction$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3133,8 +3134,8 @@ class TranslationsAccountBalanceCorrectionEn {
 }
 
 // Path: currencies.exchange_rate_form
-class TranslationsCurrenciesExchangeRateFormEn {
-	TranslationsCurrenciesExchangeRateFormEn.internal(this._root);
+class Translations$currencies$exchange_rate_form$en {
+	Translations$currencies$exchange_rate_form$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3181,8 +3182,8 @@ class TranslationsCurrenciesExchangeRateFormEn {
 }
 
 // Path: currencies.exchange_rate_refresh
-class TranslationsCurrenciesExchangeRateRefreshEn {
-	TranslationsCurrenciesExchangeRateRefreshEn.internal(this._root);
+class Translations$currencies$exchange_rate_refresh$en {
+	Translations$currencies$exchange_rate_refresh$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3211,8 +3212,8 @@ class TranslationsCurrenciesExchangeRateRefreshEn {
 }
 
 // Path: currencies.types
-class TranslationsCurrenciesTypesEn {
-	TranslationsCurrenciesTypesEn.internal(this._root);
+class Translations$currencies$types$en {
+	Translations$currencies$types$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3232,8 +3233,8 @@ class TranslationsCurrenciesTypesEn {
 }
 
 // Path: currencies.currency_form
-class TranslationsCurrenciesCurrencyFormEn {
-	TranslationsCurrenciesCurrencyFormEn.internal(this._root);
+class Translations$currencies$currency_form$en {
+	Translations$currencies$currency_form$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3292,8 +3293,8 @@ class TranslationsCurrenciesCurrencyFormEn {
 }
 
 // Path: currencies.mode
-class TranslationsCurrenciesModeEn {
-	TranslationsCurrenciesModeEn.internal(this._root);
+class Translations$currencies$mode$en {
+	Translations$currencies$mode$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3361,8 +3362,8 @@ class TranslationsCurrenciesModeEn {
 }
 
 // Path: tags.form
-class TranslationsTagsFormEn {
-	TranslationsTagsFormEn.internal(this._root);
+class Translations$tags$form$en {
+	Translations$tags$form$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3376,8 +3377,8 @@ class TranslationsTagsFormEn {
 }
 
 // Path: tags.select
-class TranslationsTagsSelectEn {
-	TranslationsTagsSelectEn.internal(this._root);
+class Translations$tags$select$en {
+	Translations$tags$select$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3391,8 +3392,8 @@ class TranslationsTagsSelectEn {
 }
 
 // Path: categories.select
-class TranslationsCategoriesSelectEn {
-	TranslationsCategoriesSelectEn.internal(this._root);
+class Translations$categories$select$en {
+	Translations$categories$select$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3418,8 +3419,8 @@ class TranslationsCategoriesSelectEn {
 }
 
 // Path: budgets.form
-class TranslationsBudgetsFormEn {
-	TranslationsBudgetsFormEn.internal(this._root);
+class Translations$budgets$form$en {
+	Translations$budgets$form$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3451,8 +3452,8 @@ class TranslationsBudgetsFormEn {
 }
 
 // Path: budgets.details
-class TranslationsBudgetsDetailsEn {
-	TranslationsBudgetsDetailsEn.internal(this._root);
+class Translations$budgets$details$en {
+	Translations$budgets$details$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3475,8 +3476,8 @@ class TranslationsBudgetsDetailsEn {
 }
 
 // Path: budgets.target_timeline_statuses
-class TranslationsBudgetsTargetTimelineStatusesEn {
-	TranslationsBudgetsTargetTimelineStatusesEn.internal(this._root);
+class Translations$budgets$target_timeline_statuses$en {
+	Translations$budgets$target_timeline_statuses$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3493,19 +3494,19 @@ class TranslationsBudgetsTargetTimelineStatusesEn {
 }
 
 // Path: budgets.progress
-class TranslationsBudgetsProgressEn {
-	TranslationsBudgetsProgressEn.internal(this._root);
+class Translations$budgets$progress$en {
+	Translations$budgets$progress$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	late final TranslationsBudgetsProgressLabelsEn labels = TranslationsBudgetsProgressLabelsEn.internal(_root);
-	late final TranslationsBudgetsProgressDescriptionEn description = TranslationsBudgetsProgressDescriptionEn.internal(_root);
+	late final Translations$budgets$progress$labels$en labels = Translations$budgets$progress$labels$en.internal(_root);
+	late final Translations$budgets$progress$description$en description = Translations$budgets$progress$description$en.internal(_root);
 }
 
 // Path: goals.type
-class TranslationsGoalsTypeEn {
-	TranslationsGoalsTypeEn.internal(this._root);
+class Translations$goals$type$en {
+	Translations$goals$type$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3514,13 +3515,13 @@ class TranslationsGoalsTypeEn {
 	/// en: 'Goal Type'
 	String get display => 'Goal Type';
 
-	late final TranslationsGoalsTypeIncomeEn income = TranslationsGoalsTypeIncomeEn.internal(_root);
-	late final TranslationsGoalsTypeExpenseEn expense = TranslationsGoalsTypeExpenseEn.internal(_root);
+	late final Translations$goals$type$income$en income = Translations$goals$type$income$en.internal(_root);
+	late final Translations$goals$type$expense$en expense = Translations$goals$type$expense$en.internal(_root);
 }
 
 // Path: goals.form
-class TranslationsGoalsFormEn {
-	TranslationsGoalsFormEn.internal(this._root);
+class Translations$goals$form$en {
+	Translations$goals$form$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3555,8 +3556,8 @@ class TranslationsGoalsFormEn {
 }
 
 // Path: goals.details
-class TranslationsGoalsDetailsEn {
-	TranslationsGoalsDetailsEn.internal(this._root);
+class Translations$goals$details$en {
+	Translations$goals$details$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3579,8 +3580,8 @@ class TranslationsGoalsDetailsEn {
 }
 
 // Path: goals.target_timeline_statuses
-class TranslationsGoalsTargetTimelineStatusesEn {
-	TranslationsGoalsTargetTimelineStatusesEn.internal(this._root);
+class Translations$goals$target_timeline_statuses$en {
+	Translations$goals$target_timeline_statuses$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3597,19 +3598,19 @@ class TranslationsGoalsTargetTimelineStatusesEn {
 }
 
 // Path: goals.progress
-class TranslationsGoalsProgressEn {
-	TranslationsGoalsProgressEn.internal(this._root);
+class Translations$goals$progress$en {
+	Translations$goals$progress$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	late final TranslationsGoalsProgressLabelsEn labels = TranslationsGoalsProgressLabelsEn.internal(_root);
-	late final TranslationsGoalsProgressDescriptionEn description = TranslationsGoalsProgressDescriptionEn.internal(_root);
+	late final Translations$goals$progress$labels$en labels = Translations$goals$progress$labels$en.internal(_root);
+	late final Translations$goals$progress$description$en description = Translations$goals$progress$description$en.internal(_root);
 }
 
 // Path: debts.form
-class TranslationsDebtsFormEn {
-	TranslationsDebtsFormEn.internal(this._root);
+class Translations$debts$form$en {
+	Translations$debts$form$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3630,13 +3631,13 @@ class TranslationsDebtsFormEn {
 	/// en: 'Details'
 	String get step_details => 'Details';
 
-	late final TranslationsDebtsFormFromTransactionEn from_transaction = TranslationsDebtsFormFromTransactionEn.internal(_root);
-	late final TranslationsDebtsFormFromAmountEn from_amount = TranslationsDebtsFormFromAmountEn.internal(_root);
+	late final Translations$debts$form$from_transaction$en from_transaction = Translations$debts$form$from_transaction$en.internal(_root);
+	late final Translations$debts$form$from_amount$en from_amount = Translations$debts$form$from_amount$en.internal(_root);
 }
 
 // Path: debts.direction
-class TranslationsDebtsDirectionEn {
-	TranslationsDebtsDirectionEn.internal(this._root);
+class Translations$debts$direction$en {
+	Translations$debts$direction$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3650,8 +3651,8 @@ class TranslationsDebtsDirectionEn {
 }
 
 // Path: debts.status
-class TranslationsDebtsStatusEn {
-	TranslationsDebtsStatusEn.internal(this._root);
+class Translations$debts$status$en {
+	Translations$debts$status$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3665,8 +3666,8 @@ class TranslationsDebtsStatusEn {
 }
 
 // Path: debts.details
-class TranslationsDebtsDetailsEn {
-	TranslationsDebtsDetailsEn.internal(this._root);
+class Translations$debts$details$en {
+	Translations$debts$details$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3710,8 +3711,8 @@ class TranslationsDebtsDetailsEn {
 }
 
 // Path: debts.empty
-class TranslationsDebtsEmptyEn {
-	TranslationsDebtsEmptyEn.internal(this._root);
+class Translations$debts$empty$en {
+	Translations$debts$empty$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3725,24 +3726,24 @@ class TranslationsDebtsEmptyEn {
 }
 
 // Path: debts.actions
-class TranslationsDebtsActionsEn {
-	TranslationsDebtsActionsEn.internal(this._root);
+class Translations$debts$actions$en {
+	Translations$debts$actions$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	late final TranslationsDebtsActionsEditEn edit = TranslationsDebtsActionsEditEn.internal(_root);
-	late final TranslationsDebtsActionsDeleteEn delete = TranslationsDebtsActionsDeleteEn.internal(_root);
-	late final TranslationsDebtsActionsAddRegisterEn add_register = TranslationsDebtsActionsAddRegisterEn.internal(_root);
-	late final TranslationsDebtsActionsLinkTransactionEn link_transaction = TranslationsDebtsActionsLinkTransactionEn.internal(_root);
-	late final TranslationsDebtsActionsUnlinkTransactionEn unlink_transaction = TranslationsDebtsActionsUnlinkTransactionEn.internal(_root);
-	late final TranslationsDebtsActionsNewTransactionEn new_transaction = TranslationsDebtsActionsNewTransactionEn.internal(_root);
-	late final TranslationsDebtsActionsCreateEn create = TranslationsDebtsActionsCreateEn.internal(_root);
+	late final Translations$debts$actions$edit$en edit = Translations$debts$actions$edit$en.internal(_root);
+	late final Translations$debts$actions$delete$en delete = Translations$debts$actions$delete$en.internal(_root);
+	late final Translations$debts$actions$add_register$en add_register = Translations$debts$actions$add_register$en.internal(_root);
+	late final Translations$debts$actions$link_transaction$en link_transaction = Translations$debts$actions$link_transaction$en.internal(_root);
+	late final Translations$debts$actions$unlink_transaction$en unlink_transaction = Translations$debts$actions$unlink_transaction$en.internal(_root);
+	late final Translations$debts$actions$new_transaction$en new_transaction = Translations$debts$actions$new_transaction$en.internal(_root);
+	late final Translations$debts$actions$create$en create = Translations$debts$actions$create$en.internal(_root);
 }
 
 // Path: backup.export
-class TranslationsBackupExportEn {
-	TranslationsBackupExportEn.internal(this._root);
+class Translations$backup$export$en {
+	Translations$backup$export$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3801,8 +3802,8 @@ class TranslationsBackupExportEn {
 }
 
 // Path: backup.import
-class TranslationsBackupImportEn {
-	TranslationsBackupImportEn.internal(this._root);
+class Translations$backup$import$en {
+	Translations$backup$import$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3832,7 +3833,7 @@ class TranslationsBackupImportEn {
 	/// en: 'Tap to select a file'
 	String get tap_to_select_file => 'Tap to select a file';
 
-	late final TranslationsBackupImportManualImportEn manual_import = TranslationsBackupImportManualImportEn.internal(_root);
+	late final Translations$backup$import$manual_import$en manual_import = Translations$backup$import$manual_import$en.internal(_root);
 
 	/// en: 'Import performed successfully'
 	String get success => 'Import performed successfully';
@@ -3890,8 +3891,8 @@ class TranslationsBackupImportEn {
 }
 
 // Path: backup.about
-class TranslationsBackupAboutEn {
-	TranslationsBackupAboutEn.internal(this._root);
+class Translations$backup$about$en {
+	Translations$backup$about$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -3914,13 +3915,13 @@ class TranslationsBackupAboutEn {
 }
 
 // Path: backup.repair
-class TranslationsBackupRepairEn {
-	TranslationsBackupRepairEn.internal(this._root);
+class Translations$backup$repair$en {
+	Translations$backup$repair$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	late final TranslationsBackupRepairOrphansEn orphans = TranslationsBackupRepairOrphansEn.internal(_root);
+	late final Translations$backup$repair$orphans$en orphans = Translations$backup$repair$orphans$en.internal(_root);
 
 	/// en: '{{x}} categories created again'
 	String restored({required Object x}) => '${x} categories created again';
@@ -3930,8 +3931,8 @@ class TranslationsBackupRepairEn {
 }
 
 // Path: backup.sync
-class TranslationsBackupSyncEn {
-	TranslationsBackupSyncEn.internal(this._root);
+class Translations$backup$sync$en {
+	Translations$backup$sync$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4041,8 +4042,8 @@ class TranslationsBackupSyncEn {
 }
 
 // Path: backup.auto
-class TranslationsBackupAutoEn {
-	TranslationsBackupAutoEn.internal(this._root);
+class Translations$backup$auto$en {
+	Translations$backup$auto$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4111,12 +4112,12 @@ class TranslationsBackupAutoEn {
 	/// en: 'Automatic backups were turned off. You can turn them on again in Data > Automatic backups.'
 	String get off_after_restore => 'Automatic backups were turned off. You can turn them on again in Data > Automatic backups.';
 
-	late final TranslationsBackupAutoErrorsEn errors = TranslationsBackupAutoErrorsEn.internal(_root);
+	late final Translations$backup$auto$errors$en errors = Translations$backup$auto$errors$en.internal(_root);
 }
 
 // Path: backup.reminder
-class TranslationsBackupReminderEn {
-	TranslationsBackupReminderEn.internal(this._root);
+class Translations$backup$reminder$en {
+	Translations$backup$reminder$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4142,8 +4143,8 @@ class TranslationsBackupReminderEn {
 }
 
 // Path: settings.general
-class TranslationsSettingsGeneralEn {
-	TranslationsSettingsGeneralEn.internal(this._root);
+class Translations$settings$general$en {
+	Translations$settings$general$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4161,13 +4162,13 @@ class TranslationsSettingsGeneralEn {
 	/// en: 'Whether to show all decimals places even if there are trailing zeros'
 	String get show_all_decimals_descr => 'Whether to show all decimals places even if there are trailing zeros';
 
-	late final TranslationsSettingsGeneralLanguageEn language = TranslationsSettingsGeneralLanguageEn.internal(_root);
-	late final TranslationsSettingsGeneralLocaleEn locale = TranslationsSettingsGeneralLocaleEn.internal(_root);
+	late final Translations$settings$general$language$en language = Translations$settings$general$language$en.internal(_root);
+	late final Translations$settings$general$locale$en locale = Translations$settings$general$locale$en.internal(_root);
 }
 
 // Path: settings.security
-class TranslationsSettingsSecurityEn {
-	TranslationsSettingsSecurityEn.internal(this._root);
+class Translations$settings$security$en {
+	Translations$settings$security$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4194,7 +4195,7 @@ class TranslationsSettingsSecurityEn {
 	/// en: 'Private mode disabled'
 	String get private_mode_deactivated => 'Private mode disabled';
 
-	late final TranslationsSettingsSecurityBiometricEn biometric = TranslationsSettingsSecurityBiometricEn.internal(_root);
+	late final Translations$settings$security$biometric$en biometric = Translations$settings$security$biometric$en.internal(_root);
 
 	/// en: 'Send crash reports'
 	String get crash_reports => 'Send crash reports';
@@ -4204,8 +4205,8 @@ class TranslationsSettingsSecurityEn {
 }
 
 // Path: settings.hidden_mode
-class TranslationsSettingsHiddenModeEn {
-	TranslationsSettingsHiddenModeEn.internal(this._root);
+class Translations$settings$hidden_mode$en {
+	Translations$settings$hidden_mode$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4232,7 +4233,7 @@ class TranslationsSettingsHiddenModeEn {
 	/// en: 'Active'
 	String get enabled_badge => 'Active';
 
-	late final TranslationsSettingsHiddenModePinEn pin = TranslationsSettingsHiddenModePinEn.internal(_root);
+	late final Translations$settings$hidden_mode$pin$en pin = Translations$settings$hidden_mode$pin$en.internal(_root);
 
 	/// en: 'This account is hidden'
 	String get hidden_account => 'This account is hidden';
@@ -4242,8 +4243,8 @@ class TranslationsSettingsHiddenModeEn {
 }
 
 // Path: settings.transactions
-class TranslationsSettingsTransactionsEn {
-	TranslationsSettingsTransactionsEn.internal(this._root);
+class Translations$settings$transactions$en {
+	Translations$settings$transactions$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4258,15 +4259,15 @@ class TranslationsSettingsTransactionsEn {
 	/// en: 'Transactions Settings'
 	String get title => 'Transactions Settings';
 
-	late final TranslationsSettingsTransactionsStyleEn style = TranslationsSettingsTransactionsStyleEn.internal(_root);
-	late final TranslationsSettingsTransactionsSwipeActionsEn swipe_actions = TranslationsSettingsTransactionsSwipeActionsEn.internal(_root);
-	late final TranslationsSettingsTransactionsDefaultValuesEn default_values = TranslationsSettingsTransactionsDefaultValuesEn.internal(_root);
-	late final TranslationsSettingsTransactionsDefaultTypeEn default_type = TranslationsSettingsTransactionsDefaultTypeEn.internal(_root);
+	late final Translations$settings$transactions$style$en style = Translations$settings$transactions$style$en.internal(_root);
+	late final Translations$settings$transactions$swipe_actions$en swipe_actions = Translations$settings$transactions$swipe_actions$en.internal(_root);
+	late final Translations$settings$transactions$default_values$en default_values = Translations$settings$transactions$default_values$en.internal(_root);
+	late final Translations$settings$transactions$default_type$en default_type = Translations$settings$transactions$default_type$en.internal(_root);
 }
 
 // Path: settings.auto_import
-class TranslationsSettingsAutoImportEn {
-	TranslationsSettingsAutoImportEn.internal(this._root);
+class Translations$settings$auto_import$en {
+	Translations$settings$auto_import$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4275,7 +4276,7 @@ class TranslationsSettingsAutoImportEn {
 	/// en: 'Bank auto-import'
 	String get menu_title => 'Bank auto-import';
 
-	late final TranslationsSettingsAutoImportListenerEn listener = TranslationsSettingsAutoImportListenerEn.internal(_root);
+	late final Translations$settings$auto_import$listener$en listener = Translations$settings$auto_import$listener$en.internal(_root);
 
 	/// en: 'Bank SMS'
 	String get sms => 'Bank SMS';
@@ -4286,12 +4287,12 @@ class TranslationsSettingsAutoImportEn {
 	/// en: 'Checked when you open the app, and every 15 minutes while you use it'
 	String get binance_descr => 'Checked when you open the app, and every 15 minutes while you use it';
 
-	late final TranslationsSettingsAutoImportAiEn ai = TranslationsSettingsAutoImportAiEn.internal(_root);
+	late final Translations$settings$auto_import$ai$en ai = Translations$settings$auto_import$ai$en.internal(_root);
 }
 
 // Path: settings.appearance
-class TranslationsSettingsAppearanceEn {
-	TranslationsSettingsAppearanceEn.internal(this._root);
+class Translations$settings$appearance$en {
+	Translations$settings$appearance$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4306,7 +4307,7 @@ class TranslationsSettingsAppearanceEn {
 	/// en: 'Theme and colors'
 	String get theme_and_colors => 'Theme and colors';
 
-	late final TranslationsSettingsAppearanceThemeEn theme = TranslationsSettingsAppearanceThemeEn.internal(_root);
+	late final Translations$settings$appearance$theme$en theme = Translations$settings$appearance$theme$en.internal(_root);
 
 	/// en: 'AMOLED mode'
 	String get amoled_mode => 'AMOLED mode';
@@ -4337,8 +4338,8 @@ class TranslationsSettingsAppearanceEn {
 }
 
 // Path: settings.reminders
-class TranslationsSettingsRemindersEn {
-	TranslationsSettingsRemindersEn.internal(this._root);
+class Translations$settings$reminders$en {
+	Translations$settings$reminders$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4391,8 +4392,8 @@ class TranslationsSettingsRemindersEn {
 }
 
 // Path: statement_import.capture
-class TranslationsStatementImportCaptureEn {
-	TranslationsStatementImportCaptureEn.internal(this._root);
+class Translations$statement_import$capture$en {
+	Translations$statement_import$capture$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4448,8 +4449,8 @@ class TranslationsStatementImportCaptureEn {
 }
 
 // Path: statement_import.processing
-class TranslationsStatementImportProcessingEn {
-	TranslationsStatementImportProcessingEn.internal(this._root);
+class Translations$statement_import$processing$en {
+	Translations$statement_import$processing$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4487,8 +4488,8 @@ class TranslationsStatementImportProcessingEn {
 }
 
 // Path: statement_import.review
-class TranslationsStatementImportReviewEn {
-	TranslationsStatementImportReviewEn.internal(this._root);
+class Translations$statement_import$review$en {
+	Translations$statement_import$review$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4559,8 +4560,8 @@ class TranslationsStatementImportReviewEn {
 }
 
 // Path: statement_import.modes
-class TranslationsStatementImportModesEn {
-	TranslationsStatementImportModesEn.internal(this._root);
+class Translations$statement_import$modes$en {
+	Translations$statement_import$modes$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4583,8 +4584,8 @@ class TranslationsStatementImportModesEn {
 }
 
 // Path: statement_import.confirm
-class TranslationsStatementImportConfirmEn {
-	TranslationsStatementImportConfirmEn.internal(this._root);
+class Translations$statement_import$confirm$en {
+	Translations$statement_import$confirm$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4646,8 +4647,8 @@ class TranslationsStatementImportConfirmEn {
 }
 
 // Path: statement_import.success
-class TranslationsStatementImportSuccessEn {
-	TranslationsStatementImportSuccessEn.internal(this._root);
+class Translations$statement_import$success$en {
+	Translations$statement_import$success$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4664,8 +4665,8 @@ class TranslationsStatementImportSuccessEn {
 }
 
 // Path: statement_import.undo
-class TranslationsStatementImportUndoEn {
-	TranslationsStatementImportUndoEn.internal(this._root);
+class Translations$statement_import$undo$en {
+	Translations$statement_import$undo$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4697,8 +4698,8 @@ class TranslationsStatementImportUndoEn {
 }
 
 // Path: statement_import.pre_fresh
-class TranslationsStatementImportPreFreshEn {
-	TranslationsStatementImportPreFreshEn.internal(this._root);
+class Translations$statement_import$pre_fresh$en {
+	Translations$statement_import$pre_fresh$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4712,8 +4713,8 @@ class TranslationsStatementImportPreFreshEn {
 }
 
 // Path: more.search
-class TranslationsMoreSearchEn {
-	TranslationsMoreSearchEn.internal(this._root);
+class Translations$more$search$en {
+	Translations$more$search$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4724,8 +4725,8 @@ class TranslationsMoreSearchEn {
 }
 
 // Path: more.sections
-class TranslationsMoreSectionsEn {
-	TranslationsMoreSectionsEn.internal(this._root);
+class Translations$more$sections$en {
+	Translations$more$sections$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4751,8 +4752,8 @@ class TranslationsMoreSectionsEn {
 }
 
 // Path: more.account
-class TranslationsMoreAccountEn {
-	TranslationsMoreAccountEn.internal(this._root);
+class Translations$more$account$en {
+	Translations$more$account$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4874,8 +4875,8 @@ class TranslationsMoreAccountEn {
 }
 
 // Path: more.theme
-class TranslationsMoreThemeEn {
-	TranslationsMoreThemeEn.internal(this._root);
+class Translations$more$theme$en {
+	Translations$more$theme$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4901,8 +4902,8 @@ class TranslationsMoreThemeEn {
 }
 
 // Path: more.ai
-class TranslationsMoreAiEn {
-	TranslationsMoreAiEn.internal(this._root);
+class Translations$more$ai$en {
+	Translations$more$ai$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4919,8 +4920,8 @@ class TranslationsMoreAiEn {
 }
 
 // Path: more.data
-class TranslationsMoreDataEn {
-	TranslationsMoreDataEn.internal(this._root);
+class Translations$more$data$en {
+	Translations$more$data$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4970,8 +4971,8 @@ class TranslationsMoreDataEn {
 }
 
 // Path: more.about_us
-class TranslationsMoreAboutUsEn {
-	TranslationsMoreAboutUsEn.internal(this._root);
+class Translations$more$about_us$en {
+	Translations$more$about_us$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -4983,13 +4984,13 @@ class TranslationsMoreAboutUsEn {
 	/// en: 'Find NITIDO’s terms, important info, and connect by reporting bugs or sharing ideas'
 	String get description => 'Find NITIDO’s terms, important info, and connect by reporting bugs or sharing ideas';
 
-	late final TranslationsMoreAboutUsLegalEn legal = TranslationsMoreAboutUsLegalEn.internal(_root);
-	late final TranslationsMoreAboutUsProjectEn project = TranslationsMoreAboutUsProjectEn.internal(_root);
+	late final Translations$more$about_us$legal$en legal = Translations$more$about_us$legal$en.internal(_root);
+	late final Translations$more$about_us$project$en project = Translations$more$about_us$project$en.internal(_root);
 }
 
 // Path: more.help_us
-class TranslationsMoreHelpUsEn {
-	TranslationsMoreHelpUsEn.internal(this._root);
+class Translations$more$help_us$en {
+	Translations$more$help_us$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5027,8 +5028,8 @@ class TranslationsMoreHelpUsEn {
 }
 
 // Path: onboarding.restricted_settings
-class TranslationsOnboardingRestrictedSettingsEn {
-	TranslationsOnboardingRestrictedSettingsEn.internal(this._root);
+class Translations$onboarding$restricted_settings$en {
+	Translations$onboarding$restricted_settings$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5072,8 +5073,8 @@ class TranslationsOnboardingRestrictedSettingsEn {
 }
 
 // Path: onboarding.seeding_error
-class TranslationsOnboardingSeedingErrorEn {
-	TranslationsOnboardingSeedingErrorEn.internal(this._root);
+class Translations$onboarding$seeding_error$en {
+	Translations$onboarding$seeding_error$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5090,8 +5091,8 @@ class TranslationsOnboardingSeedingErrorEn {
 }
 
 // Path: onboarding.auto_import
-class TranslationsOnboardingAutoImportEn {
-	TranslationsOnboardingAutoImportEn.internal(this._root);
+class Translations$onboarding$auto_import$en {
+	Translations$onboarding$auto_import$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5135,8 +5136,8 @@ class TranslationsOnboardingAutoImportEn {
 }
 
 // Path: pending_imports.reasons
-class TranslationsPendingImportsReasonsEn {
-	TranslationsPendingImportsReasonsEn.internal(this._root);
+class Translations$pending_imports$reasons$en {
+	Translations$pending_imports$reasons$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5177,8 +5178,8 @@ class TranslationsPendingImportsReasonsEn {
 }
 
 // Path: pending_imports.union
-class TranslationsPendingImportsUnionEn {
-	TranslationsPendingImportsUnionEn.internal(this._root);
+class Translations$pending_imports$union$en {
+	Translations$pending_imports$union$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5249,8 +5250,8 @@ class TranslationsPendingImportsUnionEn {
 }
 
 // Path: ai_paste.period
-class TranslationsAiPastePeriodEn {
-	TranslationsAiPastePeriodEn.internal(this._root);
+class Translations$ai_paste$period$en {
+	Translations$ai_paste$period$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5270,8 +5271,8 @@ class TranslationsAiPastePeriodEn {
 }
 
 // Path: ai_paste.errors
-class TranslationsAiPasteErrorsEn {
-	TranslationsAiPasteErrorsEn.internal(this._root);
+class Translations$ai_paste$errors$en {
+	Translations$ai_paste$errors$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5306,8 +5307,8 @@ class TranslationsAiPasteErrorsEn {
 }
 
 // Path: ai_paste.rejection
-class TranslationsAiPasteRejectionEn {
-	TranslationsAiPasteRejectionEn.internal(this._root);
+class Translations$ai_paste$rejection$en {
+	Translations$ai_paste$rejection$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5333,8 +5334,8 @@ class TranslationsAiPasteRejectionEn {
 }
 
 // Path: ai_paste.prompt
-class TranslationsAiPastePromptEn {
-	TranslationsAiPastePromptEn.internal(this._root);
+class Translations$ai_paste$prompt$en {
+	Translations$ai_paste$prompt$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5360,8 +5361,8 @@ class TranslationsAiPastePromptEn {
 }
 
 // Path: ai_paste.summary_text
-class TranslationsAiPasteSummaryTextEn {
-	TranslationsAiPasteSummaryTextEn.internal(this._root);
+class Translations$ai_paste$summary_text$en {
+	Translations$ai_paste$summary_text$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5390,8 +5391,8 @@ class TranslationsAiPasteSummaryTextEn {
 }
 
 // Path: ai_mailbox.steps
-class TranslationsAiMailboxStepsEn {
-	TranslationsAiMailboxStepsEn.internal(this._root);
+class Translations$ai_mailbox$steps$en {
+	Translations$ai_mailbox$steps$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5417,8 +5418,8 @@ class TranslationsAiMailboxStepsEn {
 }
 
 // Path: ai_mailbox.sharing
-class TranslationsAiMailboxSharingEn {
-	TranslationsAiMailboxSharingEn.internal(this._root);
+class Translations$ai_mailbox$sharing$en {
+	Translations$ai_mailbox$sharing$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5453,8 +5454,8 @@ class TranslationsAiMailboxSharingEn {
 }
 
 // Path: ai_mailbox.claude
-class TranslationsAiMailboxClaudeEn {
-	TranslationsAiMailboxClaudeEn.internal(this._root);
+class Translations$ai_mailbox$claude$en {
+	Translations$ai_mailbox$claude$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5477,8 +5478,8 @@ class TranslationsAiMailboxClaudeEn {
 }
 
 // Path: ai_mailbox.errors
-class TranslationsAiMailboxErrorsEn {
-	TranslationsAiMailboxErrorsEn.internal(this._root);
+class Translations$ai_mailbox$errors$en {
+	Translations$ai_mailbox$errors$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5513,8 +5514,8 @@ class TranslationsAiMailboxErrorsEn {
 }
 
 // Path: general.time.ranges
-class TranslationsGeneralTimeRangesEn {
-	TranslationsGeneralTimeRangesEn.internal(this._root);
+class Translations$general$time$ranges$en {
+	Translations$general$time$ranges$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5532,7 +5533,7 @@ class TranslationsGeneralTimeRangesEn {
 	/// en: 'Forever'
 	String get forever => 'Forever';
 
-	late final TranslationsGeneralTimeRangesTypesEn types = TranslationsGeneralTimeRangesTypesEn.internal(_root);
+	late final Translations$general$time$ranges$types$en types = Translations$general$time$ranges$types$en.internal(_root);
 
 	/// en: '(one) {Every {{range}}} (other) {Every {{n}} {{range}}}'
 	String each_range({required num n, required Object range}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -5584,8 +5585,8 @@ class TranslationsGeneralTimeRangesEn {
 }
 
 // Path: general.time.periodicity
-class TranslationsGeneralTimePeriodicityEn {
-	TranslationsGeneralTimePeriodicityEn.internal(this._root);
+class Translations$general$time$periodicity$en {
+	Translations$general$time$periodicity$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5626,8 +5627,8 @@ class TranslationsGeneralTimePeriodicityEn {
 }
 
 // Path: general.time.current
-class TranslationsGeneralTimeCurrentEn {
-	TranslationsGeneralTimeCurrentEn.internal(this._root);
+class Translations$general$time$current$en {
+	Translations$general$time$current$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5656,8 +5657,8 @@ class TranslationsGeneralTimeCurrentEn {
 }
 
 // Path: general.time.all
-class TranslationsGeneralTimeAllEn {
-	TranslationsGeneralTimeAllEn.internal(this._root);
+class Translations$general$time$all$en {
+	Translations$general$time$all$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5680,8 +5681,8 @@ class TranslationsGeneralTimeAllEn {
 }
 
 // Path: home.dashboard_widgets.total_balance_summary
-class TranslationsHomeDashboardWidgetsTotalBalanceSummaryEn {
-	TranslationsHomeDashboardWidgetsTotalBalanceSummaryEn.internal(this._root);
+class Translations$home$dashboard_widgets$total_balance_summary$en {
+	Translations$home$dashboard_widgets$total_balance_summary$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5695,8 +5696,8 @@ class TranslationsHomeDashboardWidgetsTotalBalanceSummaryEn {
 }
 
 // Path: home.dashboard_widgets.account_carousel
-class TranslationsHomeDashboardWidgetsAccountCarouselEn {
-	TranslationsHomeDashboardWidgetsAccountCarouselEn.internal(this._root);
+class Translations$home$dashboard_widgets$account_carousel$en {
+	Translations$home$dashboard_widgets$account_carousel$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5716,8 +5717,8 @@ class TranslationsHomeDashboardWidgetsAccountCarouselEn {
 }
 
 // Path: home.dashboard_widgets.income_expense_period
-class TranslationsHomeDashboardWidgetsIncomeExpensePeriodEn {
-	TranslationsHomeDashboardWidgetsIncomeExpensePeriodEn.internal(this._root);
+class Translations$home$dashboard_widgets$income_expense_period$en {
+	Translations$home$dashboard_widgets$income_expense_period$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5731,8 +5732,8 @@ class TranslationsHomeDashboardWidgetsIncomeExpensePeriodEn {
 }
 
 // Path: home.dashboard_widgets.recent_transactions
-class TranslationsHomeDashboardWidgetsRecentTransactionsEn {
-	TranslationsHomeDashboardWidgetsRecentTransactionsEn.internal(this._root);
+class Translations$home$dashboard_widgets$recent_transactions$en {
+	Translations$home$dashboard_widgets$recent_transactions$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5746,8 +5747,8 @@ class TranslationsHomeDashboardWidgetsRecentTransactionsEn {
 }
 
 // Path: home.dashboard_widgets.exchange_rate_card
-class TranslationsHomeDashboardWidgetsExchangeRateCardEn {
-	TranslationsHomeDashboardWidgetsExchangeRateCardEn.internal(this._root);
+class Translations$home$dashboard_widgets$exchange_rate_card$en {
+	Translations$home$dashboard_widgets$exchange_rate_card$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5785,8 +5786,8 @@ class TranslationsHomeDashboardWidgetsExchangeRateCardEn {
 }
 
 // Path: home.dashboard_widgets.quick_use
-class TranslationsHomeDashboardWidgetsQuickUseEn {
-	TranslationsHomeDashboardWidgetsQuickUseEn.internal(this._root);
+class Translations$home$dashboard_widgets$quick_use$en {
+	Translations$home$dashboard_widgets$quick_use$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5824,8 +5825,8 @@ class TranslationsHomeDashboardWidgetsQuickUseEn {
 }
 
 // Path: home.dashboard_widgets.pending_imports_alert
-class TranslationsHomeDashboardWidgetsPendingImportsAlertEn {
-	TranslationsHomeDashboardWidgetsPendingImportsAlertEn.internal(this._root);
+class Translations$home$dashboard_widgets$pending_imports_alert$en {
+	Translations$home$dashboard_widgets$pending_imports_alert$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5851,8 +5852,8 @@ class TranslationsHomeDashboardWidgetsPendingImportsAlertEn {
 }
 
 // Path: calculator.keypad.a11y
-class TranslationsCalculatorKeypadA11yEn {
-	TranslationsCalculatorKeypadA11yEn.internal(this._root);
+class Translations$calculator$keypad$a11y$en {
+	Translations$calculator$keypad$a11y$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5881,8 +5882,8 @@ class TranslationsCalculatorKeypadA11yEn {
 }
 
 // Path: financial_health.review.descr
-class TranslationsFinancialHealthReviewDescrEn {
-	TranslationsFinancialHealthReviewDescrEn.internal(this._root);
+class Translations$financial_health$review$descr$en {
+	Translations$financial_health$review$descr$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5908,8 +5909,8 @@ class TranslationsFinancialHealthReviewDescrEn {
 }
 
 // Path: financial_health.savings_percentage.text
-class TranslationsFinancialHealthSavingsPercentageTextEn {
-	TranslationsFinancialHealthSavingsPercentageTextEn.internal(this._root);
+class Translations$financial_health$savings_percentage$text$en {
+	Translations$financial_health$savings_percentage$text$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5929,8 +5930,8 @@ class TranslationsFinancialHealthSavingsPercentageTextEn {
 }
 
 // Path: transaction.list.bulk_edit
-class TranslationsTransactionListBulkEditEn {
-	TranslationsTransactionListBulkEditEn.internal(this._root);
+class Translations$transaction$list$bulk_edit$en {
+	Translations$transaction$list$bulk_edit$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5953,8 +5954,8 @@ class TranslationsTransactionListBulkEditEn {
 }
 
 // Path: transaction.filters.saved
-class TranslationsTransactionFiltersSavedEn {
-	TranslationsTransactionFiltersSavedEn.internal(this._root);
+class Translations$transaction$filters$saved$en {
+	Translations$transaction$filters$saved$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -5998,8 +5999,8 @@ class TranslationsTransactionFiltersSavedEn {
 }
 
 // Path: transaction.form.validators
-class TranslationsTransactionFormValidatorsEn {
-	TranslationsTransactionFormValidatorsEn.internal(this._root);
+class Translations$transaction$form$validators$en {
+	Translations$transaction$form$validators$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6025,8 +6026,8 @@ class TranslationsTransactionFormValidatorsEn {
 }
 
 // Path: transaction.receipt_import.error
-class TranslationsTransactionReceiptImportErrorEn {
-	TranslationsTransactionReceiptImportErrorEn.internal(this._root);
+class Translations$transaction$receipt_import$error$en {
+	Translations$transaction$receipt_import$error$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6061,8 +6062,8 @@ class TranslationsTransactionReceiptImportErrorEn {
 }
 
 // Path: transaction.receipt_import.field
-class TranslationsTransactionReceiptImportFieldEn {
-	TranslationsTransactionReceiptImportFieldEn.internal(this._root);
+class Translations$transaction$receipt_import$field$en {
+	Translations$transaction$receipt_import$field$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6088,8 +6089,8 @@ class TranslationsTransactionReceiptImportFieldEn {
 }
 
 // Path: transfer.form.value_in_destiny
-class TranslationsTransferFormValueInDestinyEn {
-	TranslationsTransferFormValueInDestinyEn.internal(this._root);
+class Translations$transfer$form$value_in_destiny$en {
+	Translations$transfer$form$value_in_destiny$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6106,8 +6107,8 @@ class TranslationsTransferFormValueInDestinyEn {
 }
 
 // Path: budgets.progress.labels
-class TranslationsBudgetsProgressLabelsEn {
-	TranslationsBudgetsProgressLabelsEn.internal(this._root);
+class Translations$budgets$progress$labels$en {
+	Translations$budgets$progress$labels$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6130,8 +6131,8 @@ class TranslationsBudgetsProgressLabelsEn {
 }
 
 // Path: budgets.progress.description
-class TranslationsBudgetsProgressDescriptionEn {
-	TranslationsBudgetsProgressDescriptionEn.internal(this._root);
+class Translations$budgets$progress$description$en {
+	Translations$budgets$progress$description$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6157,8 +6158,8 @@ class TranslationsBudgetsProgressDescriptionEn {
 }
 
 // Path: goals.type.income
-class TranslationsGoalsTypeIncomeEn {
-	TranslationsGoalsTypeIncomeEn.internal(this._root);
+class Translations$goals$type$income$en {
+	Translations$goals$type$income$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6172,8 +6173,8 @@ class TranslationsGoalsTypeIncomeEn {
 }
 
 // Path: goals.type.expense
-class TranslationsGoalsTypeExpenseEn {
-	TranslationsGoalsTypeExpenseEn.internal(this._root);
+class Translations$goals$type$expense$en {
+	Translations$goals$type$expense$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6187,8 +6188,8 @@ class TranslationsGoalsTypeExpenseEn {
 }
 
 // Path: goals.progress.labels
-class TranslationsGoalsProgressLabelsEn {
-	TranslationsGoalsProgressLabelsEn.internal(this._root);
+class Translations$goals$progress$labels$en {
+	Translations$goals$progress$labels$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6211,8 +6212,8 @@ class TranslationsGoalsProgressLabelsEn {
 }
 
 // Path: goals.progress.description
-class TranslationsGoalsProgressDescriptionEn {
-	TranslationsGoalsProgressDescriptionEn.internal(this._root);
+class Translations$goals$progress$description$en {
+	Translations$goals$progress$description$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6235,8 +6236,8 @@ class TranslationsGoalsProgressDescriptionEn {
 }
 
 // Path: debts.form.from_transaction
-class TranslationsDebtsFormFromTransactionEn {
-	TranslationsDebtsFormFromTransactionEn.internal(this._root);
+class Translations$debts$form$from_transaction$en {
+	Translations$debts$form$from_transaction$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6250,8 +6251,8 @@ class TranslationsDebtsFormFromTransactionEn {
 }
 
 // Path: debts.form.from_amount
-class TranslationsDebtsFormFromAmountEn {
-	TranslationsDebtsFormFromAmountEn.internal(this._root);
+class Translations$debts$form$from_amount$en {
+	Translations$debts$form$from_amount$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6265,8 +6266,8 @@ class TranslationsDebtsFormFromAmountEn {
 }
 
 // Path: debts.actions.edit
-class TranslationsDebtsActionsEditEn {
-	TranslationsDebtsActionsEditEn.internal(this._root);
+class Translations$debts$actions$edit$en {
+	Translations$debts$actions$edit$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6280,8 +6281,8 @@ class TranslationsDebtsActionsEditEn {
 }
 
 // Path: debts.actions.delete
-class TranslationsDebtsActionsDeleteEn {
-	TranslationsDebtsActionsDeleteEn.internal(this._root);
+class Translations$debts$actions$delete$en {
+	Translations$debts$actions$delete$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6295,8 +6296,8 @@ class TranslationsDebtsActionsDeleteEn {
 }
 
 // Path: debts.actions.add_register
-class TranslationsDebtsActionsAddRegisterEn {
-	TranslationsDebtsActionsAddRegisterEn.internal(this._root);
+class Translations$debts$actions$add_register$en {
+	Translations$debts$actions$add_register$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6319,8 +6320,8 @@ class TranslationsDebtsActionsAddRegisterEn {
 }
 
 // Path: debts.actions.link_transaction
-class TranslationsDebtsActionsLinkTransactionEn {
-	TranslationsDebtsActionsLinkTransactionEn.internal(this._root);
+class Translations$debts$actions$link_transaction$en {
+	Translations$debts$actions$link_transaction$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6340,8 +6341,8 @@ class TranslationsDebtsActionsLinkTransactionEn {
 }
 
 // Path: debts.actions.unlink_transaction
-class TranslationsDebtsActionsUnlinkTransactionEn {
-	TranslationsDebtsActionsUnlinkTransactionEn.internal(this._root);
+class Translations$debts$actions$unlink_transaction$en {
+	Translations$debts$actions$unlink_transaction$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6358,8 +6359,8 @@ class TranslationsDebtsActionsUnlinkTransactionEn {
 }
 
 // Path: debts.actions.new_transaction
-class TranslationsDebtsActionsNewTransactionEn {
-	TranslationsDebtsActionsNewTransactionEn.internal(this._root);
+class Translations$debts$actions$new_transaction$en {
+	Translations$debts$actions$new_transaction$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6373,8 +6374,8 @@ class TranslationsDebtsActionsNewTransactionEn {
 }
 
 // Path: debts.actions.create
-class TranslationsDebtsActionsCreateEn {
-	TranslationsDebtsActionsCreateEn.internal(this._root);
+class Translations$debts$actions$create$en {
+	Translations$debts$actions$create$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6388,8 +6389,8 @@ class TranslationsDebtsActionsCreateEn {
 }
 
 // Path: backup.import.manual_import
-class TranslationsBackupImportManualImportEn {
-	TranslationsBackupImportManualImportEn.internal(this._root);
+class Translations$backup$import$manual_import$en {
+	Translations$backup$import$manual_import$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6466,8 +6467,8 @@ class TranslationsBackupImportManualImportEn {
 	/// en: '{{x}} transfer rows were skipped because the other account is missing.'
 	String skipped_transfers({required Object x}) => '${x} transfer rows were skipped because the other account is missing.';
 
-	late final TranslationsBackupImportManualImportErrorsEn errors = TranslationsBackupImportManualImportErrorsEn.internal(_root);
-	late final TranslationsBackupImportManualImportPossibleDuplicatesEn possible_duplicates = TranslationsBackupImportManualImportPossibleDuplicatesEn.internal(_root);
+	late final Translations$backup$import$manual_import$errors$en errors = Translations$backup$import$manual_import$errors$en.internal(_root);
+	late final Translations$backup$import$manual_import$possible_duplicates$en possible_duplicates = Translations$backup$import$manual_import$possible_duplicates$en.internal(_root);
 
 	/// en: '(one) {+{{n}} row} (other) {+{{n}} rows}'
 	String more_rows({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -6477,8 +6478,8 @@ class TranslationsBackupImportManualImportEn {
 }
 
 // Path: backup.repair.orphans
-class TranslationsBackupRepairOrphansEn {
-	TranslationsBackupRepairOrphansEn.internal(this._root);
+class Translations$backup$repair$orphans$en {
+	Translations$backup$repair$orphans$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6492,8 +6493,8 @@ class TranslationsBackupRepairOrphansEn {
 }
 
 // Path: backup.auto.errors
-class TranslationsBackupAutoErrorsEn {
-	TranslationsBackupAutoErrorsEn.internal(this._root);
+class Translations$backup$auto$errors$en {
+	Translations$backup$auto$errors$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6513,8 +6514,8 @@ class TranslationsBackupAutoErrorsEn {
 }
 
 // Path: settings.general.language
-class TranslationsSettingsGeneralLanguageEn {
-	TranslationsSettingsGeneralLanguageEn.internal(this._root);
+class Translations$settings$general$language$en {
+	Translations$settings$general$language$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6534,8 +6535,8 @@ class TranslationsSettingsGeneralLanguageEn {
 }
 
 // Path: settings.general.locale
-class TranslationsSettingsGeneralLocaleEn {
-	TranslationsSettingsGeneralLocaleEn.internal(this._root);
+class Translations$settings$general$locale$en {
+	Translations$settings$general$locale$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6558,8 +6559,8 @@ class TranslationsSettingsGeneralLocaleEn {
 }
 
 // Path: settings.security.biometric
-class TranslationsSettingsSecurityBiometricEn {
-	TranslationsSettingsSecurityBiometricEn.internal(this._root);
+class Translations$settings$security$biometric$en {
+	Translations$settings$security$biometric$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6588,8 +6589,8 @@ class TranslationsSettingsSecurityBiometricEn {
 }
 
 // Path: settings.hidden_mode.pin
-class TranslationsSettingsHiddenModePinEn {
-	TranslationsSettingsHiddenModePinEn.internal(this._root);
+class Translations$settings$hidden_mode$pin$en {
+	Translations$settings$hidden_mode$pin$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6648,8 +6649,8 @@ class TranslationsSettingsHiddenModePinEn {
 }
 
 // Path: settings.transactions.style
-class TranslationsSettingsTransactionsStyleEn {
-	TranslationsSettingsTransactionsStyleEn.internal(this._root);
+class Translations$settings$transactions$style$en {
+	Translations$settings$transactions$style$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6669,8 +6670,8 @@ class TranslationsSettingsTransactionsStyleEn {
 }
 
 // Path: settings.transactions.swipe_actions
-class TranslationsSettingsTransactionsSwipeActionsEn {
-	TranslationsSettingsTransactionsSwipeActionsEn.internal(this._root);
+class Translations$settings$transactions$swipe_actions$en {
+	Translations$settings$transactions$swipe_actions$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6708,8 +6709,8 @@ class TranslationsSettingsTransactionsSwipeActionsEn {
 }
 
 // Path: settings.transactions.default_values
-class TranslationsSettingsTransactionsDefaultValuesEn {
-	TranslationsSettingsTransactionsDefaultValuesEn.internal(this._root);
+class Translations$settings$transactions$default_values$en {
+	Translations$settings$transactions$default_values$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6750,8 +6751,8 @@ class TranslationsSettingsTransactionsDefaultValuesEn {
 }
 
 // Path: settings.transactions.default_type
-class TranslationsSettingsTransactionsDefaultTypeEn {
-	TranslationsSettingsTransactionsDefaultTypeEn.internal(this._root);
+class Translations$settings$transactions$default_type$en {
+	Translations$settings$transactions$default_type$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6765,8 +6766,8 @@ class TranslationsSettingsTransactionsDefaultTypeEn {
 }
 
 // Path: settings.auto_import.listener
-class TranslationsSettingsAutoImportListenerEn {
-	TranslationsSettingsAutoImportListenerEn.internal(this._root);
+class Translations$settings$auto_import$listener$en {
+	Translations$settings$auto_import$listener$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6798,8 +6799,8 @@ class TranslationsSettingsAutoImportListenerEn {
 }
 
 // Path: settings.auto_import.ai
-class TranslationsSettingsAutoImportAiEn {
-	TranslationsSettingsAutoImportAiEn.internal(this._root);
+class Translations$settings$auto_import$ai$en {
+	Translations$settings$auto_import$ai$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6825,8 +6826,8 @@ class TranslationsSettingsAutoImportAiEn {
 }
 
 // Path: settings.appearance.theme
-class TranslationsSettingsAppearanceThemeEn {
-	TranslationsSettingsAppearanceThemeEn.internal(this._root);
+class Translations$settings$appearance$theme$en {
+	Translations$settings$appearance$theme$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6846,8 +6847,8 @@ class TranslationsSettingsAppearanceThemeEn {
 }
 
 // Path: more.about_us.legal
-class TranslationsMoreAboutUsLegalEn {
-	TranslationsMoreAboutUsLegalEn.internal(this._root);
+class Translations$more$about_us$legal$en {
+	Translations$more$about_us$legal$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6876,8 +6877,8 @@ class TranslationsMoreAboutUsLegalEn {
 }
 
 // Path: more.about_us.project
-class TranslationsMoreAboutUsProjectEn {
-	TranslationsMoreAboutUsProjectEn.internal(this._root);
+class Translations$more$about_us$project$en {
+	Translations$more$about_us$project$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6897,8 +6898,8 @@ class TranslationsMoreAboutUsProjectEn {
 }
 
 // Path: general.time.ranges.types
-class TranslationsGeneralTimeRangesTypesEn {
-	TranslationsGeneralTimeRangesTypesEn.internal(this._root);
+class Translations$general$time$ranges$types$en {
+	Translations$general$time$ranges$types$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6921,8 +6922,8 @@ class TranslationsGeneralTimeRangesTypesEn {
 }
 
 // Path: backup.import.manual_import.errors
-class TranslationsBackupImportManualImportErrorsEn {
-	TranslationsBackupImportManualImportErrorsEn.internal(this._root);
+class Translations$backup$import$manual_import$errors$en {
+	Translations$backup$import$manual_import$errors$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
@@ -6951,8 +6952,8 @@ class TranslationsBackupImportManualImportErrorsEn {
 }
 
 // Path: backup.import.manual_import.possible_duplicates
-class TranslationsBackupImportManualImportPossibleDuplicatesEn {
-	TranslationsBackupImportManualImportPossibleDuplicatesEn.internal(this._root);
+class Translations$backup$import$manual_import$possible_duplicates$en {
+	Translations$backup$import$manual_import$possible_duplicates$en.internal(this._root);
 
 	final Translations _root; // ignore: unused_field
 
