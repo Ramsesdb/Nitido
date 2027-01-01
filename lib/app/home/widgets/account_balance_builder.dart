@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/models/account/account.dart';
+import 'package:rxdart/rxdart.dart';
 
 /// The money of an [account] and how it has changed between [startDate] and
 /// [endDate], for the accounts of the dashboard. The [builder] receives the
@@ -38,7 +39,10 @@ class _AccountBalanceBuilderState extends State<AccountBalanceBuilder> {
   late Stream<double> _variation = _getVariation();
 
   Stream<double> _getBalance() =>
-      AccountService.instance.getAccountMoney(account: widget.account);
+      // Shown in several places, like with its equivalent
+      AccountService.instance
+          .getAccountMoney(account: widget.account)
+          .shareValue();
 
   Stream<double> _getVariation() =>
       AccountService.instance.getAccountsMoneyVariation(

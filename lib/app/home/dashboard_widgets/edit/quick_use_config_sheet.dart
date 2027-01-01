@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/app/home/dashboard_widgets/edit/dashboard_options.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/app/home/dashboard_widgets/widgets/quick_use/quick_action_dispatcher.dart';
@@ -40,7 +41,7 @@ class _QuickUseConfigSheetState extends State<QuickUseConfigSheet>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _chips = _readChipsFromDescriptor(widget.descriptor);
   }
 
@@ -151,13 +152,18 @@ class _QuickUseConfigSheetState extends State<QuickUseConfigSheet>
             tabs: [
               Tab(text: texts.shown),
               Tab(text: texts.hidden),
+              Tab(text: t.home.dashboard_widgets.options.appearance),
             ],
           ),
           SizedBox(
             height: MediaQuery.of(context).size.height * 0.5,
             child: TabBarView(
               controller: _tabController,
-              children: [_buildShownTab(context), _buildHiddenTab(context)],
+              children: [
+                _buildShownTab(context),
+                _buildHiddenTab(context),
+                _buildLookTab(context),
+              ],
             ),
           ),
         ],
@@ -166,6 +172,27 @@ class _QuickUseConfigSheetState extends State<QuickUseConfigSheet>
   }
 
   // ─────────────── Mostrados (drag-to-reorder + remover) ───────────────
+
+  Widget _buildLookTab(BuildContext context) {
+    final t = Translations.of(context).home.dashboard_widgets;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: DashboardOptionsList(
+        descriptor: widget.descriptor,
+        options: [
+          ChoiceOption('shape', t.look.shape, [
+            (QuickUseShape.circle.name, t.options.round),
+            (QuickUseShape.rounded.name, t.options.squared),
+            (QuickUseShape.card.name, t.options.cards),
+          ]),
+          buttonSizeOption(context),
+          SwitchOption('showLabels', t.options.labels),
+          SwitchOption('showAddMore', t.options.add_more),
+        ],
+      ),
+    );
+  }
 
   Widget _buildShownTab(BuildContext context) {
     final theme = Theme.of(context);

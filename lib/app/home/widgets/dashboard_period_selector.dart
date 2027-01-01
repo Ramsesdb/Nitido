@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/core/presentation/button_size.dart';
 import 'package:nitido/core/models/date-utils/date_period.dart';
 import 'package:nitido/core/models/date-utils/period_type.dart';
 import 'package:nitido/core/presentation/widgets/choice_pills.dart';
@@ -18,6 +19,8 @@ class DashboardPeriodSelector extends StatelessWidget {
     required this.period,
     required this.isLocked,
     required this.onChanged,
+    this.asMenu = false,
+    this.size = ButtonSize.normal,
   });
 
   final DatePeriod period;
@@ -26,6 +29,11 @@ class DashboardPeriodSelector extends StatelessWidget {
   final bool isLocked;
 
   final ValueChanged<DatePeriod> onChanged;
+
+  /// A single button with the chosen one, that opens the others.
+  final bool asMenu;
+
+  final ButtonSize size;
 
   static bool _isSame(DatePeriod a, DatePeriod b) =>
       a.periodType == b.periodType &&
@@ -44,26 +52,64 @@ class DashboardPeriodSelector extends StatelessWidget {
     ];
     const calendar = -1;
 
+    // The calendar when it is none of the others
+    final selected = options.indexWhere((option) => _isSame(option.$2, period));
+
+    Future<void> choose(int index) async {
+      if (index != calendar) return onChanged(options[index].$2);
+
+      final chosen = await openDatePeriodModal(
+        context,
+        DatePeriodModal(
+          initialDatePeriod: period,
+          allowedTypes: allowedPeriodTypes(isLocked: isLocked),
+        ),
+      );
+      if (chosen != null) onChanged(chosen);
+    }
+
+    if (asMenu) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: MenuAnchor(
+          menuChildren: [
+            for (final (index, (label, _)) in options.indexed)
+              MenuItemButton(
+                onPressed: () => choose(index),
+                child: Text(label),
+              ),
+            MenuItemButton(
+              onPressed: () => choose(calendar),
+              child: Text(t.other),
+            ),
+          ],
+          builder: (context, controller, _) => ChoicePills<int>(
+            framed: true,
+            size: size,
+            options: [
+              ChoicePill(
+                selected,
+                selected == calendar ? t.other : options[selected].$1,
+                trailingIcon: Icons.expand_more_rounded,
+              ),
+            ],
+            selected: selected,
+            onSelected: (_) =>
+                controller.isOpen ? controller.close() : controller.open(),
+          ),
+        ),
+      );
+    }
+
     return ChoicePills<int>(
+      size: size,
       options: [
         for (final (index, (label, _)) in options.indexed)
           ChoicePill(index, label),
         ChoicePill(calendar, t.other, icon: Icons.calendar_month_rounded),
       ],
-      // The calendar when it is none of the others
-      selected: options.indexWhere((option) => _isSame(option.$2, period)),
-      onSelected: (index) async {
-        if (index != calendar) return onChanged(options[index].$2);
-
-        final chosen = await openDatePeriodModal(
-          context,
-          DatePeriodModal(
-            initialDatePeriod: period,
-            allowedTypes: allowedPeriodTypes(isLocked: isLocked),
-          ),
-        );
-        if (chosen != null) onChanged(chosen);
-      },
+      selected: selected,
+      onSelected: choose,
     );
   }
 }

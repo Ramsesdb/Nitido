@@ -1393,8 +1393,6 @@ class _Translations$settings$appearance$uk extends Translations$settings$appeara
 	@override String get menu_descr => 'Вибір теми, кольори та інші речі, пов\'язані з виглядом програми';
 	@override String get theme_and_colors => 'Тема та кольори';
 	@override late final _Translations$settings$appearance$theme$uk theme = _Translations$settings$appearance$theme$uk._(_root);
-	@override String get amoled_mode => 'Режим AMOLED';
-	@override String get amoled_mode_descr => 'Використовуйте чисто чорний шпалери, якщо це можливо. Це трохи допоможе акумулятору пристроїв з екранами AMOLED';
 	@override String get dynamic_colors => 'Динамічні кольори';
 	@override String get dynamic_colors_descr => 'Використовуйте колір акценту вашої системи, коли це можливо';
 	@override String get accent_color => 'Колір акценту';
@@ -2766,8 +2764,6 @@ extension on TranslationsUk {
 			'settings.appearance.theme.auto' => 'система',
 			'settings.appearance.theme.light' => 'Світла',
 			'settings.appearance.theme.dark' => 'Темна',
-			'settings.appearance.amoled_mode' => 'Режим AMOLED',
-			'settings.appearance.amoled_mode_descr' => 'Використовуйте чисто чорний шпалери, якщо це можливо. Це трохи допоможе акумулятору пристроїв з екранами AMOLED',
 			'settings.appearance.dynamic_colors' => 'Динамічні кольори',
 			'settings.appearance.dynamic_colors_descr' => 'Використовуйте колір акценту вашої системи, коли це можливо',
 			'settings.appearance.accent_color' => 'Колір акценту',

@@ -926,8 +926,6 @@
         "light": "Açık",
         "dark": "Koyu"
       },
-      "amoled_mode": "AMOLED modu",
-      "amoled_mode_descr": "Mümkün olduğunda saf siyah bir duvar kağıdı kullanın. Bu, AMOLED ekranlara sahip cihazların pili için biraz yardımcı olacaktır",
       "dynamic_colors": "Dinamik renkler",
       "dynamic_colors_descr": "Mümkün olduğunda sistem vurgu renginizi kullanın",
       "accent_color": "Vurgu rengi",

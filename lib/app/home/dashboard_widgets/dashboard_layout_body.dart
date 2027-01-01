@@ -28,9 +28,19 @@ import 'package:nitido/core/utils/logger.dart';
 /// para que el suite de tests pueda importarlo sin arrastrar las
 /// dependencias pesadas del `DashboardPage` (FAB, AccountService, etc.).
 class DashboardLayoutBody extends StatelessWidget {
-  const DashboardLayoutBody({super.key, required this.layout});
+  const DashboardLayoutBody({super.key, required this.layout, this.notice});
 
   final DashboardLayout layout;
+
+  /// A notice of the app, with its own margins. It goes after the figures that
+  /// start the layout.
+  final Widget? notice;
+
+  static const _figures = {
+    WidgetType.totalBalanceSummary,
+    WidgetType.periodSelector,
+    WidgetType.incomeExpensePeriod,
+  };
 
   @override
   Widget build(BuildContext context) =>
@@ -40,7 +50,7 @@ class DashboardLayoutBody extends StatelessWidget {
     if (layout.widgets.isEmpty) {
       // Empty layout: durante onboarding o tras un fallback aún no
       // resuelto. Renderizar nada — el header arriba ya da contexto.
-      return const SizedBox.shrink();
+      return notice ?? const SizedBox.shrink();
     }
 
     final registry = DashboardWidgetRegistry.instance;
@@ -70,36 +80,73 @@ class DashboardLayoutBody extends StatelessWidget {
         DashboardLayoutSlot(
           instanceId: descriptor.instanceId,
           halfWidth: useHalfWidth,
+          type: descriptor.type,
+          fullBleed: spec.isFullBleed?.call(descriptor) ?? false,
           child: built,
         ),
       );
     }
 
-    if (slots.isEmpty) return const SizedBox.shrink();
+    // One or two widgets, when both are half as wide as the page
+    final rows = <List<DashboardLayoutSlot>>[];
+    for (final slot in slots) {
+      final last = rows.lastOrNull;
+      if (slot.halfWidth &&
+          last != null &&
+          last.length == 1 &&
+          last.single.halfWidth) {
+        last.add(slot);
+      } else {
+        rows.add([slot]);
+      }
+    }
+
+    final noticeIndex = rows
+        .takeWhile((row) => row.every((slot) => _figures.contains(slot.type)))
+        .length;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // `Wrap` resuelve el caso fullWidth + medium adyacentes sin
-          // depender de un grid externo. Cada slot declara su ancho
-          // intrínseco (50% / 100%) vía un `SizedBox(width)` envolvente.
-          return Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: slots
-                .map(
-                  (slot) => SizedBox(
-                    width: slot.halfWidth
-                        ? (constraints.maxWidth - 12) / 2
-                        : constraints.maxWidth,
-                    child: slot,
-                  ),
-                )
-                .toList(growable: false),
-          );
-        },
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (rows.isEmpty) ?notice,
+          for (final (index, row) in rows.indexed) ...[
+            if (index == noticeIndex) ?notice,
+            SizedBox(height: _gapBefore(rows, index)),
+            _buildRow(row),
+          ],
+          if (rows.isNotEmpty && noticeIndex == rows.length) ?notice,
+        ],
       ),
+    );
+  }
+
+  static double _gapBefore(List<List<DashboardLayoutSlot>> rows, int index) {
+    if (index == 0) return rows.first.first.fullBleed ? 0 : 12;
+
+    // The period is of the chart that is above it
+    return rows[index].first.type == WidgetType.periodSelector &&
+            rows[index - 1].first.fullBleed
+        ? 4
+        : 12;
+  }
+
+  Widget _buildRow(List<DashboardLayoutSlot> row) {
+    if (row.first.fullBleed) return row.first;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: row.first.halfWidth
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                Expanded(child: row.first),
+                Expanded(child: row.elementAtOrNull(1) ?? const SizedBox()),
+              ],
+            )
+          : row.first,
     );
   }
 }
@@ -177,12 +224,16 @@ class DashboardLayoutSlot extends StatelessWidget {
   const DashboardLayoutSlot({
     super.key,
     required this.instanceId,
+    required this.type,
     required this.halfWidth,
+    required this.fullBleed,
     required this.child,
   });
 
   final String instanceId;
+  final WidgetType type;
   final bool halfWidth;
+  final bool fullBleed;
   final Widget child;
 
   @override

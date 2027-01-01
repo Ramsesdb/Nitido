@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nitido/app/home/dashboard.page.dart';
+import 'package:nitido/app/home/dashboard_widgets/defaults.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry_bootstrap.dart';
+import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/app/home/widgets/income_or_expense_card.dart';
 
 import '../../support/app_database.dart';
@@ -22,6 +24,11 @@ void main() {
       loader.addFont(file.readAsBytes().then(ByteData.sublistView));
     }
     await loader.load();
+  });
+
+  setUp(() async {
+    DashboardLayoutService.instance.save(DashboardLayoutDefaults.fallback());
+    await DashboardLayoutService.instance.flush();
   });
 
   Future<void> showDashboard(WidgetTester tester) async {
@@ -53,7 +60,7 @@ void main() {
     await showDashboard(tester);
     expect(expenseCard(tester), contains(r'$100'));
 
-    await tester.tap(find.text('Paralelo'));
+    await tester.tap(find.text('Paralelo').first);
     await settle(tester);
 
     expect(expenseCard(tester), contains(r'$50'));

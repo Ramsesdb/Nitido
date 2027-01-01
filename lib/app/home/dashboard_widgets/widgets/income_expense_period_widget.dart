@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nitido/app/home/dashboard_widgets/dashboard_scope.dart';
+import 'package:nitido/app/home/dashboard_widgets/edit/dashboard_options.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
 import 'package:nitido/app/home/widgets/income_or_expense_card.dart';
@@ -37,6 +38,7 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
     this.categoryIds,
     this.isLoading = false,
     this.refreshTick = 0,
+    this.look = const IncomeExpenseLook(),
   });
 
   final DatePeriodState dateRangeService;
@@ -54,6 +56,8 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
 
   /// See [DashboardScope.refreshTick].
   final int refreshTick;
+
+  final IncomeExpenseLook look;
 
   /// An empty [accountIds] means that no account can be shown, and not that
   /// there is no filter.
@@ -76,6 +80,7 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
       filters: _buildFilterSet(),
       isLoading: isLoading,
       refreshTick: refreshTick,
+      look: look,
     );
   }
 
@@ -92,6 +97,7 @@ class IncomeExpensePeriodWidget extends StatelessWidget {
           filters: _buildFilterSet(),
           isLoading: isLoading,
           refreshTick: refreshTick,
+          look: look,
         );
     }
   }
@@ -153,7 +159,33 @@ void registerIncomeExpensePeriodWidget() {
             categoryIds: cfgCategories,
             isLoading: visible == null,
             refreshTick: scope.refreshTick,
+            look: IncomeExpenseLook(
+              solidIcon: descriptor.config['iconStyle'] == 'solid',
+              showEquivalent: descriptor.config['showEquivalent'] != false,
+              showComparison: descriptor.config['showComparison'] != false,
+            ),
           ),
+        );
+      },
+      configEditor: (context, descriptor) {
+        final t = Translations.of(context).home.dashboard_widgets;
+
+        return DashboardOptionsSheet(
+          descriptor: descriptor,
+          name: t.income_expense_period.name,
+          options: [
+            ChoiceOption('mode', t.options.show, [
+              (IncomeExpensePeriodMode.both.name, t.options.both_types),
+              (IncomeExpensePeriodMode.expense.name, t.options.expense),
+              (IncomeExpensePeriodMode.income.name, t.options.income),
+            ]),
+            ChoiceOption('iconStyle', t.options.icons, [
+              ('soft', t.options.soft),
+              ('solid', t.options.solid),
+            ]),
+            SwitchOption('showEquivalent', t.options.equivalent),
+            SwitchOption('showComparison', t.options.comparison),
+          ],
         );
       },
     ),

@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:nitido/app/accounts/account_form.dart';
+import 'package:nitido/app/home/dashboard_widgets/models/dashboard_look.dart';
+import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/app/transactions/form/transaction_form.page.dart';
 import 'package:nitido/app/transactions/receipt_import/receipt_import_flow.dart';
 import 'package:nitido/app/transactions/voice_input/voice_capture_flow.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/models/transaction/transaction_type.enum.dart';
+import 'package:nitido/core/presentation/button_size.dart';
 import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/routes/route_utils.dart';
 import 'package:nitido/i18n/generated/translations.g.dart';
@@ -94,6 +97,25 @@ class _FanAction {
   final VoidCallback onPressed;
 }
 
+/// Translucent, unless the user wants it solid.
+(Color background, Color foreground) _colorsOf(
+  BuildContext context,
+  DashboardLook look,
+) {
+  final colors = Theme.of(context).colorScheme;
+
+  return look.addButtonSolid
+      ? (colors.primary, colors.onPrimary)
+      : (
+          colors.primaryContainer.withValues(alpha: 0.85),
+          colors.onPrimaryContainer,
+        );
+}
+
+ShapeBorder _shapeOf(DashboardLook look, double size) => look.addButtonSquared
+    ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(size * 0.3))
+    : const CircleBorder();
+
 class NewTransactionButton extends StatefulWidget {
   const NewTransactionButton({
     super.key,
@@ -113,7 +135,6 @@ class _NewTransactionButtonState extends State<NewTransactionButton>
   static const _fanDuration = Duration(milliseconds: 250);
   static const double _childSize = 48;
   static const double _gap = 10;
-  static const double _mainFabSize = 56;
 
   late final AnimationController _ctrl;
   final GlobalKey _fabKey = GlobalKey();
@@ -260,24 +281,36 @@ class _NewTransactionButtonState extends State<NewTransactionButton>
   }
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+  Widget build(BuildContext context) => StreamBuilder(
+    stream: DashboardLayoutService.instance.stream.map((layout) => layout.look),
+    initialData: DashboardLayoutService.instance.current.look,
+    builder: (context, snapshot) => _buildButton(context, snapshot.data!),
+  );
+
+  Widget _buildButton(BuildContext context, DashboardLook look) {
+    final (background, foreground) = _colorsOf(context, look);
+    final size = switch (look.addButtonSize) {
+      ButtonSize.small => 46.0,
+      ButtonSize.normal => 56.0,
+      ButtonSize.large => 68.0,
+    };
+
     return SizedBox(
       key: _fabKey,
-      width: _mainFabSize,
-      height: _mainFabSize,
+      width: size,
+      height: size,
       child: AnimatedBuilder(
         animation: _ctrl,
         builder: (context, _) {
           return FloatingActionButton(
             heroTag: null,
-            shape: const CircleBorder(),
-            backgroundColor: cs.primaryContainer.withValues(alpha: 0.85),
-            foregroundColor: cs.onPrimaryContainer,
+            shape: _shapeOf(look, size),
+            backgroundColor: background,
+            foregroundColor: foreground,
             onPressed: _toggle,
             child: Transform.rotate(
               angle: _ctrl.value * 0.785398, // ~45deg at full open
-              child: const Icon(Icons.add_rounded),
+              child: Icon(Icons.add_rounded, size: size * 24 / 56),
             ),
           );
         },
@@ -313,7 +346,8 @@ class _FanOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final look = DashboardLayoutService.instance.current.look;
+    final (background, foreground) = _colorsOf(context, look);
     // "bottom" coordinate (distance from screen bottom) of the main FAB's top.
     final fabBottomFromScreenBottom = screenSize.height - fabTopY;
 
@@ -341,8 +375,9 @@ class _FanOverlay extends StatelessWidget {
             childSize: childSize,
             icon: actions[i].icon,
             tooltip: actions[i].tooltip,
-            backgroundColor: cs.primaryContainer.withValues(alpha: 0.85),
-            foregroundColor: cs.onPrimaryContainer,
+            shape: _shapeOf(look, childSize),
+            backgroundColor: background,
+            foregroundColor: foreground,
             onPressed: () {
               onDismiss();
               actions[i].onPressed();
@@ -363,6 +398,7 @@ class _FanChild extends StatelessWidget {
     required this.childSize,
     required this.icon,
     required this.tooltip,
+    required this.shape,
     required this.backgroundColor,
     required this.foregroundColor,
     required this.onPressed,
@@ -376,6 +412,7 @@ class _FanChild extends StatelessWidget {
   final double childSize;
   final IconData icon;
   final String tooltip;
+  final ShapeBorder shape;
   final Color backgroundColor;
   final Color foregroundColor;
   final VoidCallback onPressed;
@@ -422,7 +459,7 @@ class _FanChild extends StatelessWidget {
                 child: FloatingActionButton.small(
                   heroTag: null,
                   tooltip: tooltip,
-                  shape: const CircleBorder(),
+                  shape: shape,
                   elevation: 2,
                   backgroundColor: backgroundColor,
                   foregroundColor: foregroundColor,

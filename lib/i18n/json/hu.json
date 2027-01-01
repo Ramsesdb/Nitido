@@ -926,8 +926,6 @@
         "light": "Világos",
         "dark": "Sötét"
       },
-      "amoled_mode": "AMOLED mód",
-      "amoled_mode_descr": "Ha lehetséges, használjon tiszta fekete háttérképet. Ez némileg segíti az AMOLED képernyővel rendelkező készülékek akkumulátorát.",
       "dynamic_colors": "Dinamikus színek",
       "dynamic_colors_descr": "Amikor csak lehetséges, használja a rendszer kiemelő színét",
       "accent_color": "Kiemelő szín",

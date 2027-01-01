@@ -2072,6 +2072,11 @@ class Translations$home$dashboard_widgets$en {
 
 	/// en: 'This widget will appear when it has data'
 	String get empty_placeholder => 'This widget will appear when it has data';
+
+	late final Translations$home$dashboard_widgets$look$en look = Translations$home$dashboard_widgets$look$en.internal(_root);
+	late final Translations$home$dashboard_widgets$options$en options = Translations$home$dashboard_widgets$options$en.internal(_root);
+	late final Translations$home$dashboard_widgets$period_selector$en period_selector = Translations$home$dashboard_widgets$period_selector$en.internal(_root);
+	late final Translations$home$dashboard_widgets$currency_balances$en currency_balances = Translations$home$dashboard_widgets$currency_balances$en.internal(_root);
 }
 
 // Path: home.quick_actions
@@ -4309,12 +4314,6 @@ class Translations$settings$appearance$en {
 
 	late final Translations$settings$appearance$theme$en theme = Translations$settings$appearance$theme$en.internal(_root);
 
-	/// en: 'AMOLED mode'
-	String get amoled_mode => 'AMOLED mode';
-
-	/// en: 'Use a pure black wallpaper when possible. This will slightly help the battery of devices with AMOLED screens'
-	String get amoled_mode_descr => 'Use a pure black wallpaper when possible. This will slightly help the battery of devices with AMOLED screens';
-
 	/// en: 'Dynamic colors'
 	String get dynamic_colors => 'Dynamic colors';
 
@@ -4335,6 +4334,36 @@ class Translations$settings$appearance$en {
 
 	/// en: 'Platform'
 	String get font_platform => 'Platform';
+
+	/// en: 'Background of the dark theme'
+	String get background_dark => 'Background of the dark theme';
+
+	/// en: 'Background of the light theme'
+	String get background_light => 'Background of the light theme';
+
+	/// en: 'The cards, the fields and the bar take its tone. It is adjusted to keep the texts readable.'
+	String get background_descr => 'The cards, the fields and the bar take its tone. It is adjusted to keep the texts readable.';
+
+	/// en: 'Bluish'
+	String get bluish => 'Bluish';
+
+	/// en: 'Neutral'
+	String get neutral => 'Neutral';
+
+	/// en: 'Black'
+	String get black => 'Black';
+
+	/// en: 'White'
+	String get white => 'White';
+
+	/// en: 'From the accent'
+	String get from_accent => 'From the accent';
+
+	/// en: 'Other'
+	String get other => 'Other';
+
+	/// en: 'Reset the colors'
+	String get reset_colors => 'Reset the colors';
 }
 
 // Path: settings.reminders
@@ -5851,6 +5880,264 @@ class Translations$home$dashboard_widgets$pending_imports_alert$en {
 	String get hidden_placeholder => 'It will appear when you have transactions to review';
 }
 
+// Path: home.dashboard_widgets.look
+class Translations$home$dashboard_widgets$look$en {
+	Translations$home$dashboard_widgets$look$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Customize home'
+	String get title => 'Customize home';
+
+	/// en: 'Start from'
+	String get start_from => 'Start from';
+
+	/// en: 'Changes the look. It does not remove any of your blocks.'
+	String get start_from_descr => 'Changes the look. It does not remove any of your blocks.';
+
+	/// en: 'As always'
+	String get original => 'As always';
+
+	/// en: 'Monekin style'
+	String get monekin => 'Monekin style';
+
+	/// en: 'Rial style'
+	String get rial => 'Rial style';
+
+	/// en: 'Level of detail'
+	String get detail => 'Level of detail';
+
+	/// en: 'For all the blocks at once. You can adjust each one later.'
+	String get detail_descr => 'For all the blocks at once. You can adjust each one later.';
+
+	/// en: 'Clean'
+	String get clean => 'Clean';
+
+	/// en: 'Normal'
+	String get normal => 'Normal';
+
+	/// en: 'Detailed'
+	String get detailed => 'Detailed';
+
+	/// en: 'Page'
+	String get page => 'Page';
+
+	/// en: 'The balance follows you'
+	String get sticky_header => 'The balance follows you';
+
+	/// en: 'Keeps the balance and the period at the top'
+	String get sticky_header_descr => 'Keeps the balance and the period at the top';
+
+	/// en: 'Color at the top'
+	String get gradient => 'Color at the top';
+
+	/// en: 'A gradient with your accent color'
+	String get gradient_descr => 'A gradient with your accent color';
+
+	/// en: '+ button'
+	String get add_button => '+ button';
+
+	/// en: 'Shape'
+	String get shape => 'Shape';
+
+	/// en: 'Round'
+	String get round => 'Round';
+
+	/// en: 'Square'
+	String get squared => 'Square';
+
+	/// en: 'Solid color'
+	String get solid => 'Solid color';
+
+	/// en: 'Translucent otherwise'
+	String get solid_descr => 'Translucent otherwise';
+
+	/// en: 'Size'
+	String get size => 'Size';
+
+	/// en: 'Small'
+	String get small => 'Small';
+
+	/// en: 'Normal'
+	String get medium => 'Normal';
+
+	/// en: 'Large'
+	String get large => 'Large';
+
+	/// en: 'Colors'
+	String get colors => 'Colors';
+
+	/// en: 'Accent and background, for the light and the dark theme'
+	String get colors_descr => 'Accent and background, for the light and the dark theme';
+
+	/// en: 'Move, remove and adjust blocks'
+	String get blocks => 'Move, remove and adjust blocks';
+}
+
+// Path: home.dashboard_widgets.options
+class Translations$home$dashboard_widgets$options$en {
+	Translations$home$dashboard_widgets$options$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Background'
+	String get frame => 'Background';
+
+	/// en: 'No card'
+	String get no_card => 'No card';
+
+	/// en: 'Card'
+	String get card => 'Card';
+
+	/// en: 'Position'
+	String get align => 'Position';
+
+	/// en: 'Left'
+	String get start => 'Left';
+
+	/// en: 'Center'
+	String get center => 'Center';
+
+	/// en: 'Rate button'
+	String get rate_button => 'Rate button';
+
+	/// en: 'Two buttons'
+	String get both => 'Two buttons';
+
+	/// en: 'Only one'
+	String get single => 'Only one';
+
+	/// en: 'None'
+	String get none => 'None';
+
+	/// en: 'Size of the buttons'
+	String get button_size => 'Size of the buttons';
+
+	/// en: 'Equivalent in the other currency'
+	String get equivalent => 'Equivalent in the other currency';
+
+	/// en: 'Change of the period'
+	String get change => 'Change of the period';
+
+	/// en: 'Rate used'
+	String get rate => 'Rate used';
+
+	/// en: 'Eye to hide the amounts'
+	String get eye => 'Eye to hide the amounts';
+
+	/// en: 'Chart'
+	String get chart => 'Chart';
+
+	/// en: 'Currency buttons'
+	String get currency_buttons => 'Currency buttons';
+
+	/// en: 'To see the total in another currency with a tap'
+	String get currency_buttons_descr => 'To see the total in another currency with a tap';
+
+	/// en: 'Show'
+	String get show => 'Show';
+
+	/// en: 'Incomes'
+	String get income => 'Incomes';
+
+	/// en: 'Expenses'
+	String get expense => 'Expenses';
+
+	/// en: 'Icons'
+	String get icons => 'Icons';
+
+	/// en: 'Soft'
+	String get soft => 'Soft';
+
+	/// en: 'Colored'
+	String get solid => 'Colored';
+
+	/// en: 'Compare with the previous period'
+	String get comparison => 'Compare with the previous period';
+
+	/// en: 'Buttons'
+	String get buttons => 'Buttons';
+
+	/// en: 'Menu'
+	String get menu => 'Menu';
+
+	/// en: 'View'
+	String get view => 'View';
+
+	/// en: 'Change of each account'
+	String get account_change => 'Change of each account';
+
+	/// en: 'Currency of each account'
+	String get account_currency => 'Currency of each account';
+
+	/// en: 'Round'
+	String get round => 'Round';
+
+	/// en: 'Square'
+	String get squared => 'Square';
+
+	/// en: 'Cards'
+	String get cards => 'Cards';
+
+	/// en: 'Names'
+	String get labels => 'Names';
+
+	/// en: '"More" button'
+	String get add_more => '"More" button';
+
+	/// en: 'Look'
+	String get appearance => 'Look';
+
+	/// en: 'Average'
+	String get average => 'Average';
+
+	/// en: 'Date of the rates'
+	String get dates => 'Date of the rates';
+
+	/// en: 'Adjust: {name}'
+	String get configure => 'Adjust: {name}';
+
+	/// en: 'Both'
+	String get both_types => 'Both';
+}
+
+// Path: home.dashboard_widgets.period_selector
+class Translations$home$dashboard_widgets$period_selector$en {
+	Translations$home$dashboard_widgets$period_selector$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Period'
+	String get name => 'Period';
+
+	/// en: 'Choose the dates of the amounts of the home'
+	String get description => 'Choose the dates of the amounts of the home';
+}
+
+// Path: home.dashboard_widgets.currency_balances
+class Translations$home$dashboard_widgets$currency_balances$en {
+	Translations$home$dashboard_widgets$currency_balances$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Balances by currency'
+	String get name => 'Balances by currency';
+
+	/// en: 'How much you have in each currency'
+	String get description => 'How much you have in each currency';
+
+	/// en: 'There are no balances yet'
+	String get empty => 'There are no balances yet';
+}
+
 // Path: calculator.keypad.a11y
 class Translations$calculator$keypad$a11y$en {
 	Translations$calculator$keypad$a11y$en.internal(this._root);
@@ -7165,6 +7452,80 @@ extension on Translations {
 			'home.dashboard_widgets.pending_imports_alert.tap_to_confirm' => 'Captured automatically · tap to confirm',
 			'home.dashboard_widgets.pending_imports_alert.hidden_placeholder' => 'It will appear when you have transactions to review',
 			'home.dashboard_widgets.empty_placeholder' => 'This widget will appear when it has data',
+			'home.dashboard_widgets.look.title' => 'Customize home',
+			'home.dashboard_widgets.look.start_from' => 'Start from',
+			'home.dashboard_widgets.look.start_from_descr' => 'Changes the look. It does not remove any of your blocks.',
+			'home.dashboard_widgets.look.original' => 'As always',
+			'home.dashboard_widgets.look.monekin' => 'Monekin style',
+			'home.dashboard_widgets.look.rial' => 'Rial style',
+			'home.dashboard_widgets.look.detail' => 'Level of detail',
+			'home.dashboard_widgets.look.detail_descr' => 'For all the blocks at once. You can adjust each one later.',
+			'home.dashboard_widgets.look.clean' => 'Clean',
+			'home.dashboard_widgets.look.normal' => 'Normal',
+			'home.dashboard_widgets.look.detailed' => 'Detailed',
+			'home.dashboard_widgets.look.page' => 'Page',
+			'home.dashboard_widgets.look.sticky_header' => 'The balance follows you',
+			'home.dashboard_widgets.look.sticky_header_descr' => 'Keeps the balance and the period at the top',
+			'home.dashboard_widgets.look.gradient' => 'Color at the top',
+			'home.dashboard_widgets.look.gradient_descr' => 'A gradient with your accent color',
+			'home.dashboard_widgets.look.add_button' => '+ button',
+			'home.dashboard_widgets.look.shape' => 'Shape',
+			'home.dashboard_widgets.look.round' => 'Round',
+			'home.dashboard_widgets.look.squared' => 'Square',
+			'home.dashboard_widgets.look.solid' => 'Solid color',
+			'home.dashboard_widgets.look.solid_descr' => 'Translucent otherwise',
+			'home.dashboard_widgets.look.size' => 'Size',
+			'home.dashboard_widgets.look.small' => 'Small',
+			'home.dashboard_widgets.look.medium' => 'Normal',
+			'home.dashboard_widgets.look.large' => 'Large',
+			'home.dashboard_widgets.look.colors' => 'Colors',
+			'home.dashboard_widgets.look.colors_descr' => 'Accent and background, for the light and the dark theme',
+			'home.dashboard_widgets.look.blocks' => 'Move, remove and adjust blocks',
+			'home.dashboard_widgets.options.frame' => 'Background',
+			'home.dashboard_widgets.options.no_card' => 'No card',
+			'home.dashboard_widgets.options.card' => 'Card',
+			'home.dashboard_widgets.options.align' => 'Position',
+			'home.dashboard_widgets.options.start' => 'Left',
+			'home.dashboard_widgets.options.center' => 'Center',
+			'home.dashboard_widgets.options.rate_button' => 'Rate button',
+			'home.dashboard_widgets.options.both' => 'Two buttons',
+			'home.dashboard_widgets.options.single' => 'Only one',
+			'home.dashboard_widgets.options.none' => 'None',
+			'home.dashboard_widgets.options.button_size' => 'Size of the buttons',
+			'home.dashboard_widgets.options.equivalent' => 'Equivalent in the other currency',
+			'home.dashboard_widgets.options.change' => 'Change of the period',
+			'home.dashboard_widgets.options.rate' => 'Rate used',
+			'home.dashboard_widgets.options.eye' => 'Eye to hide the amounts',
+			'home.dashboard_widgets.options.chart' => 'Chart',
+			'home.dashboard_widgets.options.currency_buttons' => 'Currency buttons',
+			'home.dashboard_widgets.options.currency_buttons_descr' => 'To see the total in another currency with a tap',
+			'home.dashboard_widgets.options.show' => 'Show',
+			'home.dashboard_widgets.options.income' => 'Incomes',
+			'home.dashboard_widgets.options.expense' => 'Expenses',
+			'home.dashboard_widgets.options.icons' => 'Icons',
+			'home.dashboard_widgets.options.soft' => 'Soft',
+			'home.dashboard_widgets.options.solid' => 'Colored',
+			'home.dashboard_widgets.options.comparison' => 'Compare with the previous period',
+			'home.dashboard_widgets.options.buttons' => 'Buttons',
+			'home.dashboard_widgets.options.menu' => 'Menu',
+			'home.dashboard_widgets.options.view' => 'View',
+			'home.dashboard_widgets.options.account_change' => 'Change of each account',
+			'home.dashboard_widgets.options.account_currency' => 'Currency of each account',
+			'home.dashboard_widgets.options.round' => 'Round',
+			'home.dashboard_widgets.options.squared' => 'Square',
+			'home.dashboard_widgets.options.cards' => 'Cards',
+			'home.dashboard_widgets.options.labels' => 'Names',
+			'home.dashboard_widgets.options.add_more' => '"More" button',
+			'home.dashboard_widgets.options.appearance' => 'Look',
+			'home.dashboard_widgets.options.average' => 'Average',
+			'home.dashboard_widgets.options.dates' => 'Date of the rates',
+			'home.dashboard_widgets.options.configure' => 'Adjust: {name}',
+			'home.dashboard_widgets.options.both_types' => 'Both',
+			'home.dashboard_widgets.period_selector.name' => 'Period',
+			'home.dashboard_widgets.period_selector.description' => 'Choose the dates of the amounts of the home',
+			'home.dashboard_widgets.currency_balances.name' => 'Balances by currency',
+			'home.dashboard_widgets.currency_balances.description' => 'How much you have in each currency',
+			'home.dashboard_widgets.currency_balances.empty' => 'There are no balances yet',
 			'home.quick_actions.toggle_private_mode' => 'Private mode',
 			'home.quick_actions.toggle_hidden_mode' => 'Hidden mode',
 			'home.quick_actions.toggle_preferred_currency' => 'Currency',
@@ -7418,6 +7779,8 @@ extension on Translations {
 			'transaction.status.voided_descr' => 'Void/cancelled transaction due to payment error or any other reason. It will not be taken into account when calculating balances and statistics',
 			'transaction.types.display' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Transaction type', other: 'Transaction types', ), 
 			'transaction.types.income' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Income', other: 'Incomes', ), 
+			_ => null,
+		} ?? switch (path) {
 			'transaction.types.expense' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Expense', other: 'Expenses', ), 
 			'transaction.types.transfer' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Transfer', other: 'Transfers', ), 
 			'attachments.view' => 'View attachment',
@@ -7492,8 +7855,6 @@ extension on Translations {
 			'nitido_ai.chat_tool_field_to_account' => 'To',
 			'nitido_ai.chat_tool_field_value_in_destiny' => 'Destination amount',
 			'nitido_ai.chat_header' => 'Niti',
-			_ => null,
-		} ?? switch (path) {
 			'nitido_ai.chat_disabled' => 'AI chat is disabled in settings.',
 			'nitido_ai.chat_welcome_message' => 'Hi! I\'m Niti 🎯, total clarity for your finances. How can I help today?',
 			'nitido_ai.ai_error_missing_key' => 'There is no API key for the active AI provider. Add it in Settings > AI.',
@@ -7932,6 +8293,8 @@ extension on Translations {
 			'backup.import.manual_import.steps_descr.2' => 'Select the column where the account to which each transaction belongs is specified. You can also select a default account in case we cannot find the account you want. If a default account is not specified, we will create one with the same name ',
 			'backup.import.manual_import.steps_descr.3' => 'Specify the column where the transaction category name is located. You must specify a default category so that we assign this category to transactions, in case the category cannot be found',
 			'backup.import.manual_import.steps_descr.4' => 'Select the column where the date of each transaction is specified. If not specified, transactions will be created with the current date',
+			_ => null,
+		} ?? switch (path) {
 			'backup.import.manual_import.steps_descr.5' => 'Specifies the columns for other optional transaction attributes',
 			'backup.import.manual_import.success' => ({required Object x}) => 'Successfully imported ${x} transactions',
 			'backup.import.manual_import.currency_column' => 'Column for currency',
@@ -8006,8 +8369,6 @@ extension on Translations {
 			'backup.sync.running' => 'Synchronizing...',
 			'backup.sync.sign_in' => 'Sign in',
 			'backup.sync.sign_in_descr' => 'Without an account, your data is only in this device. Sign in to have a copy in the cloud.',
-			_ => null,
-		} ?? switch (path) {
 			'backup.sync.turn_on' => 'Turn on the synchronization',
 			'backup.sync.turn_on_descr' => 'It is off: your changes are not being uploaded',
 			'backup.sync.restored_title' => 'What do we do with the cloud?',
@@ -8171,8 +8532,6 @@ extension on Translations {
 			'settings.appearance.theme.auto' => 'System',
 			'settings.appearance.theme.light' => 'Light',
 			'settings.appearance.theme.dark' => 'Dark',
-			'settings.appearance.amoled_mode' => 'AMOLED mode',
-			'settings.appearance.amoled_mode_descr' => 'Use a pure black wallpaper when possible. This will slightly help the battery of devices with AMOLED screens',
 			'settings.appearance.dynamic_colors' => 'Dynamic colors',
 			'settings.appearance.dynamic_colors_descr' => 'Use your system accent color whenever possible',
 			'settings.appearance.accent_color' => 'Accent color',
@@ -8180,6 +8539,16 @@ extension on Translations {
 			'settings.appearance.text' => 'Text',
 			'settings.appearance.font' => 'Font',
 			'settings.appearance.font_platform' => 'Platform',
+			'settings.appearance.background_dark' => 'Background of the dark theme',
+			'settings.appearance.background_light' => 'Background of the light theme',
+			'settings.appearance.background_descr' => 'The cards, the fields and the bar take its tone. It is adjusted to keep the texts readable.',
+			'settings.appearance.bluish' => 'Bluish',
+			'settings.appearance.neutral' => 'Neutral',
+			'settings.appearance.black' => 'Black',
+			'settings.appearance.white' => 'White',
+			'settings.appearance.from_accent' => 'From the accent',
+			'settings.appearance.other' => 'Other',
+			'settings.appearance.reset_colors' => 'Reset the colors',
 			'settings.reminders.channel' => 'Reminders',
 			'settings.reminders.channel_descr' => 'Payments that are due and movements left to review',
 			'settings.reminders.to_review' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} movement to review', other: '${n} movements to review', ), 
@@ -8438,6 +8807,8 @@ extension on Translations {
 			'pending_imports.forgotten' => 'It will not be proposed for this payee anymore',
 			'pending_imports.union.title' => 'Is it the same money?',
 			'pending_imports.union.help' => 'If it is, unite them into a single transfer so it is not counted twice.',
+			_ => null,
+		} ?? switch (path) {
 			'pending_imports.union.bank' => 'Bank movement',
 			'pending_imports.union.sale' => 'P2P sale',
 			'pending_imports.union.purchase' => 'P2P purchase',
@@ -8520,8 +8891,6 @@ extension on Translations {
 			'ai_paste.closed_account' => 'Closed account',
 			'ai_paste.add_again' => 'They are other movements: add them',
 			'ai_paste.added_again' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} is in To review, as a possible duplicate.', other: '${n} are in To review, as possible duplicates.', ), 
-			_ => null,
-		} ?? switch (path) {
 			'ai_mailbox.title' => 'Connect with Claude',
 			'ai_mailbox.intro' => 'Claude can propose movements from its app, its website or Claude Code. They wait in “To review”, tagged “Added by AI”, until you confirm them. Claude cannot delete, edit or confirm anything.',
 			'ai_mailbox.intro_server' => 'It needs a mailbox in your Cloudflare account (the free plan is enough). Only the names that you choose to share and what Claude proposes go there, until the app collects it.',

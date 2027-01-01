@@ -220,6 +220,10 @@ enum SettingKey {
 
   /// Time of the day of the reminders, as `HH:mm`. 09:00 if null.
   remindersTime,
+
+  // ──── Background of the app, in hexadecimal. Null is the one of always ────
+  darkBackground,
+  lightBackground,
 }
 
 final Map<SettingKey, String?> appStateSettings = {};

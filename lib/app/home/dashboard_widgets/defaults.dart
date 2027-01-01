@@ -1,4 +1,5 @@
 import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
+import 'package:nitido/app/home/dashboard_widgets/models/migrator.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/registry.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
@@ -74,9 +75,11 @@ class DashboardLayoutDefaults {
   static DashboardLayout _buildFixedLayout() {
     return DashboardLayout(
       schemaVersion: DashboardLayout.currentSchemaVersion,
-      widgets: List<WidgetDescriptor>.unmodifiable(
-        _buildDescriptors(_fixedWidgets),
-      ),
+      widgets: List<WidgetDescriptor>.unmodifiable([
+        for (final widget in DashboardLayoutMigrator.topWidgets())
+          if (DashboardWidgetRegistry.instance.get(widget.type) != null) widget,
+        ..._buildDescriptors(_fixedWidgets),
+      ]),
     );
   }
 

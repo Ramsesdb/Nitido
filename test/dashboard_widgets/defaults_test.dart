@@ -70,7 +70,7 @@ void main() {
       };
       final layout = DashboardLayoutDefaults.fromGoals(goals);
       expect(layout.widgets.length, lessThanOrEqualTo(8));
-      expect(layout.widgets.first.type, WidgetType.quickUse);
+      expect(layout.widgets[3].type, WidgetType.quickUse);
       // No duplicates by type.
       final types = layout.widgets.map((w) => w.type).toList();
       expect(types.toSet().length, types.length);
@@ -80,17 +80,17 @@ void main() {
       final layout = DashboardLayoutDefaults.fromGoals(<String>{
         'invented_goal',
       });
-      // Simplified default: ignores goals and always returns the 4 fixed
-      // widgets, with quickUse at position 0.
-      expect(layout.widgets.length, 4);
-      expect(layout.widgets.first.type, WidgetType.quickUse);
+      // Simplified default: ignores goals and always returns the
+      // figures and the 4 fixed widgets.
+      expect(layout.widgets.length, 7);
+      expect(layout.widgets[3].type, WidgetType.quickUse);
     });
 
-    test('quickUse always appears first even if mapping omitted it', () {
+    test('quickUse always appears after the figures', () {
       // budget mapping starts with quickUse — verify the position is
       // preserved across calls.
       final layout = DashboardLayoutDefaults.fromGoals(<String>{'budget'});
-      expect(layout.widgets.first.type, WidgetType.quickUse);
+      expect(layout.widgets[3].type, WidgetType.quickUse);
     });
 
     test('produced descriptors have unique, non-empty instanceIds', () {
@@ -114,12 +114,12 @@ void main() {
   });
 
   group('fallback', () {
-    test('quickUse is in position 0 + 7 widgets total (or capped to 8)', () {
+    test('the figures, quickUse and the others', () {
       final layout = DashboardLayoutDefaults.fallback();
-      expect(layout.widgets.first.type, WidgetType.quickUse);
+      expect(layout.widgets[3].type, WidgetType.quickUse);
       expect(layout.widgets.length, lessThanOrEqualTo(8));
-      // Simplified fallback: 4 fixed widgets (see defaults.dart#fallback).
-      expect(layout.widgets.length, 4);
+      // The 3 of the figures and the 4 fixed ones.
+      expect(layout.widgets.length, 7);
       // No duplicates.
       final types = layout.widgets.map((w) => w.type).toList();
       expect(types.toSet().length, types.length);

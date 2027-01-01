@@ -5,6 +5,7 @@ import 'package:nitido/app/home/widgets/converted_amount.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/transaction/balance_changes.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
+import 'package:nitido/core/extensions/color.extensions.dart';
 import 'package:nitido/core/models/currency/currency_display_policy.dart';
 import 'package:nitido/core/models/currency/currency_display_policy_resolver.dart';
 import 'package:nitido/core/models/date-utils/date_period_state.dart';
@@ -16,6 +17,23 @@ import 'package:nitido/i18n/generated/translations.g.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+/// What is shown in the cards of the expense and of the income.
+class IncomeExpenseLook {
+  const IncomeExpenseLook({
+    this.solidIcon = false,
+    this.showEquivalent = true,
+    this.showComparison = true,
+  });
+
+  final bool solidIcon;
+
+  /// The total in the other currency of the dual mode.
+  final bool showEquivalent;
+
+  /// The change from the previous period.
+  final bool showComparison;
+}
+
 /// The expense and the income of a period, side by side.
 class IncomeExpenseCards extends StatelessWidget {
   const IncomeExpenseCards({
@@ -24,12 +42,14 @@ class IncomeExpenseCards extends StatelessWidget {
     this.filters,
     this.isLoading = false,
     this.refreshTick = 0,
+    this.look = const IncomeExpenseLook(),
   });
 
   final DatePeriodState periodState;
   final TransactionFilterSet? filters;
   final bool isLoading;
   final int refreshTick;
+  final IncomeExpenseLook look;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +60,7 @@ class IncomeExpenseCards extends StatelessWidget {
         filters: filters,
         isLoading: isLoading,
         refreshTick: refreshTick,
+        look: look,
       ),
     );
 
@@ -75,6 +96,7 @@ class IncomeOrExpenseCard extends StatefulWidget {
     this.filters,
     this.isLoading = false,
     this.refreshTick = 0,
+    this.look = const IncomeExpenseLook(),
   });
 
   final TransactionType type;
@@ -88,6 +110,7 @@ class IncomeOrExpenseCard extends StatefulWidget {
 
   /// See [DashboardScope.refreshTick].
   final int refreshTick;
+  final IncomeExpenseLook look;
 
   @override
   State<IncomeOrExpenseCard> createState() => _IncomeOrExpenseCardState();
@@ -232,10 +255,18 @@ class _IncomeOrExpenseCardState extends State<IncomeOrExpenseCard> {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: typeColor.withValues(alpha: 0.16),
+                      color: widget.look.solidIcon
+                          ? typeColor
+                          : typeColor.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(widget.type.icon, color: typeColor, size: 18),
+                    child: Icon(
+                      widget.type.icon,
+                      color: widget.look.solidIcon
+                          ? typeColor.getContrastColor()
+                          : typeColor,
+                      size: 18,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Flexible(
@@ -280,7 +311,8 @@ class _IncomeOrExpenseCardState extends State<IncomeOrExpenseCard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final (index, (code, amount)) in summary.totals.indexed)
+        for (final (index, (code, amount))
+            in summary.totals.take(widget.look.showEquivalent ? 2 : 1).indexed)
           ConvertedAmountText(
             amount: amount,
             currencyCode: code,
@@ -302,7 +334,7 @@ class _IncomeOrExpenseCardState extends State<IncomeOrExpenseCard> {
                   )
                 : null,
           ),
-        if (summary.change case final change?)
+        if (summary.change case final change? when widget.look.showComparison)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: TrendingValue(

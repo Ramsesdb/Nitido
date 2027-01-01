@@ -80,8 +80,8 @@ void main() {
   test('an empty layout gets the default one after the onboarding', () async {
     await load(introSeen: '1', layout: '[]');
 
-    expect(service.current.widgets, hasLength(4));
-    expect(service.current.widgets.first.type, WidgetType.quickUse);
+    expect(service.current.widgets, hasLength(7));
+    expect(service.current.widgets.first.type, WidgetType.totalBalanceSummary);
     expect(writes, [jsonEncode(service.current.toJson())]);
   });
 
@@ -108,6 +108,8 @@ void main() {
     );
 
     expect(service.isFutureVersion, isTrue);
+    // The page is not left without figures
+    expect(service.current.widgets, hasLength(7));
     expect(writes, isEmpty);
 
     // Until another one is stored

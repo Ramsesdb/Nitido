@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/app/home/dashboard_widgets/edit/dashboard_options.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/app/home/dashboard_widgets/services/dashboard_layout_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
@@ -102,6 +103,7 @@ class _ExchangeRateConfigSheetState extends State<ExchangeRateConfigSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final options = Translations.of(context).home.dashboard_widgets.options;
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -153,6 +155,14 @@ class _ExchangeRateConfigSheetState extends State<ExchangeRateConfigSheet> {
                 _buildPivotSection(context),
                 const SizedBox(height: 16),
                 _buildAddSection(context),
+                const SizedBox(height: 8),
+                DashboardOptionsList(
+                  descriptor: widget.descriptor,
+                  options: [
+                    SwitchOption('showAverage', options.average),
+                    SwitchOption('showDates', options.dates),
+                  ],
+                ),
                 const SizedBox(height: 16),
               ],
             ),

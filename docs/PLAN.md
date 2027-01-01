@@ -29,7 +29,7 @@ si no puede, no arranca (`restore_locked_database_test.dart`).
 
 ### 2. Inicio limpio y apariencia editable
 
-**La maqueta v5 espera el sí del usuario.** Detalle en la
+**Programado en `claude/inicio-dinamico`, sin fusionar.** Detalle en la
 [propuesta](../openspec/changes/editable-home-and-theme/proposal.md) y en la
 [maqueta](../openspec/changes/editable-home-and-theme/mockup.html), que se abre en el navegador.
 
@@ -38,6 +38,9 @@ si no puede, no arranca (`restore_locked_database_test.dart`).
 - Ojito junto al saldo, **solo arriba**.
 - Encabezado que sigue al bajar, con el saldo y el período, **sin ojito**.
 - Elegir qué bloques se ven, en el modo de edición que ya existe.
+- Nivel de detalle (limpio, normal o detallado), y forma y tamaño de los botones.
+- Todo sale de **Inicio → ⋯ → Personalizar Inicio**. El diseño guardado pasa a la versión 2: un teléfono
+  con una versión anterior no lo entiende y muestra solo la parte de arriba, sin borrarlo. Actualizar todos.
 
 ### 3. Datos de la cuenta
 

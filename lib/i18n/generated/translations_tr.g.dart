@@ -1391,8 +1391,6 @@ class _Translations$settings$appearance$tr extends Translations$settings$appeara
 	@override String get menu_descr => 'Tema seçimi, renkler ve uygulama görünümüyle ilgili diğer şeyler';
 	@override String get theme_and_colors => 'Tema ve renkler';
 	@override late final _Translations$settings$appearance$theme$tr theme = _Translations$settings$appearance$theme$tr._(_root);
-	@override String get amoled_mode => 'AMOLED modu';
-	@override String get amoled_mode_descr => 'Mümkün olduğunda saf siyah bir duvar kağıdı kullanın. Bu, AMOLED ekranlara sahip cihazların pili için biraz yardımcı olacaktır';
 	@override String get dynamic_colors => 'Dinamik renkler';
 	@override String get dynamic_colors_descr => 'Mümkün olduğunda sistem vurgu renginizi kullanın';
 	@override String get accent_color => 'Vurgu rengi';
@@ -2764,8 +2762,6 @@ extension on TranslationsTr {
 			'settings.appearance.theme.auto' => 'Sistem',
 			'settings.appearance.theme.light' => 'Açık',
 			'settings.appearance.theme.dark' => 'Koyu',
-			'settings.appearance.amoled_mode' => 'AMOLED modu',
-			'settings.appearance.amoled_mode_descr' => 'Mümkün olduğunda saf siyah bir duvar kağıdı kullanın. Bu, AMOLED ekranlara sahip cihazların pili için biraz yardımcı olacaktır',
 			'settings.appearance.dynamic_colors' => 'Dinamik renkler',
 			'settings.appearance.dynamic_colors_descr' => 'Mümkün olduğunda sistem vurgu renginizi kullanın',
 			'settings.appearance.accent_color' => 'Vurgu rengi',

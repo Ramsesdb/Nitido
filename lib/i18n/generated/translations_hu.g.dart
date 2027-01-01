@@ -1391,8 +1391,6 @@ class _Translations$settings$appearance$hu extends Translations$settings$appeara
 	@override String get menu_descr => 'Témaválasztás, színek és egyéb, az alkalmazás megjelenésével kapcsolatos dolgok';
 	@override String get theme_and_colors => 'Témák és színek';
 	@override late final _Translations$settings$appearance$theme$hu theme = _Translations$settings$appearance$theme$hu._(_root);
-	@override String get amoled_mode => 'AMOLED mód';
-	@override String get amoled_mode_descr => 'Ha lehetséges, használjon tiszta fekete háttérképet. Ez némileg segíti az AMOLED képernyővel rendelkező készülékek akkumulátorát.';
 	@override String get dynamic_colors => 'Dinamikus színek';
 	@override String get dynamic_colors_descr => 'Amikor csak lehetséges, használja a rendszer kiemelő színét';
 	@override String get accent_color => 'Kiemelő szín';
@@ -2764,8 +2762,6 @@ extension on TranslationsHu {
 			'settings.appearance.theme.auto' => 'Rendszer',
 			'settings.appearance.theme.light' => 'Világos',
 			'settings.appearance.theme.dark' => 'Sötét',
-			'settings.appearance.amoled_mode' => 'AMOLED mód',
-			'settings.appearance.amoled_mode_descr' => 'Ha lehetséges, használjon tiszta fekete háttérképet. Ez némileg segíti az AMOLED képernyővel rendelkező készülékek akkumulátorát.',
 			'settings.appearance.dynamic_colors' => 'Dinamikus színek',
 			'settings.appearance.dynamic_colors_descr' => 'Amikor csak lehetséges, használja a rendszer kiemelő színét',
 			'settings.appearance.accent_color' => 'Kiemelő szín',

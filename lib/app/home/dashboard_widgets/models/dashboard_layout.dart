@@ -1,3 +1,4 @@
+import 'package:nitido/app/home/dashboard_widgets/models/dashboard_look.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 
 /// Immutable serializable representation of the dashboard layout.
@@ -14,12 +15,19 @@ class DashboardLayout {
   /// The current binary's schema version. Bump this whenever the layout
   /// shape changes in a non-additive way and add a migration step in
   /// [DashboardLayoutMigrator].
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 2;
 
   final int schemaVersion;
   final List<WidgetDescriptor> widgets;
 
-  const DashboardLayout({required this.schemaVersion, required this.widgets});
+  /// What is not of a single widget.
+  final DashboardLook look;
+
+  const DashboardLayout({
+    required this.schemaVersion,
+    required this.widgets,
+    this.look = const DashboardLook(),
+  });
 
   /// Empty layout pinned to [currentSchemaVersion]. Used as the seed value
   /// for `BehaviorSubject` and as the "fall through" when persisted JSON is
@@ -35,6 +43,7 @@ class DashboardLayout {
     return <String, dynamic>{
       'schemaVersion': schemaVersion,
       'widgets': widgets.map((w) => w.toJson()).toList(growable: false),
+      'look': look.toJson(),
     };
   }
 
@@ -71,18 +80,21 @@ class DashboardLayout {
     return DashboardLayout(
       schemaVersion: schemaVersion,
       widgets: List<WidgetDescriptor>.unmodifiable(widgets),
+      look: DashboardLook.fromJson(json['look']),
     );
   }
 
   DashboardLayout copyWith({
     int? schemaVersion,
     List<WidgetDescriptor>? widgets,
+    DashboardLook? look,
   }) {
     return DashboardLayout(
       schemaVersion: schemaVersion ?? this.schemaVersion,
       widgets: widgets == null
           ? List<WidgetDescriptor>.unmodifiable(this.widgets)
           : List<WidgetDescriptor>.unmodifiable(widgets),
+      look: look ?? this.look,
     );
   }
 

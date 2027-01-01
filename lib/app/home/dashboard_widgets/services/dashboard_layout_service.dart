@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:nitido/app/home/dashboard_widgets/defaults.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/dashboard_layout.dart';
+import 'package:nitido/app/home/dashboard_widgets/models/dashboard_look.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/migrator.dart';
 import 'package:nitido/app/home/dashboard_widgets/models/widget_descriptor.dart';
 import 'package:nitido/core/database/services/app-data/app_data_service.dart';
@@ -130,10 +131,7 @@ class DashboardLayoutService {
       } else if (decoded is List) {
         // Tolerate the seed shape `'[]'` (a bare list of widgets) for
         // forward-compat with users who hand-edit the DB.
-        parsed = <String, dynamic>{
-          'schemaVersion': DashboardLayout.currentSchemaVersion,
-          'widgets': decoded,
-        };
+        parsed = <String, dynamic>{'schemaVersion': 1, 'widgets': decoded};
       }
     } on FormatException catch (e) {
       Logger.printDebug(
@@ -164,9 +162,13 @@ class DashboardLayoutService {
   Future<void> loadOrFallback() async {
     await load();
 
-    if (current.isEmpty &&
-        !isFutureVersion &&
-        appStateData[AppDataKey.introSeen] == '1') {
+    // Shown, but never saved over the newer one
+    if (isFutureVersion) {
+      _controller.add(DashboardLayoutDefaults.fallback());
+      return;
+    }
+
+    if (current.isEmpty && appStateData[AppDataKey.introSeen] == '1') {
       save(DashboardLayoutDefaults.fallback());
       await flush();
     }
@@ -329,6 +331,16 @@ class DashboardLayoutService {
 
   /// Close the underlying subject. Mainly for tests — the singleton lives
   /// for the entire app lifetime in production.
+  /// Changes some options of a widget and keeps the others, also the ones that
+  /// have just arrived from another device.
+  void mergeConfig(String instanceId, Map<String, dynamic> options) {
+    final widget = current.findByInstanceId(instanceId);
+    if (widget == null) return;
+    updateConfig(instanceId, {...widget.config, ...options});
+  }
+
+  void updateLook(DashboardLook look) => save(current.copyWith(look: look));
+
   @visibleForTesting
   Future<void> dispose() async {
     await flush();
