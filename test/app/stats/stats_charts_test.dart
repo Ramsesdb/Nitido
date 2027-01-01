@@ -319,6 +319,20 @@ void main() {
       expect(values.toSet(), {1000});
     });
 
+    testWidgets('the dates of another year fit in the button of the period', (
+      tester,
+    ) async {
+      final otherYear = range(DateTime(2099, 11, 20), DateTime(2099, 12, 30));
+
+      await show(
+        tester,
+        StatsPage(initialIndex: 3, dateRangeService: otherYear),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('2099'), findsWidgets);
+      await unmount(tester);
+    });
+
     testWidgets('works with ranges under a day', (tester) async {
       await tester.runAsync(
         () => addAccount(

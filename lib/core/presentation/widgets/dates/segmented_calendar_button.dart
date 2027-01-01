@@ -217,10 +217,16 @@ class _SegmentedCalendarButtonState extends State<SegmentedCalendarButton> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     spacing: 2,
                     children: [
-                      Text(
-                        datePeriodService.getText(
-                          context,
-                          showLongMonth: !datePeriodService.canNavigate,
+                      // The dates of another year also have the year
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            datePeriodService.getText(
+                              context,
+                              showLongMonth: !datePeriodService.canNavigate,
+                            ),
+                          ),
                         ),
                       ),
                       if (widget.canChangePeriodType)
