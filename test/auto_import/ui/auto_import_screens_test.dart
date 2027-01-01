@@ -9,6 +9,7 @@ import 'package:nitido/app/settings/pages/auto_import/auto_import_settings.page.
 import 'package:nitido/app/settings/pages/auto_import/capture_diagnostics.page.dart';
 import 'package:nitido/app/settings/pages/auto_import/capture_permissions.page.dart';
 import 'package:nitido/app/settings/widgets/settings_quick_access.dart';
+import 'package:nitido/core/database/services/app-data/app_data_service.dart';
 import 'package:nitido/core/database/services/user-setting/user_setting_service.dart';
 import 'package:nitido/core/services/auto_import/auto_import_controller.dart';
 import 'package:nitido/core/services/auto_import/orchestrator/capture_orchestrator.dart';
@@ -157,10 +158,19 @@ void main() {
           SettingKey.notifListenerEnabled,
           null,
         );
+        await AppDataService.instance.setItem(AppDataKey.introSeen, null);
       });
       await open(tester, const ReturningUserFlow(displayName: 'x'));
       await tester.tap(find.text('Continuar'));
-      await settle(tester, 2);
+      // The last thing that it saves, once the capture is on or stays off
+      for (
+        var i = 0;
+        i < 200 && appStateData[AppDataKey.introSeen] != '1';
+        i++
+      ) {
+        await settle(tester, 1);
+      }
+      expect(appStateData[AppDataKey.introSeen], '1');
       final result = controller.isEnabled;
       await closeApp(tester);
       return result;
