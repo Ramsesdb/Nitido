@@ -1,6 +1,6 @@
 # Inicio más limpio y apariencia editable
 
-Estado: **maqueta v4 pendiente de aprobación**. No programar la vista hasta que el
+Estado: **maqueta v5 pendiente de aprobación**. No programar la vista hasta que el
 usuario la apruebe. Maqueta interactiva: [`mockup.html`](mockup.html) (cifras inventadas).
 
 ## Por qué
@@ -32,16 +32,21 @@ Lo que hay hoy:
 
 ### Inicio
 
-- Degradado arriba, calculado con el acento y el fondo elegidos.
-- Saldo grande y centrado, con el ojito al lado. El ojito va **solo arriba**, no en el encabezado
-  que sigue al bajar.
-- Debajo del saldo: cambio contra el mes pasado, tasa en uso (al tocarla se elige BCV o Paralelo) y
-  botones para ver el total en otra moneda.
-- Encabezado al bajar: saldo y período. El período se cambia desde ahí.
-- Accesos rápidos redondos con su nombre (los de `quickUse`).
-- Bloque nuevo «Por moneda»: el saldo sumado de las cuentas de cada moneda.
-- Botón «Editar Inicio» al final, que abre el modo de edición que ya existe. Ahí se muestra u oculta
-  cada bloque. La gráfica del saldo viene apagada.
+El usuario rechazó la v4 porque quitaba cosas. Regla: **al actualizar, Inicio se ve igual que antes**.
+Todo lo nuevo viene apagado y lo elige el usuario.
+
+- La parte de arriba (saldo, período, gasto e ingreso) pasa a ser bloques como los demás: se ordenan,
+  se ocultan y se ajustan en el modo de edición que ya existe.
+- Ajustes del saldo: posición, BCV/Paralelo en dos botones o en uno, equivalente, cambio del período,
+  ojito, botones de moneda y gráfica.
+- Otros ajustes: iconos, equivalente y comparación en gasto e ingreso; accesos redondos o en tarjetas;
+  cuentas en lista o carrusel y su cambio; euro y promedio en las tasas.
+- Nuevo y apagado: saldos por moneda, degradado con el acento y encabezado que sigue al bajar, con
+  saldo y período, **sin ojito**.
+- Puntos de partida «Como hoy», «Tipo Monekin» y «Tipo Rial»: cambian el aspecto y nunca quitan un
+  bloque visible.
+- No se tocan el botón `+` redondo y translúcido con su abanico, la barra inferior, el botón de IA ni
+  el «Más» punteado de los accesos rápidos.
 
 ## A tener en cuenta
 
