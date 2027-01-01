@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nitido: Inicio editable (v3)</title>
+<style>
+body{font:15px/1.4 system-ui,sans-serif;margin:20px;color:#222;background:#f4f4f4}
+.w{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px;max-width:760px;margin:auto}
+.g{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px;align-items:center}.l{font-size:13px;color:#555}
+button{padding:6px 12px;border:1px solid #aaa;border-radius:8px;background:#fff;color:#222;font:inherit}button[aria-pressed=true]{border:2px solid #111}
+.t{display:flex;gap:8px;padding:5px 0}.ph{background:var(--nb);color:var(--nt);border-radius:24px;border:1px solid var(--nl);overflow:hidden;font-size:13px}
+.ph .m{color:var(--nm)}.ph .a{color:var(--na)}.r{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ph .c{background:var(--nc);border:1px solid var(--nl);border-radius:18px;padding:12px;margin:0 14px 12px}.k{width:34px;height:34px;border-radius:50%;background:var(--nf);display:flex;align-items:center;justify-content:center;font-size:17px}
+.h{font-weight:600;font-size:15px}.x{font-size:19px;font-weight:600}
+</style></head><body><div class="w"><div>
+<div class="l">Fondo</div><div class="g" id="bg"></div><div class="l">Color de acento</div><div class="g" id="ac"></div>
+<div class="l">Qué se ve en Inicio</div><div id="tg"></div><button id="rs">Restablecer</button><div id="msg" aria-live="polite" class="l"></div></div>
+<div id="pv"><div class="l">Arriba</div><div class="ph">
+<div class="r" style="padding:14px"><div class="r"><div class="k a">☺</div><div><div class="m">Buenos días</div><div class="h">Usuario</div></div></div><div class="r"><div class="k" title="Ocultar montos">👁</div><div class="k">⋯</div></div></div>
+<div style="padding:0 14px 10px"><div class="m">Saldo total</div><div style="font-size:28px;font-weight:600">1.000,00 $</div><div class="r"><span class="m">100.000,00 Bs</span><span class="a">BCV ▾</span></div></div>
+<div data-p="graf" style="padding:0 14px 10px"><svg width="100%" height="44" viewBox="0 0 280 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 36L40 32L90 38L150 30L210 28L280 8" fill="none" stroke="var(--na)" stroke-width="2"/></svg></div>
+<div class="r" data-p="gi" style="padding:0 14px"><div class="c" style="flex:1;margin:0 0 12px"><div class="m">Gasto</div><div class="x">50 $</div></div><div class="c" style="flex:1;margin:0 0 12px"><div class="m">Ingreso</div><div class="x">100 $</div></div></div>
+<div class="r" data-p="rap" style="justify-content:space-around;padding:0 14px 12px"><div class="k a">−</div><div class="k a">+</div><div class="k a">=</div></div></div>
+<div class="l" style="margin-top:14px">Al bajar</div><div class="ph">
+<div class="r" data-p="fijo" style="padding:12px 14px;border-bottom:1px solid var(--nl)"><div><div class="m">Saldo total</div><div class="x">1.000,00 $</div></div><div style="background:var(--na);color:var(--no);border-radius:12px;padding:8px 12px">Enero ▾</div></div><div style="height:12px"></div>
+<div class="c" data-p="cta"><div class="r"><span class="h">Mis cuentas</span><span class="a">Crear cuenta +</span></div><div class="r" style="padding-top:10px"><span>Cuenta 1</span><span>600,00 $</span></div><div class="r" style="padding-top:10px"><span>Cuenta 2</span><span>400,00 $</span></div></div>
+<div class="c" data-p="tasa"><div class="h">Tipos de cambio</div><div class="r" style="padding-top:8px"><span>USD</span><span class="m">BCV 100,00</span><span class="m">Paralelo 110,00</span></div></div></div></div></div>
+<script>
+const B=[['Azulado','#121220'],['Neutro','#0c1010'],['Negro','#000000'],['Claro','#f3f7f7']],A=[['Turquesa','#93d3d3'],['Violeta','#b9a8f0'],['Verde','#9ccc8a'],['Ámbar','#efc27a']];
+const P=[['fijo','Encabezado al bajar'],['graf','Gráfica del saldo'],['gi','Gasto e ingreso'],['rap','Botones rápidos'],['cta','Mis cuentas'],['tasa','Tipos de cambio']];
+const $=i=>document.getElementById(i);let bg=B[1][1],ac=A[0][1];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),mix=(a,b,t)=>'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+const lum=h=>{const c=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const con=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)},best=c=>con(c,'#ffffff')>con(c,'#000000')?'#ffffff':'#000000';
+function paint(){const t=best(bg);let a=ac;for(let i=0;i<20&&con(a,mix(bg,t,.06))<4.5;i++)a=mix(a,t,.12);
+const v={nb:bg,nc:mix(bg,t,.06),nf:mix(bg,t,.12),nl:mix(bg,t,.15),nt:mix(t,bg,.08),nm:mix(t,bg,.32),na:a,no:best(a)};for(const k in v)$('pv').style.setProperty('--'+k,v[k]);
+$('msg').textContent=a===ac?'':'El acento se ajustó un poco para que se lea sobre este fondo.';
+for(const[id,c]of[['bg',bg],['ac',ac]]){$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));$(id).querySelector('input').value=c}}
+function row(id,list,set){list.forEach(([n,c])=>{const b=document.createElement('button');b.dataset.c=c;b.textContent=n;b.onclick=()=>{set(c);paint()};$(id).append(b)});const l=document.createElement('label');l.textContent='Otro ';const i=document.createElement('input');i.type='color';i.oninput=()=>{set(i.value);paint()};l.append(i);$(id).append(l)}
+row('bg',B,c=>bg=c);row('ac',A,c=>ac=c);
+P.forEach(([k,n])=>{const l=document.createElement('label');l.className='t';const i=document.createElement('input');i.type='checkbox';i.checked=true;i.onchange=()=>document.querySelector('[data-p='+k+']').style.display=i.checked?'':'none';l.append(i,n);$('tg').append(l)});
+$('rs').onclick=()=>{bg=B[1][1];ac=A[0][1];document.querySelectorAll('#tg input').forEach(i=>{i.checked=true;i.onchange()});paint()};paint();
+</script></body></html>
