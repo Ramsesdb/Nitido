@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
@@ -15,6 +16,7 @@ class TransactionAmountDisplay extends StatelessWidget {
     required this.transactionValue,
     required this.fromAccount,
     required this.onTap,
+    this.currency,
   });
 
   final TransactionType transactionType;
@@ -22,9 +24,13 @@ class TransactionAmountDisplay extends StatelessWidget {
   final Account? fromAccount;
   final VoidCallback onTap;
 
+  /// The one of the amount. By default, the one of the account.
+  final CurrencyInDB? currency;
+
   @override
   Widget build(BuildContext context) {
     final color = transactionType.color(context);
+    final currency = this.currency ?? fromAccount?.currency;
     final colors = Theme.of(context).colorScheme;
     // Transfers are not money that comes in nor that goes out
     final amountColor = transactionType.isTransfer ? colors.onSurface : color;
@@ -78,7 +84,7 @@ class TransactionAmountDisplay extends StatelessWidget {
 
                             return CurrencyDisplayer(
                               amountToConvert: transactionValue,
-                              currency: fromAccount?.currency,
+                              currency: currency,
                               currencyStyle: bigTextStyle,
                               integerStyle: bigTextStyle,
                               followPrivateMode: false,
@@ -90,11 +96,11 @@ class TransactionAmountDisplay extends StatelessWidget {
                   ),
                 ],
               ),
-              if (fromAccount != null)
+              if (currency != null)
                 StreamBuilder<double?>(
                   stream: ExchangeRateService.instance
                       .calculateExchangeRateToPreferredCurrency(
-                        fromCurrency: fromAccount!.currency.code,
+                        fromCurrency: currency.code,
                         amount: transactionValue,
                       ),
                   builder: (context, exchangeRateSnapshot) {

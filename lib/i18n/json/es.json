@@ -552,6 +552,19 @@
     "details": "Detalles del movimiento",
     "receipt-attached": "Comprobante adjunto",
     "view-receipt": "Ver comprobante",
+    "FIXED-AMOUNT": {
+      "title": "El monto está fijado en",
+      "dollars": "Dólares",
+      "euros": "Euros",
+      "bolivars": "Bolívares",
+      "rate": "Tasa para pasarlo a {{currency}}",
+      "today": "Hoy serían",
+      "agreed": "Monto fijado",
+      "resulting-rate": "Tasa que resulta",
+      "received": "Recibiste",
+      "paid": "Pagaste",
+      "hint": "Si fue otro monto, cámbialo y la tasa se ajusta sola."
+    },
     "NEXT-PAYMENTS": {
       "accept": "Aceptar",
       "skip": "Saltar",

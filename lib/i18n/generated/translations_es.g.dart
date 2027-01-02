@@ -309,6 +309,7 @@ class _Translations$transaction$es extends Translations$transaction$en {
 	@override String get details => 'Detalles del movimiento';
 	@override String get receipt_attached => 'Comprobante adjunto';
 	@override String get view_receipt => 'Ver comprobante';
+	@override late final _Translations$transaction$fixed_amount$es fixed_amount = _Translations$transaction$fixed_amount$es._(_root);
 	@override late final _Translations$transaction$next_payments$es next_payments = _Translations$transaction$next_payments$es._(_root);
 	@override late final _Translations$transaction$list$es list = _Translations$transaction$list$es._(_root);
 	@override late final _Translations$transaction$filters$es filters = _Translations$transaction$filters$es._(_root);
@@ -1321,6 +1322,26 @@ class _Translations$icon_selector$scopes$es extends Translations$icon_selector$s
 	@override String get technology => 'Technología';
 	@override String get other => 'Otros';
 	@override String get logos_financial_institutions => 'Financial institutions';
+}
+
+// Path: transaction.fixed_amount
+class _Translations$transaction$fixed_amount$es extends Translations$transaction$fixed_amount$en {
+	_Translations$transaction$fixed_amount$es._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'El monto está fijado en';
+	@override String get dollars => 'Dólares';
+	@override String get euros => 'Euros';
+	@override String get bolivars => 'Bolívares';
+	@override String rate({required Object currency}) => 'Tasa para pasarlo a ${currency}';
+	@override String get today => 'Hoy serían';
+	@override String get agreed => 'Monto fijado';
+	@override String get resulting_rate => 'Tasa que resulta';
+	@override String get received => 'Recibiste';
+	@override String get paid => 'Pagaste';
+	@override String get hint => 'Si fue otro monto, cámbialo y la tasa se ajusta sola.';
 }
 
 // Path: transaction.next_payments
@@ -4289,6 +4310,17 @@ extension on TranslationsEs {
 			'transaction.details' => 'Detalles del movimiento',
 			'transaction.receipt_attached' => 'Comprobante adjunto',
 			'transaction.view_receipt' => 'Ver comprobante',
+			'transaction.fixed_amount.title' => 'El monto está fijado en',
+			'transaction.fixed_amount.dollars' => 'Dólares',
+			'transaction.fixed_amount.euros' => 'Euros',
+			'transaction.fixed_amount.bolivars' => 'Bolívares',
+			'transaction.fixed_amount.rate' => ({required Object currency}) => 'Tasa para pasarlo a ${currency}',
+			'transaction.fixed_amount.today' => 'Hoy serían',
+			'transaction.fixed_amount.agreed' => 'Monto fijado',
+			'transaction.fixed_amount.resulting_rate' => 'Tasa que resulta',
+			'transaction.fixed_amount.received' => 'Recibiste',
+			'transaction.fixed_amount.paid' => 'Pagaste',
+			'transaction.fixed_amount.hint' => 'Si fue otro monto, cámbialo y la tasa se ajusta sola.',
 			'transaction.next_payments.accept' => 'Aceptar',
 			'transaction.next_payments.skip' => 'Saltar',
 			'transaction.next_payments.skip_success' => 'Transacción saltada con exito',
@@ -4381,6 +4413,8 @@ extension on TranslationsEs {
 			'transaction.status.display_long' => 'Estado de la transacción',
 			'transaction.status.tr_status' => ({required Object status}) => 'Transacción ${status}',
 			'transaction.status.none' => 'Sin estado',
+			_ => null,
+		} ?? switch (path) {
 			'transaction.status.none_descr' => 'Transacción sin un estado concreto',
 			'transaction.status.reconciled' => 'Reconciliada',
 			'transaction.status.reconciled_descr' => 'Esta transacción ha sido validada ya y se corresponde con una transacción real de su banco',
@@ -4392,8 +4426,6 @@ extension on TranslationsEs {
 			'transaction.status.voided_descr' => 'Transacción nula/cancelada debido a un error en el pago o cualquier otro motivo. No será tenida en cuenta a la hora de calcular balances y estadísticas',
 			'transaction.types.display' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Tipo de transacción', other: 'Tipos de transacción', ), 
 			'transaction.types.income' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Ingreso', other: 'Ingresos', ), 
-			_ => null,
-		} ?? switch (path) {
 			'transaction.types.expense' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Gasto', other: 'Gastos', ), 
 			'transaction.types.transfer' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'Transferencia', other: 'Transferencias', ), 
 			'attachments.view' => 'Ver adjunto',
@@ -4895,6 +4927,8 @@ extension on TranslationsEs {
 			'backup.import.manual_import.remove_default_account' => 'Eliminar cuenta por defecto',
 			'backup.import.manual_import.default_category' => 'Categoría por defecto',
 			'backup.import.manual_import.select_a_column' => 'Selecciona una columna del .csv',
+			_ => null,
+		} ?? switch (path) {
 			'backup.import.manual_import.steps.0' => 'Selecciona tu fichero',
 			'backup.import.manual_import.steps.1' => 'Columna para la cantidad',
 			'backup.import.manual_import.steps.2' => 'Columna para la cuenta',
@@ -4906,8 +4940,6 @@ extension on TranslationsEs {
 			'backup.import.manual_import.steps_descr.2' => 'Selecciona la columna donde se especifica la cuenta a la que pertenece cada transacción. Podrás también seleccionar una cuenta por defecto en el caso de que no encontremos la cuenta que desea. Si no se especifica una cuenta por defecto, crearemos una con el mismo nombre',
 			'backup.import.manual_import.steps_descr.3' => 'Especifica la columna donde se encuentra el nombre de la categoría de la transacción. Debes especificar una categoría por defecto para que asignemos esta categoría a las transacciones, en caso de que la categoría no se pueda encontrar',
 			'backup.import.manual_import.steps_descr.4' => 'Selecciona la columna donde se especifica la fecha de cada transacción. En caso de no especificarse, se crearan transacciones con la fecha actual',
-			_ => null,
-		} ?? switch (path) {
 			'backup.import.manual_import.steps_descr.5' => 'Especifica las columnas para otros atributos optativos de las transacciones',
 			'backup.import.manual_import.success' => ({required Object x}) => 'Se han importado correctamente ${x} transacciones',
 			'backup.import.manual_import.currency_column' => 'Columna para la moneda',
@@ -5409,6 +5441,8 @@ extension on TranslationsEs {
 			'pending_imports.reasons.p2p' => 'Orden P2P, o movimiento que puede ser su otra parte',
 			'pending_imports.reasons.no_amount' => 'Sin un monto válido',
 			'pending_imports.reasons.no_account' => 'Sin cuenta',
+			_ => null,
+		} ?? switch (path) {
 			'pending_imports.reasons.no_category' => 'Sin categoría',
 			'pending_imports.reasons.no_rate' => 'En otra moneda, sin tasa para convertirla',
 			'pending_imports.reasons.no_destination' => 'Transferencia sin cuenta destino o sin monto recibido',
@@ -5420,8 +5454,6 @@ extension on TranslationsEs {
 			'pending_imports.forgotten' => 'Ya no se propondrá para esta contraparte',
 			'pending_imports.union.title' => '¿Es el mismo dinero?',
 			'pending_imports.union.help' => 'Si lo es, únelos en una sola transferencia para no contarlo dos veces.',
-			_ => null,
-		} ?? switch (path) {
 			'pending_imports.union.bank' => 'Movimiento del banco',
 			'pending_imports.union.sale' => 'Venta P2P',
 			'pending_imports.union.purchase' => 'Compra P2P',

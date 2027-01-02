@@ -300,7 +300,7 @@ class AppDB extends _$AppDB {
   }
 
   @override
-  int get schemaVersion => 34;
+  int get schemaVersion => 35;
 
   @override
   MigrationStrategy get migration {

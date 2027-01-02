@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:nitido/core/database/app_db.dart';
+import 'package:nitido/core/extensions/numbers.extensions.dart';
 import 'package:nitido/core/services/rate_providers/rate_source.dart';
 
 /// Every exchange rate of the user, ready to convert between any currencies.
@@ -178,6 +179,26 @@ class ExchangeRateTable {
     final toValue = valueInBase(to);
 
     return fromValue == null || toValue == null ? null : fromValue / toValue;
+  }
+
+  /// [amount] in the currency [to], rounded to its decimals. The [source] is the
+  /// market that was agreed: when its rate is unknown it returns null, never the
+  /// amount with the rate of the other one.
+  double? convertFixed(
+    double amount, {
+    required String from,
+    required CurrencyInDB to,
+    String? source,
+    DateTime? date,
+  }) {
+    final market = source == null ? null : RateSource.fromDb(source);
+    final rate = market != null && market.isVenezuelanMarket
+        ? marketRate(market, from: from, to: to.code, date: date)
+        : convert(1, from: from, to: to.code, date: date);
+
+    return rate == null
+        ? null
+        : (amount * rate).roundWithDecimals(to.decimalPlaces);
   }
 
   /// How much one [from] unit is worth in [to], by where the rate comes from.

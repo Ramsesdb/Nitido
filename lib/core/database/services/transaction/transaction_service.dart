@@ -128,12 +128,19 @@ class TransactionService {
 
   /// Creates the transaction of the next payment of a recurrent rule, and moves
   /// the rule to the following one. The rule is deleted if it was the last.
+  ///
+  /// The payment is of [value], if the user says that it was not the expected
+  /// amount. The rule does not change.
   Future<void> acceptNextPayment(
     MoneyTransaction rule, {
     required DateTime date,
+    double? value,
   }) => db.transaction(() async {
-    final payment = (await _updateRate(rule, date)).copyWith(
+    final payment = (await _updateRate(rule, date, value: value)).copyWith(
       id: generateUUID(),
+      fixedValue: const Value(null),
+      fixedCurrency: const Value(null),
+      fixedRateSource: const Value(null),
       createdAt: DateTime.now(),
       modifiedAt: const Value(null),
 
@@ -170,30 +177,55 @@ class TransactionService {
   /// only kept if the user typed it.
   Future<TransactionInDB> _updateRate(
     MoneyTransaction transaction,
-    DateTime date,
-  ) async {
+    DateTime date, {
+    double? value,
+  }) async {
+    final rates = await exchangeRateService.watchRates().first;
+    final fixedValue = transaction.fixedValue;
+    final expected =
+        transaction.fixedValueAt(rates, date: date) ?? transaction.value;
+    final amount = value ?? expected;
+
     final toReturn = transaction.copyWith(
       date: date,
       status: const Value(null),
+      value: amount,
     );
+
+    if (fixedValue != null &&
+        transaction.fixedCurrency == _preferredCurrency &&
+        amount != expected &&
+        amount != 0) {
+      // What was received says the rate that was really applied
+      return toReturn.copyWith(
+        exchangeRateApplied: Value(fixedValue / amount),
+        exchangeRateSource: Value(RateSource.manual.dbValue),
+        exchangeRateCurrency: Value(_preferredCurrency),
+      );
+    }
 
     final source = transaction.exchangeRateSource;
 
-    if (source != null && RateSource.fromDb(source) == RateSource.manual) {
+    if (fixedValue == null &&
+        source != null &&
+        RateSource.fromDb(source) == RateSource.manual) {
       return toReturn;
     }
 
     final receivingAccount = transaction.receivingAccount;
 
-    final rate = (await exchangeRateService.watchRates().first)
-        .ratesBetween(
-          transaction.account.currencyId,
-          receivingAccount?.currencyId ?? _preferredCurrency,
-          date: date,
-          source: appStateSettings[SettingKey.preferredRateSource],
-        )
-        .entries
-        .firstOrNull;
+    final knownRates = rates.ratesBetween(
+      transaction.account.currencyId,
+      receivingAccount?.currencyId ?? _preferredCurrency,
+      date: date,
+      source: appStateSettings[SettingKey.preferredRateSource],
+    );
+    final fixedSource = transaction.fixedRateSource;
+    final rate =
+        knownRates.entries.firstWhereOrNull(
+          (rate) => rate.key.dbValue == fixedSource,
+        ) ??
+        knownRates.entries.firstOrNull;
 
     if (rate == null) return toReturn;
 
@@ -288,6 +320,8 @@ class TransactionService {
       to: _preferredCurrency,
       source: appStateSettings[SettingKey.preferredRateSource],
     );
+
+    transaction.currentFixedValue = transaction.fixedValueAt(rates);
 
     final rateApplied = transaction.exchangeRateApplied;
 

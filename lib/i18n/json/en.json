@@ -550,6 +550,19 @@
     "details": "Movement details",
     "receipt-attached": "Receipt attached",
     "view-receipt": "View receipt",
+    "FIXED-AMOUNT": {
+      "title": "The amount is fixed in",
+      "dollars": "Dollars",
+      "euros": "Euros",
+      "bolivars": "Bolivars",
+      "rate": "Rate to convert it to {{currency}}",
+      "today": "Today it would be",
+      "agreed": "Fixed amount",
+      "resulting-rate": "Resulting rate",
+      "received": "You received",
+      "paid": "You paid",
+      "hint": "If the amount was different, change it and the rate adjusts by itself."
+    },
     "NEXT-PAYMENTS": {
       "accept": "Accept",
       "skip": "Skip",

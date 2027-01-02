@@ -7,6 +7,7 @@ import 'package:nitido/core/extensions/date.extensions.dart';
 import 'package:nitido/core/models/account/account.dart';
 import 'package:nitido/core/models/category/category.dart';
 import 'package:nitido/core/models/date-utils/periodicity.dart';
+import 'package:nitido/core/models/exchange-rate/exchange_rate_table.dart';
 import 'package:nitido/core/models/supported-icon/icon_displayer.dart';
 import 'package:nitido/core/models/tags/tag.dart';
 import 'package:nitido/core/models/transaction/recurrency_data.dart';
@@ -28,6 +29,13 @@ class MoneyTransaction extends TransactionInDB {
 
   List<Tag> tags;
 
+  /// The [fixedValue] in the currency of the account, with the rate of today
+  double? currentFixedValue;
+
+  /// What was saved is only an estimate when there is a [fixedValue]
+  @override
+  double get value => currentFixedValue ?? super.value;
+
   MoneyTransaction({
     required super.id,
     required super.date,
@@ -44,6 +52,9 @@ class MoneyTransaction extends TransactionInDB {
     super.exchangeRateApplied,
     super.exchangeRateSource,
     super.exchangeRateCurrency,
+    super.fixedValue,
+    super.fixedCurrency,
+    super.fixedRateSource,
     super.debtId,
     super.createdBy,
     super.modifiedBy,
@@ -88,6 +99,20 @@ class MoneyTransaction extends TransactionInDB {
          categoryID: category?.id,
          receivingAccountID: receivingAccount?.id,
        );
+
+  /// The [fixedValue] in the currency of the account with the rate of [date], or
+  /// null if there is not one or its rate is unknown.
+  double? fixedValueAt(ExchangeRateTable rates, {DateTime? date}) =>
+      switch ((fixedValue, fixedCurrency)) {
+        (final amount?, final currency?) => rates.convertFixed(
+          amount,
+          from: currency,
+          to: account.currency,
+          source: fixedRateSource,
+          date: date,
+        ),
+        _ => null,
+      };
 
   bool get isTransfer => type.isTransfer;
   bool get isIncomeOrExpense => type.isIncomeOrExpense;

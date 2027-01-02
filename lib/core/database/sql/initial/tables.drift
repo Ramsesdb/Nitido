@@ -183,6 +183,14 @@ CREATE TABLE IF NOT EXISTS transactions (
   -- Null when it is unknown, and in the transfers, where it is the currency of the receiving account
   exchangeRateCurrency TEXT,
 
+  -- Only in the recurrent incomes and expenses agreed in another currency than the one of the account ("120 dollars, paid in bolivars").
+  -- `value` is then only an estimate: each payment is calculated with the rate of its day. It has the same sign as `value`.
+  fixedValue REAL,
+  fixedCurrency TEXT,
+
+  -- The Venezuelan market of that rate ('bcv' or 'paralelo'). Null when there are no bolivars.
+  fixedRateSource TEXT,
+
   ----------- Audit data --------------
 
   -- User who created this transaction (Firebase UID)

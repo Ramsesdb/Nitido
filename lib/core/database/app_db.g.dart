@@ -2872,6 +2872,39 @@ class Transactions extends Table with TableInfo<Transactions, TransactionInDB> {
         requiredDuringInsert: false,
         $customConstraints: '',
       );
+  static const VerificationMeta _fixedValueMeta = const VerificationMeta(
+    'fixedValue',
+  );
+  late final GeneratedColumn<double> fixedValue = GeneratedColumn<double>(
+    'fixedValue',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _fixedCurrencyMeta = const VerificationMeta(
+    'fixedCurrency',
+  );
+  late final GeneratedColumn<String> fixedCurrency = GeneratedColumn<String>(
+    'fixedCurrency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _fixedRateSourceMeta = const VerificationMeta(
+    'fixedRateSource',
+  );
+  late final GeneratedColumn<String> fixedRateSource = GeneratedColumn<String>(
+    'fixedRateSource',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
   static const VerificationMeta _createdByMeta = const VerificationMeta(
     'createdBy',
   );
@@ -3012,6 +3045,9 @@ class Transactions extends Table with TableInfo<Transactions, TransactionInDB> {
     exchangeRateApplied,
     exchangeRateSource,
     exchangeRateCurrency,
+    fixedValue,
+    fixedCurrency,
+    fixedRateSource,
     createdBy,
     modifiedBy,
     createdAt,
@@ -3137,6 +3173,30 @@ class Transactions extends Table with TableInfo<Transactions, TransactionInDB> {
         exchangeRateCurrency.isAcceptableOrUnknown(
           data['exchangeRateCurrency']!,
           _exchangeRateCurrencyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fixedValue')) {
+      context.handle(
+        _fixedValueMeta,
+        fixedValue.isAcceptableOrUnknown(data['fixedValue']!, _fixedValueMeta),
+      );
+    }
+    if (data.containsKey('fixedCurrency')) {
+      context.handle(
+        _fixedCurrencyMeta,
+        fixedCurrency.isAcceptableOrUnknown(
+          data['fixedCurrency']!,
+          _fixedCurrencyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fixedRateSource')) {
+      context.handle(
+        _fixedRateSourceMeta,
+        fixedRateSource.isAcceptableOrUnknown(
+          data['fixedRateSource']!,
+          _fixedRateSourceMeta,
         ),
       );
     }
@@ -3289,6 +3349,18 @@ class Transactions extends Table with TableInfo<Transactions, TransactionInDB> {
         DriftSqlType.string,
         data['${effectivePrefix}exchangeRateCurrency'],
       ),
+      fixedValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}fixedValue'],
+      ),
+      fixedCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fixedCurrency'],
+      ),
+      fixedRateSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fixedRateSource'],
+      ),
       createdBy: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}createdBy'],
@@ -3411,6 +3483,14 @@ class TransactionInDB extends DataClass implements Insertable<TransactionInDB> {
   /// Null when it is unknown, and in the transfers, where it is the currency of the receiving account
   final String? exchangeRateCurrency;
 
+  /// Only in the recurrent incomes and expenses agreed in another currency than the one of the account ("120 dollars, paid in bolivars").
+  /// `value` is then only an estimate: each payment is calculated with the rate of its day. It has the same sign as `value`.
+  final double? fixedValue;
+  final String? fixedCurrency;
+
+  /// The Venezuelan market of that rate ('bcv' or 'paralelo'). Null when there are no bolivars.
+  final String? fixedRateSource;
+
   ///--------- Audit data --------------
   /// User who created this transaction (Firebase UID)
   final String? createdBy;
@@ -3463,6 +3543,9 @@ class TransactionInDB extends DataClass implements Insertable<TransactionInDB> {
     this.exchangeRateApplied,
     this.exchangeRateSource,
     this.exchangeRateCurrency,
+    this.fixedValue,
+    this.fixedCurrency,
+    this.fixedRateSource,
     this.createdBy,
     this.modifiedBy,
     required this.createdAt,
@@ -3517,6 +3600,15 @@ class TransactionInDB extends DataClass implements Insertable<TransactionInDB> {
     }
     if (!nullToAbsent || exchangeRateCurrency != null) {
       map['exchangeRateCurrency'] = Variable<String>(exchangeRateCurrency);
+    }
+    if (!nullToAbsent || fixedValue != null) {
+      map['fixedValue'] = Variable<double>(fixedValue);
+    }
+    if (!nullToAbsent || fixedCurrency != null) {
+      map['fixedCurrency'] = Variable<String>(fixedCurrency);
+    }
+    if (!nullToAbsent || fixedRateSource != null) {
+      map['fixedRateSource'] = Variable<String>(fixedRateSource);
     }
     if (!nullToAbsent || createdBy != null) {
       map['createdBy'] = Variable<String>(createdBy);
@@ -3592,6 +3684,15 @@ class TransactionInDB extends DataClass implements Insertable<TransactionInDB> {
       exchangeRateCurrency: exchangeRateCurrency == null && nullToAbsent
           ? const Value.absent()
           : Value(exchangeRateCurrency),
+      fixedValue: fixedValue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fixedValue),
+      fixedCurrency: fixedCurrency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fixedCurrency),
+      fixedRateSource: fixedRateSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fixedRateSource),
       createdBy: createdBy == null && nullToAbsent
           ? const Value.absent()
           : Value(createdBy),
@@ -3656,6 +3757,9 @@ class TransactionInDB extends DataClass implements Insertable<TransactionInDB> {
       exchangeRateCurrency: serializer.fromJson<String?>(
         json['exchangeRateCurrency'],
       ),
+      fixedValue: serializer.fromJson<double?>(json['fixedValue']),
+      fixedCurrency: serializer.fromJson<String?>(json['fixedCurrency']),
+      fixedRateSource: serializer.fromJson<String?>(json['fixedRateSource']),
       createdBy: serializer.fromJson<String?>(json['createdBy']),
       modifiedBy: serializer.fromJson<String?>(json['modifiedBy']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -3693,6 +3797,9 @@ class TransactionInDB extends DataClass implements Insertable<TransactionInDB> {
       'exchangeRateApplied': serializer.toJson<double?>(exchangeRateApplied),
       'exchangeRateSource': serializer.toJson<String?>(exchangeRateSource),
       'exchangeRateCurrency': serializer.toJson<String?>(exchangeRateCurrency),
+      'fixedValue': serializer.toJson<double?>(fixedValue),
+      'fixedCurrency': serializer.toJson<String?>(fixedCurrency),
+      'fixedRateSource': serializer.toJson<String?>(fixedRateSource),
       'createdBy': serializer.toJson<String?>(createdBy),
       'modifiedBy': serializer.toJson<String?>(modifiedBy),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -3726,6 +3833,9 @@ class TransactionInDB extends DataClass implements Insertable<TransactionInDB> {
     Value<double?> exchangeRateApplied = const Value.absent(),
     Value<String?> exchangeRateSource = const Value.absent(),
     Value<String?> exchangeRateCurrency = const Value.absent(),
+    Value<double?> fixedValue = const Value.absent(),
+    Value<String?> fixedCurrency = const Value.absent(),
+    Value<String?> fixedRateSource = const Value.absent(),
     Value<String?> createdBy = const Value.absent(),
     Value<String?> modifiedBy = const Value.absent(),
     DateTime? createdAt,
@@ -3764,6 +3874,13 @@ class TransactionInDB extends DataClass implements Insertable<TransactionInDB> {
     exchangeRateCurrency: exchangeRateCurrency.present
         ? exchangeRateCurrency.value
         : this.exchangeRateCurrency,
+    fixedValue: fixedValue.present ? fixedValue.value : this.fixedValue,
+    fixedCurrency: fixedCurrency.present
+        ? fixedCurrency.value
+        : this.fixedCurrency,
+    fixedRateSource: fixedRateSource.present
+        ? fixedRateSource.value
+        : this.fixedRateSource,
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     modifiedBy: modifiedBy.present ? modifiedBy.value : this.modifiedBy,
     createdAt: createdAt ?? this.createdAt,
@@ -3810,6 +3927,15 @@ class TransactionInDB extends DataClass implements Insertable<TransactionInDB> {
       exchangeRateCurrency: data.exchangeRateCurrency.present
           ? data.exchangeRateCurrency.value
           : this.exchangeRateCurrency,
+      fixedValue: data.fixedValue.present
+          ? data.fixedValue.value
+          : this.fixedValue,
+      fixedCurrency: data.fixedCurrency.present
+          ? data.fixedCurrency.value
+          : this.fixedCurrency,
+      fixedRateSource: data.fixedRateSource.present
+          ? data.fixedRateSource.value
+          : this.fixedRateSource,
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       modifiedBy: data.modifiedBy.present
           ? data.modifiedBy.value
@@ -3859,6 +3985,9 @@ class TransactionInDB extends DataClass implements Insertable<TransactionInDB> {
           ..write('exchangeRateApplied: $exchangeRateApplied, ')
           ..write('exchangeRateSource: $exchangeRateSource, ')
           ..write('exchangeRateCurrency: $exchangeRateCurrency, ')
+          ..write('fixedValue: $fixedValue, ')
+          ..write('fixedCurrency: $fixedCurrency, ')
+          ..write('fixedRateSource: $fixedRateSource, ')
           ..write('createdBy: $createdBy, ')
           ..write('modifiedBy: $modifiedBy, ')
           ..write('createdAt: $createdAt, ')
@@ -3892,6 +4021,9 @@ class TransactionInDB extends DataClass implements Insertable<TransactionInDB> {
     exchangeRateApplied,
     exchangeRateSource,
     exchangeRateCurrency,
+    fixedValue,
+    fixedCurrency,
+    fixedRateSource,
     createdBy,
     modifiedBy,
     createdAt,
@@ -3924,6 +4056,9 @@ class TransactionInDB extends DataClass implements Insertable<TransactionInDB> {
           other.exchangeRateApplied == this.exchangeRateApplied &&
           other.exchangeRateSource == this.exchangeRateSource &&
           other.exchangeRateCurrency == this.exchangeRateCurrency &&
+          other.fixedValue == this.fixedValue &&
+          other.fixedCurrency == this.fixedCurrency &&
+          other.fixedRateSource == this.fixedRateSource &&
           other.createdBy == this.createdBy &&
           other.modifiedBy == this.modifiedBy &&
           other.createdAt == this.createdAt &&
@@ -3954,6 +4089,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionInDB> {
   final Value<double?> exchangeRateApplied;
   final Value<String?> exchangeRateSource;
   final Value<String?> exchangeRateCurrency;
+  final Value<double?> fixedValue;
+  final Value<String?> fixedCurrency;
+  final Value<String?> fixedRateSource;
   final Value<String?> createdBy;
   final Value<String?> modifiedBy;
   final Value<DateTime> createdAt;
@@ -3983,6 +4121,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionInDB> {
     this.exchangeRateApplied = const Value.absent(),
     this.exchangeRateSource = const Value.absent(),
     this.exchangeRateCurrency = const Value.absent(),
+    this.fixedValue = const Value.absent(),
+    this.fixedCurrency = const Value.absent(),
+    this.fixedRateSource = const Value.absent(),
     this.createdBy = const Value.absent(),
     this.modifiedBy = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -4013,6 +4154,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionInDB> {
     this.exchangeRateApplied = const Value.absent(),
     this.exchangeRateSource = const Value.absent(),
     this.exchangeRateCurrency = const Value.absent(),
+    this.fixedValue = const Value.absent(),
+    this.fixedCurrency = const Value.absent(),
+    this.fixedRateSource = const Value.absent(),
     this.createdBy = const Value.absent(),
     this.modifiedBy = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -4047,6 +4191,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionInDB> {
     Expression<double>? exchangeRateApplied,
     Expression<String>? exchangeRateSource,
     Expression<String>? exchangeRateCurrency,
+    Expression<double>? fixedValue,
+    Expression<String>? fixedCurrency,
+    Expression<String>? fixedRateSource,
     Expression<String>? createdBy,
     Expression<String>? modifiedBy,
     Expression<DateTime>? createdAt,
@@ -4079,6 +4226,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionInDB> {
       if (exchangeRateSource != null) 'exchangeRateSource': exchangeRateSource,
       if (exchangeRateCurrency != null)
         'exchangeRateCurrency': exchangeRateCurrency,
+      if (fixedValue != null) 'fixedValue': fixedValue,
+      if (fixedCurrency != null) 'fixedCurrency': fixedCurrency,
+      if (fixedRateSource != null) 'fixedRateSource': fixedRateSource,
       if (createdBy != null) 'createdBy': createdBy,
       if (modifiedBy != null) 'modifiedBy': modifiedBy,
       if (createdAt != null) 'createdAt': createdAt,
@@ -4112,6 +4262,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionInDB> {
     Value<double?>? exchangeRateApplied,
     Value<String?>? exchangeRateSource,
     Value<String?>? exchangeRateCurrency,
+    Value<double?>? fixedValue,
+    Value<String?>? fixedCurrency,
+    Value<String?>? fixedRateSource,
     Value<String?>? createdBy,
     Value<String?>? modifiedBy,
     Value<DateTime>? createdAt,
@@ -4142,6 +4295,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionInDB> {
       exchangeRateApplied: exchangeRateApplied ?? this.exchangeRateApplied,
       exchangeRateSource: exchangeRateSource ?? this.exchangeRateSource,
       exchangeRateCurrency: exchangeRateCurrency ?? this.exchangeRateCurrency,
+      fixedValue: fixedValue ?? this.fixedValue,
+      fixedCurrency: fixedCurrency ?? this.fixedCurrency,
+      fixedRateSource: fixedRateSource ?? this.fixedRateSource,
       createdBy: createdBy ?? this.createdBy,
       modifiedBy: modifiedBy ?? this.modifiedBy,
       createdAt: createdAt ?? this.createdAt,
@@ -4215,6 +4371,15 @@ class TransactionsCompanion extends UpdateCompanion<TransactionInDB> {
         exchangeRateCurrency.value,
       );
     }
+    if (fixedValue.present) {
+      map['fixedValue'] = Variable<double>(fixedValue.value);
+    }
+    if (fixedCurrency.present) {
+      map['fixedCurrency'] = Variable<String>(fixedCurrency.value);
+    }
+    if (fixedRateSource.present) {
+      map['fixedRateSource'] = Variable<String>(fixedRateSource.value);
+    }
     if (createdBy.present) {
       map['createdBy'] = Variable<String>(createdBy.value);
     }
@@ -4275,6 +4440,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionInDB> {
           ..write('exchangeRateApplied: $exchangeRateApplied, ')
           ..write('exchangeRateSource: $exchangeRateSource, ')
           ..write('exchangeRateCurrency: $exchangeRateCurrency, ')
+          ..write('fixedValue: $fixedValue, ')
+          ..write('fixedCurrency: $fixedCurrency, ')
+          ..write('fixedRateSource: $fixedRateSource, ')
           ..write('createdBy: $createdBy, ')
           ..write('modifiedBy: $modifiedBy, ')
           ..write('createdAt: $createdAt, ')
@@ -11550,6 +11718,9 @@ abstract class _$AppDB extends GeneratedDatabase {
         exchangeRateApplied: row.readNullable<double>('exchangeRateApplied'),
         exchangeRateSource: row.readNullable<String>('exchangeRateSource'),
         exchangeRateCurrency: row.readNullable<String>('exchangeRateCurrency'),
+        fixedValue: row.readNullable<double>('fixedValue'),
+        fixedCurrency: row.readNullable<String>('fixedCurrency'),
+        fixedRateSource: row.readNullable<String>('fixedRateSource'),
         debtId: row.readNullable<String>('debtId'),
         createdBy: row.readNullable<String>('createdBy'),
         modifiedBy: row.readNullable<String>('modifiedBy'),
@@ -15026,6 +15197,9 @@ typedef $TransactionsCreateCompanionBuilder =
       Value<double?> exchangeRateApplied,
       Value<String?> exchangeRateSource,
       Value<String?> exchangeRateCurrency,
+      Value<double?> fixedValue,
+      Value<String?> fixedCurrency,
+      Value<String?> fixedRateSource,
       Value<String?> createdBy,
       Value<String?> modifiedBy,
       Value<DateTime> createdAt,
@@ -15057,6 +15231,9 @@ typedef $TransactionsUpdateCompanionBuilder =
       Value<double?> exchangeRateApplied,
       Value<String?> exchangeRateSource,
       Value<String?> exchangeRateCurrency,
+      Value<double?> fixedValue,
+      Value<String?> fixedCurrency,
+      Value<String?> fixedRateSource,
       Value<String?> createdBy,
       Value<String?> modifiedBy,
       Value<DateTime> createdAt,
@@ -15300,6 +15477,21 @@ class $TransactionsFilterComposer extends Composer<_$AppDB, Transactions> {
 
   ColumnFilters<String> get exchangeRateCurrency => $composableBuilder(
     column: $table.exchangeRateCurrency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get fixedValue => $composableBuilder(
+    column: $table.fixedValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fixedCurrency => $composableBuilder(
+    column: $table.fixedCurrency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fixedRateSource => $composableBuilder(
+    column: $table.fixedRateSource,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15606,6 +15798,21 @@ class $TransactionsOrderingComposer extends Composer<_$AppDB, Transactions> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get fixedValue => $composableBuilder(
+    column: $table.fixedValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fixedCurrency => $composableBuilder(
+    column: $table.fixedCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fixedRateSource => $composableBuilder(
+    column: $table.fixedRateSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -15839,6 +16046,21 @@ class $TransactionsAnnotationComposer extends Composer<_$AppDB, Transactions> {
 
   GeneratedColumn<String> get exchangeRateCurrency => $composableBuilder(
     column: $table.exchangeRateCurrency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get fixedValue => $composableBuilder(
+    column: $table.fixedValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fixedCurrency => $composableBuilder(
+    column: $table.fixedCurrency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fixedRateSource => $composableBuilder(
+    column: $table.fixedRateSource,
     builder: (column) => column,
   );
 
@@ -16126,6 +16348,9 @@ class $TransactionsTableManager
                 Value<double?> exchangeRateApplied = const Value.absent(),
                 Value<String?> exchangeRateSource = const Value.absent(),
                 Value<String?> exchangeRateCurrency = const Value.absent(),
+                Value<double?> fixedValue = const Value.absent(),
+                Value<String?> fixedCurrency = const Value.absent(),
+                Value<String?> fixedRateSource = const Value.absent(),
                 Value<String?> createdBy = const Value.absent(),
                 Value<String?> modifiedBy = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -16155,6 +16380,9 @@ class $TransactionsTableManager
                 exchangeRateApplied: exchangeRateApplied,
                 exchangeRateSource: exchangeRateSource,
                 exchangeRateCurrency: exchangeRateCurrency,
+                fixedValue: fixedValue,
+                fixedCurrency: fixedCurrency,
+                fixedRateSource: fixedRateSource,
                 createdBy: createdBy,
                 modifiedBy: modifiedBy,
                 createdAt: createdAt,
@@ -16186,6 +16414,9 @@ class $TransactionsTableManager
                 Value<double?> exchangeRateApplied = const Value.absent(),
                 Value<String?> exchangeRateSource = const Value.absent(),
                 Value<String?> exchangeRateCurrency = const Value.absent(),
+                Value<double?> fixedValue = const Value.absent(),
+                Value<String?> fixedCurrency = const Value.absent(),
+                Value<String?> fixedRateSource = const Value.absent(),
                 Value<String?> createdBy = const Value.absent(),
                 Value<String?> modifiedBy = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -16215,6 +16446,9 @@ class $TransactionsTableManager
                 exchangeRateApplied: exchangeRateApplied,
                 exchangeRateSource: exchangeRateSource,
                 exchangeRateCurrency: exchangeRateCurrency,
+                fixedValue: fixedValue,
+                fixedCurrency: fixedCurrency,
+                fixedRateSource: fixedRateSource,
                 createdBy: createdBy,
                 modifiedBy: modifiedBy,
                 createdAt: createdAt,

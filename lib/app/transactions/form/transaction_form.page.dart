@@ -14,11 +14,13 @@ import 'package:nitido/app/transactions/form/widgets/transaction_amount_display.
 import 'package:nitido/app/transactions/form/widgets/transaction_date_selector.dart';
 import 'package:nitido/app/transactions/form/widgets/transaction_form_fields.dart';
 import 'package:nitido/app/transactions/form/widgets/exchange_rate_selector.dart';
+import 'package:nitido/app/transactions/form/widgets/fixed_amount_selector.dart';
 import 'package:nitido/app/transactions/form/widgets/transaction_selectors.dart';
 import 'package:nitido/core/constants/fallback_categories.dart';
 import 'package:nitido/core/database/app_db.dart';
 import 'package:nitido/core/database/services/account/account_service.dart';
 import 'package:nitido/core/database/services/category/category_service.dart';
+import 'package:nitido/core/database/services/currency/currency_service.dart';
 import 'package:nitido/core/database/services/exchange-rate/exchange_rate_service.dart';
 import 'package:nitido/core/database/services/tags/tags_service.dart';
 import 'package:nitido/core/database/services/transaction/transaction_service.dart';
@@ -166,6 +168,71 @@ class _TransactionFormPageState extends State<TransactionFormPage>
   /// displayed in its field
   ({double value, String text})? _savedValueInDestiny;
 
+  // --- Amount agreed in another currency ---
+
+  /// The currency in which a recurrent income or expense was agreed, when it is
+  /// not the one of the account. [transactionValue] is then only an estimate.
+  String? _fixedCurrency;
+  double _fixedAmount = 0;
+  RateSource _fixedSource = RateSource.bcv;
+
+  Map<String, CurrencyInDB> _currencies = const {};
+
+  bool get _canBeFixed =>
+      recurrentRule.isRecurrent && transactionType.isIncomeOrExpense;
+
+  /// The market of its rate. Null when there are no bolivars.
+  RateSource? get _fixedMarket =>
+      [_fixedCurrency, fromAccount?.currencyId].contains('VES')
+      ? _fixedSource
+      : null;
+
+  double? get _fixedValueToday => switch ((_fixedCurrency, fromAccount)) {
+    (final currency?, final account?) => _rates?.convertFixed(
+      _fixedAmount,
+      from: currency,
+      to: account.currency,
+      source: _fixedMarket?.dbValue,
+    ),
+    _ => null,
+  };
+
+  void _setFixedCurrency(String code) {
+    final account = fromAccount!;
+    final currency = _currencies[code];
+
+    _update(() {
+      _fixedCurrency = code == account.currencyId ? null : code;
+      if (_fixedCurrency == null || currency == null) return;
+
+      // The same money, until the user types the agreed amount
+      _fixedAmount =
+          _rates?.convertFixed(
+            transactionValue,
+            from: account.currencyId,
+            to: currency,
+            source: _fixedMarket?.dbValue,
+          ) ??
+          0;
+      _prefilledAmount = null;
+    });
+  }
+
+  void _updateFixedValue() {
+    if (_fixedCurrency == null) return;
+
+    if (_canBeFixed && fromAccount?.currencyId == _fixedCurrency) {
+      transactionValue = _fixedAmount;
+      _fixedCurrency = null;
+    } else if (!_canBeFixed) {
+      _fixedCurrency = null;
+    } else if (_rates != null) {
+      transactionValue = _fixedValueToday ?? 0;
+      _chosenSource = _fixedMarket;
+      _ownRate = null;
+    }
+  }
+
   /// The currencies whose exchange rate has to be saved: the ones of the two
   /// accounts of a transfer, or the one of the account and the preferred one in
   /// the rest. Will be null if both are the same.
@@ -241,6 +308,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       _isValueInDestinyTyped = false;
     }
 
+    _updateFixedValue();
     _updateValueInDestiny();
   });
 
@@ -386,6 +454,15 @@ class _TransactionFormPageState extends State<TransactionFormPage>
     );
 
     _tabController.addListener(_onTabSelectionChanged);
+
+    if (appStateSettings[SettingKey.preferredRateSource] ==
+        RateSource.paralelo.dbValue) {
+      _fixedSource = RateSource.paralelo;
+    }
+    CurrencyService.instance.getAllCurrencies().first.then((currencies) {
+      if (!mounted || currencies == null) return;
+      setState(() => _currencies = {for (final c in currencies) c.code: c});
+    });
 
     _ratesSubscription = ExchangeRateService.instance.watchRates().listen(
       (rates) => _update(() {
@@ -577,6 +654,16 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       return;
     }
 
+    if (_fixedCurrency != null &&
+        _fixedAmount != 0 &&
+        _fixedValueToday == null) {
+      NitidoSnackbar.warning(
+        SnackbarParams(t.currencies.exchange_rate_not_available),
+      );
+
+      return;
+    }
+
     if (transactionValue == 0) {
       NitidoSnackbar.warning(
         SnackbarParams(t.transaction.form.validators.zero),
@@ -670,6 +757,13 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       exchangeRateCurrency: _rate == null
           ? keptRate?.exchangeRateCurrency
           : (transactionType.isTransfer ? null : _rateCurrencies!.to),
+      fixedValue: _fixedCurrency == null
+          ? null
+          : transactionType == TransactionType.expense
+          ? -_fixedAmount
+          : _fixedAmount,
+      fixedCurrency: _fixedCurrency,
+      fixedRateSource: _fixedCurrency == null ? null : _fixedMarket?.dbValue,
       debtId: widget.linkedDebt?.id ?? original?.debtId,
       createdBy: original?.createdBy,
       modifiedBy: original?.modifiedBy,
@@ -911,6 +1005,21 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       transactionValue = transactionValue * -1;
     }
 
+    if ((transaction.fixedValue, transaction.fixedCurrency) case (
+      final value?,
+      final currency?,
+    )) {
+      _fixedCurrency = currency;
+      _fixedAmount = transactionType == TransactionType.expense
+          ? -value
+          : value;
+      if (transaction.fixedRateSource case final source?) {
+        _fixedSource = RateSource.fromDb(source);
+      }
+
+      return;
+    }
+
     final valueInDestiny = transaction.valueInDestiny?.abs();
 
     if (_rateCurrencies == null) {
@@ -1015,7 +1124,10 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       children: [
         TransactionAmountDisplay(
           transactionType: transactionType,
-          transactionValue: transactionValue,
+          transactionValue: _fixedCurrency == null
+              ? transactionValue
+              : _fixedAmount,
+          currency: _currencies[_fixedCurrency],
           fromAccount: fromAccount,
           onTap: () => _displayAmountModal(context),
         ),
@@ -1075,7 +1187,7 @@ class _TransactionFormPageState extends State<TransactionFormPage>
         TransactionRecurrencySelector(
           recurrentRule: recurrentRule,
           onRecurrencyChanged: (newRule) =>
-              setState(() => recurrentRule = newRule),
+              _update(() => recurrentRule = newRule),
         ),
         divider,
         TransactionStatusSelector(
@@ -1107,7 +1219,22 @@ class _TransactionFormPageState extends State<TransactionFormPage>
           date: date,
         ),
       ),
-      if ((_rates, _rateCurrencies) case (_?, final currencies?))
+      if (fromAccount case final account? when _canBeFixed)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: FixedAmountSelector(
+            accountCurrency: account.currency,
+            currency: _fixedCurrency ?? account.currencyId,
+            source: _fixedMarket,
+            valueToday: _fixedValueToday,
+            onCurrencySelected: _setFixedCurrency,
+            onSourceSelected: (source) => _update(() => _fixedSource = source),
+          ),
+        ),
+      if ((_rates, _rateCurrencies) case (
+        _?,
+        final currencies?,
+      ) when _fixedCurrency == null)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: ExchangeRateSelector(
@@ -1252,11 +1379,13 @@ class _TransactionFormPageState extends State<TransactionFormPage>
       showDragHandle: true,
       builder: (context) => AmountSelector(
         title: t.transaction.form.value,
-        initialAmount: transactionValue,
+        initialAmount: _fixedCurrency == null ? transactionValue : _fixedAmount,
         enableSignToggleButton: transactionType.isIncomeOrExpense,
-        currency: fromAccount?.currency,
+        currency: _currencies[_fixedCurrency] ?? fromAccount?.currency,
         onSubmit: (amount) {
-          _setAmount(amount);
+          _fixedCurrency == null
+              ? _setAmount(amount)
+              : _update(() => _fixedAmount = amount);
           RouteUtils.popRoute();
         },
       ),

@@ -23,10 +23,8 @@ import 'package:nitido/core/services/supported_icon/supported_icon_service.dart'
 import 'package:nitido/core/models/tags/tag.dart';
 import 'package:nitido/core/models/transaction/transaction.dart';
 import 'package:nitido/core/models/transaction/transaction_status.enum.dart';
-import 'package:nitido/core/presentation/helpers/snackbar.dart';
 import 'package:nitido/core/presentation/theme.dart';
 import 'package:nitido/core/presentation/widgets/card_with_header.dart';
-import 'package:nitido/core/presentation/widgets/confirm_dialog.dart';
 import 'package:nitido/core/presentation/widgets/nitido_quick_actions_buttons.dart';
 import 'package:nitido/core/presentation/widgets/number_ui_formatters/currency_displayer.dart';
 import 'package:nitido/core/database/services/debts/debt_service.dart';
@@ -131,57 +129,6 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
         );
       },
     );
-  }
-
-  void showSkipTransactionModal(
-    BuildContext context,
-    MoneyTransaction transaction,
-  ) {
-    final nextPaymentDate = transaction.followingDateToNext;
-
-    confirmDialog(
-      context,
-      dialogTitle: t.transaction.next_payments.skip_dialog_title,
-      confirmationText: t.ui_actions.confirm,
-      contentParagraphs: [
-        Text(
-          nextPaymentDate != null
-              ? t.transaction.next_payments.skip_dialog_msg(
-                  date: DateFormat.yMMMd().format(nextPaymentDate),
-                )
-              : t.recurrent_transactions.details.last_payment_info,
-        ),
-      ],
-    ).then((isConfirmed) {
-      if (isConfirmed != true) return;
-
-      if (nextPaymentDate == null) {
-        TransactionService.instance.deleteTransaction(transaction.id).then((
-          value,
-        ) {
-          NitidoSnackbar.success(
-            SnackbarParams(
-              '${t.transaction.next_payments.skip_success}. ${t.transaction.next_payments.recurrent_rule_finished}',
-            ),
-          );
-
-          RouteUtils.popRoute();
-        });
-
-        return;
-      }
-
-      // Change the next payment date and the remaining iterations (if required)
-      TransactionService.instance.setTransactionNextPayment(transaction).then((
-        inserted,
-      ) {
-        if (inserted == 0) return;
-
-        NitidoSnackbar.success(
-          SnackbarParams(t.transaction.next_payments.skip_success),
-        );
-      });
-    });
   }
 
   Widget _cardPay({
@@ -555,7 +502,34 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
                                   ),
                                   label: t.general.time.time,
                                 ),
-                                if (_getAppliedRateCurrencies(transaction)
+                                if (transaction.fixedValue case final value?)
+                                  LabelValueInfoItem(
+                                    label: t.transaction.fixed_amount.agreed,
+                                    value: StreamBuilder(
+                                      stream: CurrencyService.instance
+                                          .getCurrencyByCode(
+                                            transaction.fixedCurrency!,
+                                          ),
+                                      builder: (context, snapshot) => Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        spacing: 6,
+                                        children: [
+                                          if (snapshot.data
+                                              case final currency?)
+                                            Flexible(
+                                              child: CurrencyDisplayer(
+                                                amountToConvert: value.abs(),
+                                                currency: currency,
+                                              ),
+                                            ),
+                                          if (transaction.fixedRateSource
+                                              case final source?)
+                                            RateSourceBadge(rawSource: source),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                else if (_getAppliedRateCurrencies(transaction)
                                     case final currencies?)
                                   LabelValueInfoItem(
                                     label: t.transaction.form.rate_applied,
